@@ -1,0 +1,16 @@
+{
+  "name": "red-rising-sim",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Personal, non-commercial fan simulation of Pierce Brown's Red Rising Society. Not for publication.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3"
+  }
+}
