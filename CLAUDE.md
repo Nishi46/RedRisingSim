@@ -24,13 +24,15 @@ Working now:
 ```
 npm test               # vitest run   (single test: npx vitest run tests/content/startingWorld.test.ts -t "name")
 npm run typecheck      # tsc --noEmit
+npm run lint           # eslint . (strict type-checked; src/sim bans Math.random, Date, I/O, React and content imports)
 ```
+
+CI (`.github/workflows/ci.yml`) runs lint, typecheck and test on every push to main and every PR.
 
 Planned (ARCHITECTURE.md §13, from ticket 1.1 on):
 ```
 npm run dev            # vite
 npm run build          # tsc -b && vite build
-npm run lint
 npm run simulate       # tsx scripts/simulate.ts --seed 42 --turns 200  (--why <eventId> prints a cause tree)
 npm run soak           # tsx scripts/soak.ts --seeds 50 --turns 300
 npm run lint:content   # game phase
