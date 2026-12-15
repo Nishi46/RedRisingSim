@@ -1,0 +1,18 @@
+import type { WorldContent } from '../sim/types';
+import { factions } from './factions';
+import { locations } from './locations';
+import { fillers, names } from './names';
+import { npcs } from './npcs';
+import { relations } from './relations';
+
+// The canon starting world, 737 PCE (WORLD_BIBLE.md). Injected into the engine via newGame({ seed, content }).
+export const canonContent: WorldContent = {
+  startYear: 737,
+  quota: 100,
+  factions,
+  locations,
+  relations,
+  npcs,
+  names,
+  fillers,
+};
