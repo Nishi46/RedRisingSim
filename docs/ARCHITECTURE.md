@@ -245,9 +245,10 @@ produced   = Σ mining locations: workers × PRODUCTIVITY × (1 − unrest / 200
 shipped    = produced × (1 − disruption)       // disruption from war/sabotage at Phobos
 shortfall  = max(0, quota − shipped)
 faction.wealth += shipped × share(faction)      // share by controlled locations + Sovereign tithe
-faction.wealth −= military × UPKEEP
-if shortfall > 0:  Sovereign raises oppression at Lykos by shortfall × K_CRACKDOWN
-every 4 turns:     quota *= (1 + QUOTA_GROWTH) // the screw keeps turning
+faction.wealth += power × BASE_INCOME_PER_POWER  // houses and throne: estates and trade (×1.5 mercantile), so landless houses don't starve
+faction.wealth −= military × UPKEEP             // can't pay: wealth 0 and DESERTION_RATE of the reserve deserts
+if shortfall > 0:  Sovereign raises oppression at Lykos by shortfall × K_CRACKDOWN  (a `crackdown` caused by the `quota_shortfall`)
+every 4 turns, if the quota was met that season: quota *= (1 + QUOTA_GROWTH) // the screw turns with success, not regardless of it
 ```
 
 ### 7.2 Society
@@ -258,17 +259,18 @@ resentment += oppression × K_RESENT − K_HEAL × concessions
 oppression  drifts toward the controller's policy (pious/martial houses run higher)
 revolt if unrest > 80 and sonsStrength(loc) > garrison × 0.8
 ```
+Resentment heals (`RESENT_DECAY`) only where oppression is below `RESENT_DECAY_BELOW` (50): harsh rulers keep breeding it, mild ones let it fade. Riots fire on the season unrest crosses 65, not every season above it.
 A revolt starts a `Conflict` (Sons of Ares vs the controller), fires a world chronicle entry, and makes revolt-reaction events eligible.
 
 ### 7.3 Faction AI (utility scoring)
-Each house picks one action per season: `argmax(utility × temperamentWeight × noise(0.85–1.15))`.
+Each house picks one action per season: `argmax(utility × temperamentWeight × noise(0.85–1.15))`. The action a faction chose last season scores `REPEAT_PENALTY` (40%) lower this season, so habits break and second choices get their turn; without it every faction repeats one move forever. Each decision is recorded on `world.decisions` with its inputs and top-3 alternatives.
 
 | Action | Utility rises when… | Effect |
 |---|---|---|
 | `invest` | wealth high, military low | wealth → military |
 | `ally` | shared enemy, relation > 0 | relation +, chronicle "pact" |
 | `scheme` | rival's power > own, cunning | rival power −; on failure (roll), relation −− and scandal |
-| `attack` | relation < −50, military ratio > 1.2 | starts a Conflict over a location |
+| `attack` | relation < −50, military ratio > 1.2 | starts a Conflict over the target's weakest location; the Sons' seized land can be attacked too |
 | `petition` | power low, Sovereign relation high | power +, Sovereign relation + |
 | `crackdown` | controls a location with high unrest | oppression +, unrest − now, resentment + |
 
@@ -282,10 +284,15 @@ loser loses  military × LOSS_RATE, winner loses less
 battles at a location: unrest +, population −, npc death rolls for NPCs there
 a faction with no locations and military < 5 → alive = false (chronicle: "House X falls")
 ```
+- **Revolts.** The Sons fight with the cells at the location. A rising is local and sudden: the house relieves the garrison with `COMMIT_FRACTION` of its reserve only if that reserve isn't already fighting another war. So a war elsewhere is what lets a revolt succeed, and the deciding battle cites that war as a cause.
+- **Exhaustion.** A war or revolt with no capture after `WAR_WEARINESS` seasons ends in `peace`. A rising that burns out leaves the town spent: unrest −`REVOLT_EXHAUSTION`, surviving cells scatter, resentment stays, so it can rise again later.
+- **Reinforcement.** Each season a house tops up garrisons below `GARRISON_FLOOR` from its reserve (`REINFORCE_PER_SEASON` each), except where fighting is going on.
+- **Falls.** A house falls when it is landless and broken, or when its leader dies with no Gold heir of age (§7.5). Either way its land escheats to the throne (`control_change` caused by the `house_fall`) and its conflicts end.
 
 ### 7.5 NPCs
-- Age +1 every 4 turns. Death chance per year rises after 50. War and revolt deaths are separate.
-- Dead leaders are replaced by the highest-ambition NPC in the faction, which can change faction temperament weights slightly.
+- Age +1 every 4 turns. Death chance per year rises after 65 (Golds live long). War and revolt deaths are separate.
+- Dead leaders are replaced by the highest-ambition adult (16+) in the faction; houses and the throne take only a Gold heir, while the Sons can be led by anyone. With 30% chance the new leader's traits shift the faction's temperament, and a war that new leader declares cites the succession as a cause. A house with no heir falls.
+- No births in v0.1, so dynasties thin out over long runs. Content gives thin houses a few generated Gold kin (`FillerSpec.family`).
 - `opinionOfPlayer` changes only through effects. NPCs remember (tags such as `betrayed-by-player`) to enable callbacks later.
 
 ### 7.6 Causality, so you can see *why*

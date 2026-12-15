@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Red Rising Sim is a deterministic simulation of Pierce Brown's *Red Rising* Society, starting ~737 PCE. It is a **personal, non-commercial fan project: never publish or deploy it publicly.**
 
-Phase 0 is done: the canon world is encoded as typed data in `src/content/` (types in `src/sim/types.ts`), checked by `tests/content/`. No engine code exists yet; Phase 1 (ticket 1.1 onward) builds it. The design docs are the source of truth, so read the relevant one before building anything:
+Phases 0 and 1 are done: the canon world is typed data in `src/content/`, and the headless engine in `src/sim/` runs it season by season with no player. Phase 2 (the Living World Viewer, `src/viewer/`) is next; `src/main.tsx` is a placeholder. The design docs are the source of truth, so read the relevant one before building anything:
 
 - `docs/VISION.md`: what it is, core decisions, roadmap, verification goals
 - `docs/ARCHITECTURE.md`: stack, data model, formulas, repo layout, and the ticket breakdown (§15). Work proceeds ticket by ticket (≈ one PR each).
@@ -20,38 +20,37 @@ The **Living World Viewer comes first** (Phases 0–2): the world runs with no p
 
 Node ≥ 22 (`.nvmrc`; run `nvm use`). npm is the package manager.
 
-Working now:
 ```
-npm test               # vitest run   (single test: npx vitest run tests/content/startingWorld.test.ts -t "name")
-npm run typecheck      # tsc --noEmit
+npm test               # vitest run   (single test: npx vitest run tests/sim/war.test.ts -t "name")
+npm run typecheck      # tsc -b over tsconfig.sim (src/sim, src/content, tests; no DOM), .app (viewer; DOM, JSX), .node (vite config, scripts)
 npm run lint           # eslint . (strict type-checked; src/sim bans Math.random, Date, I/O, React and content imports)
+npm run format         # prettier --write .   (format:check in CI; Markdown is not formatted)
+npm run dev / build    # vite; build = tsc -b && vite build
+npm run simulate -- --seed 42 --turns 200            # print the chronicle (--summary for the end state)
+npm run simulate -- --seed 42 --turns 200 --why we_00123   # cause tree of one event
+npm run soak -- --seeds 50 --turns 300               # many seeds: fails on crash/NaN/out-of-range; prints how often revolts, wars, falls happen
 ```
 
-CI (`.github/workflows/ci.yml`) runs lint, typecheck and test on every push to main and every PR.
-
-Planned (ARCHITECTURE.md §13, from ticket 1.1 on):
-```
-npm run dev            # vite
-npm run build          # tsc -b && vite build
-npm run simulate       # tsx scripts/simulate.ts --seed 42 --turns 200  (--why <eventId> prints a cause tree)
-npm run soak           # tsx scripts/soak.ts --seeds 50 --turns 300
-npm run lint:content   # game phase
-```
-
-Ticket 1.1 should split `tsconfig.json` into sim (no DOM), app (DOM, JSX) and node configs joined by references, so `tsc -b` works; consider keeping `exactOptionalPropertyTypes` for the sim config only.
+CI (`.github/workflows/ci.yml`) runs format check, lint, typecheck, test, build and a 10-seed mini soak on every push to main and every PR. `npm run lint:content` comes with the game phase.
 
 ## Architecture rules that span the codebase
 
 - **`src/sim/` is a pure function**: `next = advanceWorld(state)` (later `advance(state, input)`). No I/O, React, DOM, `Date` or `Math.random` there. ESLint `no-restricted-imports` enforces it.
 - **Dependency direction:** `viewer → sim ← content`, and `ui → store → sim`. `sim` never imports `content`; content is injected via `newGame({ seed, content })` so tests can use tiny fixture content.
-- **Determinism is a hard requirement.** Seeded mulberry32 stored in `GameState.rng`; each subsystem draws from its own derived stream, `rngFor(state, 'economy' | 'factionAI' | 'war' | 'npcs' | 'events')`, seeded by `hash(seed, turn, stream)`, so adding a roll in one system doesn't shift the others. Always sort object keys before iterating where order affects results. Interventions are part of the input log.
+- **Determinism is a hard requirement.** There is no stored RNG state: `rngFor(state, stream, subkey?)` (`src/sim/rng.ts`) builds a mulberry32 stream from `hash(seed, turn, stream, subkey)`, so a roll added in one system never shifts another's. Pass an entity id as `subkey` for per-entity rolls. Iterate in sorted id order (`sortedIds`, `livingFactions`, `controlledLocations` already sort). Interventions are part of the input log.
 - **State is plain JSON**: no classes, Maps or Sets in `GameState`. Immer `produce` for updates. IDs are prefixed strings (`npc_0012`, `fac_augustus`, `loc_lykos`).
-- **Content vs state:** content gives definitions (`FactionDef` has `reserve`, not `military`; `NpcDef` omits runtime fields). Worldgen derives `military = reserve + Σ garrisons of controlled locations` exactly once. NPC secrets (WORLD_BIBLE §8) are carried as NPC tags, and the content test pins who holds each one.
+- **Content vs state:** content gives definitions (`NpcDef` omits runtime fields); `newGame` in `src/sim/worldgen.ts` builds the `GameState` and generates filler NPCs. Factions store only `reserve`; total military is always computed by `militaryOf()` (reserve + garrisons of controlled locations) and never stored. NPC secrets (WORLD_BIBLE §8) are carried as NPC tags, and the content test pins who holds each one.
 - **All tunables live in `src/sim/constants.ts`.** Balancing is a one-file job; don't inline magic numbers in system code.
 - **Causality is first-class, not bolted on.** Every notable change emits a `WorldEvent` with `causes` (ids of earlier events), `refs` and `deltas`. A per-tick cause index (`latest[entityId][type] → eventId`, ~8-season window) supplies the causes. Faction AI records its reasoning (winning action, top-3 utilities, driving inputs). Contract: every non-root event type has ≥ 1 cause when triggered by another event.
-- **World tick order:** economy → society → factionAI → war → npcs. Formulas are in ARCHITECTURE.md §7. The key dynamic: oppression lowers unrest now but builds hidden `resentment`, which raises unrest's floor.
+- **World tick order:** economy → society → factionAI → war → npcs, all inside one Immer `produce` in `src/sim/world/tick.ts`. Each system is `(draft: GameState) => void` in `src/sim/world/<system>.ts`; shared lookups live in `world/helpers.ts`, and a house's fall (escheat to the throne, end its conflicts) in `world/fall.ts`. Formulas are in ARCHITECTURE.md §7. The key dynamic: oppression lowers unrest now but builds hidden `resentment`, which raises unrest's floor.
+- **Emitting events:** use `emit(draft, { type, text, refs, causes, deltas, tags })` from `src/sim/chronicle.ts`; find causes with `findCause(state, entityId, type)`. Text is a chronicle line with names, not ids, and no season prefix (the season comes from `event.turn`). Every entity involved goes in `refs`, or later systems can't find the event as a cause.
 - **Shallow everywhere first:** every system exists at v0.1 as a few numbers and simple rules; add depth only where the running world shows it's missing.
 
 ## Testing expectations
 
-TDD: write the sim test first for every system function. Beyond unit tests (Vitest), the plan requires fast-check property tests (no NaN, values in range, populations ≥ 0, dead NPCs never act), a golden snapshot (seed 42 × 200 turns chronicle text: update it deliberately in the same PR, otherwise a change is a bug), and the soak script (no crashes; report revolt/house-fall distributions).
+TDD: write the sim test first for every system function. System tests build a small world with `fixtureState(mutate)` from `tests/fixtures/world.ts` and run one system with `runSystem(state, system)`. Derive expected numbers from `constants.ts` instead of hard-coding them, so tuning doesn't break tests.
+
+- `tests/sim/causality.test.ts` checks that the four §7.6 cause chains come out of the full tick.
+- `tests/sim/properties.test.ts` holds the fast-check invariants (no NaN, ranges, dead NPCs and factions never act, causes point backwards).
+- `tests/sim/golden.test.ts` holds the golden snapshot: the seed 42 × 200-season chronicle in `tests/sim/__snapshots__/golden-seed42-200.txt`. Any engine behaviour change alters it. If the change is deliberate, update it in the same PR with `npx vitest run tests/sim/golden.test.ts -u` and read the diff; otherwise a change is a bug.
+- After balance changes, run `npm run soak` and compare the distributions.
