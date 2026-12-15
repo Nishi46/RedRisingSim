@@ -26,19 +26,23 @@ How the Red Rising Sim is built, from stack to formulas to tickets. Read [VISION
 | UI | **React** (latest stable) | Card and panel UI; large ecosystem |
 | Styling | **Tailwind CSS** + CSS variables for design tokens | Fast iteration; the 14 Colors as tokens |
 | UI state | **Zustand** | Tiny store that wraps the sim state; no boilerplate |
-| Connection graph | **Cytoscape.js** (via `react-cytoscapejs`) | Built for relationship webs: force and concentric layouts, filtering, highlighting paths, handles hundreds of nodes |
+| Worlds view (3D) | **three** 0.187 + **@react-three/fiber** 9 + **@react-three/drei** 10, in `src/viewer/scene/` only | Declarative three.js in React, so the scene re-renders from the same store and selectors as the panels. drei gives tested pieces (camera controls, `Html` labels, `Line`, `Billboard`) instead of hand-rolled ones. Loaded as a lazy chunk on the Worlds tab. |
+| Worlds fallback (2D) | **SVG in React**, drawn from the same scene layout | Only when WebGL is missing or lost. No library needed for nine places and seven standards. |
+| Fonts | **@fontsource/cinzel**, **@fontsource/ibm-plex-sans**, **@fontsource/ibm-plex-mono** | Bundled with the app: works offline, no CDN |
 | Charts | **Recharts** | Faction power over time, unrest lines, economy series. Simple React API |
 | Immutable updates | **Immer** (`produce`) inside the sim | Write readable "mutating" code while still returning new state; works headless |
 | Unit tests | **Vitest** | Native to Vite, fast, same config |
 | Property tests | **fast-check** | Invariants hold for random seeds and random choices |
-| E2E (Phase 3+) | **Playwright** | Smoke test: new game → play 5 turns → save → reload |
+| E2E (from Phase 2) | **Playwright** | Drives the camera stops by keyboard and the WebGL fallback by disabling WebGL; later, the game smoke test (new game → play 5 turns → save → reload) |
 | Scripts | **tsx** | Run `scripts/*.ts` directly against `src/sim` |
-| Lint / format | **ESLint** (typescript-eslint) + **Prettier** | `no-restricted-imports` keeps React out of `src/sim` |
+| Lint / format | **ESLint** (typescript-eslint) + **Prettier** | `no-restricted-imports` keeps React out of `src/sim`, keeps `three` and `@react-three/*` inside `src/viewer/scene/`, and makes the viewer import the engine only through the `src/sim` barrel |
 | CI | **GitHub Actions** | typecheck → lint → test → content-lint → build → mini-soak |
 | Hosting | **Local only** (`npm run dev`, `vite preview`); optionally a private deploy behind auth | Personal fan project: never published |
 | Phase 7 backend | One serverless function (Vercel / Cloudflare Worker) | Keeps the Claude API key off the client |
 
-**Not used, and why:** no game engine (the game is mostly text and panels, so the DOM is enough). No Redux (Zustand covers it). No database (localStorage plus JSON export). No ECS (about 40 NPCs and 9 locations don't need it; records are fine).
+**Version note:** @react-three/fiber 9 accepts React `>=19 <19.4`. We're on 19.3.1, so React stays pinned below 19.4 until fiber widens its range.
+
+**Not used, and why:** no game engine (the 3D view is a few hundred objects on three.js through React, not a game loop; the game itself is mostly text and panels). No Cytoscape: the world is laid out as geography, so a graph-layout library has nothing to do. No Redux (Zustand covers it). No database (localStorage plus JSON export). No ECS (about 40 NPCs and 9 locations don't need it; records are fine).
 
 ---
 
@@ -82,8 +86,12 @@ RedRisingSim/
 │  │     └─ world/           events reacting to revolts, wars, quotas (any act)
 │  ├─ viewer/                ⟵ Living World Viewer (built FIRST)
 │  │  ├─ worldStore.ts       zustand: history[], cursor, playing, speed, selection, filters
-│  │  ├─ graph/              buildGraph(state) → nodes/edges, styles, layouts
-│  │  ├─ panels/             Timeline, Inspector, ChronicleFeed, CausalityTrace, Dashboards, Interventions
+│  │  ├─ playback.ts         the play loop over worldStore
+│  │  ├─ graph/              buildGraph(state) / diffGraph → nodes and edges (the data model for both Worlds views)
+│  │  ├─ selectors/          inspector, chronicle and causes, ledgers (pure, tested)
+│  │  ├─ scene/              the Worlds view: layout.ts, navigation.ts, camera.ts, labels.ts (pure) + the r3f scene
+│  │  │                      (lazy chunk; the only place three.js may be imported) + WorldsMap2D (no-WebGL fallback)
+│  │  ├─ panels/             Timeline, Inspector, Chronicle, Why, Ledgers, Society, HandOfFate
 │  │  └─ ViewerApp.tsx
 │  ├─ store/
 │  │  └─ gameStore.ts        (game, later) zustand: state, choose(), newGame(), save/load
@@ -412,19 +420,20 @@ One screen, four regions:
 ┌──────────────────────────────────────────────────────────────────────────────┐
 │ Timeline: [seed 42] ⏮ ◀ ▶ ⏭  ▶Play  speed 1×/4×/16×   ─────●──────  Season 37 (Yr 9) │
 ├──────────────┬───────────────────────────────────────────┬───────────────────┤
-│ Filters      │                                           │ Inspector         │
-│ ☑ Colors     │          CONNECTION GRAPH                 │ (selected node)   │
-│ ☑ Factions   │   houses ── relations (green/red, width)  │ stats + sparkline │
-│ ☑ Locations  │   locations ── controlled-by              │ connections list  │
-│ ☐ NPCs       │   He-3: Lykos → Phobos → houses       │ recent events     │
-│ Edge types…  │   NPCs ── member-of / lives-in            │ AI reasoning      │
-│ Layout: ⦿    │   active wars pulse red                   │                   │
+│ Lenses       │   THE WORLDS (3D holo-table)              │ Inspector         │
+│ ☑ Standards  │   camera stops: System › World › Place    │ (the selection)   │
+│ ☑ Places     │   house standards over their worlds       │ stats + sparkline │
+│ ☑ Wars       │   places on their world, heat = unrest    │ ties              │
+│ ☑ He-3 lanes │   He-3 torchships Lykos → Phobos → Luna   │ recent events     │
+│ The Society  │   wars as arcs; Lykos opens in cutaway    │ AI reasoning      │
+│ (pyramid)    │   breadcrumb Sol › Mars › Lykos           │                   │
 ├──────────────┴───────────────────────────────────────────┴───────────────────┤
 │ Chronicle feed (filter by tag/entity)   │  Causality trace for selected event │
 │ S37 Revolt in Lykos     ◀ click        │  Revolt ← Crackdown ×3 ← Shortfall   │
 │ S36 House Bellona falls                  │        ← Battle at Phobos ← War …  │
 └─────────────────────────────────────────┴────────────────────────────────────┘
-   Tabs: [Graph] [Dashboards] [Color pyramid] [Interventions]
+   Tabs: [The Worlds] [Ledgers] [The Society] [Hand of Fate]
+   Design: .planning/design/screens/viewer.md and .planning/design/system/tokens.md
 ```
 
 ### 10.1 Graph model
@@ -432,10 +441,10 @@ One screen, four regions:
 
 | Node type | Represents | Visual |
 |---|---|---|
-| `color` | the 14 Colors | pyramid of 14, sized by population, each in its own Color |
-| `faction` | Sovereign, houses, Sons of Ares | sized by power, border = temperament, faded when fallen |
-| `location` | 9 places | sized by population, fill = unrest heat |
-| `npc` | ~40 canon characters + filler | small, colored by their Color, hidden by default |
+| `color` | the 14 Colors | the Society pyramid on the rail (not in the Worlds view), sized by population, each in its own Color |
+| `faction` | Sovereign, houses, Sons of Ares | a standard above its world: grows with power, border = temperament, lowered when fallen |
+| `location` | 9 places | a marker on its body, fill = unrest heat |
+| `npc` | ~40 canon characters + filler | pips at their place, lens off by default |
 
 | Edge type | Between | Encoding |
 |---|---|---|
@@ -447,13 +456,13 @@ One screen, four regions:
 | `lives_in` | npc → location | dotted |
 | `serves` | color → color | the caste hierarchy spine |
 
-Node positions are preserved between ticks (Cytoscape `preset` layout seeded from the first force layout), so the picture changes but doesn't jump around.
+Positions are fixed geography from `src/viewer/scene/layout.ts` (bodies, a latitude and longitude per place, standard anchors per world). Nothing moves between seasons except what changed. A place with no coordinates goes on a fallback ring.
 
 ### 10.2 Interactions
 - **Play / step / scrub:** the store keeps `history: GameState[]`. Immer's structural sharing keeps 500 seasons cheap. Scrubbing back just moves `cursor`; playing forward from a past cursor discards the future (the same seed regenerates it identically).
-- **Click a node:** opens the Inspector and highlights its neighborhood. **Click a chronicle entry:** highlights `refs` in the graph and shows the causality trace (walk `causes` recursively; render as a tree).
-- **Dashboards tab:** faction power / wealth / military over time, unrest per location (line or heatmap), He-3 produced vs quota, and a Color pyramid by population.
-- **Interventions tab (sandbox "what if"):** set the quota, kill an NPC, force a war, change a house's temperament, raise oppression. Each intervention is recorded as a root `WorldEvent` (type `intervention`) so it shows in the causal chains. Determinism still holds, because interventions are part of the input log.
+- **Click a world:** fly to it. **Click a place:** select it and dive. **Click a standard:** select the house and draw its relations. Selecting anything outside the view (an inspector tie, a chronicle row, a cause) flies the camera to it. **Click a chronicle entry:** haloes its `refs` and frames them, across worlds if needed, and shows the causality trace (walk `causes` recursively; render as a tree). Esc goes up one stop, H goes home, F toggles cinematic mode (keys act only while focus is in the Worlds view).
+- **Ledgers tab:** faction power / wealth / military over time, unrest per location (line or heatmap), He-3 produced vs quota, and a Color pyramid by population.
+- **Hand of Fate tab (sandbox "what if"):** set the quota, kill an NPC, force a war, change a house's temperament, raise oppression. Each intervention is recorded as a root `WorldEvent` (type `intervention`) so it shows in the causal chains. Determinism still holds, because interventions are part of the input log.
 - **Compare seeds** (stretch): two timelines side by side.
 
 ### 10.3 Viewer store
@@ -466,9 +475,22 @@ interface WorldViewerState {
   selection: { kind: 'node' | 'event'; id: string } | null;
   filters: { nodeTypes: Set<NodeType>; edgeTypes: Set<EdgeType>; tags: string[] };
   interventions: { turn: number; action: Intervention }[];
+  view: { tab: 'worlds' | 'ledgers' | 'society' | 'fate'; stop: CameraStop; cinematic: boolean; lenses: Lens[] };
 }
 ```
+View state lives next to `selection`, outside the sim. `select(id)` sets the selection and, when the choice came from outside the scene, the stop (`stopFor(id)`), in one action. URL state (`?seed=42&turn=80&stop=loc_lykos&select=fac_augustus`) covers the stop too.
 Playback runs `advanceWorld` on a `requestAnimationFrame`/interval loop. If a tick ever takes over 16 ms, the sim moves into a Web Worker (unlikely at this size).
+
+### 10.4 Worlds view (camera stops)
+- `CameraStop = { kind: 'system' } | { kind: 'world'; body: BodyId } | { kind: 'place'; id: LocId } | { kind: 'frame'; ids: string[] }`. Camera stops, not free flight: you always know where you are and Esc always backs out.
+- `scene/navigation.ts` (pure, unit-tested): `parentOf(stop)`, `up(stop)`, `stopFor(entityId)`, `stopForEvent(eventEntities)`, which returns a Frame when the refs span more than one world.
+- `scene/camera.ts` (pure): `viewFor(stop, layout, viewport)` gives a camera position and target, fitted to the stop's subject inside the viewport, which is the unobstructed centre cell between the panels.
+- `scene/labels.ts` (pure): places DOM labels without overlaps (below, above, right, left of the mark, else a focusable ghost).
+- The r3f scene is a function of `(graph, layout, stop, selection, lenses)`. Playing changes the graph, never the stop, so the camera never moves on a season change.
+- Flights are view-only animation; under `prefers-reduced-motion` (read live) they're cuts.
+- WebGL is detected once at start and on context loss; failure renders `WorldsMap2D` from the same layout and props, inside the same shell.
+
+---
 
 ## 10b. Game UI architecture *(game, later)*
 
@@ -583,14 +605,30 @@ Estimates assume evenings/weekends, solo. Each ticket is roughly one PR.
 ### Phase 2 — Living World Viewer (≈ 3 weekends)
 | # | Ticket | Done when |
 |---|---|---|
-| 2.1 | `/spartan:ux prototype` for the viewer layout + tokens (the 14 Colors, unrest heat scale, relation diverging scale) | Design doc approved |
-| 2.2 | `worldStore` + playback loop (play / pause / step / scrub / speed / new seed) | Store tests: scrub back then forward gives identical states |
-| 2.3 | `buildGraph()` + Cytoscape view with filters and stable layout | Unit tests for node/edge mapping; graph updates each season without jumping |
-| 2.4 | Inspector (stats, sparkline, connections, recent events, AI reasoning) | Clicking any node explains what it is and what it's tied to |
-| 2.5 | Chronicle feed + causality trace + graph highlighting | Clicking a revolt shows its full chain of causes |
-| 2.6 | Dashboards tab (power over time, unrest heatmap, He-3 vs quota, Color pyramid) | Charts track the timeline cursor |
-| 2.7 | Interventions tab + intervention events in causal chains | "Kill Nero au Augustus at season 10" visibly changes the history that follows |
-| 2.8 | URL state (`?seed=42&turn=80`), Playwright smoke, local production build | **Living World milestone:** run it locally and watch any seed's world unfold and ask "why?" about anything |
+| 2.1 | Design: viewer layout, tokens, Immersive Worlds (`/spartan:ux prototype`) *(done)* | The design-critic gate returns ACCEPT and you approve `viewer.md`, `tokens.md`, `immersive.html` and `prototype.html` |
+| 2.2 | `worldStore` + playback loop *(built)* | Store tests: scrub back then forward gives identical states |
+| 2.3 | `buildGraph` / `diffGraph` *(built; no Cytoscape view)* | Unit tests for node/edge mapping and diffs |
+| 2.4 | Selectors for inspector, chronicle, ledgers *(built)* + interventions in the engine *(built)* | Selector tests pass; "kill Nero at season 10" changes the chronicle after it |
+| 2.5 | App shell: tokens as CSS variables, bundled fonts, the grid, timeline bar wired to the store, tabs, glass panels, `view` state in the store, lint guardrails | `npm run dev` shows the shell on seed 42; play/step/scrub move the season readout; lint rejects `three`/r3f outside `src/viewer/scene/`, and rejects any import from `src/sim/` other than its `index.ts` barrel anywhere in `src/viewer/` |
+| 2.6 | `scene/layout.ts` + `scene/navigation.ts` + `scene/camera.ts` + `scene/labels.ts` (pure) | Unit tests: every canon location has a position or lands on the fallback ring; `up` walks Place → World → System and Frame → System; `stopForEvent` frames a cross-world event; for a 836×566 cell at 1440×900, projecting the System stop puts the Sun's disc, Saturn's ring and every standard inside the cell, and the same holds for each World stop and for the Frame of `we_01278`; `placeLabels` on a fixture of 25 labels returns no two overlapping rects and none overlapping a marker, and a label with no free slot comes back as a ghost |
+| 2.7 | Worlds scene (r3f, lazy chunk): bodies with token-only procedural textures, starfield, Belt, place markers, standards (incl. the lowered fallen state), tethers, pixel-width war and revolt arcs, He-3 lane with torchships, selection and event halos, DOM labels with the collision rule, render clipped to the cell, loading and chunk-failure cards | Seed 42 renders; stepping a season updates heat, arcs and torchships and leaves the camera position equal (to 1e-6); a house falling keeps its selection and gold rings; the 3D code is a separate chunk in `vite build`; ≥ 55 fps at 1440p measured with the perf overlay on a laptop; with the chunk blocked in Playwright, the failure card shows and the chronicle still works |
+| 2.8 | Navigation: flights, orbit at the World stop, breadcrumb, ⌂ System, Esc/H/F/←/→ scoped to the view, focus after a stop change, the `role="status"` announcement, cinematic mode (with a floating inspector card for selections), live reduced-motion cuts, 44 px touch targets below 1024 px | Playwright drives System → Mars → Lykos → back with the keyboard only, checking focus lands on the subject and the status text after each move; H, F, ← and Esc typed in the chronicle filter and the Hand of Fate dialog do nothing to the view; Esc with the tooltip open only closes it; with reduced motion emulated every move is a cut, and toggling it on mid-flight ends the flight at its target |
+| 2.9 | The Lykos cutaway and the Lie card | Entering Lykos opens the wedge, sinks the marker and shows the card; leaving closes it; a Playwright screenshot of seed 42 at season 125, `#stop=loc_lykos&instant=1`, at 1440×900 with SwiftShader, matches the baseline within 1% of pixels (`maxDiffPixelRatio: 0.01`) |
+| 2.10 | 2D fallback (`WorldsMap2D`) from the same layout and props, inside the shell | With WebGL disabled in Playwright, the Worlds cell shows the flat map and its one-line note while the other panels stay; selecting Augustus gives it gold rings and picking `we_01278` gives the Sons, Lykos and the Rim dashed event rings |
+| 2.11 | Inspector panel on the selectors, with ties that fly the camera | Clicking any standard, place or tie explains what it is and what it's tied to, and flies to ties |
+| 2.12 | Chronicle + Why panels, halos and framing | Clicking a revolt shows its full chain of causes; a cross-world event frames every world it refs |
+| 2.13 | Ledgers and Society tabs (Recharts) | Scrubbing to season 125 moves every chart's cursor to x = 125 and its tooltip shows that season's values from `factionSeries` / `he3Series` for seed 42 |
+| 2.14 | Hand of Fate tab on the interventions | "Kill Nero au Augustus at season 10" from the UI visibly changes the history that follows |
+| 2.15 | URL state, Playwright smoke, local production build | **Living World milestone:** run it locally, fly to any world in any seed, and ask "why?" about anything |
+
+**Polish left from the design gate (round 2, all minor), to fix inside the named tickets:**
+- 2.6/2.7: at the System stop, spread a world's standards to at least a 24 px gap before fitting; at Place stops,
+  drop a banner whose pole sits under the breadcrumb (or ghost its label), as at Lykos; keep the Lie card an obstacle.
+- 2.10: the flat map uses the same label placer, so captions sit at least 6 px off their rings and markers.
+- 2.11: the inspector reserves a fixed sparkline column, so values stay right-aligned.
+
+**Order and parallel work:** 2.5 first. Then 2.6 → 2.7 → (2.8, 2.9, 2.10 in parallel) on the Worlds side, while 2.11,
+2.12, 2.13 and 2.14 go in parallel on the panels side. 2.15 last.
 
 ---
 
@@ -646,6 +684,7 @@ Candidates: a trade-route layer for economy, multi-location war campaigns, NPC g
 | Determinism breaks quietly | Derived RNG streams, golden tests, lint bans on `Math.random` and `Date` |
 | Scope creep into Act 3, map, or graphics | Phases are gated: nothing in Phase 6 starts until the Phase 5 milestone is played by others |
 | Save breakage as the schema evolves | Versioned saves + migration tests from day one |
+| The 3D view is slow on weaker GPUs, or WebGL is missing | Budget of about 60 draw calls and constant-size sprites; textures made once; the lazy chunk keeps the rest of the viewer fast; automatic 2D fallback on failure or context loss |
 
 ---
 
@@ -653,7 +692,7 @@ Candidates: a trade-route layer for economy, multi-location war campaigns, NPC g
 
 ### Living World milestone (first)
 - [ ] Pick any seed and watch 300+ seasons unfold in the browser (play, pause, step, scrub)
-- [ ] The graph shows every color, faction, location and (optionally) NPC with their live connections
+- [ ] The Worlds view shows every faction and location with their live connections (the Colors in the Society pyramid, NPCs as an optional lens), and you can fly to any world and place
 - [ ] Clicking any chronicle event shows the chain of causes behind it; clicking any faction shows why it made its last decision
 - [ ] Different seeds produce visibly different histories (different houses fall, revolts in different eras)
 - [ ] Interventions change the history that follows, and appear in causal chains

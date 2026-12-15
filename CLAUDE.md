@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Red Rising Sim is a deterministic simulation of Pierce Brown's *Red Rising* Society, starting ~737 PCE. It is a **personal, non-commercial fan project: never publish or deploy it publicly.**
 
-Phases 0 and 1 are done: the canon world is typed data in `src/content/`, and the headless engine in `src/sim/` runs it season by season with no player. Phase 2 (the Living World Viewer, `src/viewer/`) is next; `src/main.tsx` is a placeholder. The design docs are the source of truth, so read the relevant one before building anything:
+Phases 0 and 1 are done: the canon world is typed data in `src/content/`, and the headless engine in `src/sim/` runs it season by season with no player. Phase 2 (the Living World Viewer, `src/viewer/`) is in progress: its design is approved (`.planning/design/screens/viewer.md`, binding tokens in `.planning/design/system/tokens.md`, prototypes in `.planning/design/screens/viewer/`), and the store, graph and selectors are built; `src/main.tsx` is still a placeholder. three.js and `@react-three/*` may be used only in `src/viewer/scene/`. The design docs are the source of truth, so read the relevant one before building anything:
 
 - `docs/VISION.md`: what it is, core decisions, roadmap, verification goals
 - `docs/ARCHITECTURE.md`: stack, data model, formulas, repo layout, and the ticket breakdown (§15). Work proceeds ticket by ticket (≈ one PR each).
