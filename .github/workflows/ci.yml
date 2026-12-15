@@ -42,5 +42,8 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Property tests (100 seeds)
+        run: npm run test:properties
+
       - name: Mini soak
         run: npm run soak -- --seeds 10 --turns 200

@@ -14,9 +14,13 @@ const turnsArb = fc.integer({ min: 0, max: 60 });
 // Deaths, falls and leaderless factions mostly happen after a few decades, so the "the dead never act" properties
 // run longer, with fewer seeds.
 const longTurnsArb = fc.integer({ min: 40, max: 120 });
-const NUM_RUNS = 20;
-const LONG_RUNS = 12;
-const TIMEOUT = 30_000;
+// Seeds per property. `npm test` stays fast at 20; CI's property step sets PROPERTY_RUNS=100 (ticket 1.11's bar).
+// The sim tsconfig has no Node types, so read the variable through globalThis.
+const env = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {};
+const NUM_RUNS = Math.max(1, Number(env.PROPERTY_RUNS ?? '20') || 20);
+// The long properties (40–120 seasons) get the same count in CI, and 12 runs locally.
+const LONG_RUNS = env.PROPERTY_RUNS ? NUM_RUNS : 12;
+const TIMEOUT = 30_000 * Math.ceil(NUM_RUNS / 20);
 
 const start = (seed: number): GameState => newGame({ seed, content: canonContent });
 

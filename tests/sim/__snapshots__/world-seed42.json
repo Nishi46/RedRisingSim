@@ -1,0 +1,2353 @@
+{
+  "version": 1,
+  "seed": 42,
+  "turn": 0,
+  "startYear": 737,
+  "world": {
+    "quota": 100,
+    "locations": {
+      "loc_lykos": {
+        "id": "loc_lykos",
+        "name": "Lykos",
+        "controller": "fac_augustus",
+        "population": {
+          "red": 900,
+          "gray": 5,
+          "copper": 2
+        },
+        "unrest": 40,
+        "oppression": 60,
+        "resentment": 55,
+        "he3Output": 100,
+        "garrison": 15
+      },
+      "loc_yorkton": {
+        "id": "loc_yorkton",
+        "name": "Yorkton",
+        "controller": "fac_augustus",
+        "population": {
+          "brown": 120,
+          "red": 40,
+          "orange": 40,
+          "gray": 20,
+          "pink": 10,
+          "violet": 5,
+          "gold": 1
+        },
+        "unrest": 30,
+        "oppression": 40,
+        "resentment": 30,
+        "he3Output": 0,
+        "garrison": 15
+      },
+      "loc_agea": {
+        "id": "loc_agea",
+        "name": "Agea",
+        "controller": "fac_augustus",
+        "population": {
+          "brown": 300,
+          "gray": 60,
+          "copper": 40,
+          "silver": 15,
+          "yellow": 15,
+          "gold": 5
+        },
+        "unrest": 15,
+        "oppression": 45,
+        "resentment": 20,
+        "he3Output": 0,
+        "garrison": 35
+      },
+      "loc_olympia": {
+        "id": "loc_olympia",
+        "name": "Olympia",
+        "controller": "fac_bellona",
+        "population": {
+          "brown": 150,
+          "gray": 30,
+          "copper": 15,
+          "silver": 5,
+          "yellow": 5,
+          "gold": 3
+        },
+        "unrest": 10,
+        "oppression": 45,
+        "resentment": 15,
+        "he3Output": 0,
+        "garrison": 30
+      },
+      "loc_institute": {
+        "id": "loc_institute",
+        "name": "The Institute",
+        "controller": "fac_sovereign",
+        "population": {
+          "gold": 0.4,
+          "gray": 1,
+          "obsidian": 0.2
+        },
+        "unrest": 5,
+        "oppression": 30,
+        "resentment": 5,
+        "he3Output": 0,
+        "garrison": 10
+      },
+      "loc_phobos": {
+        "id": "loc_phobos",
+        "name": "Phobos",
+        "controller": "fac_sovereign",
+        "population": {
+          "orange": 60,
+          "blue": 30,
+          "brown": 40,
+          "gray": 15,
+          "silver": 5
+        },
+        "unrest": 25,
+        "oppression": 35,
+        "resentment": 20,
+        "he3Output": 0,
+        "garrison": 10
+      },
+      "loc_luna": {
+        "id": "loc_luna",
+        "name": "Luna / Hyperion",
+        "controller": "fac_sovereign",
+        "population": {
+          "brown": 1500,
+          "gray": 200,
+          "copper": 150,
+          "silver": 80,
+          "white": 30,
+          "gold": 25
+        },
+        "unrest": 15,
+        "oppression": 50,
+        "resentment": 20,
+        "he3Output": 0,
+        "garrison": 50
+      },
+      "loc_earth": {
+        "id": "loc_earth",
+        "name": "Earth",
+        "controller": "fac_sovereign",
+        "population": {
+          "gold": 45,
+          "silver": 90,
+          "white": 45,
+          "copper": 270,
+          "blue": 180,
+          "yellow": 180,
+          "green": 270,
+          "violet": 180,
+          "orange": 450,
+          "gray": 720,
+          "brown": 1620,
+          "pink": 270,
+          "obsidian": 180,
+          "red": 4500
+        },
+        "unrest": 25,
+        "oppression": 40,
+        "resentment": 30,
+        "he3Output": 0,
+        "garrison": 40
+      },
+      "loc_rim": {
+        "id": "loc_rim",
+        "name": "The Rim",
+        "controller": "fac_rim",
+        "population": {
+          "gold": 10,
+          "silver": 20,
+          "white": 10,
+          "copper": 60,
+          "blue": 40,
+          "yellow": 40,
+          "green": 60,
+          "violet": 40,
+          "orange": 100,
+          "gray": 160,
+          "brown": 360,
+          "pink": 60,
+          "obsidian": 40,
+          "red": 1000
+        },
+        "unrest": 15,
+        "oppression": 35,
+        "resentment": 15,
+        "he3Output": 0,
+        "garrison": 45
+      }
+    },
+    "factions": {
+      "fac_sovereign": {
+        "id": "fac_sovereign",
+        "name": "The Sovereign (House Lune)",
+        "kind": "throne",
+        "temperament": "cunning",
+        "power": 75,
+        "wealth": 500,
+        "reserve": 40,
+        "leader": "npc_octavia",
+        "alive": true
+      },
+      "fac_augustus": {
+        "id": "fac_augustus",
+        "name": "House Augustus",
+        "kind": "house",
+        "temperament": "cunning",
+        "power": 65,
+        "wealth": 300,
+        "reserve": 40,
+        "leader": "npc_nero",
+        "alive": true
+      },
+      "fac_bellona": {
+        "id": "fac_bellona",
+        "name": "House Bellona",
+        "kind": "house",
+        "temperament": "martial",
+        "power": 55,
+        "wealth": 220,
+        "reserve": 45,
+        "leader": "npc_tiberius",
+        "alive": true
+      },
+      "fac_telemanus": {
+        "id": "fac_telemanus",
+        "name": "House Telemanus",
+        "kind": "house",
+        "temperament": "martial",
+        "power": 35,
+        "wealth": 120,
+        "reserve": 30,
+        "leader": "npc_kavax",
+        "alive": true
+      },
+      "fac_julii": {
+        "id": "fac_julii",
+        "name": "House Julii",
+        "kind": "house",
+        "temperament": "mercantile",
+        "power": 40,
+        "wealth": 350,
+        "reserve": 15,
+        "leader": "npc_agrippina",
+        "alive": true
+      },
+      "fac_rim": {
+        "id": "fac_rim",
+        "name": "The Rim (House Raa and the Moon Lords)",
+        "kind": "house",
+        "temperament": "pious",
+        "power": 50,
+        "wealth": 250,
+        "reserve": 45,
+        "leader": "npc_romulus",
+        "alive": true
+      },
+      "fac_sons": {
+        "id": "fac_sons",
+        "name": "The Sons of Ares",
+        "kind": "rebellion",
+        "temperament": "cunning",
+        "power": 5,
+        "wealth": 30,
+        "reserve": 6,
+        "leader": "npc_fitchner",
+        "alive": true
+      }
+    },
+    "relations": {
+      "fac_sovereign": {
+        "fac_augustus": -15,
+        "fac_bellona": 20,
+        "fac_telemanus": 0,
+        "fac_julii": 15,
+        "fac_rim": 10,
+        "fac_sons": -100
+      },
+      "fac_augustus": {
+        "fac_sovereign": -15,
+        "fac_bellona": -80,
+        "fac_telemanus": 80,
+        "fac_julii": 10,
+        "fac_rim": 0,
+        "fac_sons": -90
+      },
+      "fac_bellona": {
+        "fac_sovereign": 20,
+        "fac_augustus": -80,
+        "fac_telemanus": -40,
+        "fac_julii": 0,
+        "fac_rim": 5,
+        "fac_sons": -90
+      },
+      "fac_telemanus": {
+        "fac_sovereign": 0,
+        "fac_augustus": 80,
+        "fac_bellona": -40,
+        "fac_julii": 10,
+        "fac_rim": 10,
+        "fac_sons": -70
+      },
+      "fac_julii": {
+        "fac_sovereign": 15,
+        "fac_augustus": 10,
+        "fac_bellona": 0,
+        "fac_telemanus": 10,
+        "fac_rim": 0,
+        "fac_sons": -60
+      },
+      "fac_rim": {
+        "fac_sovereign": 10,
+        "fac_augustus": 0,
+        "fac_bellona": 5,
+        "fac_telemanus": 10,
+        "fac_julii": 0,
+        "fac_sons": -50
+      },
+      "fac_sons": {
+        "fac_sovereign": -100,
+        "fac_augustus": -90,
+        "fac_bellona": -90,
+        "fac_telemanus": -70,
+        "fac_julii": -60,
+        "fac_rim": -50
+      }
+    },
+    "conflicts": [],
+    "disruption": {},
+    "sonsCells": {
+      "loc_lykos": 3,
+      "loc_yorkton": 4
+    },
+    "lieRevealed": false,
+    "ledger": {
+      "quota": 100,
+      "produced": 0,
+      "shipped": 0,
+      "shortfall": 0
+    },
+    "decisions": {}
+  },
+  "npcs": {
+    "npc_darrow": {
+      "id": "npc_darrow",
+      "name": "Darrow of Lykos",
+      "color": "red",
+      "age": 16,
+      "faction": null,
+      "location": "loc_lykos",
+      "traits": [
+        "brave",
+        "proud",
+        "gifted"
+      ],
+      "loyalty": 60,
+      "ambition": 50,
+      "tags": [
+        "family",
+        "lambda",
+        "helldiver"
+      ],
+      "alive": true,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false
+    },
+    "npc_eo": {
+      "id": "npc_eo",
+      "name": "Eo of Lykos",
+      "color": "red",
+      "age": 16,
+      "faction": null,
+      "location": "loc_lykos",
+      "traits": [
+        "idealistic",
+        "defiant"
+      ],
+      "loyalty": 70,
+      "ambition": 40,
+      "tags": [
+        "family",
+        "lambda",
+        "pregnant"
+      ],
+      "alive": true,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false
+    },
+    "npc_narol": {
+      "id": "npc_narol",
+      "name": "Narol",
+      "color": "red",
+      "age": 35,
+      "faction": null,
+      "location": "loc_lykos",
+      "traits": [
+        "bitter",
+        "brave"
+      ],
+      "loyalty": 60,
+      "ambition": 30,
+      "tags": [
+        "family",
+        "lambda",
+        "sons-contact"
+      ],
+      "alive": true,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false
+    },
+    "npc_kieran": {
+      "id": "npc_kieran",
+      "name": "Kieran",
+      "color": "red",
+      "age": 19,
+      "faction": null,
+      "location": "loc_lykos",
+      "traits": [
+        "loyal"
+      ],
+      "loyalty": 70,
+      "ambition": 20,
+      "tags": [
+        "family",
+        "lambda"
+      ],
+      "alive": true,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false
+    },
+    "npc_leanna": {
+      "id": "npc_leanna",
+      "name": "Leanna",
+      "color": "red",
+      "age": 18,
+      "faction": null,
+      "location": "loc_lykos",
+      "traits": [],
+      "loyalty": 70,
+      "ambition": 20,
+      "tags": [
+        "family",
+        "lambda"
+      ],
+      "alive": true,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false
+    },
+    "npc_deanna": {
+      "id": "npc_deanna",
+      "name": "Deanna",
+      "color": "red",
+      "age": 35,
+      "faction": null,
+      "location": "loc_lykos",
+      "traits": [
+        "stoic"
+      ],
+      "loyalty": 80,
+      "ambition": 10,
+      "tags": [
+        "family",
+        "lambda"
+      ],
+      "alive": true,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false
+    },
+    "npc_dio": {
+      "id": "npc_dio",
+      "name": "Dio",
+      "color": "red",
+      "age": 14,
+      "faction": null,
+      "location": "loc_lykos",
+      "traits": [],
+      "loyalty": 70,
+      "ambition": 10,
+      "tags": [
+        "eo-family",
+        "lambda"
+      ],
+      "alive": true,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false
+    },
+    "npc_loran": {
+      "id": "npc_loran",
+      "name": "Loran",
+      "color": "red",
+      "age": 16,
+      "faction": null,
+      "location": "loc_lykos",
+      "traits": [
+        "cheerful"
+      ],
+      "loyalty": 60,
+      "ambition": 30,
+      "tags": [
+        "family",
+        "lambda"
+      ],
+      "alive": true,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false
+    },
+    "npc_podginus": {
+      "id": "npc_podginus",
+      "name": "Timony cu Podginus",
+      "color": "copper",
+      "age": 50,
+      "faction": "fac_augustus",
+      "location": "loc_lykos",
+      "traits": [
+        "greedy",
+        "petty"
+      ],
+      "loyalty": 50,
+      "ambition": 40,
+      "tags": [
+        "mine-magistrate",
+        "laurel-rigged"
+      ],
+      "alive": true,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false
+    },
+    "npc_dan": {
+      "id": "npc_dan",
+      "name": "Dan the Ugly",
+      "color": "gray",
+      "age": 40,
+      "faction": "fac_augustus",
+      "location": "loc_lykos",
+      "traits": [
+        "cruel"
+      ],
+      "loyalty": 60,
+      "ambition": 30,
+      "tags": [
+        "garrison-captain"
+      ],
+      "alive": true,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false
+    },
+    "npc_fitchner": {
+      "id": "npc_fitchner",
+      "name": "Fitchner au Barca",
+      "color": "gold",
+      "age": 45,
+      "faction": "fac_sons",
+      "location": "loc_institute",
+      "traits": [
+        "cunning",
+        "irreverent"
+      ],
+      "loyalty": 95,
+      "ambition": 60,
+      "tags": [
+        "ares",
+        "proctor",
+        "secret-member",
+        "carve-plan"
+      ],
+      "alive": true,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false
+    },
+    "npc_dancer": {
+      "id": "npc_dancer",
+      "name": "Dancer O'Faran",
+      "color": "red",
+      "age": 45,
+      "faction": "fac_sons",
+      "location": "loc_yorkton",
+      "traits": [
+        "patient",
+        "cunning"
+      ],
+      "loyalty": 90,
+      "ambition": 40,
+      "tags": [
+        "sons-cell",
+        "sons-leader",
+        "carve-plan"
+      ],
+      "alive": true,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false
+    },
+    "npc_harmony": {
+      "id": "npc_harmony",
+      "name": "Harmony",
+      "color": "red",
+      "age": 35,
+      "faction": "fac_sons",
+      "location": "loc_yorkton",
+      "traits": [
+        "ruthless",
+        "zealous"
+      ],
+      "loyalty": 90,
+      "ambition": 50,
+      "tags": [
+        "sons-cell"
+      ],
+      "alive": true,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false
+    },
+    "npc_mickey": {
+      "id": "npc_mickey",
+      "name": "Mickey",
+      "color": "violet",
+      "age": 35,
+      "faction": "fac_sons",
+      "location": "loc_yorkton",
+      "traits": [
+        "brilliant",
+        "mercenary"
+      ],
+      "loyalty": 30,
+      "ambition": 60,
+      "tags": [
+        "carver",
+        "paid",
+        "carve-plan"
+      ],
+      "alive": true,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false
+    },
+    "npc_evey": {
+      "id": "npc_evey",
+      "name": "Evey",
+      "color": "pink",
+      "age": 25,
+      "faction": "fac_sons",
+      "location": "loc_yorkton",
+      "traits": [
+        "kind"
+      ],
+      "loyalty": 80,
+      "ambition": 20,
+      "tags": [
+        "sons-cell"
+      ],
+      "alive": true,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false
+    },
+    "npc_matteo": {
+      "id": "npc_matteo",
+      "name": "Matteo",
+      "color": "pink",
+      "age": 35,
+      "faction": "fac_sons",
+      "location": "loc_yorkton",
+      "traits": [
+        "refined",
+        "patient"
+      ],
+      "loyalty": 85,
+      "ambition": 20,
+      "tags": [
+        "sons-cell",
+        "etiquette-tutor",
+        "quicksilver-spouse"
+      ],
+      "alive": true,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false
+    },
+    "npc_titus": {
+      "id": "npc_titus",
+      "name": "Titus",
+      "color": "gold",
+      "age": 16,
+      "faction": "fac_sons",
+      "location": "loc_agea",
+      "traits": [
+        "brutal",
+        "vengeful"
+      ],
+      "loyalty": 70,
+      "ambition": 60,
+      "tags": [
+        "542nd-class",
+        "carved",
+        "secret-member"
+      ],
+      "alive": true,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false
+    },
+    "npc_regulus": {
+      "id": "npc_regulus",
+      "name": "Regulus ag Sun",
+      "color": "silver",
+      "age": 55,
+      "faction": null,
+      "location": "loc_phobos",
+      "traits": [
+        "greedy",
+        "pragmatic"
+      ],
+      "loyalty": 60,
+      "ambition": 70,
+      "tags": [
+        "quicksilver",
+        "sons-financier"
+      ],
+      "alive": true,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false
+    },
+    "npc_octavia": {
+      "id": "npc_octavia",
+      "name": "Octavia au Lune",
+      "color": "gold",
+      "age": 75,
+      "faction": "fac_sovereign",
+      "location": "loc_luna",
+      "traits": [
+        "cunning",
+        "cold"
+      ],
+      "loyalty": 90,
+      "ambition": 80,
+      "tags": [
+        "sovereign"
+      ],
+      "alive": true,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false
+    },
+    "npc_lysander": {
+      "id": "npc_lysander",
+      "name": "Lysander au Lune",
+      "color": "gold",
+      "age": 6,
+      "faction": "fac_sovereign",
+      "location": "loc_luna",
+      "traits": [
+        "curious"
+      ],
+      "loyalty": 80,
+      "ambition": 10,
+      "tags": [
+        "heir"
+      ],
+      "alive": true,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false
+    },
+    "npc_magnus": {
+      "id": "npc_magnus",
+      "name": "Magnus au Grimmus",
+      "color": "gold",
+      "age": 97,
+      "faction": "fac_sovereign",
+      "location": "loc_luna",
+      "traits": [
+        "ruthless",
+        "loyal"
+      ],
+      "loyalty": 95,
+      "ambition": 40,
+      "tags": [
+        "ash-lord",
+        "archimperator"
+      ],
+      "alive": true,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false
+    },
+    "npc_aja": {
+      "id": "npc_aja",
+      "name": "Aja au Grimmus",
+      "color": "gold",
+      "age": 45,
+      "faction": "fac_sovereign",
+      "location": "loc_luna",
+      "traits": [
+        "lethal",
+        "loyal"
+      ],
+      "loyalty": 95,
+      "ambition": 40,
+      "tags": [
+        "olympic-knight"
+      ],
+      "alive": true,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false
+    },
+    "npc_lorn": {
+      "id": "npc_lorn",
+      "name": "Lorn au Arcos",
+      "color": "gold",
+      "age": 90,
+      "faction": null,
+      "location": "loc_agea",
+      "traits": [
+        "honorable",
+        "weary"
+      ],
+      "loyalty": 50,
+      "ambition": 10,
+      "tags": [
+        "former-olympic-knight",
+        "drafter"
+      ],
+      "alive": true,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false
+    },
+    "npc_sevro": {
+      "id": "npc_sevro",
+      "name": "Sevro au Barca",
+      "color": "gold",
+      "age": 16,
+      "faction": null,
+      "location": "loc_institute",
+      "traits": [
+        "feral",
+        "loyal"
+      ],
+      "loyalty": 70,
+      "ambition": 40,
+      "tags": [
+        "542nd-class",
+        "half-red"
+      ],
+      "alive": true,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false
+    },
+    "npc_roque": {
+      "id": "npc_roque",
+      "name": "Roque au Fabii",
+      "color": "gold",
+      "age": 16,
+      "faction": null,
+      "location": "loc_agea",
+      "traits": [
+        "poetic",
+        "loyal"
+      ],
+      "loyalty": 70,
+      "ambition": 30,
+      "tags": [
+        "542nd-class"
+      ],
+      "alive": true,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false
+    },
+    "npc_tactus": {
+      "id": "npc_tactus",
+      "name": "Tactus au Rath",
+      "color": "gold",
+      "age": 16,
+      "faction": null,
+      "location": "loc_agea",
+      "traits": [
+        "reckless"
+      ],
+      "loyalty": 40,
+      "ambition": 50,
+      "tags": [
+        "542nd-class"
+      ],
+      "alive": true,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false
+    },
+    "npc_nero": {
+      "id": "npc_nero",
+      "name": "Nero au Augustus",
+      "color": "gold",
+      "age": 68,
+      "faction": "fac_augustus",
+      "location": "loc_agea",
+      "traits": [
+        "proud",
+        "ruthless"
+      ],
+      "loyalty": 90,
+      "ambition": 85,
+      "tags": [
+        "archgovernor"
+      ],
+      "alive": true,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false
+    },
+    "npc_adrius": {
+      "id": "npc_adrius",
+      "name": "Adrius au Augustus",
+      "color": "gold",
+      "age": 16,
+      "faction": "fac_augustus",
+      "location": "loc_agea",
+      "traits": [
+        "sociopathic",
+        "brilliant"
+      ],
+      "loyalty": 15,
+      "ambition": 100,
+      "tags": [
+        "542nd-class",
+        "jackal",
+        "hidden-ambition",
+        "claudius-plot"
+      ],
+      "alive": true,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false
+    },
+    "npc_virginia": {
+      "id": "npc_virginia",
+      "name": "Virginia au Augustus",
+      "color": "gold",
+      "age": 16,
+      "faction": "fac_augustus",
+      "location": "loc_agea",
+      "traits": [
+        "clever",
+        "compassionate"
+      ],
+      "loyalty": 50,
+      "ambition": 50,
+      "tags": [
+        "542nd-class",
+        "mustang"
+      ],
+      "alive": true,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false
+    },
+    "npc_tiberius": {
+      "id": "npc_tiberius",
+      "name": "Tiberius au Bellona",
+      "color": "gold",
+      "age": 62,
+      "faction": "fac_bellona",
+      "location": "loc_olympia",
+      "traits": [
+        "proud",
+        "vengeful"
+      ],
+      "loyalty": 90,
+      "ambition": 75,
+      "tags": [
+        "imperator"
+      ],
+      "alive": true,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false
+    },
+    "npc_karnus": {
+      "id": "npc_karnus",
+      "name": "Karnus au Bellona",
+      "color": "gold",
+      "age": 25,
+      "faction": "fac_bellona",
+      "location": "loc_olympia",
+      "traits": [
+        "brutal"
+      ],
+      "loyalty": 70,
+      "ambition": 60,
+      "tags": [
+        "peerless-scarred",
+        "claudius-plot"
+      ],
+      "alive": true,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false
+    },
+    "npc_cassius": {
+      "id": "npc_cassius",
+      "name": "Cassius au Bellona",
+      "color": "gold",
+      "age": 16,
+      "faction": "fac_bellona",
+      "location": "loc_olympia",
+      "traits": [
+        "charming",
+        "proud"
+      ],
+      "loyalty": 85,
+      "ambition": 55,
+      "tags": [
+        "542nd-class"
+      ],
+      "alive": true,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false
+    },
+    "npc_julian": {
+      "id": "npc_julian",
+      "name": "Julian au Bellona",
+      "color": "gold",
+      "age": 16,
+      "faction": "fac_bellona",
+      "location": "loc_olympia",
+      "traits": [
+        "gentle"
+      ],
+      "loyalty": 85,
+      "ambition": 20,
+      "tags": [
+        "542nd-class"
+      ],
+      "alive": true,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false
+    },
+    "npc_kavax": {
+      "id": "npc_kavax",
+      "name": "Kavax au Telemanus",
+      "color": "gold",
+      "age": 55,
+      "faction": "fac_telemanus",
+      "location": "loc_agea",
+      "traits": [
+        "jovial",
+        "loyal"
+      ],
+      "loyalty": 95,
+      "ambition": 30,
+      "tags": [],
+      "alive": true,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false
+    },
+    "npc_pax": {
+      "id": "npc_pax",
+      "name": "Pax au Telemanus",
+      "color": "gold",
+      "age": 16,
+      "faction": "fac_telemanus",
+      "location": "loc_agea",
+      "traits": [
+        "huge",
+        "loyal"
+      ],
+      "loyalty": 90,
+      "ambition": 30,
+      "tags": [
+        "542nd-class"
+      ],
+      "alive": true,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false
+    },
+    "npc_agrippina": {
+      "id": "npc_agrippina",
+      "name": "Agrippina au Julii",
+      "color": "gold",
+      "age": 55,
+      "faction": "fac_julii",
+      "location": "loc_agea",
+      "traits": [
+        "cunning",
+        "proud"
+      ],
+      "loyalty": 80,
+      "ambition": 80,
+      "tags": [],
+      "alive": true,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false
+    },
+    "npc_victra": {
+      "id": "npc_victra",
+      "name": "Victra au Julii",
+      "color": "gold",
+      "age": 20,
+      "faction": "fac_julii",
+      "location": "loc_agea",
+      "traits": [
+        "fierce",
+        "proud"
+      ],
+      "loyalty": 60,
+      "ambition": 60,
+      "tags": [],
+      "alive": true,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false
+    },
+    "npc_antonia": {
+      "id": "npc_antonia",
+      "name": "Antonia au Severus-Julii",
+      "color": "gold",
+      "age": 16,
+      "faction": "fac_julii",
+      "location": "loc_agea",
+      "traits": [
+        "cruel",
+        "cunning"
+      ],
+      "loyalty": 40,
+      "ambition": 80,
+      "tags": [
+        "542nd-class"
+      ],
+      "alive": true,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false
+    },
+    "npc_romulus": {
+      "id": "npc_romulus",
+      "name": "Romulus au Raa",
+      "color": "gold",
+      "age": 45,
+      "faction": "fac_rim",
+      "location": "loc_rim",
+      "traits": [
+        "honorable",
+        "proud"
+      ],
+      "loyalty": 85,
+      "ambition": 50,
+      "tags": [
+        "moon-lord",
+        "archgovernor"
+      ],
+      "alive": true,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false
+    },
+    "npc_f_542nd-class_01": {
+      "id": "npc_f_542nd-class_01",
+      "name": "Gaius au Caecilii",
+      "color": "gold",
+      "age": 17,
+      "alive": true,
+      "faction": null,
+      "location": "loc_agea",
+      "traits": [
+        "gentle"
+      ],
+      "loyalty": 54,
+      "ambition": 13,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false,
+      "tags": [
+        "filler",
+        "filler:542nd-class",
+        "542nd-class"
+      ]
+    },
+    "npc_f_542nd-class_02": {
+      "id": "npc_f_542nd-class_02",
+      "name": "Flavia au Aemilii",
+      "color": "gold",
+      "age": 15,
+      "alive": true,
+      "faction": null,
+      "location": "loc_agea",
+      "traits": [
+        "bitter"
+      ],
+      "loyalty": 74,
+      "ambition": 58,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false,
+      "tags": [
+        "filler",
+        "filler:542nd-class",
+        "542nd-class"
+      ]
+    },
+    "npc_f_542nd-class_03": {
+      "id": "npc_f_542nd-class_03",
+      "name": "Septimus au Flavii",
+      "color": "gold",
+      "age": 15,
+      "alive": true,
+      "faction": null,
+      "location": "loc_agea",
+      "traits": [
+        "patient"
+      ],
+      "loyalty": 56,
+      "ambition": 21,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false,
+      "tags": [
+        "filler",
+        "filler:542nd-class",
+        "542nd-class"
+      ]
+    },
+    "npc_f_542nd-class_04": {
+      "id": "npc_f_542nd-class_04",
+      "name": "Cornelia au Licinii",
+      "color": "gold",
+      "age": 16,
+      "alive": true,
+      "faction": null,
+      "location": "loc_agea",
+      "traits": [
+        "curious"
+      ],
+      "loyalty": 60,
+      "ambition": 28,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false,
+      "tags": [
+        "filler",
+        "filler:542nd-class",
+        "542nd-class"
+      ]
+    },
+    "npc_f_542nd-class_05": {
+      "id": "npc_f_542nd-class_05",
+      "name": "Decimus au Junii",
+      "color": "gold",
+      "age": 16,
+      "alive": true,
+      "faction": null,
+      "location": "loc_agea",
+      "traits": [
+        "curious"
+      ],
+      "loyalty": 51,
+      "ambition": 29,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false,
+      "tags": [
+        "filler",
+        "filler:542nd-class",
+        "542nd-class"
+      ]
+    },
+    "npc_f_542nd-class_06": {
+      "id": "npc_f_542nd-class_06",
+      "name": "Septimus au Domitii",
+      "color": "gold",
+      "age": 16,
+      "alive": true,
+      "faction": null,
+      "location": "loc_agea",
+      "traits": [
+        "greedy"
+      ],
+      "loyalty": 67,
+      "ambition": 12,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false,
+      "tags": [
+        "filler",
+        "filler:542nd-class",
+        "542nd-class"
+      ]
+    },
+    "npc_f_542nd-class_07": {
+      "id": "npc_f_542nd-class_07",
+      "name": "Quintus au Flavii",
+      "color": "gold",
+      "age": 17,
+      "alive": true,
+      "faction": null,
+      "location": "loc_agea",
+      "traits": [
+        "stoic"
+      ],
+      "loyalty": 79,
+      "ambition": 61,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false,
+      "tags": [
+        "filler",
+        "filler:542nd-class",
+        "542nd-class"
+      ]
+    },
+    "npc_f_542nd-class_08": {
+      "id": "npc_f_542nd-class_08",
+      "name": "Drusilla au Caecilii",
+      "color": "gold",
+      "age": 15,
+      "alive": true,
+      "faction": null,
+      "location": "loc_agea",
+      "traits": [
+        "poetic"
+      ],
+      "loyalty": 35,
+      "ambition": 42,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false,
+      "tags": [
+        "filler",
+        "filler:542nd-class",
+        "542nd-class"
+      ]
+    },
+    "npc_f_542nd-class_09": {
+      "id": "npc_f_542nd-class_09",
+      "name": "Marcia au Licinii",
+      "color": "gold",
+      "age": 15,
+      "alive": true,
+      "faction": null,
+      "location": "loc_agea",
+      "traits": [
+        "proud"
+      ],
+      "loyalty": 68,
+      "ambition": 46,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false,
+      "tags": [
+        "filler",
+        "filler:542nd-class",
+        "542nd-class"
+      ]
+    },
+    "npc_f_542nd-class_10": {
+      "id": "npc_f_542nd-class_10",
+      "name": "Livia au Aemilii",
+      "color": "gold",
+      "age": 16,
+      "alive": true,
+      "faction": null,
+      "location": "loc_agea",
+      "traits": [
+        "brilliant"
+      ],
+      "loyalty": 76,
+      "ambition": 54,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false,
+      "tags": [
+        "filler",
+        "filler:542nd-class",
+        "542nd-class"
+      ]
+    },
+    "npc_f_542nd-class_11": {
+      "id": "npc_f_542nd-class_11",
+      "name": "Quintus au Cornelii",
+      "color": "gold",
+      "age": 16,
+      "alive": true,
+      "faction": null,
+      "location": "loc_agea",
+      "traits": [
+        "brilliant"
+      ],
+      "loyalty": 54,
+      "ambition": 65,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false,
+      "tags": [
+        "filler",
+        "filler:542nd-class",
+        "542nd-class"
+      ]
+    },
+    "npc_f_542nd-class_12": {
+      "id": "npc_f_542nd-class_12",
+      "name": "Aurelia au Licinii",
+      "color": "gold",
+      "age": 17,
+      "alive": true,
+      "faction": null,
+      "location": "loc_agea",
+      "traits": [
+        "cheerful"
+      ],
+      "loyalty": 56,
+      "ambition": 33,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false,
+      "tags": [
+        "filler",
+        "filler:542nd-class",
+        "542nd-class"
+      ]
+    },
+    "npc_f_agea-coppers_01": {
+      "id": "npc_f_agea-coppers_01",
+      "name": "Tobiah cu Quarle",
+      "color": "copper",
+      "age": 46,
+      "alive": true,
+      "faction": "fac_augustus",
+      "location": "loc_agea",
+      "traits": [
+        "charming"
+      ],
+      "loyalty": 30,
+      "ambition": 70,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false,
+      "tags": [
+        "filler",
+        "filler:agea-coppers",
+        "administrator"
+      ]
+    },
+    "npc_f_agea-coppers_02": {
+      "id": "npc_f_agea-coppers_02",
+      "name": "Oswin cu Pell",
+      "color": "copper",
+      "age": 49,
+      "alive": true,
+      "faction": "fac_augustus",
+      "location": "loc_agea",
+      "traits": [
+        "lethal"
+      ],
+      "loyalty": 37,
+      "ambition": 68,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false,
+      "tags": [
+        "filler",
+        "filler:agea-coppers",
+        "administrator"
+      ]
+    },
+    "npc_f_agea-grays_01": {
+      "id": "npc_f_agea-grays_01",
+      "name": "Sten ti Lindqvist",
+      "color": "gray",
+      "age": 41,
+      "alive": true,
+      "faction": "fac_augustus",
+      "location": "loc_agea",
+      "traits": [
+        "sociopathic"
+      ],
+      "loyalty": 65,
+      "ambition": 27,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false,
+      "tags": [
+        "filler",
+        "filler:agea-grays",
+        "garrison"
+      ]
+    },
+    "npc_f_agea-grays_02": {
+      "id": "npc_f_agea-grays_02",
+      "name": "Hask ti Moreau",
+      "color": "gray",
+      "age": 42,
+      "alive": true,
+      "faction": "fac_augustus",
+      "location": "loc_agea",
+      "traits": [
+        "huge"
+      ],
+      "loyalty": 51,
+      "ambition": 38,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false,
+      "tags": [
+        "filler",
+        "filler:agea-grays",
+        "garrison"
+      ]
+    },
+    "npc_f_agea-grays_03": {
+      "id": "npc_f_agea-grays_03",
+      "name": "Hask ti Okafor",
+      "color": "gray",
+      "age": 45,
+      "alive": true,
+      "faction": "fac_augustus",
+      "location": "loc_agea",
+      "traits": [
+        "lethal"
+      ],
+      "loyalty": 66,
+      "ambition": 32,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false,
+      "tags": [
+        "filler",
+        "filler:agea-grays",
+        "garrison"
+      ]
+    },
+    "npc_f_lykos-clansfolk_01": {
+      "id": "npc_f_lykos-clansfolk_01",
+      "name": "Rua",
+      "color": "red",
+      "age": 15,
+      "alive": true,
+      "faction": null,
+      "location": "loc_lykos",
+      "traits": [
+        "brutal"
+      ],
+      "loyalty": 38,
+      "ambition": 51,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false,
+      "tags": [
+        "filler",
+        "filler:lykos-clansfolk",
+        "clan"
+      ]
+    },
+    "npc_f_lykos-clansfolk_02": {
+      "id": "npc_f_lykos-clansfolk_02",
+      "name": "Bram",
+      "color": "red",
+      "age": 18,
+      "alive": true,
+      "faction": null,
+      "location": "loc_lykos",
+      "traits": [
+        "ruthless"
+      ],
+      "loyalty": 37,
+      "ambition": 31,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false,
+      "tags": [
+        "filler",
+        "filler:lykos-clansfolk",
+        "clan"
+      ]
+    },
+    "npc_f_lykos-clansfolk_03": {
+      "id": "npc_f_lykos-clansfolk_03",
+      "name": "Mairin",
+      "color": "red",
+      "age": 47,
+      "alive": true,
+      "faction": null,
+      "location": "loc_lykos",
+      "traits": [
+        "lethal"
+      ],
+      "loyalty": 31,
+      "ambition": 19,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false,
+      "tags": [
+        "filler",
+        "filler:lykos-clansfolk",
+        "clan"
+      ]
+    },
+    "npc_f_lykos-clansfolk_04": {
+      "id": "npc_f_lykos-clansfolk_04",
+      "name": "Tuala",
+      "color": "red",
+      "age": 33,
+      "alive": true,
+      "faction": null,
+      "location": "loc_lykos",
+      "traits": [
+        "curious"
+      ],
+      "loyalty": 58,
+      "ambition": 36,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false,
+      "tags": [
+        "filler",
+        "filler:lykos-clansfolk",
+        "clan"
+      ]
+    },
+    "npc_f_lykos-clansfolk_05": {
+      "id": "npc_f_lykos-clansfolk_05",
+      "name": "Mave",
+      "color": "red",
+      "age": 35,
+      "alive": true,
+      "faction": null,
+      "location": "loc_lykos",
+      "traits": [
+        "fierce"
+      ],
+      "loyalty": 62,
+      "ambition": 62,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false,
+      "tags": [
+        "filler",
+        "filler:lykos-clansfolk",
+        "clan"
+      ]
+    },
+    "npc_f_lykos-clansfolk_06": {
+      "id": "npc_f_lykos-clansfolk_06",
+      "name": "Ailbe",
+      "color": "red",
+      "age": 23,
+      "alive": true,
+      "faction": null,
+      "location": "loc_lykos",
+      "traits": [
+        "honorable"
+      ],
+      "loyalty": 79,
+      "ambition": 56,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false,
+      "tags": [
+        "filler",
+        "filler:lykos-clansfolk",
+        "clan"
+      ]
+    },
+    "npc_f_lykos-clansfolk_07": {
+      "id": "npc_f_lykos-clansfolk_07",
+      "name": "Ide",
+      "color": "red",
+      "age": 38,
+      "alive": true,
+      "faction": null,
+      "location": "loc_lykos",
+      "traits": [
+        "cruel"
+      ],
+      "loyalty": 34,
+      "ambition": 19,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false,
+      "tags": [
+        "filler",
+        "filler:lykos-clansfolk",
+        "clan"
+      ]
+    },
+    "npc_f_lykos-clansfolk_08": {
+      "id": "npc_f_lykos-clansfolk_08",
+      "name": "Ronan",
+      "color": "red",
+      "age": 40,
+      "alive": true,
+      "faction": null,
+      "location": "loc_lykos",
+      "traits": [
+        "brutal"
+      ],
+      "loyalty": 73,
+      "ambition": 49,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false,
+      "tags": [
+        "filler",
+        "filler:lykos-clansfolk",
+        "clan"
+      ]
+    },
+    "npc_f_lykos-clansfolk_09": {
+      "id": "npc_f_lykos-clansfolk_09",
+      "name": "Talla",
+      "color": "red",
+      "age": 42,
+      "alive": true,
+      "faction": null,
+      "location": "loc_lykos",
+      "traits": [
+        "devout"
+      ],
+      "loyalty": 77,
+      "ambition": 44,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false,
+      "tags": [
+        "filler",
+        "filler:lykos-clansfolk",
+        "clan"
+      ]
+    },
+    "npc_f_lykos-clansfolk_10": {
+      "id": "npc_f_lykos-clansfolk_10",
+      "name": "Eamon",
+      "color": "red",
+      "age": 32,
+      "alive": true,
+      "faction": null,
+      "location": "loc_lykos",
+      "traits": [
+        "curious"
+      ],
+      "loyalty": 43,
+      "ambition": 53,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false,
+      "tags": [
+        "filler",
+        "filler:lykos-clansfolk",
+        "clan"
+      ]
+    },
+    "npc_f_lykos-clansfolk_11": {
+      "id": "npc_f_lykos-clansfolk_11",
+      "name": "Grainne",
+      "color": "red",
+      "age": 50,
+      "alive": true,
+      "faction": null,
+      "location": "loc_lykos",
+      "traits": [
+        "patient"
+      ],
+      "loyalty": 48,
+      "ambition": 66,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false,
+      "tags": [
+        "filler",
+        "filler:lykos-clansfolk",
+        "clan"
+      ]
+    },
+    "npc_f_lykos-clansfolk_12": {
+      "id": "npc_f_lykos-clansfolk_12",
+      "name": "Una",
+      "color": "red",
+      "age": 29,
+      "alive": true,
+      "faction": null,
+      "location": "loc_lykos",
+      "traits": [
+        "vengeful"
+      ],
+      "loyalty": 78,
+      "ambition": 13,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false,
+      "tags": [
+        "filler",
+        "filler:lykos-clansfolk",
+        "clan"
+      ]
+    },
+    "npc_f_lykos-clansfolk_13": {
+      "id": "npc_f_lykos-clansfolk_13",
+      "name": "Dara",
+      "color": "red",
+      "age": 32,
+      "alive": true,
+      "faction": null,
+      "location": "loc_lykos",
+      "traits": [
+        "loyal"
+      ],
+      "loyalty": 40,
+      "ambition": 59,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false,
+      "tags": [
+        "filler",
+        "filler:lykos-clansfolk",
+        "clan"
+      ]
+    },
+    "npc_f_lykos-clansfolk_14": {
+      "id": "npc_f_lykos-clansfolk_14",
+      "name": "Muirne",
+      "color": "red",
+      "age": 27,
+      "alive": true,
+      "faction": null,
+      "location": "loc_lykos",
+      "traits": [
+        "kind"
+      ],
+      "loyalty": 75,
+      "ambition": 58,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false,
+      "tags": [
+        "filler",
+        "filler:lykos-clansfolk",
+        "clan"
+      ]
+    },
+    "npc_f_lykos-clansfolk_15": {
+      "id": "npc_f_lykos-clansfolk_15",
+      "name": "Fenn",
+      "color": "red",
+      "age": 21,
+      "alive": true,
+      "faction": null,
+      "location": "loc_lykos",
+      "traits": [
+        "feral"
+      ],
+      "loyalty": 59,
+      "ambition": 48,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false,
+      "tags": [
+        "filler",
+        "filler:lykos-clansfolk",
+        "clan"
+      ]
+    },
+    "npc_f_lykos-clansfolk_16": {
+      "id": "npc_f_lykos-clansfolk_16",
+      "name": "Dervla",
+      "color": "red",
+      "age": 31,
+      "alive": true,
+      "faction": null,
+      "location": "loc_lykos",
+      "traits": [
+        "reckless"
+      ],
+      "loyalty": 76,
+      "ambition": 51,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false,
+      "tags": [
+        "filler",
+        "filler:lykos-clansfolk",
+        "clan"
+      ]
+    },
+    "npc_f_lykos-clansfolk_17": {
+      "id": "npc_f_lykos-clansfolk_17",
+      "name": "Fionn",
+      "color": "red",
+      "age": 23,
+      "alive": true,
+      "faction": null,
+      "location": "loc_lykos",
+      "traits": [
+        "charming"
+      ],
+      "loyalty": 73,
+      "ambition": 70,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false,
+      "tags": [
+        "filler",
+        "filler:lykos-clansfolk",
+        "clan"
+      ]
+    },
+    "npc_f_lykos-clansfolk_18": {
+      "id": "npc_f_lykos-clansfolk_18",
+      "name": "Lir",
+      "color": "red",
+      "age": 44,
+      "alive": true,
+      "faction": null,
+      "location": "loc_lykos",
+      "traits": [
+        "idealistic"
+      ],
+      "loyalty": 74,
+      "ambition": 15,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false,
+      "tags": [
+        "filler",
+        "filler:lykos-clansfolk",
+        "clan"
+      ]
+    },
+    "npc_f_lykos-clansfolk_19": {
+      "id": "npc_f_lykos-clansfolk_19",
+      "name": "Niall",
+      "color": "red",
+      "age": 47,
+      "alive": true,
+      "faction": null,
+      "location": "loc_lykos",
+      "traits": [
+        "jovial"
+      ],
+      "loyalty": 46,
+      "ambition": 68,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false,
+      "tags": [
+        "filler",
+        "filler:lykos-clansfolk",
+        "clan"
+      ]
+    },
+    "npc_f_lykos-clansfolk_20": {
+      "id": "npc_f_lykos-clansfolk_20",
+      "name": "Dallan",
+      "color": "red",
+      "age": 19,
+      "alive": true,
+      "faction": null,
+      "location": "loc_lykos",
+      "traits": [
+        "ruthless"
+      ],
+      "loyalty": 60,
+      "ambition": 34,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false,
+      "tags": [
+        "filler",
+        "filler:lykos-clansfolk",
+        "clan"
+      ]
+    },
+    "npc_f_lykos-coppers_01": {
+      "id": "npc_f_lykos-coppers_01",
+      "name": "Pellam cu Quarle",
+      "color": "copper",
+      "age": 31,
+      "alive": true,
+      "faction": "fac_augustus",
+      "location": "loc_lykos",
+      "traits": [
+        "sociopathic"
+      ],
+      "loyalty": 71,
+      "ambition": 38,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false,
+      "tags": [
+        "filler",
+        "filler:lykos-coppers",
+        "administrator"
+      ]
+    },
+    "npc_f_lykos-coppers_02": {
+      "id": "npc_f_lykos-coppers_02",
+      "name": "Rufin cu Varro",
+      "color": "copper",
+      "age": 46,
+      "alive": true,
+      "faction": "fac_augustus",
+      "location": "loc_lykos",
+      "traits": [
+        "gifted"
+      ],
+      "loyalty": 57,
+      "ambition": 53,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false,
+      "tags": [
+        "filler",
+        "filler:lykos-coppers",
+        "administrator"
+      ]
+    },
+    "npc_f_lykos-grays_01": {
+      "id": "npc_f_lykos-grays_01",
+      "name": "Corl ti Okafor",
+      "color": "gray",
+      "age": 41,
+      "alive": true,
+      "faction": "fac_augustus",
+      "location": "loc_lykos",
+      "traits": [
+        "proud"
+      ],
+      "loyalty": 31,
+      "ambition": 48,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false,
+      "tags": [
+        "filler",
+        "filler:lykos-grays",
+        "garrison"
+      ]
+    },
+    "npc_f_lykos-grays_02": {
+      "id": "npc_f_lykos-grays_02",
+      "name": "Corl ti Moreau",
+      "color": "gray",
+      "age": 37,
+      "alive": true,
+      "faction": "fac_augustus",
+      "location": "loc_lykos",
+      "traits": [
+        "idealistic"
+      ],
+      "loyalty": 61,
+      "ambition": 60,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false,
+      "tags": [
+        "filler",
+        "filler:lykos-grays",
+        "garrison"
+      ]
+    },
+    "npc_f_lykos-grays_03": {
+      "id": "npc_f_lykos-grays_03",
+      "name": "Ivo ti Adeyemi",
+      "color": "gray",
+      "age": 39,
+      "alive": true,
+      "faction": "fac_augustus",
+      "location": "loc_lykos",
+      "traits": [
+        "pragmatic"
+      ],
+      "loyalty": 78,
+      "ambition": 15,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false,
+      "tags": [
+        "filler",
+        "filler:lykos-grays",
+        "garrison"
+      ]
+    },
+    "npc_f_lykos-sons-cell_01": {
+      "id": "npc_f_lykos-sons-cell_01",
+      "name": "Fiach",
+      "color": "red",
+      "age": 19,
+      "alive": true,
+      "faction": "fac_sons",
+      "location": "loc_lykos",
+      "traits": [
+        "timid"
+      ],
+      "loyalty": 75,
+      "ambition": 19,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false,
+      "tags": [
+        "filler",
+        "filler:lykos-sons-cell",
+        "sons-cell",
+        "secret-member"
+      ]
+    },
+    "npc_f_lykos-sons-cell_02": {
+      "id": "npc_f_lykos-sons-cell_02",
+      "name": "Orla",
+      "color": "red",
+      "age": 32,
+      "alive": true,
+      "faction": "fac_sons",
+      "location": "loc_lykos",
+      "traits": [
+        "lethal"
+      ],
+      "loyalty": 56,
+      "ambition": 51,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false,
+      "tags": [
+        "filler",
+        "filler:lykos-sons-cell",
+        "sons-cell",
+        "secret-member"
+      ]
+    },
+    "npc_f_lykos-sons-cell_03": {
+      "id": "npc_f_lykos-sons-cell_03",
+      "name": "Sile",
+      "color": "red",
+      "age": 22,
+      "alive": true,
+      "faction": "fac_sons",
+      "location": "loc_lykos",
+      "traits": [
+        "compassionate"
+      ],
+      "loyalty": 42,
+      "ambition": 60,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false,
+      "tags": [
+        "filler",
+        "filler:lykos-sons-cell",
+        "sons-cell",
+        "secret-member"
+      ]
+    },
+    "npc_f_olympia-grays_01": {
+      "id": "npc_f_olympia-grays_01",
+      "name": "Brusk ti Kowal",
+      "color": "gray",
+      "age": 44,
+      "alive": true,
+      "faction": "fac_bellona",
+      "location": "loc_olympia",
+      "traits": [
+        "idealistic"
+      ],
+      "loyalty": 41,
+      "ambition": 47,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false,
+      "tags": [
+        "filler",
+        "filler:olympia-grays",
+        "garrison"
+      ]
+    },
+    "npc_f_olympia-grays_02": {
+      "id": "npc_f_olympia-grays_02",
+      "name": "Corl ti Lindqvist",
+      "color": "gray",
+      "age": 41,
+      "alive": true,
+      "faction": "fac_bellona",
+      "location": "loc_olympia",
+      "traits": [
+        "irreverent"
+      ],
+      "loyalty": 75,
+      "ambition": 57,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false,
+      "tags": [
+        "filler",
+        "filler:olympia-grays",
+        "garrison"
+      ]
+    },
+    "npc_f_rim-kin_01": {
+      "id": "npc_f_rim-kin_01",
+      "name": "Septimus au Raa",
+      "color": "gold",
+      "age": 36,
+      "alive": true,
+      "faction": "fac_rim",
+      "location": "loc_rim",
+      "traits": [
+        "jovial"
+      ],
+      "loyalty": 61,
+      "ambition": 64,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false,
+      "tags": [
+        "filler",
+        "filler:rim-kin",
+        "kin"
+      ]
+    },
+    "npc_f_rim-kin_02": {
+      "id": "npc_f_rim-kin_02",
+      "name": "Flavia au Raa",
+      "color": "gold",
+      "age": 40,
+      "alive": true,
+      "faction": "fac_rim",
+      "location": "loc_rim",
+      "traits": [
+        "curious"
+      ],
+      "loyalty": 53,
+      "ambition": 68,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false,
+      "tags": [
+        "filler",
+        "filler:rim-kin",
+        "kin"
+      ]
+    },
+    "npc_f_rim-kin_03": {
+      "id": "npc_f_rim-kin_03",
+      "name": "Tullius au Raa",
+      "color": "gold",
+      "age": 25,
+      "alive": true,
+      "faction": "fac_rim",
+      "location": "loc_rim",
+      "traits": [
+        "bitter"
+      ],
+      "loyalty": 60,
+      "ambition": 33,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false,
+      "tags": [
+        "filler",
+        "filler:rim-kin",
+        "kin"
+      ]
+    },
+    "npc_f_telemanus-kin_01": {
+      "id": "npc_f_telemanus-kin_01",
+      "name": "Lucius au Telemanus",
+      "color": "gold",
+      "age": 19,
+      "alive": true,
+      "faction": "fac_telemanus",
+      "location": "loc_agea",
+      "traits": [
+        "mercenary"
+      ],
+      "loyalty": 50,
+      "ambition": 67,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false,
+      "tags": [
+        "filler",
+        "filler:telemanus-kin",
+        "kin"
+      ]
+    },
+    "npc_f_telemanus-kin_02": {
+      "id": "npc_f_telemanus-kin_02",
+      "name": "Septimus au Telemanus",
+      "color": "gold",
+      "age": 26,
+      "alive": true,
+      "faction": "fac_telemanus",
+      "location": "loc_agea",
+      "traits": [
+        "curious"
+      ],
+      "loyalty": 53,
+      "ambition": 40,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false,
+      "tags": [
+        "filler",
+        "filler:telemanus-kin",
+        "kin"
+      ]
+    },
+    "npc_f_yorkton-grays_01": {
+      "id": "npc_f_yorkton-grays_01",
+      "name": "Tolan ti Lindqvist",
+      "color": "gray",
+      "age": 28,
+      "alive": true,
+      "faction": "fac_augustus",
+      "location": "loc_yorkton",
+      "traits": [
+        "ambitious"
+      ],
+      "loyalty": 38,
+      "ambition": 31,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false,
+      "tags": [
+        "filler",
+        "filler:yorkton-grays",
+        "garrison"
+      ]
+    },
+    "npc_f_yorkton-grays_02": {
+      "id": "npc_f_yorkton-grays_02",
+      "name": "Tolan ti Okafor",
+      "color": "gray",
+      "age": 36,
+      "alive": true,
+      "faction": "fac_augustus",
+      "location": "loc_yorkton",
+      "traits": [
+        "curious"
+      ],
+      "loyalty": 62,
+      "ambition": 42,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false,
+      "tags": [
+        "filler",
+        "filler:yorkton-grays",
+        "garrison"
+      ]
+    },
+    "npc_f_yorkton-sons-cell_01": {
+      "id": "npc_f_yorkton-sons-cell_01",
+      "name": "Teague",
+      "color": "red",
+      "age": 24,
+      "alive": true,
+      "faction": "fac_sons",
+      "location": "loc_yorkton",
+      "traits": [
+        "idealistic"
+      ],
+      "loyalty": 51,
+      "ambition": 44,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false,
+      "tags": [
+        "filler",
+        "filler:yorkton-sons-cell",
+        "sons-cell"
+      ]
+    },
+    "npc_f_yorkton-sons-cell_02": {
+      "id": "npc_f_yorkton-sons-cell_02",
+      "name": "Sefa",
+      "color": "red",
+      "age": 45,
+      "alive": true,
+      "faction": "fac_sons",
+      "location": "loc_yorkton",
+      "traits": [
+        "jovial"
+      ],
+      "loyalty": 52,
+      "ambition": 58,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false,
+      "tags": [
+        "filler",
+        "filler:yorkton-sons-cell",
+        "sons-cell"
+      ]
+    },
+    "npc_f_yorkton-sons-cell_03": {
+      "id": "npc_f_yorkton-sons-cell_03",
+      "name": "Aed",
+      "color": "red",
+      "age": 37,
+      "alive": true,
+      "faction": "fac_sons",
+      "location": "loc_yorkton",
+      "traits": [
+        "sociopathic"
+      ],
+      "loyalty": 39,
+      "ambition": 60,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false,
+      "tags": [
+        "filler",
+        "filler:yorkton-sons-cell",
+        "sons-cell"
+      ]
+    },
+    "npc_f_yorkton-sons-cell_04": {
+      "id": "npc_f_yorkton-sons-cell_04",
+      "name": "Tam",
+      "color": "red",
+      "age": 18,
+      "alive": true,
+      "faction": "fac_sons",
+      "location": "loc_yorkton",
+      "traits": [
+        "stoic"
+      ],
+      "loyalty": 60,
+      "ambition": 12,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false,
+      "tags": [
+        "filler",
+        "filler:yorkton-sons-cell",
+        "sons-cell"
+      ]
+    }
+  },
+  "chronicle": [],
+  "causeIndex": {},
+  "nextEventSeq": 1
+}

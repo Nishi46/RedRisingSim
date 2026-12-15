@@ -17,7 +17,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "simulate": "tsx scripts/simulate.ts",
-    "soak": "tsx scripts/soak.ts"
+    "soak": "tsx scripts/soak.ts",
+    "test:properties": "PROPERTY_RUNS=100 vitest run tests/sim/properties.test.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

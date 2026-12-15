@@ -4,3 +4,4 @@ coverage/
 package-lock.json
 .claude/
 *.md
+__snapshots__/

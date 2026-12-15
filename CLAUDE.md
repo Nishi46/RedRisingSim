@@ -29,9 +29,10 @@ npm run dev / build    # vite; build = tsc -b && vite build
 npm run simulate -- --seed 42 --turns 200            # print the chronicle (--summary for the end state)
 npm run simulate -- --seed 42 --turns 200 --why we_00123   # cause tree of one event
 npm run soak -- --seeds 50 --turns 300               # many seeds: fails on crash/NaN/out-of-range; prints how often revolts, wars, falls happen
+npm run test:properties                              # property tests on 100 seeds each (~50 s; npm test runs them on 20)
 ```
 
-CI (`.github/workflows/ci.yml`) runs format check, lint, typecheck, test, build and a 10-seed mini soak on every push to main and every PR. `npm run lint:content` comes with the game phase.
+CI (`.github/workflows/ci.yml`) runs format check, lint, typecheck, test, build, the 100-seed property tests and a 10-seed mini soak on every push to main and every PR. `npm run lint:content` comes with the game phase.
 
 ## Architecture rules that span the codebase
 
@@ -52,5 +53,6 @@ TDD: write the sim test first for every system function. System tests build a sm
 
 - `tests/sim/causality.test.ts` checks that the four §7.6 cause chains come out of the full tick.
 - `tests/sim/properties.test.ts` holds the fast-check invariants (no NaN, ranges, dead NPCs and factions never act, causes point backwards).
+- `tests/sim/worldgen.test.ts` snapshots the whole generated seed 42 world in `tests/sim/__snapshots__/world-seed42.json`; update it the same way when worldgen or content changes on purpose.
 - `tests/sim/golden.test.ts` holds the golden snapshot: the seed 42 × 200-season chronicle in `tests/sim/__snapshots__/golden-seed42-200.txt`. Any engine behaviour change alters it. If the change is deliberate, update it in the same PR with `npx vitest run tests/sim/golden.test.ts -u` and read the diff; otherwise a change is a bug.
 - After balance changes, run `npm run soak` and compare the distributions.

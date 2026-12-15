@@ -125,9 +125,10 @@ describe('newGame', () => {
     expect(s.world.locations.loc_lykos).not.toBe(content.locations[0]);
   });
 
-  it('matches the seed 42 world snapshot', () => {
+  // The whole generated world for seed 42: factions, locations, relations and every NPC. A change to worldgen or
+  // content shows up here as a diff; update deliberately with `npx vitest run tests/sim/worldgen.test.ts -u`.
+  it('matches the seed 42 world snapshot', async () => {
     const s = newGame({ seed: 42, content: canonContent });
-    const fillers = Object.values(s.npcs).filter((n) => n.tags.includes('filler'));
-    expect(fillers.slice(0, 6).map((n) => `${n.id} ${n.name} (${String(n.age)})`)).toMatchSnapshot();
+    await expect(`${JSON.stringify(s, null, 2)}\n`).toMatchFileSnapshot('__snapshots__/world-seed42.json');
   });
 });
