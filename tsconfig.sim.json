@@ -6,5 +6,6 @@
     "types": [],
     "exactOptionalPropertyTypes": true
   },
-  "include": ["src/sim", "src/content", "tests"]
+  "include": ["src/sim", "src/content", "tests"],
+  "exclude": ["tests/ui"]
 }

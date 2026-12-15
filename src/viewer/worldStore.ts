@@ -12,6 +12,7 @@ import { createStore, type StoreApi } from 'zustand/vanilla';
 import { advanceWorld, newGame, type GameState, type Intervention, type ScheduledIntervention } from '../sim';
 import type { WorldContent } from '../sim';
 import { DEFAULT_FILTERS as DEFAULT_GRAPH_FILTERS, type GraphFilters } from './graph/types';
+import { LENSES, SYSTEM_STOP, type CameraStop, type Lens } from './scene/types';
 
 export { EDGE_TYPES, NODE_TYPES, type EdgeType, type NodeType } from './graph/types';
 
@@ -32,6 +33,19 @@ export const DEFAULT_FILTERS: ViewerFilters = { ...DEFAULT_GRAPH_FILTERS, tags: 
 
 export const DEFAULT_MAX_SEASONS = 500;
 
+export type ViewerTab = 'worlds' | 'ledgers' | 'society' | 'fate';
+
+/** View state (§10.3): which tab, where the camera is, whether the panels are hidden, which lenses are on. */
+export interface ViewState {
+  tab: ViewerTab;
+  stop: CameraStop;
+  cinematic: boolean;
+  /** Always in LENSES order. */
+  lenses: readonly Lens[];
+}
+
+export const DEFAULT_VIEW: ViewState = { tab: 'worlds', stop: SYSTEM_STOP, cinematic: false, lenses: [...LENSES] };
+
 export interface WorldViewerState {
   seed: number;
   /** Index = turn. Never longer than maxSeasons + 1. */
@@ -45,6 +59,7 @@ export interface WorldViewerState {
   interventions: readonly ScheduledIntervention[];
   /** The last turn the store will compute. */
   maxSeasons: number;
+  view: ViewState;
 
   newSeed: (seed: number) => void;
   stepForward: () => void;
@@ -60,6 +75,10 @@ export interface WorldViewerState {
   setFilters: (filters: Partial<ViewerFilters>) => void;
   addIntervention: (turn: number, action: Intervention) => void;
   removeIntervention: (index: number) => void;
+  setTab: (tab: ViewerTab) => void;
+  setStop: (stop: CameraStop) => void;
+  toggleCinematic: () => void;
+  toggleLens: (lens: Lens) => void;
 }
 
 export type WorldStore = StoreApi<WorldViewerState>;
@@ -142,8 +161,11 @@ export function createWorldStore({ content, seed, maxSeasons = DEFAULT_MAX_SEASO
       filters: DEFAULT_FILTERS,
       maxSeasons,
 
+      view: DEFAULT_VIEW,
+
       newSeed: (s) => {
-        set(fresh(s));
+        // A new world: the camera goes home; the tab, lenses and cinematic mode are the viewer's, so they stay.
+        set({ ...fresh(s), view: { ...get().view, stop: SYSTEM_STOP } });
       },
       stepForward: () => {
         goTo(get().cursor + 1);
@@ -187,6 +209,21 @@ export function createWorldStore({ content, seed, maxSeasons = DEFAULT_MAX_SEASO
           log.filter((_, i) => i !== index),
           removed.turn,
         );
+      },
+      setTab: (tab) => {
+        set({ view: { ...get().view, tab } });
+      },
+      setStop: (stop) => {
+        set({ view: { ...get().view, stop } });
+      },
+      toggleCinematic: () => {
+        const { view } = get();
+        set({ view: { ...view, cinematic: !view.cinematic } });
+      },
+      toggleLens: (lens) => {
+        const { view } = get();
+        const on = view.lenses.includes(lens);
+        set({ view: { ...view, lenses: LENSES.filter((l) => (l === lens ? !on : view.lenses.includes(l))) } });
       },
     };
   });

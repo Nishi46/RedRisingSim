@@ -2,6 +2,18 @@ import js from '@eslint/js';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
+// three.js and react-three-fiber live only in src/viewer/scene/, a lazy chunk (ARCHITECTURE.md §2, §10.4).
+const THREE_OUTSIDE_SCENE = {
+  group: ['three', 'three/*', '@react-three/*'],
+  message: 'three.js and @react-three/* may be imported only in src/viewer/scene/.',
+};
+
+// The viewer reaches the engine only through its public barrel, src/sim/index.ts.
+const SIM_DEEP_IMPORT = {
+  group: ['**/sim/*', '!**/sim/index', '!**/sim/index.ts'],
+  message: 'Import the engine from its barrel (src/sim), not from files inside it.',
+};
+
 export default tseslint.config(
   { ignores: ['node_modules/', 'dist/', 'coverage/'] },
   js.configs.recommended,
@@ -38,6 +50,7 @@ export default tseslint.config(
               message: 'src/sim must not import UI layers.',
             },
             { group: ['node:*', 'fs', 'path'], message: 'src/sim does no I/O.' },
+            THREE_OUTSIDE_SCENE,
           ],
         },
       ],
@@ -69,9 +82,25 @@ export default tseslint.config(
               group: ['**/viewer', '**/viewer/*', '**/ui', '**/ui/*', '**/store', '**/store/*'],
               message: 'Content must not import UI layers.',
             },
+            THREE_OUTSIDE_SCENE,
           ],
         },
       ],
+    },
+  },
+
+  // The viewer and the app entry: three.js only in scene/, the engine only through its barrel.
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/sim/**', 'src/content/**', 'src/viewer/scene/**'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [THREE_OUTSIDE_SCENE, SIM_DEEP_IMPORT] }],
+    },
+  },
+  {
+    files: ['src/viewer/scene/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [SIM_DEEP_IMPORT] }],
     },
   },
 );
