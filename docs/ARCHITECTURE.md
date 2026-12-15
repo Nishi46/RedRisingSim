@@ -1,6 +1,6 @@
-# STRATA — Architecture & Build Plan
+# Red Rising Sim — Architecture & Build Plan
 
-How STRATA is built, from stack to formulas to tickets. Read [VISION.md](VISION.md) first for *what* it is; this document covers *how*.
+How the Red Rising Sim is built, from stack to formulas to tickets. Read [VISION.md](VISION.md) first for *what* it is; this document covers *how*.
 
 > **Build order: the world comes first.** The first product is the **Living World Viewer**: the full world simulated with *no player*, running season by season, with an interactive view of how everything connects and *why* each change happened. The player game (events, acts, Passing) is built later on the same engine. Sections marked *(game, later)* describe that later layer; design for it now, but don't build it yet.
 
@@ -24,7 +24,7 @@ How STRATA is built, from stack to formulas to tickets. Read [VISION.md](VISION.
 | Runtime | **Node LTS** (≥ 22) | For scripts and tooling only; the game itself runs in the browser |
 | Build / dev server | **Vite** | Fast HMR, zero-config TS, static output |
 | UI | **React** (latest stable) | Card and panel UI; large ecosystem |
-| Styling | **Tailwind CSS** + CSS variables for design tokens | Fast iteration; strata colors as tokens |
+| Styling | **Tailwind CSS** + CSS variables for design tokens | Fast iteration; the 14 Colors as tokens |
 | UI state | **Zustand** | Tiny store that wraps the sim state; no boilerplate |
 | Connection graph | **Cytoscape.js** (via `react-cytoscapejs`) | Built for relationship webs: force and concentric layouts, filtering, highlighting paths, handles hundreds of nodes |
 | Charts | **Recharts** | Faction power over time, unrest lines, economy series. Simple React API |
@@ -35,7 +35,7 @@ How STRATA is built, from stack to formulas to tickets. Read [VISION.md](VISION.
 | Scripts | **tsx** | Run `scripts/*.ts` directly against `src/sim` |
 | Lint / format | **ESLint** (typescript-eslint) + **Prettier** | `no-restricted-imports` keeps React out of `src/sim` |
 | CI | **GitHub Actions** | typecheck → lint → test → content-lint → build → mini-soak |
-| Hosting | **GitHub Pages** or **Vercel** (static) | No backend needed until Phase 7 |
+| Hosting | **Local only** (`npm run dev`, `vite preview`); optionally a private deploy behind auth | Personal fan project: never published |
 | Phase 7 backend | One serverless function (Vercel / Cloudflare Worker) | Keeps the Claude API key off the client |
 
 **Not used, and why:** no game engine (the game is mostly text and panels, so the DOM is enough). No Redux (Zustand covers it). No database (localStorage plus JSON export). No ECS (about 40 NPCs and 6 locations don't need it; records are fine).
@@ -72,12 +72,12 @@ RedRisingSim/
 │  │  └─ index.ts            public API barrel
 │  ├─ content/
 │  │  ├─ worldgen.ts         seeded initial world
-│  │  ├─ names.ts            name tables per stratum
+│  │  ├─ names.ts            name tables per Color
 │  │  ├─ factions.ts         house definitions
 │  │  ├─ locations.ts
 │  │  └─ events/
 │  │     ├─ index.ts         registry (all events, keyed by id)
-│  │     ├─ act1/            spine.ts, ambient-mine.ts, ambient-family.ts, unbound.ts …
+│  │     ├─ act1/            spine.ts, ambient-mine.ts, ambient-family.ts, sons.ts …
 │  │     ├─ act2/
 │  │     └─ world/           events reacting to revolts, wars, quotas (any act)
 │  ├─ viewer/                ⟵ Living World Viewer (built FIRST)
@@ -91,7 +91,7 @@ RedRisingSim/
 │  │  ├─ App.tsx
 │  │  ├─ screens/            TitleScreen, GameScreen, EndScreen
 │  │  ├─ components/         EventCard, ChoiceButton, PlayerPanel, WorldPanel,
-│  │  │                      FactionList, NpcList, ChronicleView, StatBar, StrataBadge
+│  │  │                      FactionList, NpcList, ChronicleView, StatBar, ColorBadge
 │  │  └─ theme/tokens.css
 │  └─ main.tsx
 ├─ scripts/
@@ -109,10 +109,11 @@ RedRisingSim/
 
 ## 4. Data model
 
-All IDs are prefixed strings (`npc_0012`, `fac_ardane`, `loc_delve`) so they're readable in saves and logs.
+All IDs are prefixed strings (`npc_0012`, `fac_augustus`, `loc_lykos`) so they're readable in saves and logs.
 
 ```ts
-type Stratum = 'crown' | 'lance' | 'quill' | 'shaper' | 'hand' | 'hearth' | 'delve';
+type Color = 'gold' | 'silver' | 'white' | 'copper' | 'blue' | 'yellow' | 'green'
+  | 'violet' | 'orange' | 'gray' | 'brown' | 'pink' | 'obsidian' | 'red';
 type Temperament = 'martial' | 'mercantile' | 'pious' | 'cunning';
 type Season = 0 | 1 | 2 | 3;            // turn % 4
 
@@ -134,7 +135,7 @@ interface GameState {
 }
 
 interface World {
-  quota: number;                         // ore demanded per season by the Throne
+  quota: number;                         // He-3 demanded per season by the Sovereign
   locations: Record<LocId, Location>;
   factions: Record<FacId, Faction>;
   relations: Record<FacId, Record<FacId, number>>;   // -100..100, symmetric
@@ -144,11 +145,11 @@ interface World {
 interface Location {
   id: LocId; name: string;
   controller: FacId;
-  population: Partial<Record<Stratum, number>>;
+  population: Partial<Record<Color, number>>;
   unrest: number;        // 0..100: visible anger
   oppression: number;    // 0..100: enforcement level
   resentment: number;    // 0..100: hidden; builds under oppression and raises unrest's floor
-  oreOutput: number;     // per season (0 for non-mining locations)
+  he3Output: number;     // per season (0 for non-mining locations)
   garrison: number;      // military strength stationed here
 }
 
@@ -163,19 +164,19 @@ interface Faction {
 }
 
 interface Npc {
-  id: NpcId; name: string; stratum: Stratum; age: number; alive: boolean;
+  id: NpcId; name: string; color: Color; age: number; alive: boolean;
   faction: FacId | null; location: LocId;
   traits: Trait[];                       // 'brave' | 'greedy' | 'loyal' | 'cruel' | 'zealous' | …
   loyalty: number; ambition: number;     // 0..100
   opinionOfPlayer: number;               // -100..100
-  knowsSecret: boolean;                  // knows the player is Delve-born (Act 2+)
-  tags: string[];                        // 'family', 'mentor', 'rival', 'unbound-cell' …
+  knowsSecret: boolean;                  // knows the player is Red-born (Act 2+)
+  tags: string[];                        // 'family', 'mentor', 'rival', 'sons-cell' …
 }
 
 interface Player {
   name: string;
-  trueStratum: 'delve';
-  presentedStratum: Stratum;             // 'delve' until the Reshaping
+  trueColor: 'red';
+  presentedColor: Color;             // 'red' until the Carving
   stats: { might: number; cunning: number; bearing: number; lore: number }; // 1..10
   health: number; morale: number; exposure: number;   // 0..100
   location: LocId;
@@ -188,7 +189,7 @@ interface WorldEvent {
   type: WorldEventType;                  // 'quota_shortfall' | 'crackdown' | 'revolt' | 'war_declared' | 'battle'
                                          // | 'control_change' | 'alliance' | 'scheme' | 'npc_death' | 'succession' | 'house_fall' …
   scope: 'world' | 'player';
-  text: string;                          // "House Ardane seized the shipping station"
+  text: string;                          // "House Bellona seized Phobos"
   refs: EntityId[];                      // every entity involved → highlights in the graph
   causes: string[];                      // ids of earlier WorldEvents that led to this one
   deltas: { entity: EntityId; field: string; from: number; to: number }[];
@@ -240,12 +241,12 @@ All constants live in `constants.ts`, so balancing is a one-file job. The number
 
 ### 7.1 Economy
 ```
-produced   = Σ delve locations: workers × PRODUCTIVITY × (1 − unrest / 200)
-shipped    = produced × (1 − disruption)       // disruption from war/sabotage at shipping station
+produced   = Σ mining locations: workers × PRODUCTIVITY × (1 − unrest / 200)
+shipped    = produced × (1 − disruption)       // disruption from war/sabotage at Phobos
 shortfall  = max(0, quota − shipped)
-faction.wealth += shipped × share(faction)      // share by controlled locations + Throne tithe
+faction.wealth += shipped × share(faction)      // share by controlled locations + Sovereign tithe
 faction.wealth −= military × UPKEEP
-if shortfall > 0:  Throne raises oppression at Delve by shortfall × K_CRACKDOWN
+if shortfall > 0:  Sovereign raises oppression at Lykos by shortfall × K_CRACKDOWN
 every 4 turns:     quota *= (1 + QUOTA_GROWTH) // the screw keeps turning
 ```
 
@@ -255,9 +256,9 @@ unrest     += K_QUOTA × quotaPressure + K_ATROCITY × atrocities − K_SUPPRESS
 unrest      = max(unrest, resentment × 0.5)     // the floor
 resentment += oppression × K_RESENT − K_HEAL × concessions
 oppression  drifts toward the controller's policy (pious/martial houses run higher)
-revolt if unrest > 80 and unboundStrength(loc) > garrison × 0.8
+revolt if unrest > 80 and sonsStrength(loc) > garrison × 0.8
 ```
-A revolt starts a `Conflict` (Unbound vs the controller), fires a world chronicle entry, and makes revolt-reaction events eligible.
+A revolt starts a `Conflict` (Sons of Ares vs the controller), fires a world chronicle entry, and makes revolt-reaction events eligible.
 
 ### 7.3 Faction AI (utility scoring)
 Each house picks one action per season: `argmax(utility × temperamentWeight × noise(0.85–1.15))`.
@@ -268,10 +269,10 @@ Each house picks one action per season: `argmax(utility × temperamentWeight × 
 | `ally` | shared enemy, relation > 0 | relation +, chronicle "pact" |
 | `scheme` | rival's power > own, cunning | rival power −; on failure (roll), relation −− and scandal |
 | `attack` | relation < −50, military ratio > 1.2 | starts a Conflict over a location |
-| `petition` | power low, Throne relation high | power +, Throne relation + |
+| `petition` | power low, Sovereign relation high | power +, Sovereign relation + |
 | `crackdown` | controls a location with high unrest | oppression +, unrest − now, resentment + |
 
-The Throne uses the same machinery with different actions (`raiseQuota`, `arbitrate`, `punishHouse`). The Unbound have `recruit`, `sabotage` and `riot`, and their strength grows with total resentment.
+The Sovereign uses the same machinery with different actions (`raiseQuota`, `arbitrate`, `punishHouse`). The Sons of Ares have `recruit`, `sabotage` and `riot`, and their strength grows with total resentment.
 
 ### 7.4 War
 ```
@@ -292,11 +293,11 @@ This is the core of the viewer, so it's designed into the engine from day one, n
 
 - Every system emits `WorldEvent`s for notable changes (threshold crossings, decisions, battles, deaths). Routine drift is recorded only as `deltas` on the next notable event.
 - Each tick keeps a **cause index**: `latest[entityId][type] → eventId` for recent turns (window of about 8 seasons). When a system emits an event, it looks up the events that drove its inputs and records them as `causes`. Examples:
-  - `crackdown` at Delve ← `quota_shortfall` (same turn)
-  - `quota_shortfall` ← `battle` at shipping station (disruption) ← `war_declared` Ardane vs Corvel ← `scheme` exposed
-  - `revolt` at Delve ← `crackdown` ×3 (resentment) + `quota_shortfall`
+  - `crackdown` at Lykos ← `quota_shortfall` (same turn)
+  - `quota_shortfall` ← `battle` at Phobos (disruption) ← `war_declared` Bellona vs Augustus ← `scheme` exposed
+  - `revolt` at Lykos ← `crackdown` ×3 (resentment) + `quota_shortfall`
   - `succession` ← `npc_death` (leader) → temperament shift → `war_declared` two seasons later
-- Faction AI records its **reasoning**: the winning action, the top 3 utilities, and the inputs that drove them. The Inspector shows "House Ardane chose *attack* (0.82) over *invest* (0.61) because relation with Corvel is −72 and military ratio is 1.4".
+- Faction AI records its **reasoning**: the winning action, the top 3 utilities, and the inputs that drove them. The Inspector shows "House Bellona chose *attack* (0.82) over *invest* (0.61) because relation with Augustus is −72 and military ratio is 1.4".
 - Unit-tested contract: every non-root event type must have ≥ 1 cause when its triggering conditions came from another event.
 
 ---
@@ -322,7 +323,7 @@ interface EventDef {
 }
 
 interface CastRole {
-  stratum?: Stratum[]; tags?: string[]; faction?: FacId;
+  color?: Color[]; tags?: string[]; faction?: FacId;
   sameLocationAsPlayer?: boolean; opinion?: [min: number, max: number];
   optional?: boolean;                      // if no NPC matches, the event is still eligible
 }
@@ -362,7 +363,7 @@ type Effect =
   | { k: 'chain'; event: string }                         // next card in the same scene
   | { k: 'chronicle'; text: string; scope?: 'world' | 'player' }
   | { k: 'setAct'; act: 2 | 3 }
-  | { k: 'reshape'; presentAs: Stratum }
+  | { k: 'carve'; presentAs: Color }
   | { k: 'end'; status: 'won' | 'dead' | 'exposed' | 'broken'; text: string };
 ```
 
@@ -380,16 +381,16 @@ type Effect =
 
 ## 9. Acts & the Passing mechanic *(game, later)*
 
-| | Act 1 – The Delve | Act 2 – The Proving |
+| | Act 1 – Lykos | Act 2 – The Institute |
 |---|---|---|
-| Location | `loc_delve` (mostly) | `loc_proving` |
-| Spine beats | ~6: Quota day → Family → Whispers of the Unbound → **Tragedy** → Recruitment → Reshaping | ~7: Arrival → First trial → Faction forming → Betrayal → Siege → Unmasking threat → Placement |
-| Ambient pool | ~20 (mine, family, Delve politics, Lance patrols) | ~25 (rivals, training, highborn customs, sponsors) |
-| Key meters | health, morale, Delve unrest | **exposure**, reputation with houses, rival opinions |
-| Ends | `reshape` effect → `setAct 2` | placement with a house → MVP ending screen |
+| Location | `loc_lykos` (mostly) | `loc_institute` |
+| Spine beats | ~6: Quota day → Family → Whispers of the Sons → **Tragedy** → Recruitment → Carving | ~7: Arrival → First trial → Faction forming → Betrayal → Siege → Unmasking threat → Placement |
+| Ambient pool | ~20 (mine, family, clan politics, Gray patrols) | ~25 (rivals, training, highborn customs, sponsors) |
+| Key meters | health, morale, Lykos unrest | **exposure**, reputation with houses, rival opinions |
+| Ends | `carve` effect → `setAct 2` | placement with a house → MVP ending screen |
 
 **Exposure rules (Act 2+):**
-- Choices tagged as "Delve instinct" (showing mercy to servants, knowing mining slang) give `exposure +5..15`.
+- Choices tagged as "Red instinct" (showing mercy to servants, knowing mining slang) give `exposure +5..15`.
 - Each NPC with `knowsSecret` adds +1 exposure per season unless their opinion is ≥ 50.
 - At 50+, "Suspicion" world events unlock. At 100, a confrontation event fires as a last chance; failing it means `end: exposed`.
 - Bearing rolls are the main defense; Cunning rolls let you shift suspicion onto others.
@@ -405,18 +406,18 @@ One screen, four regions:
 │ Timeline: [seed 42] ⏮ ◀ ▶ ⏭  ▶Play  speed 1×/4×/16×   ─────●──────  Season 37 (Yr 9) │
 ├──────────────┬───────────────────────────────────────────┬───────────────────┤
 │ Filters      │                                           │ Inspector         │
-│ ☑ Strata     │          CONNECTION GRAPH                 │ (selected node)   │
+│ ☑ Colors     │          CONNECTION GRAPH                 │ (selected node)   │
 │ ☑ Factions   │   houses ── relations (green/red, width)  │ stats + sparkline │
 │ ☑ Locations  │   locations ── controlled-by              │ connections list  │
-│ ☐ NPCs       │   ore flow: Delve → station → houses      │ recent events     │
+│ ☐ NPCs       │   He-3: Lykos → Phobos → houses       │ recent events     │
 │ Edge types…  │   NPCs ── member-of / lives-in            │ AI reasoning      │
 │ Layout: ⦿    │   active wars pulse red                   │                   │
 ├──────────────┴───────────────────────────────────────────┴───────────────────┤
 │ Chronicle feed (filter by tag/entity)   │  Causality trace for selected event │
-│ S37 Revolt at the Delve  ◀ click        │  Revolt ← Crackdown ×3 ← Shortfall   │
-│ S36 House Corvel falls                  │        ← Battle at Station ← War …  │
+│ S37 Revolt in Lykos     ◀ click        │  Revolt ← Crackdown ×3 ← Shortfall   │
+│ S36 House Bellona falls                  │        ← Battle at Phobos ← War …  │
 └─────────────────────────────────────────┴────────────────────────────────────┘
-   Tabs: [Graph] [Dashboards] [Strata pyramid] [Interventions]
+   Tabs: [Graph] [Dashboards] [Color pyramid] [Interventions]
 ```
 
 ### 10.1 Graph model
@@ -424,27 +425,27 @@ One screen, four regions:
 
 | Node type | Represents | Visual |
 |---|---|---|
-| `stratum` | the 7 castes | ring of 7, sized by population, colored by stratum token |
-| `faction` | Throne, houses, Unbound | sized by power, border = temperament, faded when fallen |
+| `color` | the 14 Colors | pyramid of 14, sized by population, each in its own Color |
+| `faction` | Sovereign, houses, Sons of Ares | sized by power, border = temperament, faded when fallen |
 | `location` | 6 places | sized by population, fill = unrest heat |
-| `npc` | ~40 characters | small, colored by stratum, hidden by default |
+| `npc` | ~35 canon characters + filler | small, colored by their Color, hidden by default |
 
 | Edge type | Between | Encoding |
 |---|---|---|
 | `relation` | faction ↔ faction | green→red by value, width by magnitude |
 | `controls` | faction → location | solid |
 | `at_war` | faction ↔ faction | thick red, animated |
-| `ore_flow` | location → location → faction | width by ore volume per season |
+| `he3_flow` | location → location → faction | width by He-3 volume per season |
 | `member_of` / `leads` | npc → faction | thin / bold |
 | `lives_in` | npc → location | dotted |
-| `serves` | stratum → stratum | the caste hierarchy spine |
+| `serves` | color → color | the caste hierarchy spine |
 
 Node positions are preserved between ticks (Cytoscape `preset` layout seeded from the first force layout), so the picture changes but doesn't jump around.
 
 ### 10.2 Interactions
 - **Play / step / scrub:** the store keeps `history: GameState[]`. Immer's structural sharing keeps 500 seasons cheap. Scrubbing back just moves `cursor`; playing forward from a past cursor discards the future (the same seed regenerates it identically).
 - **Click a node:** opens the Inspector and highlights its neighborhood. **Click a chronicle entry:** highlights `refs` in the graph and shows the causality trace (walk `causes` recursively; render as a tree).
-- **Dashboards tab:** faction power / wealth / military over time, unrest per location (line or heatmap), ore produced vs quota, and a strata pyramid by population.
+- **Dashboards tab:** faction power / wealth / military over time, unrest per location (line or heatmap), He-3 produced vs quota, and a Color pyramid by population.
 - **Interventions tab (sandbox "what if"):** set the quota, kill an NPC, force a war, change a house's temperament, raise oppression. Each intervention is recorded as a root `WorldEvent` (type `intervention`) so it shows in the causal chains. Determinism still holds, because interventions are part of the input log.
 - **Compare seeds** (stretch): two timelines side by side.
 
@@ -468,7 +469,7 @@ Playback runs `advanceWorld` on a `requestAnimationFrame`/interval loop. If a ti
 App
 ├─ TitleScreen        new game (name + optional seed), continue, import save
 ├─ GameScreen
-│  ├─ PlayerPanel     (left)   portrait, strata badge (presented vs true, the latter hidden after Reshaping), stats, meters
+│  ├─ PlayerPanel     (left)   portrait, Color badge (presented vs true, the latter hidden after Carving), stats, meters
 │  ├─ EventCard       (center) title, text, ChoiceButtons (disabled + reason if requires fails, roll odds word)
 │  │                           → ResultView after choosing → "Continue"
 │  ├─ SideTabs        (right)  World (locations: unrest bars, controller) | Factions (power/wealth/military, relations)
@@ -479,16 +480,16 @@ App
 
 - **Store:** `gameStore` holds `GameState` plus UI-only state (selected tab, last result). Its actions are `newGame(seed)`, `choose(i)`, `save(slot)`, `load(slot)` and `export()`. Each action calls the sim and replaces the state. **Components never compute game logic**; derived views come from selectors in `src/sim/selectors.ts`, which are pure and testable.
 - **Fog of war:** panels show only what the player plausibly knows. Locations they haven't been to show rumors only (rounded values, "high unrest"). Implemented as a `visibleWorld(state)` selector, not a separate state.
-- **Design:** run `/spartan:ux prototype` before building Phase 3 UI. The direction is industrial and grim, with each stratum color-coded (Delve rust, Hearth clay, Hand bronze, Shaper teal, Quill ink-blue, Lance steel, Crown pale gold). Tokens go in `ui/theme/tokens.css`. Responsive down to 375px, since a card game works well on mobile.
+- **Design:** run `/spartan:ux prototype` before building the game UI. Reuse the viewer tokens: each of the 14 Colors is rendered in its own color, on an industrial, grim base (Mars rust, Gold court luxury). Tokens go in `ui/theme/tokens.css`. Responsive down to 375px.
 - **Accessibility:** choices are real buttons with keyboard shortcuts 1–4, `prefers-reduced-motion` is respected, and meters have text values (color is never the only signal).
 
 ---
 
 ## 11. Persistence
 
-- **Format:** `{ version, savedAt, state }` as JSON. localStorage keys `strata.save.<slot>` (3 slots + an autosave every season).
+- **Format:** `{ version, savedAt, state }` as JSON. localStorage keys `rrsim.save.<slot>` (3 slots + an autosave every season).
 - **Migrations:** `save.ts` holds `migrations: Record<fromVersion, (old) => new>`. Load runs them in sequence. Every schema change bumps `version` and adds a migration with a test.
-- **Export/import:** download and upload a `.strata.json` file. This is also how bug reports get reproduced.
+- **Export/import:** download and upload a `.rrsim.json` file. This is also how bug reports get reproduced.
 - **Size:** the chronicle is capped (oldest world entries compressed into a summary per year) so saves stay well under 1 MB.
 
 ---
@@ -525,9 +526,9 @@ soak           tsx scripts/soak.ts --seeds 50 --turns 300
 e2e            playwright test
 ```
 
-`.github/workflows/ci.yml` on every PR: install → typecheck → lint → test (includes content + golden) → build → `soak --seeds 10 --turns 150`. On merge to `main`: deploy `dist/` to GitHub Pages.
+`.github/workflows/ci.yml` on every PR: install → typecheck → lint → test (includes content + golden) → build → `soak --seeds 10 --turns 150`. No deploy step: this is a personal project.
 
-Branching: `main` (deployable) and `feature/<slug>` per ticket, with PRs even when working solo so CI runs.
+Branching: `main` (always green) and `feature/<slug>` per ticket, with PRs even when working solo so CI runs.
 
 ---
 
@@ -554,15 +555,15 @@ Estimates assume evenings/weekends, solo. Each ticket is roughly one PR.
 ### Phase 0 — World bible to data (≈ 1 weekend)
 | # | Ticket | Done when |
 |---|---|---|
-| 0.1 | Expand VISION.md into a world bible: history since colonization, each stratum's culture and grievances, the 4 houses (names, seats, leaders, temperament, ambitions, feuds), the Throne, the Unbound's cells, each location | Every faction and location has a paragraph and at least 2 named connections to others |
-| 0.2 | Encode it as `content/` data: factions, locations, starting relations matrix, ~40 hand-named key NPCs (leaders, heirs, cell leaders) plus generated filler | Data validates against `types.ts` |
+| 0.1 | Canon world bible ([WORLD_BIBLE.md](WORLD_BIBLE.md)): resolve every *(verify)* item, confirm the faction set, locations and relations | No open *(verify)* items that affect sim data |
+| 0.2 | Encode it as `content/` data: factions, locations, starting relations matrix, ~35 canon NPCs plus generated filler (clans, officers, Institute cohort) | Data validates against `types.ts` |
 
 ### Phase 1 — World engine, headless (≈ 2–3 weekends)
 | # | Ticket | Done when |
 |---|---|---|
 | 1.1 | Project scaffold: Vite + React + TS strict, Vitest, ESLint (`src/sim` import bans), Prettier, tsx, CI workflow | `npm test`, `npm run build` and CI are green on an empty app |
 | 1.2 | `types.ts`, `constants.ts`, `rng.ts` with stream derivation | RNG tests: same seed gives the same sequence; streams are independent |
-| 1.3 | `content/` locations, factions, names + `worldgen.ts` (6 locations, Throne + 4 houses + Unbound, ~40 NPCs) | `newGame(seed)` is deterministic; snapshot of the generated world |
+| 1.3 | `content/` locations, factions, names + `worldgen.ts` (8 locations, Sovereign + 5 houses + Sons of Ares, ~35 canon NPCs + filler) | `newGame(seed)` is deterministic; snapshot of the generated world |
 | 1.4 | `economy.ts` | Unit tests for production, shortfall → crackdown, quota growth |
 | 1.5 | `society.ts` | Tests: oppression lowers unrest and raises resentment; floor holds; revolt triggers |
 | 1.6 | `factionAI.ts` | Tests: temperament biases choice; each action's effect |
@@ -575,14 +576,14 @@ Estimates assume evenings/weekends, solo. Each ticket is roughly one PR.
 ### Phase 2 — Living World Viewer (≈ 3 weekends)
 | # | Ticket | Done when |
 |---|---|---|
-| 2.1 | `/spartan:ux prototype` for the viewer layout + tokens (stratum colors, unrest heat scale, relation diverging scale) | Design doc approved |
+| 2.1 | `/spartan:ux prototype` for the viewer layout + tokens (the 14 Colors, unrest heat scale, relation diverging scale) | Design doc approved |
 | 2.2 | `worldStore` + playback loop (play / pause / step / scrub / speed / new seed) | Store tests: scrub back then forward gives identical states |
 | 2.3 | `buildGraph()` + Cytoscape view with filters and stable layout | Unit tests for node/edge mapping; graph updates each season without jumping |
 | 2.4 | Inspector (stats, sparkline, connections, recent events, AI reasoning) | Clicking any node explains what it is and what it's tied to |
 | 2.5 | Chronicle feed + causality trace + graph highlighting | Clicking a revolt shows its full chain of causes |
-| 2.6 | Dashboards tab (power over time, unrest heatmap, ore vs quota, strata pyramid) | Charts track the timeline cursor |
-| 2.7 | Interventions tab + intervention events in causal chains | "Kill the Ardane leader at season 10" visibly changes the history that follows |
-| 2.8 | URL state (`?seed=42&turn=80`), Playwright smoke, GitHub Pages deploy | **Living World milestone:** a public URL where you can watch any seed's world unfold and ask "why?" about anything |
+| 2.6 | Dashboards tab (power over time, unrest heatmap, He-3 vs quota, Color pyramid) | Charts track the timeline cursor |
+| 2.7 | Interventions tab + intervention events in causal chains | "Kill Nero au Augustus at season 10" visibly changes the history that follows |
+| 2.8 | URL state (`?seed=42&turn=80`), Playwright smoke, local production build | **Living World milestone:** run it locally and watch any seed's world unfold and ask "why?" about anything |
 
 ---
 
@@ -595,7 +596,7 @@ Estimates assume evenings/weekends, solo. Each ticket is roughly one PR.
 | 3.2 | `cast.ts` + `template.ts` | Roles bind deterministically; missing var → content-lint error |
 | 3.3 | `select.ts` + `advance.ts` (full pipeline, end states) | Spine > chain > world > ambient priority tested with fixture content |
 | 3.4 | `lint-content.ts` + `docs/CONTENT_GUIDE.md` | Lint runs in CI; guide explains how to write an event |
-| 3.5 | Act 1 spine (6 beats) | Scripted-choice test reaches `reshape` |
+| 3.5 | Act 1 spine (6 beats) | Scripted-choice test reaches `carve` |
 | 3.6 | Act 1 ambient (~20) + world-reaction events (~6: revolt, crackdown, quota day, war news) | Soak: Act 1 averages 10–15 turns and every event fires in ≥ 1 of 50 seeds |
 | 3.7 | `simulate --interactive` CLI (pick choices in the terminal) | **Milestone:** Act 1 can be played start to finish in the terminal |
 
@@ -607,17 +608,17 @@ Estimates assume evenings/weekends, solo. Each ticket is roughly one PR.
 | 4.3 | GameScreen: PlayerPanel, EventCard, ChoiceButton, ResultView | Act 1 can be played with mouse and keyboard |
 | 4.4 | SideTabs: World, Factions, People, Chronicle + SeasonReport | World changes are visible each season |
 | 4.5 | Title/End screens, save slots, autosave, export/import, migrations scaffold | Round-trip test; reload resumes the same card |
-| 4.6 | Game route in the same deployed app | **Milestone:** Act 1 playable in the browser |
+| 4.6 | Game route in the same app | **Milestone:** Act 1 playable in the browser |
 
 ### Phase 5 — Act 2 & Passing (≈ 3–4 weekends)
 | # | Ticket | Done when |
 |---|---|---|
 | 5.1 | Exposure mechanic + `knowsSecret` drift + suspicion world events | Unit tests for exposure sources; 100 triggers confrontation |
-| 5.2 | Proving cohort generation (rivals, allies with house ties) | Deterministic cohort per seed |
+| 5.2 | Institute cohort generation (rivals, allies with house ties) | Deterministic cohort per seed |
 | 5.3 | Act 2 spine (7 beats) | Scripted test reaches placement |
 | 5.4 | Act 2 ambient (~25) | Soak: Act 2 averages 15–25 turns; exposure deaths 10–30% of runs |
 | 5.5 | MVP ending screen + run summary | **Milestone:** full Acts 1–2 run, 30–45 min |
-| 5.6 | Playtest round (3–5 people) → balance pass in `constants.ts` | Notes logged; top 5 issues fixed |
+| 5.6 | Playtest round (you + a few friends) → balance pass in `constants.ts` | Notes logged; top 5 issues fixed |
 
 ### Phase 6 — Depth (picked from playtest data)
 Candidates: a trade-route layer for economy, multi-location war campaigns, NPC grudges and memory callbacks, Act 3 (court politics plus command), dynasty/heir continuation.
@@ -645,11 +646,11 @@ Candidates: a trade-route layer for economy, multi-location war campaigns, NPC g
 
 ### Living World milestone (first)
 - [ ] Pick any seed and watch 300+ seasons unfold in the browser (play, pause, step, scrub)
-- [ ] The graph shows every stratum, faction, location and (optionally) NPC with their live connections
+- [ ] The graph shows every color, faction, location and (optionally) NPC with their live connections
 - [ ] Clicking any chronicle event shows the chain of causes behind it; clicking any faction shows why it made its last decision
 - [ ] Different seeds produce visibly different histories (different houses fall, revolts in different eras)
 - [ ] Interventions change the history that follows, and appear in causal chains
-- [ ] CI green; deployed to a public URL
+- [ ] CI green; runs locally with one command
 
 ### Game MVP (later)
 
@@ -658,4 +659,4 @@ Candidates: a trade-route layer for economy, multi-location war campaigns, NPC g
 - [ ] At least 3 ways to fail (death, exposure, broken) and one MVP ending
 - [ ] CI green: typecheck, lint, unit/property/golden/content tests, build, soak
 - [ ] Saves survive reload and export/import
-- [ ] Deployed to a public URL
+- [ ] Runs locally with one command
