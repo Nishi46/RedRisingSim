@@ -1,0 +1,246 @@
+// Every tunable in one place (ARCHITECTURE.md §7), so balancing is a one-file job. Starting values; tune them in the
+// balance pass. Rates are per season unless noted. Meters (unrest, oppression, resentment, power) run 0..100.
+
+import type { Color, FactionAction, Temperament, Trait } from './types';
+
+export const SAVE_VERSION = 1;
+export const SEASONS_PER_YEAR = 4;
+export const SEASON_NAMES = ['Spring', 'Summer', 'Autumn', 'Winter'] as const;
+
+// ---- Causality (§7.6) ----
+/** How many seasons back an event can still be named as a cause. */
+export const CAUSE_WINDOW = 8;
+
+// ---- Economy (§7.1) ----
+/** produced = he3Output × (1 − unrest / UNREST_OUTPUT_DIVISOR); at unrest 40 Lykos makes 80 of its 100 (a turn-1 shortfall, by design). */
+export const UNREST_OUTPUT_DIVISOR = 200;
+/** Wealth earned per unit of He-3 shipped. */
+export const WEALTH_PER_HE3 = 1;
+/** Share of all shipped He-3 value that goes to the Sovereign; the rest goes to the producing location's controller. */
+export const SOVEREIGN_TITHE = 0.3;
+/** Flat income for every living throne/house: power × this, standing in for trade, estates and patronage. */
+export const BASE_INCOME_PER_POWER = 0.5;
+/** Multiplier on base income for mercantile houses. */
+export const MERCANTILE_INCOME_MULT = 1.5;
+/** Wealth paid per point of military (reserve + garrisons) per season. */
+export const UPKEEP_PER_MILITARY = 0.4;
+/** When upkeep can't be paid, this fraction of the reserve deserts. */
+export const DESERTION_RATE = 0.1;
+/** Oppression added at each mining location the shortfall falls on, per unit of shortfall. */
+export const K_CRACKDOWN = 0.15;
+/** Quota grows by this fraction every SEASONS_PER_YEAR turns. */
+export const QUOTA_GROWTH = 0.03;
+/** Disruption multiplies by this each season (0.5 = halves). */
+export const DISRUPTION_DECAY = 0.5;
+/** The location He-3 ships through; its disruption cuts all shipments. */
+export const SHIPPING_HUB = 'loc_phobos' as const;
+
+/** Disruption below this is dropped after decay. */
+export const DISRUPTION_MIN = 0.01;
+
+// ---- Society (§7.2) ----
+/** Unrest added at mining locations per season at a 100% shortfall (scaled by shortfall / quota). */
+export const K_QUOTA = 18;
+/** Unrest added per atrocity (crackdown, hanging) at a location this season. */
+export const K_ATROCITY = 5;
+/** Unrest removed per season per point of oppression. */
+export const K_SUPPRESS = 0.05;
+/** Resentment added per season per point of oppression. */
+export const K_RESENT = 0.02;
+/** Resentment removed per concession. No concessions exist yet; kept for the formula. */
+export const K_HEAL = 5;
+/** Below this oppression, resentment slowly heals by RESENT_DECAY per season. */
+export const RESENT_DECAY_BELOW = 50;
+export const RESENT_DECAY = 1;
+/** Unrest can't fall below resentment × this: the regime can win every season and still lose the decade. */
+export const RESENT_FLOOR_RATIO = 0.5;
+/** Oppression moves this fraction of the way toward the controller's policy target each season. */
+export const OPPRESSION_DRIFT = 0.1;
+export const OPPRESSION_POLICY: Record<Temperament, number> = {
+  martial: 55,
+  pious: 55,
+  cunning: 45,
+  mercantile: 35,
+};
+/** Above this unrest a location riots (unrest event, no conflict). */
+export const RIOT_UNREST = 65;
+/** Revolt when unrest > REVOLT_UNREST and Sons cells there > garrison × REVOLT_SONS_RATIO. */
+export const REVOLT_UNREST = 80;
+export const REVOLT_SONS_RATIO = 0.8;
+
+/** Fraction of the way Sons power moves toward its target each season. */
+export const SONS_POWER_DRIFT = 0.1;
+/** Colors whose resentment feeds the Sons of Ares. */
+export const LOW_COLORS: readonly Color[] = ['red', 'pink', 'brown', 'obsidian'];
+
+// ---- Faction AI (§7.3) ----
+/** Each option's utility is multiplied by a noise factor in [NOISE_MIN, NOISE_MAX). */
+export const NOISE_MIN = 0.85;
+export const NOISE_MAX = 1.15;
+/** An action chosen last season scores this much lower this season, so a faction doesn't repeat one move forever. */
+export const REPEAT_PENALTY = 0.4;
+/** How strongly each temperament favours each action (1 = neutral). Unlisted actions default to 1. */
+export const TEMPERAMENT_WEIGHTS: Record<Temperament, Partial<Record<FactionAction, number>>> = {
+  martial: { attack: 1.4, invest: 1.2, crackdown: 1.2, scheme: 0.7, petition: 0.8 },
+  mercantile: { invest: 1.3, ally: 1.3, petition: 1.2, attack: 0.6, scheme: 0.9 },
+  pious: { petition: 1.3, invest: 1.1, crackdown: 1.1, scheme: 0.6, attack: 0.8 },
+  cunning: { scheme: 1.4, ally: 1.2, invest: 1.0, attack: 0.9 },
+};
+/** attack is only considered below this relation and above this military ratio (own ÷ target's). */
+export const ATTACK_RELATION_MAX = -50;
+export const ATTACK_MILITARY_RATIO = 1.2;
+/** Fraction of wealth spent by invest, and military bought per unit of wealth. */
+export const INVEST_SPEND = 0.25;
+export const MILITARY_PER_WEALTH = 0.2;
+export const ALLY_RELATION_GAIN = 15;
+/** ally needs a relation above this. */
+export const ALLY_RELATION_MIN = 0;
+export const SCHEME_BASE_SUCCESS = 0.5;
+export const SCHEME_POWER_DAMAGE = 6;
+export const SCHEME_FAIL_RELATION = -20;
+export const PETITION_POWER_GAIN = 3;
+export const PETITION_RELATION_GAIN = 5;
+/** crackdown is considered at controlled locations above this unrest. */
+export const CRACKDOWN_UNREST_MIN = 50;
+export const CRACKDOWN_OPPRESSION = 10;
+export const CRACKDOWN_UNREST = -10;
+export const CRACKDOWN_RESENTMENT = 5;
+/** Relations drift this many points toward 0 per season. */
+export const RELATION_DRIFT = 1;
+// The Sovereign
+export const RAISE_QUOTA_FACTOR = 0.1;
+/** The Sovereign arbitrates between two houses whose relation is below this. */
+export const ARBITRATE_RELATION_BELOW = -60;
+export const ARBITRATE_RELATION_GAIN = 15;
+/** The Sovereign punishes a house whose power exceeds this. */
+export const PUNISH_POWER_ABOVE = 60;
+export const PUNISH_POWER_LOSS = 10;
+export const PUNISH_WEALTH_LOSS = 0.2;
+export const PUNISH_RELATION = -15;
+/** Knights destroy this fraction of the Sons' cells at a location. */
+export const KNIGHTS_CELL_DAMAGE = 0.5;
+// The Sons of Ares
+/** Sons cells gained by recruiting = resentment at the location ÷ this. */
+export const RECRUIT_DIVISOR = 25;
+export const SABOTAGE_DISRUPTION = 0.3;
+export const SONS_RIOT_UNREST = 15;
+/** Sons power drifts toward (total lowColor-weighted resentment ÷ this), capped at 100. */
+export const SONS_POWER_DIVISOR = 4;
+/** The Sons can broadcast the Lie once their power reaches this. */
+export const REVEAL_POWER_MIN = 40;
+/** Resentment added at every mining location when the Lie is revealed. */
+export const LIE_RESENTMENT = 40;
+export const LIE_SONS_POWER = 20;
+
+/** The weights inside each faction-AI utility formula (§7.3), all on a 0..1 scale. */
+export const UTILITY = {
+  /** idle is always available at this utility, so no action is forced. */
+  idle: 0.1,
+  /** invest = r / (r + investHalfRatio), r = wealth ÷ military: 0.5 when wealth is this many times military. */
+  investHalfRatio: 4,
+  /** ally = (allyBase + allySharedEnemy if both are hostile to a third faction) × (1 − relation/100). */
+  allyBase: 0.3,
+  allySharedEnemy: 0.4,
+  /** scheme = schemeGap × min(1, powerGap / schemeGapScale) + schemeHostility × max(0, −relation/100). */
+  schemeGap: 0.4,
+  schemeGapScale: 30,
+  schemeHostility: 0.3,
+  /** attack = attackBase + attackHostility × hostility + attackAdvantage × advantage + attackAllyAtWar. */
+  attackBase: 0.2,
+  attackHostility: 0.3,
+  attackAdvantage: 0.3,
+  attackAllyAtWar: 0.3,
+  /** An ally this friendly (relation ≥) who is at war with the target pulls the faction in. */
+  strongAllyRelation: 60,
+  /** petition = petitionWeakness × (1 − power/100) + petitionFavour × relation/100; needs relation > petitionRelationMin. */
+  petitionWeakness: 0.3,
+  petitionFavour: 0.2,
+  petitionRelationMin: 0,
+  /** crackdown = crackdownBase + crackdownUnrest × (unrest − CRACKDOWN_UNREST_MIN) / (100 − CRACKDOWN_UNREST_MIN). */
+  crackdownBase: 0.2,
+  crackdownUnrest: 0.6,
+  /** raiseQuota = raiseQuota × (1 − wealth / (upkeep × raiseQuotaSeasons)): the throne wants that many seasons banked. */
+  raiseQuota: 0.8,
+  raiseQuotaSeasons: 8,
+  /** arbitrate = arbitrateBase + arbitrateFeud × how far below ARBITRATE_RELATION_BELOW the feud is. */
+  arbitrateBase: 0.2,
+  arbitrateFeud: 0.5,
+  /** punishHouse = punishBase + punishPower × how far above PUNISH_POWER_ABOVE the house is. */
+  punishBase: 0.2,
+  punishPower: 0.6,
+  /** sendKnights = knights × min(1, cells / knightsCellScale). */
+  knights: 0.7,
+  knightsCellScale: 20,
+  /** Sons: recruit = recruit × resentment/100; sabotage = sabotage × (1 − disruption); riot = riot × unrest/100. */
+  recruit: 0.6,
+  sabotage: 0.3,
+  riot: 0.3,
+  /** Telling the Lie is the Sons' great move: taken almost as soon as it is possible. */
+  reveal: 0.9,
+} as const;
+
+// ---- War (§7.4) ----
+/** Fraction of a side's military committed to each battle. */
+export const COMMIT_FRACTION = 0.5;
+export const BATTLE_ROLL_MIN = 0.8;
+export const BATTLE_ROLL_MAX = 1.2;
+export const TEMPERAMENT_BATTLE_BONUS: Record<Temperament, number> = {
+  martial: 0.2,
+  pious: 0.1,
+  cunning: 0,
+  mercantile: -0.1,
+};
+/** Losses as a fraction of the committed force. */
+export const LOSER_LOSS_RATE = 0.15;
+export const WINNER_LOSS_RATE = 0.05;
+/** Consecutive defender losses that hand the target to the attacker. */
+export const CAPTURE_STREAK = 3;
+/** A faction with no locations and military below this falls. */
+export const FALL_MILITARY = 5;
+export const BATTLE_UNREST = 10;
+/** Fraction of each Color's population lost at the target per battle. */
+export const BATTLE_POPULATION_LOSS = 0.01;
+/** Chance per battle that each named NPC at the target dies. */
+export const BATTLE_NPC_DEATH = 0.05;
+/** Peace is made after this many seasons of war with no capture. */
+export const WAR_WEARINESS = 8;
+/** Shipping disruption added at the target per battle there. */
+export const BATTLE_DISRUPTION = 0.2;
+
+/** Unrest lost when a rising burns itself out: the town is spent, though its resentment remains. */
+export const REVOLT_EXHAUSTION = 40;
+/** A house tops its garrisons back up to this from its reserve, when the location is not under attack. */
+export const GARRISON_FLOOR = 10;
+/** The most a house sends into one garrison per season. */
+export const REINFORCE_PER_SEASON = 5;
+/** Relation gained by both sides when a war ends in exhaustion. */
+export const PEACE_RELATION_GAIN = 10;
+
+// ---- NPCs (§7.5) ----
+/** Annual death chance = max(0, age − DEATH_AGE_START) × DEATH_CHANCE_PER_YEAR. */
+export const DEATH_AGE_START = 65;
+export const DEATH_CHANCE_PER_YEAR = 0.005;
+/** Successors must be at least this old. */
+export const SUCCESSION_MIN_AGE = 16;
+/** Chance a new leader shifts the faction's temperament toward their traits. */
+export const TEMPERAMENT_SHIFT_CHANCE = 0.3;
+/** Traits that pull a faction toward a temperament when their bearer takes power. The first matching trait wins. */
+export const TRAIT_TEMPERAMENT: Partial<Record<Trait, Temperament>> = {
+  cruel: 'martial',
+  brutal: 'martial',
+  fierce: 'martial',
+  reckless: 'martial',
+  vengeful: 'martial',
+  ruthless: 'martial',
+  greedy: 'mercantile',
+  pragmatic: 'mercantile',
+  mercenary: 'mercantile',
+  devout: 'pious',
+  honorable: 'pious',
+  stoic: 'pious',
+  zealous: 'pious',
+  cunning: 'cunning',
+  clever: 'cunning',
+  sociopathic: 'cunning',
+  brilliant: 'cunning',
+};

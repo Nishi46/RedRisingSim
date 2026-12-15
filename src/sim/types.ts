@@ -1,8 +1,20 @@
-// Entity types for the world (ARCHITECTURE.md §4). GameState, RNG and the game layer arrive in ticket 1.2.
+// World state types (ARCHITECTURE.md §4). The game layer (player, pending events, flags) arrives in Phase 3.
 
 export const COLORS = [
-  'gold', 'silver', 'white', 'copper', 'blue', 'yellow', 'green',
-  'violet', 'orange', 'gray', 'brown', 'pink', 'obsidian', 'red',
+  'gold',
+  'silver',
+  'white',
+  'copper',
+  'blue',
+  'yellow',
+  'green',
+  'violet',
+  'orange',
+  'gray',
+  'brown',
+  'pink',
+  'obsidian',
+  'red',
 ] as const;
 export type Color = (typeof COLORS)[number];
 
@@ -10,11 +22,49 @@ export const TEMPERAMENTS = ['martial', 'mercantile', 'pious', 'cunning'] as con
 export type Temperament = (typeof TEMPERAMENTS)[number];
 
 export const TRAITS = [
-  'brave', 'proud', 'gifted', 'idealistic', 'defiant', 'bitter', 'loyal', 'stoic', 'cheerful',
-  'greedy', 'petty', 'cruel', 'patient', 'cunning', 'ruthless', 'zealous', 'brilliant', 'mercenary',
-  'kind', 'refined', 'irreverent', 'feral', 'cold', 'curious', 'lethal', 'honorable', 'weary',
-  'sociopathic', 'clever', 'compassionate', 'vengeful', 'brutal', 'charming', 'gentle', 'jovial',
-  'huge', 'fierce', 'poetic', 'reckless', 'pragmatic', 'devout', 'ambitious', 'timid',
+  'brave',
+  'proud',
+  'gifted',
+  'idealistic',
+  'defiant',
+  'bitter',
+  'loyal',
+  'stoic',
+  'cheerful',
+  'greedy',
+  'petty',
+  'cruel',
+  'patient',
+  'cunning',
+  'ruthless',
+  'zealous',
+  'brilliant',
+  'mercenary',
+  'kind',
+  'refined',
+  'irreverent',
+  'feral',
+  'cold',
+  'curious',
+  'lethal',
+  'honorable',
+  'weary',
+  'sociopathic',
+  'clever',
+  'compassionate',
+  'vengeful',
+  'brutal',
+  'charming',
+  'gentle',
+  'jovial',
+  'huge',
+  'fierce',
+  'poetic',
+  'reckless',
+  'pragmatic',
+  'devout',
+  'ambitious',
+  'timid',
 ] as const;
 export type Trait = (typeof TRAITS)[number];
 
@@ -52,8 +102,8 @@ export interface Faction {
   power: number;
   /** Unbounded, ≥ 0. */
   wealth: number;
-  /** Total strength: Σ garrisons of controlled locations + reserve. */
-  military: number;
+  /** Mobile strength (field armies, fleets). Total military = reserve + Σ garrisons it controls: see militaryOf(). */
+  reserve: number;
   leader: NpcId;
   alive: boolean;
 }
@@ -81,8 +131,7 @@ export interface Npc {
 
 // ---- Content definitions: what src/content provides to newGame({ seed, content }). ----
 
-/** `military` is derived at worldgen as reserve + Σ garrisons, so content gives only the reserve. */
-export type FactionDef = Omit<Faction, 'military' | 'alive'> & { reserve: number };
+export type FactionDef = Omit<Faction, 'alive'>;
 
 /** Runtime-only fields (alive, opinionOfPlayer, knowsSecret) are filled in by worldgen. */
 export type NpcDef = Omit<Npc, 'alive' | 'opinionOfPlayer' | 'knowsSecret'>;
@@ -96,6 +145,8 @@ export interface RelationDef {
 
 export interface NameTable {
   given: string[];
+  /** Name particle between given and family name, e.g. 'au' for Gold, 'ti' for Gray. */
+  particle?: string;
   /** Gold/Silver/Copper/Blue family names; omitted for Colors without family names. */
   family?: string[];
 }
@@ -109,6 +160,8 @@ export interface FillerSpec {
   faction: FacId | null;
   ageRange: [min: number, max: number];
   tags: string[];
+  /** A fixed family name for a house's kin ("au Raa"); otherwise one is drawn from the Color's table. */
+  family?: string;
 }
 
 export interface WorldContent {
@@ -121,4 +174,163 @@ export interface WorldContent {
   npcs: NpcDef[];
   names: Partial<Record<Color, NameTable>>;
   fillers: FillerSpec[];
+  /** Starting Sons of Ares cell strength per location. */
+  sonsCells: Partial<Record<LocId, number>>;
+}
+
+// ---- Runtime state ----
+
+export type EventId = `we_${string}`;
+export type ConflictId = `cfl_${string}`;
+
+export type WorldEventType =
+  // economy
+  | 'quota_shortfall'
+  | 'quota_raised'
+  // society
+  | 'crackdown'
+  | 'riot'
+  | 'revolt'
+  // faction AI
+  | 'invest'
+  | 'alliance'
+  | 'scheme'
+  | 'scheme_exposed'
+  | 'petition'
+  | 'arbitration'
+  | 'house_punished'
+  | 'knights_sent'
+  | 'recruit'
+  | 'sabotage'
+  | 'infiltrate'
+  | 'lie_revealed'
+  // war
+  | 'war_declared'
+  | 'battle'
+  | 'control_change'
+  | 'peace'
+  | 'house_fall'
+  // npcs
+  | 'npc_death'
+  | 'succession'
+  // viewer (Phase 2)
+  | 'intervention';
+
+/** A number that changed, recorded on the event that changed it. */
+export interface Delta {
+  entity: EntityId;
+  field: string;
+  from: number;
+  to: number;
+}
+
+/** A notable change in world history (ARCHITECTURE.md §4, §7.6). */
+export interface WorldEvent {
+  id: EventId;
+  turn: number;
+  type: WorldEventType;
+  scope: 'world' | 'player';
+  /** "House Bellona seized Yorkton" */
+  text: string;
+  /** Every entity involved: these highlight in the graph. */
+  refs: EntityId[];
+  /** Ids of earlier events that led to this one. */
+  causes: EventId[];
+  deltas: Delta[];
+  tags: string[];
+}
+
+export interface Conflict {
+  id: ConflictId;
+  kind: 'war' | 'revolt';
+  attacker: FacId;
+  defender: FacId;
+  /** The location being fought over. */
+  target: LocId;
+  startedTurn: number;
+  /** Consecutive battles the defender has lost; at CAPTURE_STREAK the target changes hands. */
+  defenderLossStreak: number;
+  /** The war_declared or revolt event that started it. */
+  origin: EventId;
+}
+
+export type FactionAction =
+  | 'invest'
+  | 'ally'
+  | 'scheme'
+  | 'attack'
+  | 'petition'
+  | 'crackdown'
+  // the Sovereign
+  | 'raiseQuota'
+  | 'arbitrate'
+  | 'punishHouse'
+  | 'sendKnights'
+  // the Sons of Ares
+  | 'recruit'
+  | 'sabotage'
+  | 'riot'
+  | 'reveal'
+  | 'idle';
+
+export interface ScoredOption {
+  action: FactionAction;
+  target: EntityId | null;
+  utility: number;
+}
+
+/** Why a faction did what it did this season: the Inspector's "AI reasoning" (ARCHITECTURE.md §7.6). */
+export interface FactionDecision {
+  turn: number;
+  chosen: ScoredOption;
+  /** The best alternatives, highest first (up to 3, excluding the chosen one). */
+  alternatives: ScoredOption[];
+  /** The inputs that drove the winning utility, e.g. { relation: -72, militaryRatio: 1.4 }. */
+  inputs: Record<string, number>;
+  /** The event the action produced, if any. */
+  event: EventId | null;
+}
+
+/** Last season's He-3 accounting, kept for society (quota pressure) and the viewer's dashboards. */
+export interface SeasonLedger {
+  quota: number;
+  produced: number;
+  shipped: number;
+  shortfall: number;
+}
+
+export interface World {
+  /** He-3 demanded per season by the Sovereign. */
+  quota: number;
+  locations: Record<LocId, Location>;
+  factions: Record<FacId, Faction>;
+  /** Symmetric, -100..100; relations[a][b] === relations[b][a]; no self entries. */
+  relations: Record<FacId, Record<FacId, number>>;
+  conflicts: Conflict[];
+  /** 0..1 per location: how much shipping through it is disrupted (war, sabotage). Decays each season. */
+  disruption: Partial<Record<LocId, number>>;
+  /** Sons of Ares cell strength per location, compared against the garrison for revolts. */
+  sonsCells: Partial<Record<LocId, number>>;
+  lieRevealed: boolean;
+  ledger: SeasonLedger;
+  /** Each faction's latest decision. */
+  decisions: Partial<Record<FacId, FactionDecision>>;
+}
+
+/** Where to find the latest event of each type per entity, for linking causes (ARCHITECTURE.md §7.6). */
+export type CauseIndex = Partial<Record<EntityId, Partial<Record<WorldEventType, { id: EventId; turn: number }>>>>;
+
+export interface GameState {
+  /** Save schema version. */
+  version: number;
+  seed: number;
+  /** 1 turn = 1 season; turn 0 is spring of startYear. */
+  turn: number;
+  startYear: number;
+  world: World;
+  npcs: Record<NpcId, Npc>;
+  chronicle: WorldEvent[];
+  causeIndex: CauseIndex;
+  /** Next event sequence number, for stable ids. */
+  nextEventSeq: number;
 }
