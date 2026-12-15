@@ -1,0 +1,176 @@
+import { describe, expect, it } from 'vitest';
+import { canonContent } from '../../src/content/index';
+import { COLORS, type FacId } from '../../src/sim/types';
+
+const { factions, locations, relations, npcs, names, fillers } = canonContent;
+const factionIds = new Set(factions.map((f) => f.id));
+const locationIds = new Set(locations.map((l) => l.id));
+const npcById = new Map(npcs.map((n) => [n.id, n]));
+
+const inRange = (v: number, min: number, max: number) => Number.isFinite(v) && v >= min && v <= max;
+const pairKey = (a: FacId, b: FacId) => [a, b].sort().join('|');
+
+function duplicates(ids: string[]): string[] {
+  return ids.filter((id, i) => ids.indexOf(id) !== i);
+}
+
+describe('canon starting world', () => {
+  it('starts in 737 PCE with a positive quota', () => {
+    expect(canonContent.startYear).toBe(737);
+    expect(canonContent.quota).toBeGreaterThan(0);
+  });
+
+  describe('factions', () => {
+    it('are the seven decided in WORLD_BIBLE §11', () => {
+      expect([...factionIds].sort()).toEqual(
+        ['fac_augustus', 'fac_bellona', 'fac_julii', 'fac_rim', 'fac_sons', 'fac_sovereign', 'fac_telemanus'],
+      );
+    });
+
+    it('have unique ids', () => {
+      expect(duplicates(factions.map((f) => f.id))).toEqual([]);
+    });
+
+    it('are each led by an existing NPC of that faction', () => {
+      for (const f of factions) {
+        const leader = npcById.get(f.leader);
+        expect(leader, `${f.id} leader ${f.leader}`).toBeDefined();
+        expect(leader?.faction, `${f.id} leader's faction`).toBe(f.id);
+        expect(leader?.age ?? 0, `${f.id} leader is an adult`).toBeGreaterThanOrEqual(18);
+      }
+    });
+
+    it('keep stats in range', () => {
+      for (const f of factions) {
+        expect(inRange(f.power, 0, 100), `${f.id} power`).toBe(true);
+        expect(f.wealth, `${f.id} wealth`).toBeGreaterThanOrEqual(0);
+        expect(f.reserve, `${f.id} reserve`).toBeGreaterThanOrEqual(0);
+      }
+    });
+  });
+
+  describe('locations', () => {
+    it('are the nine decided in WORLD_BIBLE §5', () => {
+      expect(locations).toHaveLength(9);
+      expect(duplicates(locations.map((l) => l.id))).toEqual([]);
+    });
+
+    it('are controlled by existing factions', () => {
+      for (const l of locations) {
+        expect(factionIds.has(l.controller), `${l.id} controller ${l.controller}`).toBe(true);
+      }
+    });
+
+    it('keep meters in range and quantities non-negative', () => {
+      for (const l of locations) {
+        for (const field of ['unrest', 'oppression', 'resentment'] as const) {
+          expect(inRange(l[field], 0, 100), `${l.id} ${field}`).toBe(true);
+        }
+        expect(l.he3Output, `${l.id} he3Output`).toBeGreaterThanOrEqual(0);
+        expect(l.garrison, `${l.id} garrison`).toBeGreaterThanOrEqual(0);
+        expect(Object.keys(l.population).length, `${l.id} has people`).toBeGreaterThan(0);
+        for (const [color, pop] of Object.entries(l.population)) {
+          expect(COLORS).toContain(color);
+          expect(pop, `${l.id} ${color}`).toBeGreaterThan(0);
+        }
+      }
+    });
+
+    it('produce He-3 somewhere, so the economy has a source', () => {
+      expect(locations.some((l) => l.he3Output > 0)).toBe(true);
+    });
+  });
+
+  describe('relations', () => {
+    it('cover every faction pair exactly once, with no self-relations', () => {
+      const keys = relations.map((r) => pairKey(r.a, r.b));
+      expect(duplicates(keys)).toEqual([]);
+      for (const r of relations) {
+        expect(r.a, 'self-relation').not.toBe(r.b);
+        expect(factionIds.has(r.a) && factionIds.has(r.b), `${r.a}–${r.b}`).toBe(true);
+      }
+      const n = factionIds.size;
+      expect(relations).toHaveLength((n * (n - 1)) / 2);
+    });
+
+    it('stay within -100..100', () => {
+      for (const r of relations) {
+        expect(inRange(r.value, -100, 100), `${r.a}–${r.b}`).toBe(true);
+      }
+    });
+  });
+
+  describe('npcs', () => {
+    it('have unique ids', () => {
+      expect(duplicates(npcs.map((n) => n.id))).toEqual([]);
+    });
+
+    it('live in existing locations and belong to existing factions', () => {
+      for (const n of npcs) {
+        expect(locationIds.has(n.location), `${n.id} location ${n.location}`).toBe(true);
+        if (n.faction !== null) {
+          expect(factionIds.has(n.faction), `${n.id} faction ${n.faction}`).toBe(true);
+        }
+      }
+    });
+
+    it('keep ages and meters in range', () => {
+      for (const n of npcs) {
+        expect(inRange(n.age, 0, 150), `${n.id} age`).toBe(true);
+        expect(inRange(n.loyalty, 0, 100), `${n.id} loyalty`).toBe(true);
+        expect(inRange(n.ambition, 0, 100), `${n.id} ambition`).toBe(true);
+      }
+    });
+
+    it('give every NPC-held secret from WORLD_BIBLE §8 to the characters who know it', () => {
+      const holders = (tag: string) => npcs.filter((n) => n.tags.includes(tag)).map((n) => n.id).sort();
+      expect(holders('ares')).toEqual(['npc_fitchner']);
+      expect(holders('half-red')).toEqual(['npc_sevro']);
+      expect(holders('sons-financier')).toEqual(['npc_regulus']);
+      expect(holders('hidden-ambition')).toEqual(['npc_adrius']);
+      expect(holders('claudius-plot')).toEqual(['npc_adrius', 'npc_karnus']);
+      expect(holders('carve-plan')).toEqual(['npc_dancer', 'npc_fitchner', 'npc_mickey']);
+      expect(holders('laurel-rigged')).toEqual(['npc_podginus']);
+    });
+
+    it('include the book-one protagonists at their canon starting points', () => {
+      expect(npcById.get('npc_darrow')).toMatchObject({ color: 'red', age: 16, location: 'loc_lykos' });
+      expect(npcById.get('npc_eo')).toMatchObject({ color: 'red', location: 'loc_lykos' });
+    });
+  });
+
+  describe('names and fillers', () => {
+    it('provide a name table for every Color a filler spec uses', () => {
+      for (const spec of fillers) {
+        expect(names[spec.color]?.given.length ?? 0, `${spec.id} ${spec.color}`).toBeGreaterThan(0);
+      }
+    });
+
+    it('place fillers in existing locations and factions with valid age ranges', () => {
+      expect(duplicates(fillers.map((s) => s.id))).toEqual([]);
+      for (const spec of fillers) {
+        expect(locationIds.has(spec.location), `${spec.id} location`).toBe(true);
+        if (spec.faction !== null) {
+          expect(factionIds.has(spec.faction), `${spec.id} faction`).toBe(true);
+        }
+        expect(spec.count, `${spec.id} count`).toBeGreaterThan(0);
+        expect(spec.ageRange[0], `${spec.id} min age`).toBeGreaterThanOrEqual(0);
+        expect(spec.ageRange[0], `${spec.id} ages`).toBeLessThanOrEqual(spec.ageRange[1]);
+      }
+    });
+
+    it('provide family names for Colors that carry a name particle', () => {
+      const withFamily = new Set(['gold', 'silver', 'copper', 'blue']);
+      for (const spec of fillers.filter((s) => withFamily.has(s.color))) {
+        expect(names[spec.color]?.family?.length ?? 0, `${spec.id} ${spec.color} family names`).toBeGreaterThan(0);
+      }
+    });
+
+    it('have no duplicate names within a table', () => {
+      for (const [color, table] of Object.entries(names)) {
+        expect(duplicates(table.given), `${color} given`).toEqual([]);
+        expect(duplicates(table.family ?? []), `${color} family`).toEqual([]);
+      }
+    });
+  });
+});
