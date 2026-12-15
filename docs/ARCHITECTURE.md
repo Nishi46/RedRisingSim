@@ -38,7 +38,7 @@ How the Red Rising Sim is built, from stack to formulas to tickets. Read [VISION
 | Hosting | **Local only** (`npm run dev`, `vite preview`); optionally a private deploy behind auth | Personal fan project: never published |
 | Phase 7 backend | One serverless function (Vercel / Cloudflare Worker) | Keeps the Claude API key off the client |
 
-**Not used, and why:** no game engine (the game is mostly text and panels, so the DOM is enough). No Redux (Zustand covers it). No database (localStorage plus JSON export). No ECS (about 40 NPCs and 6 locations don't need it; records are fine).
+**Not used, and why:** no game engine (the game is mostly text and panels, so the DOM is enough). No Redux (Zustand covers it). No database (localStorage plus JSON export). No ECS (about 40 NPCs and 9 locations don't need it; records are fine).
 
 ---
 
@@ -427,8 +427,8 @@ One screen, four regions:
 |---|---|---|
 | `color` | the 14 Colors | pyramid of 14, sized by population, each in its own Color |
 | `faction` | Sovereign, houses, Sons of Ares | sized by power, border = temperament, faded when fallen |
-| `location` | 6 places | sized by population, fill = unrest heat |
-| `npc` | ~35 canon characters + filler | small, colored by their Color, hidden by default |
+| `location` | 9 places | sized by population, fill = unrest heat |
+| `npc` | ~40 canon characters + filler | small, colored by their Color, hidden by default |
 
 | Edge type | Between | Encoding |
 |---|---|---|
@@ -556,14 +556,14 @@ Estimates assume evenings/weekends, solo. Each ticket is roughly one PR.
 | # | Ticket | Done when |
 |---|---|---|
 | 0.1 | Canon world bible ([WORLD_BIBLE.md](WORLD_BIBLE.md)): resolve every *(verify)* item, confirm the faction set, locations and relations | No open *(verify)* items that affect sim data |
-| 0.2 | Encode it as `content/` data: factions, locations, starting relations matrix, ~35 canon NPCs plus generated filler (clans, officers, Institute cohort) | Data validates against `types.ts` |
+| 0.2 | Encode it as `content/` data: factions, locations, starting relations matrix, ~40 canon NPCs, plus name tables and filler specs (clans, officers, Institute cohort). Generating the filler needs the seeded RNG, so it happens in 1.3. Needs a minimal TypeScript toolchain and the entity types from `types.ts`, pulled forward from 1.1 and 1.2 | Data type-checks against `types.ts`; a validation test passes (leaders exist, relations symmetric, controllers valid) |
 
 ### Phase 1 — World engine, headless (≈ 2–3 weekends)
 | # | Ticket | Done when |
 |---|---|---|
 | 1.1 | Project scaffold: Vite + React + TS strict, Vitest, ESLint (`src/sim` import bans), Prettier, tsx, CI workflow | `npm test`, `npm run build` and CI are green on an empty app |
 | 1.2 | `types.ts`, `constants.ts`, `rng.ts` with stream derivation | RNG tests: same seed gives the same sequence; streams are independent |
-| 1.3 | `content/` locations, factions, names + `worldgen.ts` (8 locations, Sovereign + 5 houses + Sons of Ares, ~35 canon NPCs + filler) | `newGame(seed)` is deterministic; snapshot of the generated world |
+| 1.3 | `content/` locations, factions, names + `worldgen.ts` (9 locations, Sovereign + 5 houses + Sons of Ares, ~40 canon NPCs + filler) | `newGame(seed)` is deterministic; snapshot of the generated world |
 | 1.4 | `economy.ts` | Unit tests for production, shortfall → crackdown, quota growth |
 | 1.5 | `society.ts` | Tests: oppression lowers unrest and raises resentment; floor holds; revolt triggers |
 | 1.6 | `factionAI.ts` | Tests: temperament biases choice; each action's effect |

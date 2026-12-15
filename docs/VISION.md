@@ -22,7 +22,7 @@ Every seed is an alternate history. Sometimes Eo lives, sometimes Bellona breaks
 | Setting | **Canon *Red Rising***: real Colors, houses, characters and places, starting at the beginning of book one |
 | Systems | Color society, political intrigue, war, economy. All present, all shallow at first |
 | Format | Local web app (Vite + React + TS) |
-| Divergence | Full: the sim doesn't force book events. An optional "canon pressure" mode can come later |
+| Divergence | Full: the sim doesn't force book events. A "canon pressure" mode for near-canon runs is a possible later option, not on the roadmap |
 | Game (later) | Turn-based event cards; play as Darrow or an original Red; Carving + passing as a Gold |
 | AI | Deterministic sim. Claude-written prose added later as an optional layer |
 
@@ -41,7 +41,7 @@ Details are in [WORLD_BIBLE.md](WORLD_BIBLE.md).
   - House Julii
   - the Rim (House Raa and the Moon Lords)
   - the Sons of Ares
-- **Locations:** Lykos, Yorkton, Agea, the Institute, Phobos, Luna/Hyperion, Earth, the Rim.
+- **Locations:** Lykos, Yorkton, Agea, Olympia, the Institute, Phobos, Luna/Hyperion, Earth, the Rim.
 - **The core lever:** the Lie of Mars. Helium-3 flows from Lykos to Phobos and then to Luna and the houses, and quota pressure pushes the mines toward revolt.
 
 ## Simulation model (v0.1)
@@ -50,7 +50,7 @@ Details are in [WORLD_BIBLE.md](WORLD_BIBLE.md).
 |---|---|---|
 | Color society | Per location: population by Color, `unrest`, `oppression`, hidden `resentment` (0–100) | Quota pressure and hangings raise unrest; oppression suppresses it now but builds resentment, which raises its floor. Above a threshold → riot or revolt |
 | Economy | Per location `he3Output`; per faction `wealth`; global `quota` | He-3 → Phobos → Luna and the houses. A shortfall → crackdown → unrest |
-| Intrigue | Factions: `power`, `wealth`, `temperament`, relation matrix (−100…100). ~35 canon NPCs plus generated filler | Utility AI: each power picks one action per season (ally, scheme, attack, invest, petition, crackdown) |
+| Intrigue | Factions: `power`, `wealth`, `temperament`, relation matrix (−100…100). ~40 canon NPCs plus generated filler | Utility AI: each power picks one action per season (ally, scheme, attack, invest, petition, crackdown) |
 | War | Faction `military`, garrisons per location | Low relations + willing faction → conflict; resolved by strength plus randomness; feeds power, unrest and deaths |
 | Causality | Every notable change records its causes | Lets you click any event and trace *why* it happened |
 
