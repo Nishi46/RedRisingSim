@@ -82,7 +82,7 @@ Order is highest → lowest as fan guides list it. Only Gold at the top and Red 
 
 ## 4. The powers  [SIM]
 
-Temperament maps each power to the faction-AI weights (martial / mercantile / pious / cunning; "pious" here means *traditionalist*). Starting numbers are tuning values.
+Temperament maps each power to the faction-AI weights (martial / mercantile / pious / cunning; "pious" here means *traditionalist*). Starting numbers are tuning values. **Military** is the faction's *reserve* (field armies and fleets). Its total strength at worldgen is that reserve plus the garrisons of the locations it controls (§5).
 
 | Faction | Kind | Temperament | Power | Wealth | Military | Controls |
 |---|---|---|---|---|---|---|
