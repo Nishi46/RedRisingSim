@@ -320,6 +320,23 @@ export interface World {
 /** Where to find the latest event of each type per entity, for linking causes (ARCHITECTURE.md §7.6). */
 export type CauseIndex = Partial<Record<EntityId, Partial<Record<WorldEventType, { id: EventId; turn: number }>>>>;
 
+/**
+ * A sandbox "what if" applied at the start of a season (ARCHITECTURE.md §10.2). It is part of the input, so the same
+ * seed plus the same interventions always gives the same history. Each one is recorded as a root `intervention` event.
+ */
+export type Intervention =
+  | { kind: 'setQuota'; quota: number }
+  | { kind: 'killNpc'; npc: NpcId }
+  | { kind: 'forceWar'; attacker: FacId; defender: FacId; target: LocId }
+  | { kind: 'setTemperament'; faction: FacId; temperament: Temperament }
+  | { kind: 'setOppression'; location: LocId; oppression: number };
+
+/** An intervention scheduled for the start of season `turn`. */
+export interface ScheduledIntervention {
+  turn: number;
+  action: Intervention;
+}
+
 export interface GameState {
   /** Save schema version. */
   version: number;

@@ -3,7 +3,8 @@
 
 import { produce } from 'immer';
 import { pruneCauseIndex } from '../chronicle';
-import type { GameState } from '../types';
+import { applyInterventions } from '../interventions';
+import type { GameState, Intervention } from '../types';
 import { economyTick } from './economy';
 import { factionAITick } from './factionAI';
 import { npcsTick } from './npcs';
@@ -12,8 +13,9 @@ import { warTick } from './war';
 
 export const WORLD_SYSTEMS = [economyTick, societyTick, factionAITick, warTick, npcsTick] as const;
 
-export function worldTick(state: GameState): GameState {
+export function worldTick(state: GameState, interventions: readonly Intervention[] = []): GameState {
   return produce(state, (draft) => {
+    applyInterventions(draft, interventions);
     for (const system of WORLD_SYSTEMS) system(draft);
     draft.turn += 1;
     pruneCauseIndex(draft);
