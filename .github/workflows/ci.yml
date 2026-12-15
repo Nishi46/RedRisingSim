@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   check:
-    name: Lint, typecheck, test
+    name: Format, lint, typecheck, test, build
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -27,6 +27,9 @@ jobs:
 
       - run: npm ci
 
+      - name: Format
+        run: npm run format:check
+
       - name: Lint
         run: npm run lint
 
@@ -35,3 +38,9 @@ jobs:
 
       - name: Test
         run: npm test
+
+      - name: Build
+        run: npm run build
+
+      - name: Mini soak
+        run: npm run soak -- --seeds 10 --turns 200

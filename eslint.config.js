@@ -29,8 +29,14 @@ export default tseslint.config(
         {
           patterns: [
             { group: ['react', 'react-*', 'react/*'], message: 'src/sim must not depend on React.' },
-            { group: ['**/content', '**/content/*'], message: 'src/sim never imports content; it is injected via newGame({ content }).' },
-            { group: ['**/viewer', '**/viewer/*', '**/ui', '**/ui/*', '**/store', '**/store/*'], message: 'src/sim must not import UI layers.' },
+            {
+              group: ['**/content', '**/content/*'],
+              message: 'src/sim never imports content; it is injected via newGame({ content }).',
+            },
+            {
+              group: ['**/viewer', '**/viewer/*', '**/ui', '**/ui/*', '**/store', '**/store/*'],
+              message: 'src/sim must not import UI layers.',
+            },
             { group: ['node:*', 'fs', 'path'], message: 'src/sim does no I/O.' },
           ],
         },
@@ -57,7 +63,14 @@ export default tseslint.config(
     rules: {
       'no-restricted-imports': [
         'error',
-        { patterns: [{ group: ['**/viewer', '**/viewer/*', '**/ui', '**/ui/*', '**/store', '**/store/*'], message: 'Content must not import UI layers.' }] },
+        {
+          patterns: [
+            {
+              group: ['**/viewer', '**/viewer/*', '**/ui', '**/ui/*', '**/store', '**/store/*'],
+              message: 'Content must not import UI layers.',
+            },
+          ],
+        },
       ],
     },
   },
