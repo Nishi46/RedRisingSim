@@ -1,7 +1,7 @@
 import type { FactionDef } from '../sim/types';
 
 // WORLD_BIBLE.md §4. Numbers are tuning values, not canon. The bible's "Military" column is the reserve
-// (field armies and fleets); worldgen adds the garrisons of controlled locations to get `military`.
+// (field armies and fleets); total military is reserve + the garrisons a faction controls (militaryOf).
 export const factions: FactionDef[] = [
   {
     id: 'fac_sovereign',

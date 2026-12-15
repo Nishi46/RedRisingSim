@@ -15,4 +15,6 @@ export const canonContent: WorldContent = {
   npcs,
   names,
   fillers,
+  // WORLD_BIBLE.md §4: Sons cells in Lykos and Yorkton (sim tuning).
+  sonsCells: { loc_lykos: 3, loc_yorkton: 4 },
 };

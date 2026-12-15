@@ -2,8 +2,20 @@ import type { Color, Location } from '../sim/types';
 
 // Population share by Color for places the bible abstracts as "all Colors" (WORLD_BIBLE.md §3, a sim estimate).
 const COLOR_SHARE: Record<Color, number> = {
-  gold: 0.005, silver: 0.01, white: 0.005, copper: 0.03, blue: 0.02, yellow: 0.02, green: 0.03,
-  violet: 0.02, orange: 0.05, gray: 0.08, brown: 0.18, pink: 0.03, obsidian: 0.02, red: 0.5,
+  gold: 0.005,
+  silver: 0.01,
+  white: 0.005,
+  copper: 0.03,
+  blue: 0.02,
+  yellow: 0.02,
+  green: 0.03,
+  violet: 0.02,
+  orange: 0.05,
+  gray: 0.08,
+  brown: 0.18,
+  pink: 0.03,
+  obsidian: 0.02,
+  red: 0.5,
 };
 
 function spreadByColor(totalThousands: number): Partial<Record<Color, number>> {

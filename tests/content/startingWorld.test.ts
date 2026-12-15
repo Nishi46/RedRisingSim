@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { canonContent } from '../../src/content/index';
-import { COLORS, type FacId } from '../../src/sim/types';
+import { COLORS, type FacId, type LocId } from '../../src/sim/types';
 
 const { factions, locations, relations, npcs, names, fillers } = canonContent;
 const factionIds = new Set(factions.map((f) => f.id));
@@ -22,9 +22,15 @@ describe('canon starting world', () => {
 
   describe('factions', () => {
     it('are the seven decided in WORLD_BIBLE §11', () => {
-      expect([...factionIds].sort()).toEqual(
-        ['fac_augustus', 'fac_bellona', 'fac_julii', 'fac_rim', 'fac_sons', 'fac_sovereign', 'fac_telemanus'],
-      );
+      expect([...factionIds].sort()).toEqual([
+        'fac_augustus',
+        'fac_bellona',
+        'fac_julii',
+        'fac_rim',
+        'fac_sons',
+        'fac_sovereign',
+        'fac_telemanus',
+      ]);
     });
 
     it('have unique ids', () => {
@@ -123,7 +129,11 @@ describe('canon starting world', () => {
     });
 
     it('give every NPC-held secret from WORLD_BIBLE §8 to the characters who know it', () => {
-      const holders = (tag: string) => npcs.filter((n) => n.tags.includes(tag)).map((n) => n.id).sort();
+      const holders = (tag: string) =>
+        npcs
+          .filter((n) => n.tags.includes(tag))
+          .map((n) => n.id)
+          .sort();
       expect(holders('ares')).toEqual(['npc_fitchner']);
       expect(holders('half-red')).toEqual(['npc_sevro']);
       expect(holders('sons-financier')).toEqual(['npc_regulus']);
@@ -137,6 +147,13 @@ describe('canon starting world', () => {
       expect(npcById.get('npc_darrow')).toMatchObject({ color: 'red', age: 16, location: 'loc_lykos' });
       expect(npcById.get('npc_eo')).toMatchObject({ color: 'red', location: 'loc_lykos' });
     });
+  });
+
+  it('places starting Sons cells only in existing locations', () => {
+    for (const [loc, cells] of Object.entries(canonContent.sonsCells)) {
+      expect(locationIds.has(loc as LocId), loc).toBe(true);
+      expect(cells, loc).toBeGreaterThan(0);
+    }
   });
 
   describe('names and fillers', () => {
@@ -159,10 +176,11 @@ describe('canon starting world', () => {
       }
     });
 
-    it('provide family names for Colors that carry a name particle', () => {
-      const withFamily = new Set(['gold', 'silver', 'copper', 'blue']);
+    it('provide family names and a particle for Colors that carry one', () => {
+      const withFamily = new Set(['gold', 'silver', 'copper', 'blue', 'gray']);
       for (const spec of fillers.filter((s) => withFamily.has(s.color))) {
         expect(names[spec.color]?.family?.length ?? 0, `${spec.id} ${spec.color} family names`).toBeGreaterThan(0);
+        expect(names[spec.color]?.particle, `${spec.id} ${spec.color} particle`).toBeTruthy();
       }
     });
 

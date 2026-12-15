@@ -3,6 +3,8 @@ import type { NpcDef } from '../sim/types';
 // WORLD_BIBLE.md §7: the book-one cast at the 737 PCE start. Ages without a canon source are estimates, and
 // loyalty/ambition are tuning values. Secrets live in tags ('secret-member', 'half-red', 'hidden-ambition', …)
 // so the sim can reveal them later. The 542nd class starts at family seats and enters the Institute in March 738.
+// One character per line, like the bible's §7 table.
+// prettier-ignore
 export const npcs: NpcDef[] = [
   // Lykos: Darrow's family and clan Lambda
   { id: 'npc_darrow', name: 'Darrow of Lykos', color: 'red', age: 16, faction: null, location: 'loc_lykos', traits: ['brave', 'proud', 'gifted'], loyalty: 60, ambition: 50, tags: ['family', 'lambda', 'helldiver'] },
