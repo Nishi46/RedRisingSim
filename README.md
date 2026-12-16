@@ -20,4 +20,4 @@ npm start        # builds it and opens http://localhost:4173 (Ctrl+C stops it)
 npm run dev      # or: the development server, which reloads as you edit
 ```
 
-The address keeps what you're looking at, so you can bookmark it: `?seed=42&turn=125&stop=loc_lykos&select=fac_augustus`. Interventions aren't kept: a link always shows the seed's untouched history.
+The address keeps what you're looking at, so you can bookmark it: `?seed=42&turn=56&stop=loc_lykos&select=fac_augustus`. Interventions aren't kept: a link always shows the seed's untouched history.

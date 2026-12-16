@@ -144,6 +144,7 @@ interface GameState {
 
 interface World {
   quota: number;                         // He-3 demanded per season by the Sovereign
+  yearsShort: number;                    // yearly reckonings in a row the quota was missed
   locations: Record<LocId, Location>;
   factions: Record<FacId, Faction>;
   relations: Record<FacId, Record<FacId, number>>;   // -100..100, symmetric
@@ -156,7 +157,7 @@ interface Location {
   population: Partial<Record<Color, number>>;
   unrest: number;        // 0..100: visible anger
   oppression: number;    // 0..100: enforcement level
-  resentment: number;    // 0..100: hidden; builds under oppression and raises unrest's floor
+  resentment: number;    // 0..100: hidden; follows oppression a generation behind and raises unrest's floor
   he3Output: number;     // per season (0 for non-mining locations)
   garrison: number;      // military strength stationed here
 }
@@ -255,19 +256,21 @@ shortfall  = max(0, quota − shipped)
 faction.wealth += shipped × share(faction)      // share by controlled locations + Sovereign tithe
 faction.wealth += power × BASE_INCOME_PER_POWER  // houses and throne: estates and trade (×1.5 mercantile), so landless houses don't starve
 faction.wealth −= military × UPKEEP             // can't pay: wealth 0 and DESERTION_RATE of the reserve deserts
-if shortfall > 0:  Sovereign raises oppression at Lykos by shortfall × K_CRACKDOWN  (a `crackdown` caused by the `quota_shortfall`)
-every 4 turns, if the quota was met that season: quota *= (1 + QUOTA_GROWTH) // the screw turns with success, not regardless of it
+if shortfall > quota × QUOTA_TOLERANCE:  Sovereign raises oppression at Lykos by shortfall × K_CRACKDOWN  (a `crackdown` caused by the `quota_shortfall`)
+every 4 turns:
+  if the quota was met that season:       quota *= (1 + QUOTA_GROWTH)   // the screw turns with success
+  if missed QUOTA_PATIENCE years running: quota *= (1 − QUOTA_RELIEF)   // `quota_lowered`: she gives way late, and by a lot
 ```
 
 ### 7.2 Society
 ```
 unrest     += K_QUOTA × quotaPressure + K_ATROCITY × atrocities − K_SUPPRESS × oppression
 unrest      = max(unrest, resentment × 0.5)     // the floor
-resentment += oppression × K_RESENT − K_HEAL × concessions
+resentment += K_RESENT × (oppression − resentment) − K_HEAL × concessions
 oppression  drifts toward the controller's policy (pious/martial houses run higher)
 revolt if unrest > 80 and sonsStrength(loc) > garrison × 0.8
 ```
-Resentment heals (`RESENT_DECAY`) only where oppression is below `RESENT_DECAY_BELOW` (50): harsh rulers keep breeding it, mild ones let it fade. Riots fire on the season unrest crosses 65, not every season above it.
+Resentment moves toward the oppression people live under: harsh rulers breed it, mild ones let it fade, and either way it takes a generation. Pressure therefore comes in cycles. A raised quota is missed, crackdowns and unrest feed each other until the town revolts or the Sovereign gives way, and then things ease until the quota climbs again. Riots fire on the season unrest crosses 65, not every season above it.
 A revolt starts a `Conflict` (Sons of Ares vs the controller), fires a world chronicle entry, and makes revolt-reaction events eligible.
 
 ### 7.3 Faction AI (utility scoring)
@@ -278,9 +281,9 @@ Each house picks one action per season: `argmax(utility × temperamentWeight × 
 | `invest` | wealth high, military low | wealth → military |
 | `ally` | shared enemy, relation > 0 | relation +, chronicle "pact" |
 | `scheme` | rival's power > own, cunning | rival power −; on failure (roll), relation −− and scandal |
-| `attack` | relation < −50, military ratio > 1.2 | starts a Conflict over the target's weakest location; the Sons' seized land can be attacked too |
+| `attack` | relation < −50, military ratio > 1.2, reserve ≥ `MARCH_RESERVE_MIN` (garrisons don't march) | starts a Conflict over the target's weakest location; the Sons' seized land can be attacked too |
 | `petition` | power low, Sovereign relation high | power +, Sovereign relation + |
-| `crackdown` | controls a location with high unrest | oppression +, unrest − now, resentment + |
+| `crackdown` | controls a location with high unrest | oppression + (which resentment follows), unrest − now |
 
 The Sovereign uses the same machinery with different actions (`raiseQuota`, `arbitrate`, `punishHouse`). The Sons of Ares have `recruit`, `sabotage` and `riot`, and their strength grows with total resentment.
 
@@ -619,7 +622,7 @@ Estimates assume evenings/weekends, solo. Each ticket is roughly one PR.
 | 2.6 | `scene/layout.ts` + `scene/navigation.ts` + `scene/camera.ts` + `scene/labels.ts` (pure) | Unit tests: every canon location has a position or lands on the fallback ring; `up` walks Place → World → System and Frame → System; `stopForEvent` frames a cross-world event; for a 836×566 cell at 1440×900, projecting the System stop puts the Sun's disc, Saturn's ring and every standard inside the cell, and the same holds for each World stop and for the Frame of `we_01278`; `placeLabels` on a fixture of 25 labels returns no two overlapping rects and none overlapping a marker, and a label with no free slot comes back as a ghost |
 | 2.7 | Worlds scene (r3f, lazy chunk): bodies with token-only procedural textures, starfield, Belt, place markers, standards (incl. the lowered fallen state), tethers, pixel-width war and revolt arcs, He-3 lane with torchships, selection and event halos, DOM labels with the collision rule, render clipped to the cell, loading and chunk-failure cards | Seed 42 renders; stepping a season updates heat, arcs and torchships and leaves the camera position equal (to 1e-6); a house falling keeps its selection and gold rings; the 3D code is a separate chunk in `vite build`; ≥ 55 fps at 1440p measured with the perf overlay on a laptop; with the chunk blocked in Playwright, the failure card shows and the chronicle still works |
 | 2.8 | Navigation: flights, orbit at the World stop, breadcrumb, ⌂ System, Esc/H/F/←/→ scoped to the view, focus after a stop change, the `role="status"` announcement, cinematic mode (with a floating inspector card for selections), live reduced-motion cuts, 44 px touch targets below 1024 px | Playwright drives System → Mars → Lykos → back with the keyboard only, checking focus lands on the subject and the status text after each move; H, F, ← and Esc typed in the chronicle filter and the Hand of Fate dialog do nothing to the view; Esc with the tooltip open only closes it; with reduced motion emulated every move is a cut, and toggling it on mid-flight ends the flight at its target |
-| 2.9 | The Lykos cutaway and the Lie card | Entering Lykos opens the wedge, sinks the marker and shows the card; leaving closes it; a Playwright screenshot of seed 42 at season 125, `?seed=42&turn=125&stop=loc_lykos&select=loc_lykos`, at 1440×900 with SwiftShader, matches the baseline within 1% of pixels (`maxDiffPixelRatio: 0.01`) |
+| 2.9 | The Lykos cutaway and the Lie card | Entering Lykos opens the wedge, sinks the marker and shows the card; leaving closes it; a Playwright screenshot of seed 42 in a season of revolt (`REVOLT_SEASON` in `e2e/moments.ts`), at 1440×900 with SwiftShader, matches the baseline within 1% of pixels (`maxDiffPixelRatio: 0.01`) |
 | 2.10 | 2D fallback (`WorldsMap2D`) from the same layout and props, inside the shell | With WebGL disabled in Playwright, the Worlds cell shows the flat map and its one-line note while the other panels stay; selecting Augustus gives it gold rings and picking `we_01278` gives the Sons, Lykos and the Rim dashed event rings |
 | 2.11 | Inspector panel on the selectors, with ties that fly the camera | Clicking any standard, place or tie explains what it is and what it's tied to, and flies to ties |
 | 2.12 | Chronicle + Why panels, halos and framing | Clicking a revolt shows its full chain of causes; a cross-world event frames every world it refs |
