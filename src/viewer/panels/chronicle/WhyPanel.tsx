@@ -1,0 +1,102 @@
+// Why did this happen? (viewer.md § Chronicle and Why): for the selected event, a one-line chain in gold mono and
+// the indented cause tree on a gold lineage line. Every row selects its event. A cause already shown higher up says
+// "(see above)" and isn't expanded again; the trace stops at DEPTH_STEP levels until "show deeper" is clicked.
+
+import { useMemo, useState } from 'react';
+import { seasonLabel, type GameState } from '../../../sim';
+import { causeSummary, traceCauses } from '../../selectors';
+import { useViewer } from '../../StoreContext';
+import { currentState } from '../../worldStore';
+
+export const DEPTH_STEP = 12;
+const INDENT_PX = 14;
+
+function WhyTrace({ state, eventId, onPick }: { state: GameState; eventId: string; onPick: (id: string) => void }) {
+  const [limit, setLimit] = useState(DEPTH_STEP);
+  const rows = useMemo(() => traceCauses(state, eventId, limit), [state, eventId, limit]);
+  const summary = useMemo(() => causeSummary(state, eventId), [state, eventId]);
+
+  if (rows.length === 0) {
+    return <p className="empty">That event hasn&apos;t happened yet at this season.</p>;
+  }
+  const cut = rows.some((r) => r.depth === limit && !r.repeated && r.event.causes.length > 0);
+
+  return (
+    <>
+      <p className="mb-2 border border-hairline bg-accent/5 px-2.5 py-1.5 font-mono text-xs font-medium text-accent">
+        {summary}
+      </p>
+      <ul aria-label="Cause tree" className="m-0 list-none p-0">
+        {rows.map(({ event, depth, repeated }, i) => (
+          <li key={i} className="border-l border-hairline-strong" style={{ marginLeft: depth * INDENT_PX }}>
+            <button
+              type="button"
+              aria-current={depth === 0 ? 'true' : undefined}
+              className="w-full py-0.5 pl-2.5 text-left text-[12.5px] text-text hover:bg-glass-raised"
+              onClick={() => {
+                onPick(event.id);
+              }}
+            >
+              {depth > 0 && (
+                <span className="font-mono text-accent" aria-hidden="true">
+                  ←{' '}
+                </span>
+              )}
+              <span className={`font-mono text-[11px] ${depth === 0 ? 'font-semibold text-text' : 'text-text-faint'}`}>
+                {event.id}
+              </span>{' '}
+              <span className="font-mono text-[11px] text-text-faint">{seasonLabel(event.turn, state.startYear)}</span>{' '}
+              {event.text}
+              {repeated && (
+                <>
+                  {' '}
+                  <span className="text-text-faint">(see above)</span>
+                </>
+              )}
+            </button>
+          </li>
+        ))}
+      </ul>
+      {rows.length === 1 && <p className="empty mt-2">A root event: nothing earlier in the chronicle caused it.</p>}
+      {cut && (
+        <button
+          type="button"
+          className="mt-2 font-mono text-[11px] text-accent underline"
+          onClick={() => {
+            setLimit((l) => l + DEPTH_STEP);
+          }}
+        >
+          Show deeper
+        </button>
+      )}
+    </>
+  );
+}
+
+export function WhyPanel() {
+  const state = useViewer(currentState);
+  const selection = useViewer((s) => s.selection);
+  const select = useViewer((s) => s.select);
+  const eventId = selection?.kind === 'event' ? selection.id : null;
+
+  return (
+    <section className="panel overflow-auto px-4 py-3" aria-label="Why did this happen?">
+      <span className="eyebrow" aria-hidden="true">
+        Causae
+      </span>
+      <h2 className="panel-title">Why did this happen?</h2>
+      {eventId === null ? (
+        <p className="empty">Pick a chronicle entry to see why it happened.</p>
+      ) : (
+        <WhyTrace
+          key={eventId}
+          state={state}
+          eventId={eventId}
+          onPick={(id) => {
+            select({ kind: 'event', id });
+          }}
+        />
+      )}
+    </section>
+  );
+}
