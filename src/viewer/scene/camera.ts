@@ -37,6 +37,8 @@ export const MARGINS = { system: 0.06, world: 0.08, frame: 0.14 } as const;
 export const FAR_STANDARD_SCALE = 0.6;
 /** At the System stop, neighbouring standards over one world are spread to at least this many pixels apart. */
 export const MIN_STANDARD_GAP_PX = 24;
+/** How much one pass may widen Mars's arc only to clear the Sons, who then step west by a whole slot. */
+const SONS_NUDGE = 1.05;
 /** Orbit at the World stop: from this many radii of the world out to this many times the fitted distance. */
 export const ORBIT_MIN_RADII = 1.6;
 export const ORBIT_MAX_FACTOR = 1.6;
@@ -164,9 +166,8 @@ function neededSpread(layout: SceneLayout, view: CameraView, viewport: Viewport)
   for (const s of standardsOf(layout)) byBody.set(s.body, [...(byBody.get(s.body) ?? []), s]);
   const out: Partial<Record<BodyId, number>> = {};
   for (const [body, list] of byBody) {
-    const rects = list
-      .sort((a, b) => a.pos[0] - b.pos[0])
-      .map((s) => standardRect(s.pos, s.power, FAR_STANDARD_SCALE, view, viewport));
+    const sorted = list.sort((a, b) => a.pos[0] - b.pos[0]);
+    const rects = sorted.map((s) => standardRect(s.pos, s.power, FAR_STANDARD_SCALE, view, viewport));
     let ratio = 1;
     for (let i = 1; i < rects.length; i++) {
       const a = rects[i - 1];
@@ -174,7 +175,10 @@ function neededSpread(layout: SceneLayout, view: CameraView, viewport: Viewport)
       if (!a || !b) continue;
       const centres = b.x + b.w / 2 - (a.x + a.w / 2);
       const wanted = MIN_STANDARD_GAP_PX + (a.w + b.w) / 2;
-      if (centres > 0 && centres < wanted) ratio = Math.max(ratio, wanted / centres);
+      if (centres <= 0 || centres >= wanted) continue;
+      // Any spread moves the Sons a full step west (spreadStandards), so their own tight gap asks only for a nudge.
+      const inArc = sorted[i - 1]?.arc && sorted[i]?.arc;
+      ratio = Math.max(ratio, inArc ? wanted / centres : Math.min(SONS_NUDGE, wanted / centres));
     }
     out[body] = ratio;
   }
