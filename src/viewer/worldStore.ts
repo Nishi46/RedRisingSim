@@ -21,9 +21,17 @@ export { EDGE_TYPES, NODE_TYPES, type EdgeType, type NodeType } from './graph/ty
 
 export type Speed = 1 | 4 | 16;
 
+/** What `select` takes: something in the world, or a chronicle event. */
 export interface Selection {
   kind: 'node' | 'event';
   id: string;
+}
+
+/** The store keeps the two apart, so picking an event leaves the selected house or place selected. */
+export interface Picked {
+  selection: { kind: 'node'; id: string } | null;
+  /** The picked chronicle event's id. */
+  event: string | null;
 }
 
 /** The graph filters (node and edge types, defined in graph/types.ts) plus the chronicle's tag filter. */
@@ -49,14 +57,13 @@ export interface ViewState {
 
 export const DEFAULT_VIEW: ViewState = { tab: 'worlds', stop: SYSTEM_STOP, cinematic: false, lenses: [...LENSES] };
 
-export interface WorldViewerState {
+export interface WorldViewerState extends Picked {
   seed: number;
   /** Index = turn. Never longer than maxSeasons + 1. */
   history: readonly GameState[];
   cursor: number;
   playing: boolean;
   speed: Speed;
-  selection: Selection | null;
   filters: ViewerFilters;
   /** The input log, in the order the user added them. */
   interventions: readonly ScheduledIntervention[];
@@ -75,10 +82,12 @@ export interface WorldViewerState {
   /** Called by the playback loop each interval: when playing, advances `speed` seasons. */
   tick: () => void;
   /**
-   * Selects a node or an event. Unless `fly` is false (a click inside the 3D view), the camera moves to it in the
+   * Selects a node, or picks an event beside the selected node; null clears both. Unless `fly` is false (a click inside the 3D view), the camera moves to it in the
    * same action: a place → its Place stop, a house → its world, an event → its place, world or a Frame of every world.
    */
   select: (selection: Selection | null, options?: { fly?: boolean }) => void;
+  /** Drops the picked event and its highlights; the selection and the camera stay. */
+  clearEvent: () => void;
   setFilters: (filters: Partial<ViewerFilters>) => void;
   addIntervention: (turn: number, action: Intervention) => void;
   removeIntervention: (index: number) => void;
@@ -150,6 +159,7 @@ export function createWorldStore({ content, seed, maxSeasons = DEFAULT_MAX_SEASO
     playing: false,
     interventions: [] as readonly ScheduledIntervention[],
     selection: null,
+    event: null,
   });
 
   return createStore<WorldViewerState>()((set, get) => {
@@ -209,7 +219,15 @@ export function createWorldStore({ content, seed, maxSeasons = DEFAULT_MAX_SEASO
       },
       select: (selection, { fly = true } = {}) => {
         const stop = fly && selection ? stopForSelection(currentState(get()), selection) : null;
-        set(stop ? { selection, view: { ...get().view, stop } } : { selection });
+        const picked: Partial<Picked> = !selection
+          ? { selection: null, event: null }
+          : selection.kind === 'event'
+            ? { event: selection.id }
+            : { selection: { kind: 'node', id: selection.id } };
+        set(stop ? { ...picked, view: { ...get().view, stop } } : picked);
+      },
+      clearEvent: () => {
+        set({ event: null });
       },
       setFilters: (filters) => {
         set({ filters: { ...get().filters, ...filters } });

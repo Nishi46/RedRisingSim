@@ -45,10 +45,12 @@ test('seasons change heat, arcs and torchships, and never the camera', async ({ 
 
   await s.getByRole('button', { name: 'Mars, world, 6 places' }).click();
   await expect(s).toHaveAttribute('data-stop', 'mars');
-  await expect.poll(() => camera(s)).not.toEqual(home);
+  await expect(s).toHaveAttribute('data-at', 'mars');
+  expect(await camera(s)).not.toEqual(home);
   const mars = await camera(s);
   const lykos = s.getByRole('button', { name: /^Lykos, place/ });
   await expect(lykos).toHaveAccessibleName(/unrest \d+, in revolt, held by House Augustus/);
+  await expect(page.getByRole('tooltip')).toHaveCount(0); // the pointer hasn't moved since the click
   await page.screenshot({ path: 'test-results/worlds3d-mars.png' });
   await scrub(page, 0);
   await expect(lykos).toHaveAccessibleName('Lykos, place, unrest 40, held by House Augustus');
@@ -59,6 +61,7 @@ test('seasons change heat, arcs and torchships, and never the camera', async ({ 
 test('picking a place by its label selects it and goes there', async ({ page }) => {
   const s = await open(page);
   await s.getByRole('button', { name: /^Mars, world/ }).click();
+  await expect(s).toHaveAttribute('data-at', 'mars');
   await s.getByRole('button', { name: /^Yorkton, place/ }).click();
   await expect(s).toHaveAttribute('data-stop', 'loc_yorkton');
   await expect(s).toHaveAttribute('data-halos', 'selected:loc_yorkton');
@@ -70,7 +73,7 @@ test('clicking a world or a standard in the canvas picks it', async ({ page }) =
   const label = await s.getByRole('button', { name: /^Mars, world/ }).boundingBox();
   if (!label) throw new Error('Mars has no label');
   await page.mouse.click(label.x + label.width / 2, label.y - 30); // the disc sits just above its label
-  await expect(s).toHaveAttribute('data-stop', 'mars');
+  await expect(s).toHaveAttribute('data-at', 'mars');
   const house = await s.getByRole('button', { name: /^House Augustus, standard/ }).boundingBox();
   if (!house) throw new Error('Augustus has no label');
   await page.mouse.click(house.x + house.width / 2, house.y - 40); // the banner rises above the name
@@ -82,6 +85,7 @@ test('a house that falls keeps its selection and its gold rings', async ({ page 
   const s = await open(page);
   await scrub(page, 150);
   await s.getByRole('button', { name: /^The Rim, world/ }).click();
+  await expect(s).toHaveAttribute('data-at', 'saturn');
   await s.getByRole('button', { name: /^The Rim .*, standard/ }).click();
   await expect(s).toHaveAttribute('data-halos', 'selected:fac_rim');
   const before = await camera(s);

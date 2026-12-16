@@ -115,7 +115,7 @@ describe('the Chronicle (ticket 2.12)', () => {
     const first = rows()[0];
     if (!first) throw new Error('no rows');
     fireEvent.click(first);
-    expect(store.getState().selection?.kind).toBe('event');
+    expect(store.getState().event).not.toBeNull();
     expect(within(chronicle()).getByText(`${String(expected.length)} events`)).toBeTruthy();
 
     fireEvent.click(within(chronicle()).getByRole('button', { name: 'Clear entity filter' }));
@@ -128,7 +128,7 @@ describe('the Chronicle (ticket 2.12)', () => {
     if (!first) throw new Error('no rows');
     fireEvent.click(first);
     const id = first.textContent.match(/we_\d+/)?.[0];
-    expect(store.getState().selection).toEqual({ kind: 'event', id });
+    expect(store.getState().event).toBe(id);
     expect(rows()[0]?.getAttribute('aria-current')).toBe('true');
     expect(rows()[1]?.getAttribute('aria-current')).toBeNull();
   });
@@ -188,7 +188,7 @@ describe('Why did this happen? (ticket 2.12)', () => {
     if (!cause) throw new Error('no cause row');
     const id = cause.textContent.match(/we_\d+/)?.[0];
     fireEvent.click(cause);
-    expect(store.getState().selection).toEqual({ kind: 'event', id });
+    expect(store.getState().event).toBe(id);
   });
 
   it('says plainly when an event has no causes', () => {

@@ -129,6 +129,8 @@ export const HOME_SEATS: Readonly<Partial<Record<FacId, LocId>>> = {
 
 /** Where the Sons' torn standard stands, from Mars's centre: off its western limb at the equator, a little low. */
 export const SONS_OFFSET: Vec3 = [-7.6, -0.4, 1.4];
+/** At the System stop that spot lands on Luna, so there the standard stands below Mars instead, beside its name. */
+export const SONS_SYSTEM_OFFSET: Vec3 = [-6.5, -11, 0];
 
 /** Curvature of the arc: ends droop by this times the squared offset from the middle (scene units). */
 const ARC_DROOP = 0.06;
@@ -232,30 +234,20 @@ export function buildLayout(state: GameState): SceneLayout {
   };
 }
 
-/**
- * The same layout with some bodies' arcs widened by a factor (the System stop's 24 px rule). When Mars's arc widens,
- * the Sons stay at least one step west of its left end, so the wider arc never lands on their torn standard.
- */
+/** The same layout with the Sons below Mars, where the System stop draws them. */
+export function sonsBelowMars(layout: SceneLayout): SceneLayout {
+  const pos = add(BODIES.mars.pos, SONS_SYSTEM_OFFSET);
+  const standards = Object.fromEntries(standardList(layout).map((s) => [s.id, s.arc ? s : { ...s, pos }]));
+  return { ...layout, standards };
+}
+
+/** The same layout with some bodies' arcs widened by a factor (the System stop's 24 px rule). */
 export function spreadStandards(layout: SceneLayout, spread: Partial<Record<BodyId, number>>): SceneLayout {
-  const ids = Object.keys(layout.standards).sort() as FacId[];
-  const leftEnd = new Map<BodyId, number>();
-  for (const id of ids) {
-    const s = layout.standards[id];
-    const k = s && spread[s.body];
-    if (!s?.arc || k === undefined) continue;
-    const x = arcPosition(s.body, s.arc, k)[0] - s.arc.spacing * k;
-    leftEnd.set(s.body, Math.min(leftEnd.get(s.body) ?? Infinity, x));
-  }
-  const standards: Partial<Record<FacId, StandardLayout>> = {};
-  for (const id of ids) {
-    const s = layout.standards[id];
-    if (!s) continue;
-    const k = spread[s.body];
-    const west = leftEnd.get(s.body);
-    if (s.arc && k !== undefined) standards[id] = { ...s, pos: arcPosition(s.body, s.arc, k) };
-    else if (!s.arc && west !== undefined)
-      standards[id] = { ...s, pos: [Math.min(s.pos[0], west), s.pos[1], s.pos[2]] };
-    else standards[id] = s;
-  }
+  const standards = Object.fromEntries(
+    standardList(layout).map((s) => {
+      const k = spread[s.body];
+      return [s.id, s.arc && k !== undefined ? { ...s, pos: arcPosition(s.body, s.arc, k) } : s];
+    }),
+  );
   return { ...layout, standards };
 }

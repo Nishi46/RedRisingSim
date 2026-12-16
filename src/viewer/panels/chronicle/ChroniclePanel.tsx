@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react';
 import type { WorldEventType } from '../../../sim';
 import { EVENT_TYPE_LABELS, eventTypeLabel, filterChronicle, nameOf } from '../../selectors';
 import { useViewer } from '../../StoreContext';
-import { currentState, type Selection } from '../../worldStore';
+import { currentState } from '../../worldStore';
 import { ChronicleList } from './ChronicleList';
 
 const EVENT_TYPES = Object.keys(EVENT_TYPE_LABELS) as WorldEventType[];
@@ -14,18 +14,18 @@ const isEventType = (value: string): value is WorldEventType => (EVENT_TYPES as 
 
 export function ChroniclePanel() {
   const state = useViewer(currentState);
-  const selection = useViewer((s) => s.selection);
+  const selected = useViewer((s) => s.selection?.id ?? null);
+  const pickedEvent = useViewer((s) => s.event);
   const tags = useViewer((s) => s.filters.tags);
   const select = useViewer((s) => s.select);
   const setFilters = useViewer((s) => s.setFilters);
 
-  // The entity filter follows node selections; picking an event (from here or the Why tree) leaves it alone.
-  const [entity, setEntity] = useState<string | null>(selection?.kind === 'node' ? selection.id : null);
-  const [seen, setSeen] = useState<Selection | null>(selection);
-  if (selection !== seen) {
-    setSeen(selection);
-    if (selection === null) setEntity(null);
-    else if (selection.kind === 'node') setEntity(selection.id);
+  // The entity filter follows the selection; picking an event (from here or the Why tree) leaves it alone.
+  const [entity, setEntity] = useState<string | null>(selected);
+  const [seen, setSeen] = useState<string | null>(selected);
+  if (selected !== seen) {
+    setSeen(selected);
+    setEntity(selected);
   }
 
   const [type, setType] = useState<WorldEventType | ''>('');
@@ -42,7 +42,6 @@ export function ChroniclePanel() {
     [state, entity, type, tags, text],
   );
 
-  const selectedId = selection?.kind === 'event' ? selection.id : null;
   const filtered = entity !== null || type !== '' || text.trim() !== '' || tags.length > 0;
   const clearFilters = () => {
     setEntity(null);
@@ -123,7 +122,7 @@ export function ChroniclePanel() {
             <ChronicleList
               events={events}
               startYear={state.startYear}
-              selectedId={selectedId}
+              selectedId={pickedEvent}
               onPick={(id) => {
                 select({ kind: 'event', id });
               }}

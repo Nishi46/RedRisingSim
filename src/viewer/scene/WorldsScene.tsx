@@ -3,7 +3,7 @@
 // keeps to itself is where the camera is.
 //
 // The root element carries data attributes for the end-to-end tests: data-ready, data-camera (position), data-stop,
-// data-arcs, data-ships and data-halos.
+// data-at (the stop the camera has arrived at; WorldsNav waits for it too), data-arcs, data-ships and data-halos.
 
 import { Canvas } from '@react-three/fiber';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -12,7 +12,8 @@ import { useViewer } from '../StoreContext';
 import { currentState } from '../worldStore';
 import { FAR, FOV_DEG, NEAR, layoutAtStop } from './camera';
 import { buildLayout } from './layout';
-import type { BodyId, CameraView, Vec3 } from './types';
+import { stopKey, up } from './navigation';
+import type { BodyId, CameraStop, CameraView, Vec3 } from './types';
 import { Arcs, HE3_NOTE_AT, He3Lane, he3Lane } from './three/Arcs';
 import { CameraRig, ContextGuard } from './three/CameraRig';
 import { useCellViewport, useFontsReady, useReducedMotion } from './three/hooks';
@@ -25,12 +26,15 @@ import {
   labelSpecs,
   relationArcs,
   revoltPlaces,
+  tipFor,
   torchshipCount,
   type LabelSpec,
+  type OnHover,
 } from './three/model';
 import { PerfProbe, perfEnabled } from './three/PerfOverlay';
 import { sceneTextures } from './three/textures';
 import { readTokens } from './three/tokens';
+import { Tooltip, type TipAnchor } from './three/Tooltip';
 import { Worlds } from './three/Worlds';
 
 export interface WorldsSceneProps {
@@ -46,6 +50,7 @@ export default function WorldsScene({ onContextLost }: WorldsSceneProps) {
   const stop = useViewer((s) => s.view.stop);
   const lenses = useViewer((s) => s.view.lenses);
   const selection = useViewer((s) => s.selection);
+  const event = useViewer((s) => s.event);
   const select = useViewer((s) => s.select);
   const setStop = useViewer((s) => s.setStop);
 
@@ -66,7 +71,7 @@ export default function WorldsScene({ onContextLost }: WorldsSceneProps) {
   const [textures] = useState(() => sceneTextures(tokens));
   const layout = useMemo(() => buildLayout(state), [state]);
   const drawn = useMemo(() => viewport && layoutAtStop(stop, layout, viewport), [stop, layout, viewport]);
-  const highlights = useMemo(() => highlightsOf(state, selection), [state, selection]);
+  const highlights = useMemo(() => highlightsOf(state, { selection, event }), [state, selection, event]);
   const lykos = layout.places.loc_lykos;
   // The lane follows Lykos, which never moves, so it's the same curve every season.
   const lane = useMemo(() => he3Lane({ places: lykos ? { loc_lykos: lykos } : {} }), [lykos?.pos.join(',')]);
@@ -88,19 +93,43 @@ export default function WorldsScene({ onContextLost }: WorldsSceneProps) {
   const pulsingRings = lenses.includes('places') && revoltPlaces(state).size > 0;
   const moving = !reduced && (ships > 0 || wars.length > 0 || pulsingRings);
 
-  const onHover = useCallback((over: boolean) => {
-    if (root.current) root.current.style.cursor = over ? 'pointer' : '';
+  // A tooltip belongs to the stop it opened at: the thing under the pointer may have gone with the old one.
+  const [tip, setTip] = useState<(TipAnchor & { stop: CameraStop }) | null>(null);
+  const press = useRef<{ x: number; y: number } | null>(null);
+  const closeTip = useCallback(() => {
+    setTip(null);
   }, []);
+  const onHover = useCallback<OnHover>(
+    (id, at) => {
+      const cell = root.current?.getBoundingClientRect();
+      if (root.current) root.current.style.cursor = id ? 'pointer' : '';
+      setTip(id && at && cell ? { id, x: at.clientX - cell.left, y: at.clientY - cell.top + 8, stop } : null);
+    },
+    [stop],
+  );
+  const onLabelTip = useCallback(
+    (id: string | null, label?: HTMLElement, pointer?: { clientX: number; clientY: number }) => {
+      // A label that flew in under a pointer that hasn't moved since the click wasn't hovered on purpose.
+      const still = pointer && press.current?.x === pointer.clientX && press.current.y === pointer.clientY;
+      if (still) return;
+      const cell = root.current?.getBoundingClientRect();
+      const r = label?.getBoundingClientRect();
+      setTip(id && cell && r ? { id, x: r.left + r.width / 2 - cell.left, y: r.bottom - cell.top, stop } : null);
+    },
+    [stop],
+  );
   useEffect(() => {
-    onHover(false); // the thing under the pointer may have gone with the old stop
-  }, [stop, onHover]);
+    if (root.current) root.current.style.cursor = '';
+  }, [stop]);
+  const tipText = tip?.stop === stop ? tipFor(state, tip.id) : null;
 
   const pickPlace = useCallback(
     (id: LocId) => {
       select({ kind: 'node', id }, { fly: false });
-      setStop({ kind: 'place', id });
+      // From the System, its world first: the place itself would be a leap with nothing to place it by.
+      setStop(stop.kind === 'system' ? up({ kind: 'place', id }) : { kind: 'place', id });
     },
-    [select, setStop],
+    [select, setStop, stop],
   );
   const pickHouse = useCallback(
     (id: FacId) => {
@@ -128,7 +157,10 @@ export default function WorldsScene({ onContextLost }: WorldsSceneProps) {
       ref={root}
       className="absolute inset-0"
       data-testid="worlds-scene"
-      data-stop={stop.kind === 'world' ? stop.body : stop.kind === 'place' ? stop.id : stop.kind}
+      onPointerDownCapture={(e) => {
+        press.current = { x: e.clientX, y: e.clientY };
+      }}
+      data-stop={stopKey(stop)}
       data-arcs={wars.map((a) => a.key).join(' ')}
       data-ships={ships}
       data-halos={halos.map((s) => `${s.selected ? 'selected' : 'event'}:${s.id}`).join(' ')}
@@ -143,7 +175,16 @@ export default function WorldsScene({ onContextLost }: WorldsSceneProps) {
         >
           <color attach="background" args={[tokens.space]} />
           <ContextGuard onContextLost={onContextLost} />
-          <CameraRig stop={stop} layout={layout} viewport={viewport} seed={seed} view={view} />
+          <CameraRig
+            stop={stop}
+            layout={layout}
+            viewport={viewport}
+            seed={seed}
+            reduced={reduced}
+            view={view}
+            root={root}
+            onDrag={closeTip}
+          />
           <Worlds tokens={tokens} textures={textures} onPick={pickBody} onHover={onHover} />
           {lenses.includes('places') && <Places {...marks} onPick={pickPlace} />}
           {/* Banners carry a Cinzel initial, so they wait for the font. */}
@@ -182,7 +223,8 @@ export default function WorldsScene({ onContextLost }: WorldsSceneProps) {
           {showPerf && <PerfProbe target={perf} />}
         </Canvas>
       )}
-      <Labels specs={specs} container={labels} onPick={pickLabel} />
+      <Labels specs={specs} container={labels} onPick={pickLabel} onTip={onLabelTip} />
+      {tip && tipText && <Tooltip at={tip} text={tipText} onClose={closeTip} />}
       {showPerf && (
         <div
           ref={perf}

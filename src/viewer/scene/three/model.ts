@@ -4,9 +4,10 @@
 import type { FacId, GameState, LocId } from '../../../sim';
 import { buildGraph } from '../../graph/buildGraph';
 import { eventEntities } from '../../selectors';
-import type { Selection } from '../../worldStore';
+import type { Picked } from '../../worldStore';
 import { arrowOrder, placeLabelVisible, facing, type LabelKind, type OrderItem } from '../labels';
-import { BODIES, placeList, standardList, worldOf } from '../layout';
+import { WORLD_NAMES, shortHouse, shortPlace } from '../names';
+import { BODIES, buildLayout, placeList, standardList, worldOf } from '../layout';
 import { add, distance as dist, dot, scale, sub } from '../projection';
 import type { BodyId, CameraStop, Lens, PlaceLayout, SceneLayout, StandardLayout, Vec3, WorldId } from '../types';
 import { WORLDS } from '../types';
@@ -26,25 +27,6 @@ export function mixRgb(a: Rgb, b: Rgb, t: number): Rgb {
   return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
 }
 
-// ---- Names ----
-
-/** House Raa rules the Rim: its banner name differs from the world's, so the two labels can't be confused. */
-const SHORT_NAMES: Readonly<Partial<Record<FacId, string>>> = { fac_rim: 'Raa' };
-
-/** "House Augustus" → "Augustus", "The Sovereign (House Lune)" → "Sovereign". */
-export const shortHouse = (id: FacId, name: string): string =>
-  SHORT_NAMES[id] ?? name.replace(/ \(.*\)$/, '').replace(/^(House|The) /, '');
-
-/** "Luna / Hyperion" → "Hyperion": the world already carries the first name. */
-export const shortPlace = (name: string): string => name.split(' / ').at(-1) ?? name;
-
-export const WORLD_NAMES: Readonly<Record<WorldId, { name: string; sub: string | null }>> = {
-  earth: { name: 'The Core', sub: 'Earth' },
-  luna: { name: 'Luna', sub: null },
-  mars: { name: 'Mars', sub: null },
-  saturn: { name: 'The Rim', sub: 'Moon Lords · Saturn' },
-};
-
 // ---- Highlights ----
 
 export interface Highlights {
@@ -54,12 +36,10 @@ export interface Highlights {
   event: readonly string[];
 }
 
-export function highlightsOf(state: GameState, selection: Selection | null): Highlights {
-  if (!selection) return { selected: null, event: [] };
-  return selection.kind === 'node'
-    ? { selected: selection.id, event: [] }
-    : { selected: null, event: eventEntities(state, selection.id) };
-}
+export const highlightsOf = (state: GameState, { selection, event }: Picked): Highlights => ({
+  selected: selection?.id ?? null,
+  event: event === null ? [] : eventEntities(state, event),
+});
 
 export const isHighlighted = (h: Highlights, id: string): boolean => h.selected === id || h.event.includes(id);
 
@@ -149,6 +129,22 @@ function placeLabelled(p: PlaceLayout, stop: CameraStop, focus: WorldId | null, 
   if (stop.kind === 'frame') return isHighlighted(h, p.id);
   if (stop.kind === 'system') return false;
   return worldOf(p.body) === focus || (focus === 'earth' && p.body === 'luna');
+}
+
+/** Reports what's under the pointer (a world, place or house id), or null when it leaves. */
+export type OnHover = (id: string | null, at?: { clientX: number; clientY: number }) => void;
+
+/** The tooltip: a name and its one key number. Null for anything that isn't in the scene. */
+export function tipFor(state: GameState, id: string): string | null {
+  if (id in WORLD_NAMES) {
+    const here = placeList(buildLayout(state)).filter((p) => worldOf(p.body) === id);
+    return `${WORLD_NAMES[id as WorldId].name}: ${plural(here.length, 'place')}`;
+  }
+  const place = state.world.locations[id as LocId];
+  if (place) return `${place.name}: unrest ${String(Math.round(place.unrest))}`;
+  const house = state.world.factions[id as FacId];
+  if (house) return `${house.name}: ${house.alive ? `power ${String(Math.round(house.power))}` : 'fallen'}`;
+  return null;
 }
 
 // ---- Labels ----

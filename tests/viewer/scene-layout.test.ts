@@ -164,16 +164,9 @@ describe('standards', () => {
     expect(wide.standards.fac_sovereign).toEqual(layout.standards.fac_sovereign);
   });
 
-  it('spreading Mars keeps the Sons one step west of its widened arc', () => {
+  it('spreading Mars leaves the Sons where they stand', () => {
     const layout = buildLayout(s125);
-    const wide = spreadStandards(layout, { mars: 2 });
-    const sons = wide.standards.fac_sons;
-    const bellona = wide.standards.fac_bellona;
-    if (!sons || !bellona?.arc) throw new Error('missing');
-    expect(bellona.pos[0] - sons.pos[0]).toBeCloseTo(bellona.arc.spacing * 2, 9);
-    expect(sons.pos[1]).toBe(layout.standards.fac_sons?.pos[1]);
-    // a small spread never pulls the Sons in from their limb
-    expect(spreadStandards(layout, { mars: 0.1 }).standards.fac_sons?.pos[0]).toBe(layout.standards.fac_sons?.pos[0]);
+    expect(spreadStandards(layout, { mars: 2 }).standards.fac_sons).toEqual(layout.standards.fac_sons);
   });
 
   it('is deterministic and plain data', () => {

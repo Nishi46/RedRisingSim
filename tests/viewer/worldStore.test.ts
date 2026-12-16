@@ -135,12 +135,23 @@ describe('createWorldStore', () => {
     expect(store.getState().playing).toBe(false);
   });
 
-  it('select and setFilters', () => {
+  it('keeps the selected node and the picked event side by side', () => {
     const store = make();
+    const picked = () => [store.getState().selection?.id ?? null, store.getState().event];
+    store.getState().select({ kind: 'node', id: 'fac_augustus' });
     store.getState().select({ kind: 'event', id: 'evt_1' });
-    expect(store.getState().selection).toEqual({ kind: 'event', id: 'evt_1' });
+    expect(picked()).toEqual(['fac_augustus', 'evt_1']);
+    store.getState().select({ kind: 'node', id: 'fac_julii' });
+    expect(picked()).toEqual(['fac_julii', 'evt_1']);
+    store.getState().clearEvent();
+    expect(picked()).toEqual(['fac_julii', null]);
+    store.getState().select({ kind: 'event', id: 'evt_1' });
     store.getState().select(null);
-    expect(store.getState().selection).toBeNull();
+    expect(picked()).toEqual([null, null]);
+  });
+
+  it('setFilters', () => {
+    const store = make();
     store.getState().setFilters({ tags: ['war'] });
     expect(store.getState().filters).toEqual({ ...DEFAULT_FILTERS, tags: ['war'] });
   });

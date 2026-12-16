@@ -37,9 +37,11 @@ export interface LabelsProps {
   specs: readonly LabelSpec[];
   container: RefObject<HTMLDivElement | null>;
   onPick: (spec: LabelSpec) => void;
+  /** The label under the pointer or with focus, or null. */
+  onTip: (id: string | null, label?: HTMLElement, pointer?: { clientX: number; clientY: number }) => void;
 }
 
-export function Labels({ specs, container, onPick }: LabelsProps) {
+export function Labels({ specs, container, onPick, onTip }: LabelsProps) {
   return (
     <div ref={container} className="pointer-events-none absolute inset-0 overflow-hidden">
       {specs.map((spec) => {
@@ -61,11 +63,25 @@ export function Labels({ specs, container, onPick }: LabelsProps) {
           <button
             key={spec.id}
             {...common}
-            className={`${common.className} pointer-events-auto`}
+            data-subject={spec.id}
+            className={`${common.className} pointer-events-auto max-lg:min-h-11 max-lg:min-w-11`}
             aria-label={spec.name}
             aria-pressed={spec.kind === 'body' ? undefined : spec.selected}
             onClick={() => {
               onPick(spec);
+            }}
+            onPointerEnter={(e) => {
+              onTip(spec.id, e.currentTarget, e);
+            }}
+            onPointerLeave={() => {
+              onTip(null);
+            }}
+            onFocus={(e) => {
+              // Quiet after a move (WorldsNav): the label is where you already are.
+              if (!e.currentTarget.closest('[data-quiet]')) onTip(spec.id, e.currentTarget);
+            }}
+            onBlur={() => {
+              onTip(null);
             }}
           >
             <LabelText spec={spec} />
@@ -145,7 +161,10 @@ function chromeObstacles(root: HTMLElement): Obstacle[] {
     ...[...(main?.querySelectorAll('button') ?? [])]
       .filter((el) => !root.contains(el) && !el.closest('nav'))
       .map((el): [Obstacle['kind'], Element] => ['button', el]),
-    ...[...document.querySelectorAll('[role=tablist]')].map((el): [Obstacle['kind'], Element] => ['button', el]),
+    ...[...document.querySelectorAll('[role=tablist], [data-floating]')].map((el): [Obstacle['kind'], Element] => [
+      'button',
+      el,
+    ]),
   ];
   return found.map(([kind, el]) => {
     const r = el.getBoundingClientRect();
@@ -178,7 +197,9 @@ export function LabelPlacer({ root, container, view, onDropped, ...inputs }: Lab
     if (!host || !container.current || !now) return;
 
     if (last.current?.view !== now || !sameInputs(last.current.inputs, inputs)) {
-      if (last.current && last.current.inputs.fontsReady !== inputs.fontsReady) sizes.current.clear();
+      const old = last.current?.inputs;
+      // New fonts, or a window that crossed the touch-target width, change the labels' sizes.
+      if (old && (old.fontsReady !== inputs.fontsReady || old.viewport !== inputs.viewport)) sizes.current.clear();
       last.current = { view: now, inputs };
       place(host, container.current, now);
       host.dataset['camera'] = now.position.map((n) => n.toFixed(9)).join(',');

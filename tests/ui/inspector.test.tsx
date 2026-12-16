@@ -83,7 +83,7 @@ describe('the Inspector (ticket 2.11)', () => {
     const rows = within(recent).getAllByRole('button');
     expect(rows).toHaveLength(5);
     fireEvent.click(rows[0] as HTMLElement);
-    expect(store.getState().selection).toEqual({ kind: 'event', id: 'we_00040' });
+    expect(store.getState().event).toBe('we_00040');
   });
 
   it('explains a selected event through its entities, each clickable', () => {

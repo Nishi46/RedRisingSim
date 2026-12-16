@@ -3,7 +3,8 @@
 // Frame → System.
 
 import type { FacId, GameState, LocId } from '../../sim';
-import { placeBody, worldOf } from './layout';
+import { buildLayout, placeBody, placeList, standardList, worldOf } from './layout';
+import { WORLD_NAMES, shortPlace } from './names';
 import { SYSTEM_STOP, WORLDS, type CameraStop, type SceneLayout, type WorldId } from './types';
 
 /** The stop above this one, or null at the System. */
@@ -21,6 +22,66 @@ export function parentOf(stop: CameraStop): CameraStop | null {
 
 /** Esc: one stop up; the System stays put. */
 export const up = (stop: CameraStop): CameraStop => parentOf(stop) ?? SYSTEM_STOP;
+
+export interface Crumb {
+  label: string;
+  stop: CameraStop;
+}
+
+/** The breadcrumb: `Sol › Mars › Lykos`, or `Sol › Battle · 2 worlds`. The last crumb is where you are. */
+export function crumbsFor(stop: CameraStop, state: GameState): Crumb[] {
+  const above = parentOf(stop);
+  return [...(above ? crumbsFor(above, state) : []), { label: stopName(stop, state), stop }];
+}
+
+function stopName(stop: CameraStop, state: GameState): string {
+  switch (stop.kind) {
+    case 'system':
+      return 'Sol';
+    case 'world':
+      return WORLD_NAMES[worldOf(stop.body)].name;
+    case 'place':
+      return shortPlace(state.world.locations[stop.id]?.name ?? stop.id);
+    case 'frame':
+      return stop.label;
+  }
+}
+
+const count = (n: number, word: string): string => `${String(n)} ${word}${n === 1 ? '' : 's'}`;
+
+/** What a screen reader hears after a move. */
+export function announce(stop: CameraStop, state: GameState): string {
+  const layout = buildLayout(state);
+  const standards = standardList(layout);
+  switch (stop.kind) {
+    case 'system':
+      return `The system. ${count(WORLDS.length, 'world')}, ${count(standards.length, 'standard')}.`;
+    case 'world': {
+      const places = placeList(layout).filter((p) => worldOf(p.body) === stop.body).length;
+      const here = standards.filter((s) => worldOf(s.body) === stop.body).length;
+      return `${stopName(stop, state)}. ${count(places, 'place')}, ${count(here, 'standard')}.`;
+    }
+    case 'place': {
+      const revolt = state.world.conflicts.some((c) => c.kind === 'revolt' && c.target === stop.id);
+      const unrest = Math.round(state.world.locations[stop.id]?.unrest ?? 0);
+      return `${stopName(stop, state)}. Unrest ${String(unrest)}${revolt ? ', in revolt' : ''}.`;
+    }
+    case 'frame':
+      return `${stop.label}.`;
+  }
+}
+
+/**
+ * The label a keyboard move lands on (viewer.md § "Focus after a stop change"): the place dived to, or the thing just
+ * left when going up. Null means the new stop's first label.
+ */
+export function focusAfterMove(from: CameraStop, to: CameraStop): string | null {
+  if (to.kind === 'place') return to.id;
+  const fromWorld = from.kind === 'place' ? worldOf(placeBody(from.id)) : from.kind === 'world' ? from.body : null;
+  if (to.kind === 'system') return fromWorld;
+  if (to.kind === 'world' && from.kind === 'place' && fromWorld === to.body) return from.id;
+  return null;
+}
 
 const isWorld = (id: string): id is WorldId => (WORLDS as readonly string[]).includes(id);
 
@@ -69,6 +130,10 @@ export function stopForEvent(ids: readonly string[], layout: SceneLayout, typeLa
   const [world] = worlds;
   return world ? { kind: 'world', body: world } : null;
 }
+
+/** A stop in one word: `system`, a world, a place id or `frame`. */
+export const stopKey = (stop: CameraStop): string =>
+  stop.kind === 'world' ? stop.body : stop.kind === 'place' ? stop.id : stop.kind;
 
 /** Stops compared by value (a Frame by its ids, in order, and label). */
 export function sameStop(a: CameraStop, b: CameraStop): boolean {

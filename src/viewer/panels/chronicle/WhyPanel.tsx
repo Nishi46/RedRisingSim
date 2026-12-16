@@ -75,16 +75,28 @@ function WhyTrace({ state, eventId, onPick }: { state: GameState; eventId: strin
 
 export function WhyPanel() {
   const state = useViewer(currentState);
-  const selection = useViewer((s) => s.selection);
+  const eventId = useViewer((s) => s.event);
   const select = useViewer((s) => s.select);
-  const eventId = selection?.kind === 'event' ? selection.id : null;
+  const clearEvent = useViewer((s) => s.clearEvent);
 
   return (
     <section className="panel overflow-auto px-4 py-3" aria-label="Why did this happen?">
       <span className="eyebrow" aria-hidden="true">
         Causae
       </span>
-      <h2 className="panel-title">Why did this happen?</h2>
+      <div className="flex items-baseline justify-between gap-2">
+        <h2 className="panel-title">Why did this happen?</h2>
+        {eventId !== null && (
+          <button
+            type="button"
+            className="px-1 text-text-muted hover:text-accent"
+            aria-label="Clear the picked event"
+            onClick={clearEvent}
+          >
+            ✕
+          </button>
+        )}
+      </div>
       {eventId === null ? (
         <p className="empty">Pick a chronicle entry to see why it happened.</p>
       ) : (

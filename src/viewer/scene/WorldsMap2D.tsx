@@ -43,11 +43,12 @@ function useCell() {
 export function WorldsMap2D() {
   const state = useViewer(currentState);
   const selection = useViewer((s) => s.selection);
+  const event = useViewer((s) => s.event);
   const lenses = useViewer((s) => s.view.lenses);
   const select = useViewer((s) => s.select);
   const setStop = useViewer((s) => s.setStop);
   const { ref, cell } = useCell();
-  const model = useMemo(() => buildFlatModel(state, selection, lenses), [state, selection, lenses]);
+  const model = useMemo(() => buildFlatModel(state, { selection, event }, lenses), [state, selection, event, lenses]);
 
   const pickWorld = (body: WorldId) => {
     setStop({ kind: 'world', body });

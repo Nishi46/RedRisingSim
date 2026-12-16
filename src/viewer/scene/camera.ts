@@ -12,7 +12,7 @@
 //   standardBaseScale(power) × standardScaleAt(stop) and scale.x = 0.8 × scale.y: a constant size on screen.
 
 import type { FacId } from '../../sim';
-import { BODIES, SATURN_RING, latLonDir, spreadStandards, standardList, worldOf } from './layout';
+import { BODIES, SATURN_RING, latLonDir, sonsBelowMars, spreadStandards, standardList, worldOf } from './layout';
 import {
   NEAR,
   add,
@@ -37,8 +37,6 @@ export const MARGINS = { system: 0.06, world: 0.08, frame: 0.14 } as const;
 export const FAR_STANDARD_SCALE = 0.6;
 /** At the System stop, neighbouring standards over one world are spread to at least this many pixels apart. */
 export const MIN_STANDARD_GAP_PX = 24;
-/** How much one pass may widen Mars's arc only to clear the Sons, who then step west by a whole slot. */
-const SONS_NUDGE = 1.05;
 /** Orbit at the World stop: from this many radii of the world out to this many times the fitted distance. */
 export const ORBIT_MIN_RADII = 1.6;
 export const ORBIT_MAX_FACTOR = 1.6;
@@ -159,11 +157,11 @@ function fitSystem(layout: SceneLayout, viewport: Viewport): CameraView {
 
 /**
  * For each body, the factor its arc must widen by so neighbours, left to right, clear the minimum gap (1 when they
- * already do). The Sons count as Mars's westernmost standard.
+ * already do). The Sons stand outside the arc, below Mars.
  */
 function neededSpread(layout: SceneLayout, view: CameraView, viewport: Viewport): Partial<Record<BodyId, number>> {
   const byBody = new Map<BodyId, StandardLayout[]>();
-  for (const s of standardsOf(layout)) byBody.set(s.body, [...(byBody.get(s.body) ?? []), s]);
+  for (const s of standardsOf(layout)) if (s.arc) byBody.set(s.body, [...(byBody.get(s.body) ?? []), s]);
   const out: Partial<Record<BodyId, number>> = {};
   for (const [body, list] of byBody) {
     const sorted = list.sort((a, b) => a.pos[0] - b.pos[0]);
@@ -176,17 +174,16 @@ function neededSpread(layout: SceneLayout, view: CameraView, viewport: Viewport)
       const centres = b.x + b.w / 2 - (a.x + a.w / 2);
       const wanted = MIN_STANDARD_GAP_PX + (a.w + b.w) / 2;
       if (centres <= 0 || centres >= wanted) continue;
-      // Any spread moves the Sons a full step west (spreadStandards), so their own tight gap asks only for a nudge.
-      const inArc = sorted[i - 1]?.arc && sorted[i]?.arc;
-      ratio = Math.max(ratio, inArc ? wanted / centres : Math.min(SONS_NUDGE, wanted / centres));
+      ratio = Math.max(ratio, wanted / centres);
     }
     out[body] = ratio;
   }
   return out;
 }
 
-/** The System's layout: each world's arc widened until its standards stand at least 24 px apart on screen. */
-function systemLayout(layout: SceneLayout, viewport: Viewport): SceneLayout {
+/** The System's layout: the Sons below Mars, and each world's arc widened until its standards stand at least 24 px apart on screen. */
+function systemLayout(raw: SceneLayout, viewport: Viewport): SceneLayout {
+  const layout = sonsBelowMars(raw);
   const spread: Partial<Record<BodyId, number>> = {};
   let drawn = layout;
   for (let i = 0; i < 12; i++) {

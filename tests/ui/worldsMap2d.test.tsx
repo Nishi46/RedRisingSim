@@ -207,7 +207,7 @@ describe('flat map geometry', () => {
     for (const state of states)
       for (const selection of [null, { kind: 'node', id: 'loc_lykos' } as const])
         for (const cell of cells) {
-          const model = buildFlatModel(state, selection, LENSES);
+          const model = buildFlatModel(state, { selection, event: null }, LENSES);
           const placed = placeCaptions(model, cell, new Map());
           const fit = fitView(cell.w, cell.h);
           const shown = model.captions.flatMap((c) => {

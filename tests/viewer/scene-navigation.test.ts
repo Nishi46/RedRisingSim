@@ -1,8 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { canonContent } from '../../src/content';
-import { newGame } from '../../src/sim';
+import { newGame, runWorld } from '../../src/sim';
 import { buildLayout } from '../../src/viewer/scene/layout';
-import { parentOf, sameStop, stopFor, stopForEvent, up, worldOfEntity } from '../../src/viewer/scene/navigation';
+import {
+  announce,
+  crumbsFor,
+  focusAfterMove,
+  parentOf,
+  sameStop,
+  stopFor,
+  stopForEvent,
+  up,
+  worldOfEntity,
+} from '../../src/viewer/scene/navigation';
 import { SYSTEM_STOP, type CameraStop } from '../../src/viewer/scene/types';
 
 // Season 0 of the canon world is enough for navigation: who stands over which world only depends on seats.
@@ -84,5 +94,38 @@ describe('sameStop', () => {
     expect(sameStop(mars, { kind: 'world', body: 'mars' })).toBe(true);
     expect(sameStop(mars, lykos)).toBe(false);
     expect(sameStop(frame, { ...frame, ids: [...frame.ids] })).toBe(true);
+  });
+});
+
+describe('the breadcrumb, the announcement and focus after a move', () => {
+  const s125 = runWorld(newGame({ seed: 42, content: canonContent }), 125);
+  const earth: CameraStop = { kind: 'world', body: 'earth' };
+
+  it('names every stop above this one', () => {
+    const path = (stop: CameraStop) => crumbsFor(stop, s125).map((c) => c.label);
+    expect(path(SYSTEM_STOP)).toEqual(['Sol']);
+    expect(path(lykos)).toEqual(['Sol', 'Mars', 'Lykos']);
+    expect(path(frame)).toEqual(['Sol', 'Battle · 2 worlds']);
+    expect(crumbsFor(lykos, s125)[1]?.stop).toEqual(mars);
+  });
+
+  it('announces each kind of stop', () => {
+    expect(announce(SYSTEM_STOP, s125)).toBe('The system. 4 worlds, 7 standards.');
+    expect(announce(mars, s125)).toBe('Mars. 6 places, 5 standards.');
+    expect(announce(lykos, s125)).toMatch(/^Lykos\. Unrest \d+, in revolt\.$/);
+    expect(announce(frame, s125)).toBe('Battle · 2 worlds.');
+  });
+
+  it('focus follows the subject: the place dived to, or the thing left behind on the way up', () => {
+    expect(focusAfterMove(mars, lykos)).toBe('loc_lykos');
+    expect(focusAfterMove(lykos, mars)).toBe('loc_lykos');
+    expect(focusAfterMove(mars, SYSTEM_STOP)).toBe('mars');
+    expect(focusAfterMove(lykos, SYSTEM_STOP)).toBe('mars');
+    for (const [a, b] of [
+      [SYSTEM_STOP, mars],
+      [lykos, earth],
+      [frame, SYSTEM_STOP],
+    ] as const)
+      expect(focusAfterMove(a, b)).toBeNull();
   });
 });

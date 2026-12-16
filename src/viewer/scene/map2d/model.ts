@@ -4,7 +4,7 @@
 import { SHIPPING_HUB, type FacId, type GameState, type LocId, type Temperament } from '../../../sim';
 import { shortName } from '../../panels/ledgers/houseStyle';
 import { RELATION_TIE_AT, eventEntities, nameOf } from '../../selectors';
-import type { Selection } from '../../worldStore';
+import type { Picked } from '../../worldStore';
 import { arrowOrder } from '../labels';
 import { buildLayout, worldOf } from '../layout';
 import { WORLDS, type Lens, type Rect, type WorldId } from '../types';
@@ -112,13 +112,13 @@ function sonsNote(state: GameState, id: FacId): string | null {
   return parts.length > 0 ? parts.join(' · ') : null;
 }
 
-export function buildFlatModel(state: GameState, selection: Selection | null, lenses: readonly Lens[]): FlatModel {
+export function buildFlatModel(state: GameState, { selection, event }: Picked, lenses: readonly Lens[]): FlatModel {
   const { world } = state;
   const layout = buildLayout(state);
   const on = (lens: Lens): boolean => lenses.includes(lens);
 
-  const refs = new Set(selection?.kind === 'event' ? eventEntities(state, selection.id) : []);
-  const selected = selection?.kind === 'node' ? selection.id : null;
+  const refs = new Set(event === null ? [] : eventEntities(state, event));
+  const selected = selection?.id ?? null;
   const haloOf = (id: string): Halo => (id === selected ? 'selected' : refs.has(id) ? 'event' : null);
 
   const allPlaces = flatPlaces(layout);

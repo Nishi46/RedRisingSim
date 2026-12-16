@@ -1,15 +1,18 @@
 // The centre cell. The Worlds tab shows the 3D scene (a lazy chunk) or, without WebGL, the flat map; the other tabs
 // fill it with their panels. Loading and failure cards cover only this cell, so the panels around it keep working.
-// The breadcrumb, keyboard and cinematic inspector arrive with ticket 2.8.
+// Cinematic mode hides the panels, so the inspector floats in the view while something is selected.
 
-import { Component, lazy, Suspense, useCallback, useState, type ReactNode } from 'react';
+import { Component, lazy, Suspense, useCallback, useRef, useState, type ReactNode } from 'react';
 import { seasonLabel } from '../sim';
 import { HandOfFate } from './panels/HandOfFate';
+import { Inspector } from './panels/Inspector';
 import { Ledgers } from './panels/Ledgers';
 import { Society } from './panels/Society';
 import { WorldsMap2D } from './scene/WorldsMap2D';
+import { SYSTEM_STOP } from './scene/types';
 import { canUseWebGL } from './scene/webgl';
 import { useViewer } from './StoreContext';
+import { Breadcrumb, StopStatus, TOUCH, useViewNavigation } from './WorldsNav';
 import { currentState } from './worldStore';
 
 const loadScene = () => import('./scene/WorldsScene');
@@ -104,26 +107,55 @@ export function WorldsStage() {
   const tab = useViewer((s) => s.view.tab);
   const cinematic = useViewer((s) => s.view.cinematic);
   const toggleCinematic = useViewer((s) => s.toggleCinematic);
+  const setStop = useViewer((s) => s.setStop);
+  const picked = useViewer((s) => s.selection !== null || s.event !== null);
+  const view = useRef<HTMLElement>(null);
+  const { onClickCapture } = useViewNavigation(view);
+  const worlds = tab === 'worlds';
   return (
     <main
-      className={`relative min-h-0 overflow-hidden ${cinematic ? 'col-span-full row-start-2' : 'col-start-2 row-start-2'}`}
+      className={`relative min-h-0 overflow-hidden outline-none ${cinematic ? 'col-span-full row-start-2' : 'col-start-2 row-start-2'}`}
       aria-label="The Worlds"
+      aria-describedby={worlds ? 'view-keys' : undefined}
       id="view"
+      ref={view}
+      tabIndex={-1}
+      onClickCapture={onClickCapture}
     >
-      {tab === 'worlds' && <WorldsView />}
-      {tab === 'worlds' && (
-        <nav
-          className="absolute top-2 left-2 border border-hairline bg-glass px-3 py-1.5 font-display text-xs font-semibold tracking-[0.14em] uppercase"
-          aria-label="Where you are"
-        >
-          <span aria-current="location">Sol</span>
-        </nav>
+      {/* First in the view, so Tab meets the way back before the labels. */}
+      {worlds && <Breadcrumb />}
+      {worlds && <WorldsView />}
+      {worlds && <StopStatus />}
+      {worlds && (
+        <p id="view-keys" hidden>
+          Arrow keys move between labels, Enter goes to one, Escape goes up, H returns to the system, F is cinematic
+          mode.
+        </p>
       )}
+      {worlds && cinematic && picked && <Inspector floating />}
       {tab === 'ledgers' && <Ledgers />}
       {tab === 'society' && <Society />}
       {tab === 'fate' && <HandOfFate />}
       <div className="absolute right-2 bottom-2 flex gap-1">
-        <button className="btn" aria-label="Cinematic mode" aria-pressed={cinematic} onClick={toggleCinematic}>
+        {worlds && (
+          <button
+            className={`btn ${TOUCH}`}
+            aria-label="The system"
+            title="The system (H)"
+            onClick={() => {
+              setStop(SYSTEM_STOP);
+            }}
+          >
+            ⌂
+          </button>
+        )}
+        <button
+          className={`btn ${TOUCH}`}
+          title={worlds ? 'Cinematic mode (F)' : 'Cinematic mode'}
+          aria-label="Cinematic mode"
+          aria-pressed={cinematic}
+          onClick={toggleCinematic}
+        >
           ⛶
         </button>
       </div>

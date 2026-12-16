@@ -16,6 +16,7 @@ import {
 import { BODIES, SATURN_RING, latLonDir } from '../layout';
 import { distance } from '../projection';
 import type { BodyId, Vec3 } from '../types';
+import type { OnHover } from './model';
 import { sceneRandom, type SceneTextures } from './textures';
 import type { Tokens } from './tokens';
 
@@ -23,7 +24,7 @@ export interface WorldsProps {
   tokens: Tokens;
   textures: SceneTextures;
   onPick: (body: BodyId) => void;
-  onHover: (over: boolean) => void;
+  onHover: OnHover;
 }
 
 const STARS = 2600;
@@ -97,11 +98,12 @@ export const Worlds = memo(function Worlds({ tokens, textures, onPick, onHover }
       e.stopPropagation();
       if (e.delta <= 5) onPick(body); // a drag is never a click
     },
-    onPointerOver: () => {
-      onHover(true);
+    onPointerOver: (e: ThreeEvent<PointerEvent>) => {
+      e.stopPropagation();
+      onHover(body === 'phobos' ? 'loc_phobos' : body, e.nativeEvent);
     },
     onPointerOut: () => {
-      onHover(false);
+      onHover(null);
     },
   });
 

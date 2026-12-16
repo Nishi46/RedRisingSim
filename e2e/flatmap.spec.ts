@@ -31,15 +31,16 @@ test('without WebGL the Worlds cell shows the flat map, with the same selection 
   await expect(page.getByRole('complementary', { name: 'Inspector' })).toContainText('House Augustus');
   await shot('augustus');
 
-  // The battle at Lykos: dashed rings on exactly what it and its causes ref.
+  // The battle at Lykos: dashed rings on exactly what it and its causes ref, while Augustus stays selected in gold.
   await page
     .getByRole('region', { name: 'Chronicle' })
     .getByRole('button', { name: /we_01278/ })
     .click();
-  await expect(map.locator('[data-ring="event"]')).toHaveCount(5);
-  for (const id of ['fac_sons', 'fac_augustus', 'fac_rim', 'loc_lykos', 'loc_rim'])
+  await expect(map.locator('[data-ring="event"]')).toHaveCount(4);
+  for (const id of ['fac_sons', 'fac_rim', 'loc_lykos', 'loc_rim'])
     await expect(map.locator(`[data-mark="${id}"] [data-ring="event"]`)).toHaveAttribute('stroke-dasharray', '5 4');
-  await expect(map.locator('[data-ring="selected"]')).toHaveCount(0);
+  await expect(map.locator('[data-ring="selected"]')).toHaveCount(2);
+  await expect(map.locator('[data-mark="fac_augustus"] [data-ring="selected"]')).toHaveCount(2);
   await shot('we_01278');
 
   await expect(map.getByText('He-3 · 35 shipped')).toBeVisible();

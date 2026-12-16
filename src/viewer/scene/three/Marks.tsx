@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { BufferGeometry, OctahedronGeometry, Vector3, type Sprite } from 'three';
 import type { FacId, GameState, LocId } from '../../../sim';
 import { standardScaleAt } from '../camera';
+import { shortHouse } from '../names';
 import { BODIES, placeList, standardList } from '../layout';
 import { BANNER_ASPECT, add, scale, standardBaseScale } from '../projection';
 import type { CameraStop, PlaceLayout, SceneLayout, StandardLayout, Vec3 } from '../types';
@@ -14,9 +15,9 @@ import {
   markerShown,
   placeSeen,
   revoltPlaces,
-  shortHouse,
   tethers,
   type Highlights,
+  type OnHover,
 } from './model';
 import { bannerTexture, type SceneTextures } from './textures';
 import { cssRgb, heatStops, type Tokens } from './tokens';
@@ -30,18 +31,20 @@ export interface MarksProps {
   tokens: Tokens;
   textures: SceneTextures;
   reduced: boolean;
-  onHover: (over: boolean) => void;
+  /** What's under the pointer, or null. */
+  onHover: OnHover;
 }
 
 /** Markers float just clear of the surface. */
 const lifted = (p: PlaceLayout): Vec3 => (p.normal ? add(p.pos, scale(p.normal, BODIES[p.body].r * 0.003)) : p.pos);
 
-const hover = (onHover: (over: boolean) => void) => ({
-  onPointerOver: () => {
-    onHover(true);
+const hover = (onHover: OnHover, id: string) => ({
+  onPointerOver: (e: ThreeEvent<PointerEvent>) => {
+    e.stopPropagation(); // not the world behind it as well
+    onHover(id, e.nativeEvent);
   },
   onPointerOut: () => {
-    onHover(false);
+    onHover(null);
   },
 });
 
@@ -100,7 +103,7 @@ export function Places(props: MarksProps & { onPick: (id: LocId) => void }) {
             onClick={click(() => {
               onPick(p.id);
             })}
-            {...hover(onHover)}
+            {...hover(onHover, p.id)}
           >
             <meshBasicMaterial color={cssRgb(heatRgb(state.world.locations[p.id]?.unrest ?? 0, stops))} />
           </mesh>
@@ -137,7 +140,7 @@ function Standard({
       onClick={click(() => {
         onPick(s.id);
       })}
-      {...hover(onHover)}
+      {...hover(onHover, s.id)}
     >
       <spriteMaterial
         map={bannerTexture({ letter, temperament: torn ? null : faction.temperament }, tokens)}

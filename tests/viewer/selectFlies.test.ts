@@ -36,7 +36,7 @@ describe('select moves the camera (ARCHITECTURE §10.3)', () => {
     store.getState().select({ kind: 'node', id: 'nope' });
     store.getState().select({ kind: 'event', id: 'we_01278' });
     expect(store.getState().view.stop).toEqual({ kind: 'world', body: 'mars' });
-    expect(store.getState().selection).toEqual({ kind: 'event', id: 'we_01278' });
+    expect(store.getState().event).toBe('we_01278');
   });
 
   it('selections from inside the scene can keep the camera still, and clearing never moves it', () => {

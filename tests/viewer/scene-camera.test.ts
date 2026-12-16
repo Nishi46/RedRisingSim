@@ -11,6 +11,7 @@ import {
   viewFor,
 } from '../../src/viewer/scene/camera';
 import { BODIES, buildLayout, saturnRingPoints, standardList, worldOf } from '../../src/viewer/scene/layout';
+import { overlaps } from '../../src/viewer/scene/labels';
 import { stopForEvent } from '../../src/viewer/scene/navigation';
 import { distance, project, projectSphere, standardRect, type ScreenPoint } from '../../src/viewer/scene/projection';
 import {
@@ -97,7 +98,7 @@ describe('the System stop', () => {
   it(`spreads each world's standards to at least a ${String(MIN_STANDARD_GAP_PX)} px gap`, () => {
     for (const w of ['earth', 'luna', 'mars', 'phobos', 'saturn'] as const) {
       const rects = standardList(drawn)
-        .filter((s) => s.body === w)
+        .filter((s) => s.body === w && s.arc) // the Sons stand below Mars, outside its arc
         .map((s) => standardRect(s.pos, s.power, standardScaleAt(stop), view, VIEWPORT))
         .sort((a, b) => a.x - b.x);
       for (let i = 1; i < rects.length; i++) {
@@ -108,13 +109,14 @@ describe('the System stop', () => {
     }
   });
 
-  it('leaves the raw layout alone, and keeps the Sons west of every other standard over Mars', () => {
+  it('leaves the raw layout alone, and stands the Sons below Mars, clear of every other banner', () => {
     expect(buildLayout(s125)).toEqual(layout);
     const sons = drawn.standards.fac_sons;
     if (!sons) throw new Error('no Sons');
-    expect(sons.pos[1]).toBe(layout.standards.fac_sons?.pos[1]);
+    const rectOf = (s: typeof sons) => standardRect(s.pos, s.power, standardScaleAt(stop), view, VIEWPORT);
+    expect(sons.pos[1]).toBeLessThan(BODIES.mars.pos[1] - BODIES.mars.r);
     for (const s of standardList(drawn))
-      if (s.body === 'mars' && s.id !== 'fac_sons') expect(sons.pos[0], s.id).toBeLessThan(s.pos[0]);
+      if (s.id !== 'fac_sons') expect(overlaps(rectOf(sons), rectOf(s), MIN_STANDARD_GAP_PX), s.id).toBe(false);
   });
 });
 

@@ -73,12 +73,13 @@ export function Captions({ model, cell, onPick }: CaptionsProps) {
             key={c.id}
             type="button"
             data-caption={c.id}
+            data-subject={c.id}
             data-ghost={ghost || undefined}
             aria-label={c.name}
             aria-current={c.halo === 'selected' ? 'true' : undefined}
             title={c.tip}
             style={at(c.id)}
-            className={`absolute m-0 border-0 bg-label-plate px-1.5 py-px text-center leading-4 whitespace-nowrap focus-visible:z-10 focus-visible:opacity-100 ${
+            className={`absolute m-0 max-lg:min-h-11 max-lg:min-w-11 border-0 bg-label-plate px-1.5 py-px text-center leading-4 whitespace-nowrap focus-visible:z-10 focus-visible:opacity-100 ${
               ghost ? 'opacity-0' : 'pointer-events-auto hover:bg-glass-raised'
             } ${FONT[c.kind]} ${tone(c)}`}
             onClick={() => {

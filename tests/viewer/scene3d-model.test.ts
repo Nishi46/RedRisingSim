@@ -14,12 +14,12 @@ import {
   placeFacesCamera,
   placeSeen,
   relationArcs,
-  shortHouse,
-  shortPlace,
   tethers,
   torchshipCount,
+  tipFor,
   type Rgb,
 } from '../../src/viewer/scene/three/model';
+import { shortHouse, shortPlace } from '../../src/viewer/scene/names';
 import { LENSES, type CameraStop } from '../../src/viewer/scene/types';
 
 const s0 = newGame({ seed: 42, content: canonContent });
@@ -147,7 +147,7 @@ describe('the System stop’s spread', () => {
       const drawn = layoutAtStop(SYSTEM, layout, viewport);
       const view = viewFor(SYSTEM, layout, viewport);
       const rects = standardList(drawn)
-        .filter((x) => x.body === 'mars')
+        .filter((x) => x.body === 'mars' && x.arc)
         .map((x) => standardRect(x.pos, x.power, standardScaleAt(SYSTEM), view, viewport))
         .sort((a, b) => a.x - b.x);
       const gaps = rects.slice(1).map((r, i) => r.x - ((rects[i]?.x ?? 0) + (rects[i]?.w ?? 0)));
@@ -160,11 +160,14 @@ describe('the System stop’s spread', () => {
 describe('highlights', () => {
   it('a picked event highlights its entities, a node only itself', () => {
     const war = s125.chronicle.find((e) => e.type === 'war_declared');
-    const h = highlightsOf(s125, { kind: 'event', id: war?.id ?? '' });
+    const h = highlightsOf(s125, { selection: null, event: war?.id ?? '' });
     expect(h.selected).toBeNull();
     for (const r of war?.refs ?? ['missing']) expect(h.event).toContain(r);
-    expect(highlightsOf(s125, { kind: 'node', id: 'fac_rim' })).toEqual({ selected: 'fac_rim', event: [] });
-    expect(highlightsOf(s0, { kind: 'event', id: war?.id ?? '' }).event).toEqual([]);
+    expect(highlightsOf(s125, { selection: { kind: 'node', id: 'fac_rim' }, event: null })).toEqual({
+      selected: 'fac_rim',
+      event: [],
+    });
+    expect(highlightsOf(s0, { selection: null, event: war?.id ?? '' }).event).toEqual([]);
   });
 
   it('shows place markers at the System stop only when highlighted', () => {
@@ -188,5 +191,14 @@ describe('highlights', () => {
     if (!phobos) throw new Error('no Phobos');
     expect(placeSeen(phobos, [8, 1, 30])).toBe(true);
     expect(placeSeen(phobos, [-30, 1, 6])).toBe(false);
+  });
+});
+
+describe('tipFor', () => {
+  it('gives a name and its one key number', () => {
+    expect(tipFor(s0, 'loc_lykos')).toBe('Lykos: unrest 40');
+    expect(tipFor(s0, 'fac_augustus')).toMatch(/^House Augustus: power \d+$/);
+    expect(tipFor(s0, 'mars')).toBe('Mars: 6 places');
+    expect(tipFor(s0, 'npc_darrow')).toBeNull();
   });
 });
