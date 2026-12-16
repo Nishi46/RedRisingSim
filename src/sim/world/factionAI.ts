@@ -6,6 +6,11 @@
 
 import { emit, findCause, findCauses } from '../chronicle';
 import {
+  CLAIM_MILITARY_RATIO,
+  CLAIM_RELATION_MAX,
+  GARRISON_FLOOR,
+  GRANT_RELATION_GAIN,
+  GRANT_RELATION_MIN,
   ALLY_RELATION_GAIN,
   ALLY_RELATION_MIN,
   ARBITRATE_RELATION_BELOW,
@@ -122,17 +127,20 @@ export function driftRelations(world: World): void {
 // ---- Candidates ----
 
 /**
- * attack: hostile enough, strong enough, not already at war; pulled in by a strong ally at war with them. The target
- * may be a peer or the Sons of Ares, whose seized land a house or the throne will march to retake.
+ * attack: hostile enough, strong enough, not already at war (both bars are lower for a house's own lost land); pulled in by a strong ally at war with them. The target
+ * may be a peer or the Sons of Ares, whose seized land a house or the throne will march to retake: a grudge at court
+ * fades, but nobody forgives a rising.
  */
 function attackCandidate(world: World, f: Faction, t: Faction, military: number): Candidate | null {
   const rel = relation(world, f.id, t.id);
   const targetLocs = controlledLocations(world, t.id);
   const ratio = military / Math.max(1, militaryOf(world, t.id));
+  const lost = targetLocs.filter((l) => l.homeOf === f.id);
+  const claim = lost.length > 0;
   if (
     targetLocs.length === 0 ||
-    rel > ATTACK_RELATION_MAX ||
-    ratio < ATTACK_MILITARY_RATIO ||
+    (t.kind !== 'rebellion' && rel > (claim ? CLAIM_RELATION_MAX : ATTACK_RELATION_MAX)) ||
+    ratio < (claim ? CLAIM_MILITARY_RATIO : ATTACK_MILITARY_RATIO) ||
     isAtWar(world, f.id, t.id)
   ) {
     return null;
@@ -142,7 +150,7 @@ function attackCandidate(world: World, f: Faction, t: Faction, military: number)
   );
   const hostility = clamp((ATTACK_RELATION_MAX - rel) / (100 + ATTACK_RELATION_MAX), 0, 1);
   const advantage = clamp((ratio - ATTACK_MILITARY_RATIO) / ATTACK_MILITARY_RATIO, 0, 1);
-  const weakest = maxBy(targetLocs, (l) => -l.garrison) ?? targetLocs[0];
+  const weakest = maxBy(claim ? lost : targetLocs, (l) => -l.garrison);
   return {
     action: 'attack',
     target: t.id,
@@ -150,8 +158,14 @@ function attackCandidate(world: World, f: Faction, t: Faction, military: number)
       UTILITY.attackBase +
       UTILITY.attackHostility * hostility +
       UTILITY.attackAdvantage * advantage +
-      (ally ? UTILITY.attackAllyAtWar : 0),
-    inputs: { relation: r2(rel), militaryRatio: r2(ratio), allyAtWar: ally ? 1 : 0 },
+      (ally ? UTILITY.attackAllyAtWar : 0) +
+      (claim && t.kind !== 'rebellion' ? UTILITY.attackClaim : 0),
+    inputs: {
+      relation: r2(rel),
+      militaryRatio: r2(ratio),
+      allyAtWar: ally ? 1 : 0,
+      ...(claim ? { birthright: 1 } : {}),
+    },
     ...(weakest ? { location: weakest.id } : {}),
     ...(ally ? { other: ally.id } : {}),
   };
@@ -298,6 +312,32 @@ function throneCandidates(world: World, f: Faction): Candidate[] {
         UTILITY.punishBase + (UTILITY.punishPower * (mighty.power - PUNISH_POWER_ABOVE)) / (100 - PUNISH_POWER_ABOVE),
       inputs: { power: r2(mighty.power), relation: r2(relation(world, f.id, mighty.id)) },
     });
+  }
+
+  // grantLand: to the landless house most in favour, its own birthright if she holds it, never the throne's.
+  const spare = controlledLocations(world, f.id).filter(
+    (l) => l.homeOf !== f.id && !world.conflicts.some((c) => c.target === l.id),
+  );
+  let client: Faction | undefined;
+  for (const h of houses) {
+    const rel = relation(world, f.id, h.id);
+    if (rel < GRANT_RELATION_MIN || controlledLocations(world, h.id).length > 0) continue;
+    if (!client || rel > relation(world, f.id, client.id)) client = h;
+  }
+  if (client) {
+    const { id } = client;
+    const gift = spare.find((l) => l.homeOf === id) ?? spare[0];
+    if (gift) {
+      const rel = relation(world, f.id, id);
+      const birthright = gift.homeOf === id;
+      out.push({
+        action: 'grantLand',
+        target: id,
+        location: gift.id,
+        base: UTILITY.grantBase + (UTILITY.grantFavour * rel) / 100 + (birthright ? UTILITY.grantBirthright : 0),
+        inputs: { relation: r2(rel), ...(birthright ? { birthright: 1 } : {}) },
+      });
+    }
   }
 
   // sendKnights: wherever the Sons are strongest.
@@ -630,6 +670,27 @@ export function executeOption(draft: GameState, factionId: FacId, opt: FactionOp
         refs: [f.id, h.id],
         causes: findCauses(draft, h.id, ['war_declared', 'scheme']),
         deltas,
+      });
+    }
+
+    case 'grantLand': {
+      const h = targetFaction();
+      const l = loc();
+      const garrison = Math.min(GARRISON_FLOOR, h.reserve);
+      const deltas = [
+        meterDelta(f, 'reserve', f.reserve + l.garrison, (v) => (f.reserve = v), f.reserve),
+        meterDelta(h, 'reserve', h.reserve - garrison, (v) => (h.reserve = v), h.reserve),
+        meterDelta(l, 'garrison', garrison, (v) => (l.garrison = v), l.garrison),
+        relationDelta(world, f.id, h.id, GRANT_RELATION_GAIN),
+      ];
+      l.controller = h.id;
+      return emit(draft, {
+        type: 'control_change',
+        text: `${f.name} ${l.homeOf === h.id ? 'restored' : 'granted'} ${l.name} to ${h.name}.`,
+        refs: [h.id, f.id, l.id],
+        causes: [findCause(draft, l.id, 'control_change'), findCause(draft, h.id, 'petition')],
+        deltas,
+        tags: ['grant'],
       });
     }
 

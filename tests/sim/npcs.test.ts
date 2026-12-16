@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { emit } from '../../src/sim/chronicle';
-import { DEATH_AGE_START, DEATH_CHANCE_PER_YEAR, SUCCESSION_MIN_AGE } from '../../src/sim/constants';
+import {
+  DEATH_AGE_START,
+  DEATH_CHANCE_PER_YEAR,
+  ELDER_AGE,
+  PARENT_AGE_MAX,
+  PARENT_AGE_MIN,
+  SEASONS_PER_YEAR,
+  SUCCESSION_MIN_AGE,
+} from '../../src/sim/constants';
 import type { GameState, NpcId, Trait } from '../../src/sim/types';
 import { getFaction, getNpc, sortedIds } from '../../src/sim/world/helpers';
 import { annualDeathChance, npcsTick, pickSuccessor, temperamentFromTraits } from '../../src/sim/world/npcs';
@@ -117,6 +125,72 @@ describe('natural death', () => {
       getNpc(d, 'npc_darrow').age = 500;
     });
     expect(runSystem(state, npcsTick).npcs.npc_darrow?.alive).toBe(true);
+  });
+});
+
+describe('births', () => {
+  const born = (s: GameState) => Object.values(s.npcs).filter((n) => n.tags.includes('born'));
+  /** Bellona has lost three of its four founders; one parent of age is left. Nobody else is missing. */
+  const shrunken = (mutate?: (d: GameState) => void) =>
+    young((d) => {
+      d.turn = SEASONS_PER_YEAR;
+      for (const n of [1, 2, 3]) {
+        const id: NpcId = `npc_lost_${String(n)}`;
+        d.npcs[id] = { ...getNpc(d, 'npc_tiberius'), id, name: `Lost ${String(n)} au Bellona`, alive: false };
+      }
+      mutate?.(d);
+    });
+
+  it('a line as big as it started has no children', () => {
+    expect(born(runSeasons(young(), 10 * SEASONS_PER_YEAR))).toEqual([]);
+  });
+
+  it('a shrunken line has children until it is back to size, with their parent’s family, Color and home', () => {
+    const s = runSeasons(shrunken(), 30 * SEASONS_PER_YEAR);
+    const children = born(s);
+    expect(children).toHaveLength(3);
+    for (const c of children) {
+      expect(c).toMatchObject({ color: 'gold', faction: 'fac_bellona', location: 'loc_olympia', alive: true });
+      expect(c.name).toMatch(/ au Bellona$/);
+    }
+    expect(new Set(children.map((c) => c.name)).size).toBe(3);
+    const births = eventsOf(s, 'birth');
+    expect(births).toHaveLength(3);
+    expect(births[0]?.refs).toEqual([children[0]?.id, 'npc_tiberius', 'fac_bellona']);
+    expect(births[0]?.text).toContain('was born to Tiberius au Bellona of House Bellona');
+  });
+
+  it('a line of elders has heirs before its last founders die', () => {
+    const s = runSeasons(
+      shrunken((d) => {
+        for (const id of sortedIds(d.npcs)) if (id.startsWith('npc_lost')) Reflect.deleteProperty(d.npcs, id);
+        getNpc(d, 'npc_tiberius').age = ELDER_AGE;
+      }),
+      SEASONS_PER_YEAR * (PARENT_AGE_MAX - ELDER_AGE),
+    );
+    expect(born(s).map((n) => n.faction)).toEqual(['fac_bellona']);
+  });
+
+  it('needs a living parent of age, in a faction that still stands', () => {
+    const years = (mutate: (d: GameState) => void) => born(runSeasons(shrunken(mutate), 5 * SEASONS_PER_YEAR));
+    expect(years((d) => (getNpc(d, 'npc_tiberius').age = PARENT_AGE_MAX + 1))).toEqual([]);
+    expect(years((d) => (getNpc(d, 'npc_tiberius').age = PARENT_AGE_MIN - 10))).toEqual([]);
+    expect(years((d) => (getFaction(d.world, 'fac_bellona').alive = false))).toEqual([]);
+  });
+
+  it('a town’s Reds have children too, which the chronicle does not report; the Institute’s students do not', () => {
+    const s = runSeasons(
+      young((d) => {
+        for (const color of ['red', 'gold'] as const) {
+          const person = { ...getNpc(d, 'npc_darrow'), color, age: 30 };
+          d.npcs[`npc_a_${color}`] = { ...person, id: `npc_a_${color}`, name: `A ${color}` };
+          d.npcs[`npc_b_${color}`] = { ...person, id: `npc_b_${color}`, name: `B ${color}`, alive: false };
+        }
+      }),
+      30 * SEASONS_PER_YEAR,
+    );
+    expect(born(s).map((n) => n.color)).toEqual(['red']);
+    expect(eventsOf(s, 'birth')).toEqual([]);
   });
 });
 

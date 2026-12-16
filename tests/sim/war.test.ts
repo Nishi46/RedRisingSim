@@ -9,6 +9,8 @@ import {
   BATTLE_POPULATION_LOSS,
   BATTLE_UNREST,
   LOSER_LOSS_RATE,
+  REVOLT_MILITIA,
+  SUCCESSION_MIN_AGE,
   WAR_WEARINESS,
   WINNER_LOSS_RATE,
 } from '../../src/sim/constants';
@@ -217,6 +219,20 @@ describe('warTick: battles', () => {
   });
 });
 
+describe('warTick: children', () => {
+  it('never die in the fighting', () => {
+    const state = overwhelming((d) => {
+      for (let i = 0; i < 200; i++) {
+        const id: NpcId = `npc_child${String(i).padStart(3, '0')}`;
+        d.npcs[id] = { ...getNpc(d, 'npc_darrow'), id, age: SUCCESSION_MIN_AGE - 1 };
+      }
+      addConflict(d);
+    });
+    const dead = Object.values(runSystem(state, warTick).npcs).filter((n) => !n.alive && n.id.startsWith('npc_child'));
+    expect(dead).toEqual([]);
+  });
+});
+
 describe('warTick: capture', () => {
   it('three straight defender losses hand the target to the attacker and end the conflict', () => {
     let state = overwhelming((d) => {
@@ -267,7 +283,7 @@ describe('warTick: capture', () => {
     const after = runSystem(state, warTick);
     const survivors = 1000 * (1 - WINNER_LOSS_RATE);
     expect(loc(after, 'loc_lykos').controller).toBe('fac_sons');
-    expect(loc(after, 'loc_lykos').garrison).toBeCloseTo(survivors);
+    expect(loc(after, 'loc_lykos').garrison).toBeCloseTo(survivors + REVOLT_MILITIA);
     expect(after.world.sonsCells.loc_lykos ?? 0).toBeCloseTo(0);
     expect(fac(after, 'fac_sons').reserve).toBe(sonsReserve);
     expect(after.world.conflicts).toHaveLength(0);

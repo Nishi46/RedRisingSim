@@ -79,6 +79,8 @@ export interface Location {
   id: LocId;
   name: string;
   controller: FacId;
+  /** Who held it when the story began: their birthright, whoever holds it now. */
+  homeOf: FacId;
   /** Thousands of people, by Color. */
   population: Partial<Record<Color, number>>;
   /** 0..100: visible anger. */
@@ -164,12 +166,15 @@ export interface FillerSpec {
   family?: string;
 }
 
+/** What content says about a place; its first controller becomes `homeOf`. */
+export type LocationDef = Omit<Location, 'homeOf'>;
+
 export interface WorldContent {
   startYear: number;
   /** He-3 demanded per season by the Sovereign. */
   quota: number;
   factions: FactionDef[];
-  locations: Location[];
+  locations: LocationDef[];
   relations: RelationDef[];
   npcs: NpcDef[];
   names: Partial<Record<Color, NameTable>>;
@@ -212,6 +217,7 @@ export type WorldEventType =
   | 'house_fall'
   // npcs
   | 'npc_death'
+  | 'birth'
   | 'succession'
   // viewer (Phase 2)
   | 'intervention';
@@ -266,6 +272,7 @@ export type FactionAction =
   | 'arbitrate'
   | 'punishHouse'
   | 'sendKnights'
+  | 'grantLand'
   // the Sons of Ares
   | 'recruit'
   | 'sabotage'
@@ -346,6 +353,8 @@ export interface GameState {
   startYear: number;
   world: World;
   npcs: Record<NpcId, Npc>;
+  /** Name tables from the content, for children born during the run. */
+  names: Partial<Record<Color, NameTable>>;
   chronicle: WorldEvent[];
   causeIndex: CauseIndex;
   /** Next event sequence number, for stable ids. */

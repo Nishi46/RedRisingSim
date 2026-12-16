@@ -230,6 +230,7 @@ describe('explainDecision', () => {
     ['raiseQuota', null, 'Raise the He-3 quota'],
     ['arbitrate', 'fac_augustus', "Arbitrate House Augustus's feud"],
     ['punishHouse', 'fac_augustus', 'Punish House Augustus'],
+    ['grantLand', 'fac_bellona', 'Give land to House Bellona'],
     ['sendKnights', 'loc_lykos', 'Send Olympic Knights into Lykos'],
     ['recruit', 'loc_lykos', 'Recruit Sons of Ares in Lykos'],
     ['sabotage', 'loc_phobos', 'Sabotage the docks at Phobos'],
@@ -268,7 +269,7 @@ describe('explainDecision', () => {
         seen.add(s.world.decisions[id as `fac_${string}`]?.chosen.action ?? '');
         for (const line of [x?.chosen ?? '', ...(x?.alternatives ?? []).map((a) => a.text)]) {
           expect(line).toMatch(/^[A-Z]/);
-          expect(line).not.toMatch(/fac_|loc_|npc_|undefined|raiseQuota|punishHouse|sendKnights/);
+          expect(line).not.toMatch(/fac_|loc_|npc_|undefined|raiseQuota|punishHouse|sendKnights|grantLand/);
         }
         for (const i of x?.inputs ?? []) expect(i.label).toMatch(/^[A-Z][a-z0-9 -]*$/i);
       }

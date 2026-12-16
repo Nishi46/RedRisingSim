@@ -23,10 +23,11 @@ export const EVENT_TYPE_LABELS: Record<WorldEventType, string> = {
   lie_revealed: 'Lie revealed',
   war_declared: 'War',
   battle: 'Battle',
-  control_change: 'Capture',
+  control_change: 'Land changes hands',
   peace: 'Peace',
   house_fall: 'House fall',
   npc_death: 'Death',
+  birth: 'Birth',
   succession: 'Succession',
   intervention: 'Intervention',
 };

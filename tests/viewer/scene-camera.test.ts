@@ -143,8 +143,8 @@ describe('the World stops', () => {
   }
 });
 
-describe('the Frame of we_01278 (the Sons rise at Lykos while Augustus fights the Rim)', () => {
-  const ids = eventEntities(s125, 'we_01278');
+describe('the Frame of we_01287 (the Sons rise at Lykos while Augustus fights the Rim)', () => {
+  const ids = eventEntities(s125, 'we_01287');
   const stop = stopForEvent(ids, layout, 'Battle');
 
   it('exists at season 125 and spans Mars and the Rim', () => {

@@ -2,6 +2,7 @@
 // filler NPCs come from the 'worldgen' stream, so the same seed always produces the same people.
 
 import { SAVE_VERSION } from './constants';
+import { drawNewName } from './names';
 import { rngFor, type Rng } from './rng';
 import {
   TRAITS,
@@ -30,7 +31,7 @@ export function newGame({ seed, content }: NewGameInput): GameState {
   for (const f of content.factions) factions[f.id] = { ...f, alive: true };
 
   const locations: Record<LocId, Location> = {};
-  for (const l of content.locations) locations[l.id] = { ...l, population: { ...l.population } };
+  for (const l of content.locations) locations[l.id] = { ...l, homeOf: l.controller, population: { ...l.population } };
 
   const relations: World['relations'] = {};
   for (const { a, b, value } of content.relations) {
@@ -73,28 +74,17 @@ export function newGame({ seed, content }: NewGameInput): GameState {
       decisions: {},
     },
     npcs,
+    names: content.names,
     chronicle: [],
     causeIndex: {},
     nextEventSeq: 1,
   };
 }
 
-/** Tries this many draws for an unused name before accepting a duplicate (small tables can run out). */
-const NAME_ATTEMPTS = 20;
-
-function drawName(table: NameTable, rng: Rng, family?: string): string {
-  const given = rng.pick(table.given);
-  if (!table.particle) return given;
-  if (family !== undefined) return `${given} ${table.particle} ${family}`;
-  return table.family?.length ? `${given} ${table.particle} ${rng.pick(table.family)}` : given;
-}
-
 function generateFillers(spec: FillerSpec, table: NameTable | undefined, rng: Rng, usedNames: Set<string>): Npc[] {
   if (!table || table.given.length === 0) throw new Error(`No name table for filler ${spec.id} (${spec.color})`);
   return Array.from({ length: spec.count }, (_, i): Npc => {
-    let name = drawName(table, rng, spec.family);
-    for (let attempt = 1; attempt < NAME_ATTEMPTS && usedNames.has(name); attempt++)
-      name = drawName(table, rng, spec.family);
+    const name = drawNewName(table, rng, usedNames, spec.family);
     usedNames.add(name);
     return {
       id: `npc_f_${spec.id}_${String(i + 1).padStart(2, '0')}`,

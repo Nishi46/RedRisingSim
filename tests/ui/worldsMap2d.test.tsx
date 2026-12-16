@@ -33,7 +33,7 @@ const PLACES = [
   'The Rim',
   'Yorkton',
 ];
-const EVENT = 'we_01278';
+const EVENT = 'we_01287';
 
 const setup = (turn = 0, maxSeasons = 130) => {
   const store = createWorldStore({ content: canonContent, seed: 42, maxSeasons });
@@ -128,7 +128,7 @@ describe('the flat map (ticket 2.10)', () => {
   });
 
   it('lowers a fallen house where it stood and strikes its name through', () => {
-    setup(153, 160);
+    setup(159, 160);
     const fallen = button(/^The Rim \(House Raa and the Moon Lords\), standard, fallen$/);
     expect(fallen.querySelector('s')?.textContent).toBe('Raa');
     const mark = map().querySelector('[data-mark="fac_rim"]');
@@ -144,7 +144,7 @@ describe('flat map geometry', () => {
   beforeAll(() => {
     const store = createWorldStore({ content: canonContent, seed: 42, maxSeasons: 350 });
     store.getState().scrubTo(350);
-    states = [0, 125, 153, 260, 350].flatMap((t) => store.getState().history[t] ?? []);
+    states = [0, 125, 159, 260, 350].flatMap((t) => store.getState().history[t] ?? []);
   });
 
   it('puts the Core left, Mars in the centre and largest, the Rim right', () => {

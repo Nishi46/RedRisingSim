@@ -427,6 +427,10 @@ export function describeAction(state: GameState, opt: ScoredOption, event?: Worl
     }
     case 'punishHouse':
       return `Punish ${target}`;
+    case 'grantLand': {
+      const loc = otherRef('loc_', []);
+      return loc ? `Give ${nameOf(state, loc)} to ${target}` : `Give land to ${target}`;
+    }
     case 'sendKnights':
       return `Send Olympic Knights into ${target}`;
     case 'recruit':

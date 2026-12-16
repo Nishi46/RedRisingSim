@@ -34,10 +34,11 @@ const TAGS: Record<WorldEventType, readonly [string, Tone]> = {
   lie_revealed: ['LIE BROKEN', 'sons'],
   war_declared: ['WAR', 'war'],
   battle: ['BATTLE', 'war'],
-  control_change: ['SEIZED', 'sons'],
+  control_change: ['LAND', 'war'],
   peace: ['PEACE', 'ally'],
   house_fall: ['FALLEN', 'war'],
   npc_death: ['DEATH', 'order'],
+  birth: ['BIRTH', 'order'],
   succession: ['SUCCESSION', 'order'],
   intervention: ['HAND OF FATE', 'fate'],
 };

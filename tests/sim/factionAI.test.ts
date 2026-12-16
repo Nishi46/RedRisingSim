@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { emit } from '../../src/sim/chronicle';
 import {
+  ATTACK_MILITARY_RATIO,
+  CLAIM_RELATION_MAX,
+  GARRISON_FLOOR,
+  GRANT_RELATION_GAIN,
   REPEAT_PENALTY,
   ALLY_RELATION_GAIN,
   ARBITRATE_RELATION_GAIN,
@@ -26,7 +30,7 @@ import {
   SONS_RIOT_UNREST,
 } from '../../src/sim/constants';
 import type { FactionAction, FacId, GameState } from '../../src/sim/types';
-import { relation } from '../../src/sim/world/helpers';
+import { relation, setRelation } from '../../src/sim/world/helpers';
 import {
   driftRelations,
   executeOption,
@@ -56,6 +60,51 @@ function execute(state: GameState, faction: FacId, opt: FactionOption): { state:
 }
 
 const lastEvent = (state: GameState) => state.chronicle[state.chronicle.length - 1];
+
+describe('claims', () => {
+  /** Augustus holds Olympia, Bellona's birthright; the two are on cool terms and Bellona is the weaker. */
+  const lostSeat = (mutate?: (d: GameState) => void) =>
+    fixtureState((d) => {
+      const olympia = d.world.locations.loc_olympia;
+      if (olympia) olympia.controller = 'fac_augustus';
+      setRelation(d.world, 'fac_augustus', 'fac_bellona', CLAIM_RELATION_MAX);
+      const bellona = d.world.factions.fac_bellona;
+      if (bellona) bellona.reserve = 60; // against 85
+      mutate?.(d);
+    });
+
+  it('a house marches on its lost birthright at odds and grudges it would not fight over otherwise', () => {
+    const opt = option(lostSeat(), 'fac_bellona', 'attack', 'fac_augustus');
+    expect(opt).toMatchObject({ location: 'loc_olympia', inputs: { birthright: 1 } });
+    expect(opt.inputs['militaryRatio']).toBeLessThan(ATTACK_MILITARY_RATIO);
+    const noClaim = lostSeat((d) => {
+      const olympia = d.world.locations.loc_olympia;
+      if (olympia) olympia.homeOf = 'fac_augustus';
+    });
+    expect(hasOption(noClaim, 'fac_bellona', 'attack', 'fac_augustus')).toBe(false);
+  });
+
+  it('but not against a friend, nor when hopelessly outmatched', () => {
+    const friend = lostSeat((d) => {
+      setRelation(d.world, 'fac_augustus', 'fac_bellona', 10);
+    });
+    expect(hasOption(friend, 'fac_bellona', 'attack', 'fac_augustus')).toBe(false);
+    const broken = lostSeat((d) => {
+      const bellona = d.world.factions.fac_bellona;
+      if (bellona) bellona.reserve = 5;
+    });
+    expect(hasOption(broken, 'fac_bellona', 'attack', 'fac_augustus')).toBe(false);
+  });
+
+  it('land the Sons have seized is a target however old the quarrel', () => {
+    const state = fixtureState((d) => {
+      const lykos = d.world.locations.loc_lykos;
+      if (lykos) Object.assign(lykos, { controller: 'fac_sons', garrison: 3 });
+      setRelation(d.world, 'fac_augustus', 'fac_sons', 0);
+    });
+    expect(option(state, 'fac_augustus', 'attack', 'fac_sons').location).toBe('loc_lykos');
+  });
+});
 
 describe('driftRelations', () => {
   it('moves every relation RELATION_DRIFT toward 0, symmetrically', () => {
@@ -393,9 +442,61 @@ describe('the Sovereign', () => {
     expect(lastEvent(next)).toMatchObject({ type: 'knights_sent', causes: ['we_00001'] });
   });
 
+  it('gives land that is not hers by birthright to the landless house she favours most', () => {
+    const state = fixtureState((d) => {
+      const olympia = d.world.locations.loc_olympia;
+      if (olympia) Object.assign(olympia, { controller: 'fac_sovereign', garrison: 12 });
+      emit(d, { type: 'control_change', text: 'Olympia fell', refs: ['fac_sovereign', 'fac_bellona', 'loc_olympia'] });
+    });
+    const opt = option(state, 'fac_sovereign', 'grantLand');
+    expect(opt).toMatchObject({ target: 'fac_bellona', location: 'loc_olympia', inputs: { birthright: 1 } });
+    const { state: next } = execute(state, 'fac_sovereign', opt);
+    const w = next.world;
+    expect(w.locations.loc_olympia).toMatchObject({ controller: 'fac_bellona', garrison: GARRISON_FLOOR });
+    expect(w.factions.fac_bellona?.reserve).toBe(45 - GARRISON_FLOOR);
+    expect(w.factions.fac_sovereign?.reserve).toBe(40 + 12);
+    expect(relation(w, 'fac_sovereign', 'fac_bellona')).toBe(20 + GRANT_RELATION_GAIN);
+    expect(lastEvent(next)).toMatchObject({ type: 'control_change', tags: ['grant'], causes: ['we_00001'] });
+    expect(lastEvent(next)?.text).toBe('The Sovereign restored Olympia to House Bellona.');
+  });
+
+  it('grants nothing to a house she dislikes, to one with land, or from her own birthright', () => {
+    const olympiaTo = (mutate: (d: GameState) => void) =>
+      fixtureState((d) => {
+        const olympia = d.world.locations.loc_olympia;
+        if (olympia) olympia.controller = 'fac_sovereign';
+        mutate(d);
+      });
+    const none = (s: GameState) => hasOption(s, 'fac_sovereign', 'grantLand');
+    expect(none(fixtureState())).toBe(false); // everyone has land
+    expect(
+      none(
+        olympiaTo((d) => {
+          setRelation(d.world, 'fac_sovereign', 'fac_bellona', -1);
+        }),
+      ),
+    ).toBe(false);
+    expect(
+      none(
+        olympiaTo((d) => {
+          const olympia = d.world.locations.loc_olympia;
+          if (olympia) olympia.homeOf = 'fac_sovereign';
+        }),
+      ),
+    ).toBe(false);
+  });
+
   it('houses never get Sovereign-only actions', () => {
     const actions = scoreOptions(fixtureState(), 'fac_augustus').map((o) => o.action);
-    for (const a of ['raiseQuota', 'arbitrate', 'punishHouse', 'sendKnights', 'recruit', 'reveal'] as const) {
+    for (const a of [
+      'raiseQuota',
+      'arbitrate',
+      'punishHouse',
+      'sendKnights',
+      'grantLand',
+      'recruit',
+      'reveal',
+    ] as const) {
       expect(actions).not.toContain(a);
     }
   });

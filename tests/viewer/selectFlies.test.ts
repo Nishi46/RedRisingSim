@@ -20,7 +20,7 @@ describe('select moves the camera (ARCHITECTURE §10.3)', () => {
   it('a cross-world event frames every world it refs', () => {
     const store = make();
     store.getState().scrubTo(125);
-    store.getState().select({ kind: 'event', id: 'we_01278' });
+    store.getState().select({ kind: 'event', id: 'we_01287' });
     const { stop } = store.getState().view;
     expect(stop.kind).toBe('frame');
     if (stop.kind === 'frame') {
@@ -34,9 +34,9 @@ describe('select moves the camera (ARCHITECTURE §10.3)', () => {
     store.getState().setStop({ kind: 'world', body: 'mars' });
     store.getState().select({ kind: 'node', id: 'color_red' });
     store.getState().select({ kind: 'node', id: 'nope' });
-    store.getState().select({ kind: 'event', id: 'we_01278' });
+    store.getState().select({ kind: 'event', id: 'we_01287' });
     expect(store.getState().view.stop).toEqual({ kind: 'world', body: 'mars' });
-    expect(store.getState().event).toBe('we_01278');
+    expect(store.getState().event).toBe('we_01287');
   });
 
   it('selections from inside the scene can keep the camera still, and clearing never moves it', () => {

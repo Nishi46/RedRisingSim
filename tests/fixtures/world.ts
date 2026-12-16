@@ -2,6 +2,7 @@
 // Use fixtureState(draft => { ... }) to tweak it, and runSystem(state, system) to apply a system immutably.
 
 import { produce } from 'immer';
+import { SAVE_VERSION } from '../../src/sim/constants';
 import type { Faction, FacId, GameState, Location, Npc } from '../../src/sim/types';
 
 const faction = (f: Omit<Faction, 'alive'>): Faction => ({ ...f, alive: true });
@@ -13,6 +14,7 @@ const location = (l: Partial<Location> & Pick<Location, 'id' | 'name' | 'control
   resentment: 20,
   he3Output: 0,
   garrison: 10,
+  homeOf: l.controller,
   ...l,
 });
 
@@ -40,7 +42,7 @@ function relations(pairs: [FacId, FacId, number][]): GameState['world']['relatio
 
 export function baseState(): GameState {
   return {
-    version: 1,
+    version: SAVE_VERSION,
     seed: 1,
     turn: 0,
     startYear: 737,
@@ -168,6 +170,10 @@ export function baseState(): GameState {
         location: 'loc_lykos',
         age: 16,
       }),
+    },
+    names: {
+      gold: { given: ['Lucius', 'Livia', 'Gaius', 'Marcia'], particle: 'au', family: ['Falthe', 'Votum'] },
+      red: { given: ['Tam', 'Orla', 'Bran'] },
     },
     chronicle: [],
     causeIndex: {},

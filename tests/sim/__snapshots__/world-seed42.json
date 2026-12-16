@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "seed": 42,
   "turn": 0,
   "startYear": 737,
@@ -19,7 +19,8 @@
         "oppression": 60,
         "resentment": 55,
         "he3Output": 100,
-        "garrison": 15
+        "garrison": 15,
+        "homeOf": "fac_augustus"
       },
       "loc_yorkton": {
         "id": "loc_yorkton",
@@ -38,7 +39,8 @@
         "oppression": 40,
         "resentment": 30,
         "he3Output": 0,
-        "garrison": 15
+        "garrison": 15,
+        "homeOf": "fac_augustus"
       },
       "loc_agea": {
         "id": "loc_agea",
@@ -56,7 +58,8 @@
         "oppression": 45,
         "resentment": 20,
         "he3Output": 0,
-        "garrison": 35
+        "garrison": 35,
+        "homeOf": "fac_augustus"
       },
       "loc_olympia": {
         "id": "loc_olympia",
@@ -74,7 +77,8 @@
         "oppression": 45,
         "resentment": 15,
         "he3Output": 0,
-        "garrison": 30
+        "garrison": 30,
+        "homeOf": "fac_bellona"
       },
       "loc_institute": {
         "id": "loc_institute",
@@ -89,7 +93,8 @@
         "oppression": 30,
         "resentment": 5,
         "he3Output": 0,
-        "garrison": 10
+        "garrison": 10,
+        "homeOf": "fac_sovereign"
       },
       "loc_phobos": {
         "id": "loc_phobos",
@@ -106,7 +111,8 @@
         "oppression": 35,
         "resentment": 20,
         "he3Output": 0,
-        "garrison": 10
+        "garrison": 10,
+        "homeOf": "fac_sovereign"
       },
       "loc_luna": {
         "id": "loc_luna",
@@ -124,7 +130,8 @@
         "oppression": 50,
         "resentment": 20,
         "he3Output": 0,
-        "garrison": 50
+        "garrison": 50,
+        "homeOf": "fac_sovereign"
       },
       "loc_earth": {
         "id": "loc_earth",
@@ -150,7 +157,8 @@
         "oppression": 40,
         "resentment": 30,
         "he3Output": 0,
-        "garrison": 40
+        "garrison": 40,
+        "homeOf": "fac_sovereign"
       },
       "loc_rim": {
         "id": "loc_rim",
@@ -176,7 +184,8 @@
         "oppression": 35,
         "resentment": 15,
         "he3Output": 0,
-        "garrison": 45
+        "garrison": 45,
+        "homeOf": "fac_rim"
       }
     },
     "factions": {
@@ -2344,6 +2353,129 @@
         "filler",
         "filler:yorkton-sons-cell",
         "sons-cell"
+      ]
+    }
+  },
+  "names": {
+    "red": {
+      "given": [
+        "Tam",
+        "Bran",
+        "Orla",
+        "Cael",
+        "Fenn",
+        "Mairin",
+        "Sefa",
+        "Doran",
+        "Ewan",
+        "Bram",
+        "Talla",
+        "Keane",
+        "Rua",
+        "Niall",
+        "Aed",
+        "Mave",
+        "Corran",
+        "Lir",
+        "Dara",
+        "Sile",
+        "Teague",
+        "Ailbe",
+        "Brona",
+        "Cian",
+        "Dervla",
+        "Eamon",
+        "Fiach",
+        "Grainne",
+        "Ide",
+        "Lorcan",
+        "Muirne",
+        "Nuala",
+        "Oisin",
+        "Ronan",
+        "Seanan",
+        "Tuala",
+        "Una",
+        "Fionn",
+        "Ciara",
+        "Dallan"
+      ]
+    },
+    "gray": {
+      "given": [
+        "Vorn",
+        "Kale",
+        "Brusk",
+        "Tolan",
+        "Hask",
+        "Merrit",
+        "Drave",
+        "Corl",
+        "Sten",
+        "Ivo"
+      ],
+      "particle": "ti",
+      "family": [
+        "Okafor",
+        "Varga",
+        "Lindqvist",
+        "Moreau",
+        "Tanaka",
+        "Reyes",
+        "Kowal",
+        "Adeyemi"
+      ]
+    },
+    "copper": {
+      "given": [
+        "Albin",
+        "Cassor",
+        "Oswin",
+        "Pellam",
+        "Quill",
+        "Rufin",
+        "Tobiah",
+        "Delm"
+      ],
+      "particle": "cu",
+      "family": [
+        "Varro",
+        "Pell",
+        "Noddin",
+        "Quarle",
+        "Hesk",
+        "Brannick"
+      ]
+    },
+    "gold": {
+      "particle": "au",
+      "given": [
+        "Lucius",
+        "Marcia",
+        "Gaius",
+        "Livia",
+        "Quintus",
+        "Aurelia",
+        "Septimus",
+        "Drusilla",
+        "Felix",
+        "Cornelia",
+        "Decimus",
+        "Valeria",
+        "Tullius",
+        "Flavia",
+        "Servius",
+        "Junia"
+      ],
+      "family": [
+        "Cornelii",
+        "Aemilii",
+        "Flavii",
+        "Sempronii",
+        "Licinii",
+        "Caecilii",
+        "Domitii",
+        "Junii"
       ]
     }
   },

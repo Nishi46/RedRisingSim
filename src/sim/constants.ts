@@ -3,7 +3,7 @@
 
 import type { Color, FactionAction, Temperament, Trait } from './types';
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 export const SEASONS_PER_YEAR = 4;
 export const SEASON_NAMES = ['Spring', 'Summer', 'Autumn', 'Winter'] as const;
 
@@ -89,6 +89,12 @@ export const TEMPERAMENT_WEIGHTS: Record<Temperament, Partial<Record<FactionActi
 /** attack is only considered below this relation and above this military ratio (own ÷ target's). */
 export const ATTACK_RELATION_MAX = -50;
 export const ATTACK_MILITARY_RATIO = 1.2;
+/**
+ * For its birthright (land it held when the story began) a house goes to war at worse odds and over lesser grudges, so
+ * losing its seat is not the end of it.
+ */
+export const CLAIM_RELATION_MAX = -10;
+export const CLAIM_MILITARY_RATIO = 0.6;
 /** Fraction of wealth spent by invest, and military bought per unit of wealth. */
 export const INVEST_SPEND = 0.25;
 export const MILITARY_PER_WEALTH = 0.2;
@@ -119,6 +125,9 @@ export const PUNISH_WEALTH_LOSS = 0.2;
 export const PUNISH_RELATION = -15;
 /** Knights destroy this fraction of the Sons' cells at a location. */
 export const KNIGHTS_CELL_DAMAGE = 0.5;
+/** The Sovereign gives land only to a landless house she likes at least this much, and never her own birthright. */
+export const GRANT_RELATION_MIN = 0;
+export const GRANT_RELATION_GAIN = 15;
 // The Sons of Ares
 /** Sons cells gained by recruiting = resentment at the location ÷ this. */
 export const RECRUIT_DIVISOR = 25;
@@ -150,6 +159,8 @@ export const UTILITY = {
   attackHostility: 0.3,
   attackAdvantage: 0.3,
   attackAllyAtWar: 0.3,
+  /** Added when the target holds the faction's birthright. */
+  attackClaim: 0.4,
   /** An ally this friendly (relation ≥) who is at war with the target pulls the faction in. */
   strongAllyRelation: 60,
   /** petition = petitionWeakness × (1 − power/100) + petitionFavour × relation/100; needs relation > petitionRelationMin. */
@@ -168,6 +179,10 @@ export const UTILITY = {
   /** punishHouse = punishBase + punishPower × how far above PUNISH_POWER_ABOVE the house is. */
   punishBase: 0.2,
   punishPower: 0.6,
+  /** grantLand = grantBase + grantFavour × relation/100 + grantBirthright when the place was once theirs. */
+  grantBase: 0.3,
+  grantFavour: 0.3,
+  grantBirthright: 0.2,
   /** sendKnights = knights × min(1, cells / knightsCellScale). */
   knights: 0.7,
   knightsCellScale: 20,
@@ -196,12 +211,12 @@ export const WINNER_LOSS_RATE = 0.05;
 /** Consecutive defender losses that hand the target to the attacker. */
 export const CAPTURE_STREAK = 3;
 /** A faction with no locations and military below this falls. */
-export const FALL_MILITARY = 5;
+export const FALL_MILITARY = 10;
 export const BATTLE_UNREST = 10;
 /** Fraction of each Color's population lost at the target per battle. */
 export const BATTLE_POPULATION_LOSS = 0.01;
-/** Chance per battle that each named NPC at the target dies. */
-export const BATTLE_NPC_DEATH = 0.05;
+/** Chance per battle that each named adult at the target dies. A war can be eight battles, so this adds up. */
+export const BATTLE_NPC_DEATH = 0.04;
 /** Peace is made after this many seasons of war with no capture. */
 export const WAR_WEARINESS = 8;
 /** Shipping disruption added at the target per battle there. */
@@ -209,6 +224,8 @@ export const BATTLE_DISRUPTION = 0.2;
 
 /** Unrest lost when a rising burns itself out: the town is spent, though its resentment remains. */
 export const REVOLT_EXHAUSTION = 40;
+/** The militia a town raises when it throws off its masters, on top of the cells that took it. */
+export const REVOLT_MILITIA = 80;
 /** A house tops its garrisons back up to this from its reserve, when the location is not under attack. */
 export const GARRISON_FLOOR = 10;
 /** The most a house sends into one garrison per season. */
@@ -220,6 +237,21 @@ export const PEACE_RELATION_GAIN = 10;
 /** Annual death chance = max(0, age − DEATH_AGE_START) × DEATH_CHANCE_PER_YEAR. */
 export const DEATH_AGE_START = 65;
 export const DEATH_CHANCE_PER_YEAR = 0.005;
+/**
+ * A line is a faction's people of one Color, or a town's lowColors. While it has fewer people under ELDER_AGE than it
+ * started with, the chance per year that a child is born to it is this × how many it is short.
+ */
+export const BIRTH_CHANCE_PER_MISSING = 0.25;
+/** Elders don't count towards a line's size, so heirs are born before the old generation is gone. */
+export const ELDER_AGE = 60;
+/** The ages at which someone can have a child. Golds are rejuvenated and have heirs late. */
+export const PARENT_AGE_MIN = 20;
+export const PARENT_AGE_MAX = 70;
+/** Chance a child takes after the parent: one of the parent's traits instead of any trait. */
+export const INHERIT_TRAIT_CHANCE = 0.5;
+/** A newborn's loyalty and ambition are drawn from these. */
+export const NEWBORN_LOYALTY = [30, 80] as const;
+export const NEWBORN_AMBITION = [20, 95] as const;
 /** Successors must be at least this old. */
 export const SUCCESSION_MIN_AGE = 16;
 /** Chance a new leader shifts the faction's temperament toward their traits. */

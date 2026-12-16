@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 // The 3D Worlds scene on seed 42: Augustus and Bellona are at war at season 10, Lykos is in revolt at 125, and the
-// Rim (House Raa) falls in season 152.
+// Rim (House Raa) falls in season 158.
 
 const scene = (page: Page) => page.getByTestId('worlds-scene');
 
@@ -83,13 +83,13 @@ test('clicking a world or a standard in the canvas picks it', async ({ page }) =
 
 test('a house that falls keeps its selection and its gold rings', async ({ page }) => {
   const s = await open(page);
-  await scrub(page, 150);
+  await scrub(page, 158);
   await s.getByRole('button', { name: /^The Rim, world/ }).click();
   await expect(s).toHaveAttribute('data-at', 'saturn');
   await s.getByRole('button', { name: /^The Rim .*, standard/ }).click();
   await expect(s).toHaveAttribute('data-halos', 'selected:fac_rim');
   const before = await camera(s);
-  await scrub(page, 153);
+  await scrub(page, 159);
   await expect(s.getByRole('button', { name: /^The Rim .*, standard, .*fallen/ })).toBeVisible();
   await expect(s).toHaveAttribute('data-halos', 'selected:fac_rim');
   await expectSameCamera(s, before);

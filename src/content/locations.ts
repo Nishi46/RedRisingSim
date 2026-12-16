@@ -1,4 +1,4 @@
-import type { Color, Location } from '../sim/types';
+import type { Color, LocationDef } from '../sim/types';
 
 // Population share by Color for places the bible abstracts as "all Colors" (WORLD_BIBLE.md §3, a sim estimate).
 const COLOR_SHARE: Record<Color, number> = {
@@ -27,7 +27,7 @@ function spreadByColor(totalThousands: number): Partial<Record<Color, number>> {
 }
 
 // WORLD_BIBLE.md §5. Population is in thousands; every number is a tuning value.
-export const locations: Location[] = [
+export const locations: LocationDef[] = [
   {
     id: 'loc_lykos',
     name: 'Lykos',

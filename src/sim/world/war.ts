@@ -17,6 +17,8 @@ import {
   LOSER_LOSS_RATE,
   REINFORCE_PER_SEASON,
   REVOLT_EXHAUSTION,
+  REVOLT_MILITIA,
+  SUCCESSION_MIN_AGE,
   PEACE_RELATION_GAIN,
   TEMPERAMENT_BATTLE_BONUS,
   WAR_WEARINESS,
@@ -173,6 +175,7 @@ function resolveConflict(draft: GameState, conflict: Conflict): boolean {
   });
 
   for (const npc of npcsAt(draft, target.id)) {
+    if (npc.age < SUCCESSION_MIN_AGE) continue; // children are kept out of the fighting
     if (!rngFor(draft, 'war', `${conflict.id}:${npc.id}`).chance(BATTLE_NPC_DEATH)) continue;
     npc.alive = false;
     emit(draft, {
@@ -233,7 +236,8 @@ function capture(draft: GameState, conflict: Conflict, attacker: Faction, battle
   const target = getLocation(world, conflict.target);
   const defender = getFaction(world, conflict.defender);
   const moved = Math.max(0, survivors);
-  const deltas: Delta[] = [{ entity: target.id, field: 'garrison', from: target.garrison, to: moved }];
+  const garrison = moved + (conflict.kind === 'revolt' ? REVOLT_MILITIA : 0);
+  const deltas: Delta[] = [{ entity: target.id, field: 'garrison', from: target.garrison, to: garrison }];
   if (conflict.kind === 'revolt') {
     const cells = world.sonsCells[target.id] ?? 0;
     world.sonsCells[target.id] = Math.max(0, cells - moved);
@@ -244,7 +248,7 @@ function capture(draft: GameState, conflict: Conflict, attacker: Faction, battle
     deltas.push({ entity: attacker.id, field: 'reserve', from: before, to: attacker.reserve });
   }
   target.controller = attacker.id;
-  target.garrison = moved;
+  target.garrison = garrison;
   emit(draft, {
     type: 'control_change',
     text: `${attacker.name} seized ${target.name} from ${midSentence(defender.name)}.`,

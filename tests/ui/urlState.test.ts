@@ -36,7 +36,7 @@ describe('the link to what you are looking at', () => {
 
   it('a Frame comes back from its event', () => {
     const a = open('?seed=42&turn=125');
-    a.getState().select({ kind: 'event', id: 'we_01278' });
+    a.getState().select({ kind: 'event', id: 'we_01287' });
     expect(a.getState().view.stop.kind).toBe('frame');
     expect(open(urlFor(a.getState())).getState().view.stop).toEqual(a.getState().view.stop);
     a.getState().clearEvent();

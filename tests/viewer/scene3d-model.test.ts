@@ -129,13 +129,13 @@ describe('labels', () => {
   });
 
   it('keeps a fallen house’s label and selection, struck through', () => {
-    const s152 = runWorld(s0, 153);
-    const rim = labels(s152, { kind: 'world', body: 'saturn' }, { selected: 'fac_rim', event: [] }).find(
+    const s159 = runWorld(s0, 159);
+    const rim = labels(s159, { kind: 'world', body: 'saturn' }, { selected: 'fac_rim', event: [] }).find(
       (x) => x.id === 'fac_rim',
     );
     expect(rim).toMatchObject({ fallen: true, selected: true });
     expect(rim?.name).toContain('fallen');
-    expect(relationArcs(s152, buildLayout(s152), 'fac_rim')).toEqual([]);
+    expect(relationArcs(s159, buildLayout(s159), 'fac_rim')).toEqual([]);
   });
 });
 
