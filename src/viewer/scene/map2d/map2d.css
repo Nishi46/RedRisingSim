@@ -1,0 +1,21 @@
+/* The flat map's ambient motion (viewer.md § Transitions). Nothing moves under reduced motion. The planet shades are the
+   --world-* variables in styles/app.css. */
+@media (prefers-reduced-motion: no-preference) {
+  .map2d-pulse {
+    animation: map2d-pulse 1.6s ease-in-out infinite;
+  }
+  .map2d-flow {
+    animation: map2d-flow 2.4s linear infinite;
+  }
+}
+@keyframes map2d-pulse {
+  50% {
+    stroke-opacity: 0.35;
+  }
+}
+/* Two dash periods, so the dots drift toward Luna without a jump. */
+@keyframes map2d-flow {
+  to {
+    stroke-dashoffset: -20;
+  }
+}
