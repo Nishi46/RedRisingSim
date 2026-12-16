@@ -63,6 +63,7 @@ export function newGame({ seed, content }: NewGameInput): GameState {
     startYear: content.startYear,
     world: {
       quota: content.quota,
+      yearsShort: 0,
       locations,
       factions,
       relations,

@@ -192,6 +192,7 @@ export type WorldEventType =
   // economy
   | 'quota_shortfall'
   | 'quota_raised'
+  | 'quota_lowered'
   // society
   | 'crackdown'
   | 'riot'
@@ -309,6 +310,8 @@ export interface SeasonLedger {
 export interface World {
   /** He-3 demanded per season by the Sovereign. */
   quota: number;
+  /** Yearly reckonings in a row that the quota has been missed. */
+  yearsShort: number;
   locations: Record<LocId, Location>;
   factions: Record<FacId, Faction>;
   /** Symmetric, -100..100; relations[a][b] === relations[b][a]; no self entries. */

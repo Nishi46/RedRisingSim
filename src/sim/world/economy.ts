@@ -10,6 +10,9 @@ import {
   K_CRACKDOWN,
   MERCANTILE_INCOME_MULT,
   QUOTA_GROWTH,
+  QUOTA_PATIENCE,
+  QUOTA_RELIEF,
+  QUOTA_TOLERANCE,
   SEASONS_PER_YEAR,
   SHIPPING_HUB,
   SOVEREIGN_TITHE,
@@ -89,14 +92,17 @@ export function economyTick(draft: GameState): void {
     }
   }
 
-  // 6. Shortfall → crackdown at every mining location (the Sovereign's demand; no Sovereign, no demand).
-  if (sovereign && shortfall > 0) {
+  const missed = shortfall > quota * QUOTA_TOLERANCE;
+  let shortfallId: EventId | null = null;
+
+  // 6. Shortfall (beyond a near miss) → crackdown at every mining location (the Sovereign's demand; no Sovereign, no demand).
+  if (sovereign && missed) {
     const causes: (EventId | null)[] = [
       ...findCauses(draft, SHIPPING_HUB, ['sabotage', 'battle']),
       findCause(draft, sovereign.id, 'quota_raised'),
       ...mines.flatMap((loc) => findCauses(draft, loc.id, ['riot', 'revolt'])),
     ];
-    const shortfallId = emit(draft, {
+    shortfallId = emit(draft, {
       type: 'quota_shortfall',
       text: `${sovereign.name}'s He-3 quota fell short by ${fmt(shortfall)}: ${fmt(shipped)} shipped of ${fmt(quota)} demanded.`,
       refs: [sovereign.id, ...mines.flatMap((loc) => [loc.id, loc.controller])],
@@ -119,9 +125,22 @@ export function economyTick(draft: GameState): void {
   // 7. Ledger for this season, judged against the quota in force at the start of the season.
   world.ledger = { quota, produced, shipped, shortfall };
 
-  // 8. Quota growth, after the shortfall check: the new quota applies from next season. The Sovereign asks for more
-  //    only in a year her demand was met, so the screw turns with the mines' success instead of running away.
-  if (sovereign && shortfall === 0 && draft.turn > 0 && draft.turn % SEASONS_PER_YEAR === 0) {
+  // 8. The yearly reckoning, after the shortfall check: the new quota applies from next season. The Sovereign asks for
+  //    more only in a year her demand was met, and gives way only after QUOTA_PATIENCE bad years: pressure builds, then breaks.
+  if (!sovereign || draft.turn === 0 || draft.turn % SEASONS_PER_YEAR !== 0) return;
+  world.yearsShort = missed ? world.yearsShort + 1 : 0;
+  if (world.yearsShort >= QUOTA_PATIENCE) {
+    world.yearsShort = 0;
+    const from = world.quota;
+    world.quota = from * (1 - QUOTA_RELIEF);
+    emit(draft, {
+      type: 'quota_lowered',
+      text: `${sovereign.name} lowered the He-3 quota to ${fmt(world.quota)}: the mines could give no more.`,
+      refs: [sovereign.id],
+      causes: [shortfallId],
+      deltas: [{ entity: sovereign.id, field: 'quota', from, to: world.quota }],
+    });
+  } else if (shortfall === 0) {
     const from = world.quota;
     world.quota = from * (1 + QUOTA_GROWTH);
     emit(draft, {

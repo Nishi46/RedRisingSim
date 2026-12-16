@@ -13,8 +13,6 @@ import {
   LOW_COLORS,
   OPPRESSION_DRIFT,
   OPPRESSION_POLICY,
-  RESENT_DECAY,
-  RESENT_DECAY_BELOW,
   RESENT_FLOOR_RATIO,
   REVOLT_SONS_RATIO,
   REVOLT_UNREST,
@@ -78,11 +76,8 @@ function updateLocation(draft: GameState, id: LocId): void {
   const atrocities = atrocitiesThisTurn(draft, id);
   let unrest = loc.unrest + K_QUOTA * quotaPressure(world, loc) + K_ATROCITY * atrocities - K_SUPPRESS * loc.oppression;
 
-  // 4. resentment builds under oppression and heals slowly when it's light. K_HEAL × concessions goes here once
-  // concessions exist.
-  let resentment = loc.resentment + loc.oppression * K_RESENT;
-  if (loc.oppression < RESENT_DECAY_BELOW) resentment -= RESENT_DECAY;
-  resentment = clampMeter(resentment);
+  // 4. resentment follows oppression, a generation behind. K_HEAL × concessions goes here once concessions exist.
+  const resentment = clampMeter(loc.resentment + K_RESENT * (loc.oppression - loc.resentment));
 
   // 5. the floor
   unrest = clampMeter(Math.max(unrest, resentment * RESENT_FLOOR_RATIO));

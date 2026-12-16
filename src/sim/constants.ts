@@ -3,7 +3,7 @@
 
 import type { Color, FactionAction, Temperament, Trait } from './types';
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 export const SEASONS_PER_YEAR = 4;
 export const SEASON_NAMES = ['Spring', 'Summer', 'Autumn', 'Winter'] as const;
 
@@ -27,9 +27,14 @@ export const UPKEEP_PER_MILITARY = 0.4;
 /** When upkeep can't be paid, this fraction of the reserve deserts. */
 export const DESERTION_RATE = 0.1;
 /** Oppression added at each mining location the shortfall falls on, per unit of shortfall. */
-export const K_CRACKDOWN = 0.15;
+export const K_CRACKDOWN = 0.4;
 /** Quota grows by this fraction every SEASONS_PER_YEAR turns. */
-export const QUOTA_GROWTH = 0.03;
+export const QUOTA_GROWTH = 0.02;
+/** A shortfall up to this fraction of the quota is let pass: no reprisal, and no raise either. */
+export const QUOTA_TOLERANCE = 0.05;
+/** The Sovereign gives way only after this many yearly reckonings in a row fall short, and then cuts the quota by this fraction. */
+export const QUOTA_PATIENCE = 4;
+export const QUOTA_RELIEF = 0.25;
 /** Disruption multiplies by this each season (0.5 = halves). */
 export const DISRUPTION_DECAY = 0.5;
 /** The location He-3 ships through; its disruption cuts all shipments. */
@@ -40,22 +45,22 @@ export const DISRUPTION_MIN = 0.01;
 
 // ---- Society (§7.2) ----
 /** Unrest added at mining locations per season at a 100% shortfall (scaled by shortfall / quota). */
-export const K_QUOTA = 18;
+export const K_QUOTA = 40;
 /** Unrest added per atrocity (crackdown, hanging) at a location this season. */
 export const K_ATROCITY = 5;
 /** Unrest removed per season per point of oppression. */
-export const K_SUPPRESS = 0.05;
-/** Resentment added per season per point of oppression. */
-export const K_RESENT = 0.02;
+export const K_SUPPRESS = 0.07;
+/**
+ * Each season resentment moves this fraction of the way toward the oppression people live under: harsh rule breeds it,
+ * mild rule lets it fade, and either way it takes a generation.
+ */
+export const K_RESENT = 0.03;
 /** Resentment removed per concession. No concessions exist yet; kept for the formula. */
 export const K_HEAL = 5;
-/** Below this oppression, resentment slowly heals by RESENT_DECAY per season. */
-export const RESENT_DECAY_BELOW = 50;
-export const RESENT_DECAY = 1;
 /** Unrest can't fall below resentment × this: the regime can win every season and still lose the decade. */
 export const RESENT_FLOOR_RATIO = 0.5;
 /** Oppression moves this fraction of the way toward the controller's policy target each season. */
-export const OPPRESSION_DRIFT = 0.1;
+export const OPPRESSION_DRIFT = 0.2;
 export const OPPRESSION_POLICY: Record<Temperament, number> = {
   martial: 55,
   pious: 55,
@@ -65,7 +70,7 @@ export const OPPRESSION_POLICY: Record<Temperament, number> = {
 /** Above this unrest a location riots (unrest event, no conflict). */
 export const RIOT_UNREST = 65;
 /** Revolt when unrest > REVOLT_UNREST and Sons cells there > garrison × REVOLT_SONS_RATIO. */
-export const REVOLT_UNREST = 80;
+export const REVOLT_UNREST = 75;
 export const REVOLT_SONS_RATIO = 0.8;
 
 /** Fraction of the way Sons power moves toward its target each season. */
@@ -89,6 +94,8 @@ export const TEMPERAMENT_WEIGHTS: Record<Temperament, Partial<Record<FactionActi
 /** attack is only considered below this relation and above this military ratio (own ÷ target's). */
 export const ATTACK_RELATION_MAX = -50;
 export const ATTACK_MILITARY_RATIO = 1.2;
+/** A faction starts a war only with at least this much in reserve: garrisons count as strength, but only the reserve marches. */
+export const MARCH_RESERVE_MIN = 10;
 /**
  * For its birthright (land it held when the story began) a house goes to war at worse odds and over lesser grudges, so
  * losing its seat is not the end of it.
@@ -107,14 +114,13 @@ export const SCHEME_FAIL_RELATION = -20;
 export const PETITION_POWER_GAIN = 3;
 export const PETITION_RELATION_GAIN = 5;
 /** crackdown is considered at controlled locations above this unrest. */
-export const CRACKDOWN_UNREST_MIN = 50;
-export const CRACKDOWN_OPPRESSION = 10;
+export const CRACKDOWN_UNREST_MIN = 60;
+export const CRACKDOWN_OPPRESSION = 6;
 export const CRACKDOWN_UNREST = -10;
-export const CRACKDOWN_RESENTMENT = 5;
 /** Relations drift this many points toward 0 per season. */
 export const RELATION_DRIFT = 1;
 // The Sovereign
-export const RAISE_QUOTA_FACTOR = 0.1;
+export const RAISE_QUOTA_FACTOR = 0.03;
 /** The Sovereign arbitrates between two houses whose relation is below this. */
 export const ARBITRATE_RELATION_BELOW = -60;
 export const ARBITRATE_RELATION_GAIN = 15;
@@ -134,9 +140,9 @@ export const RECRUIT_DIVISOR = 25;
 export const SABOTAGE_DISRUPTION = 0.3;
 export const SONS_RIOT_UNREST = 15;
 /** Sons power drifts toward (total lowColor-weighted resentment ÷ this), capped at 100. */
-export const SONS_POWER_DIVISOR = 4;
-/** The Sons can broadcast the Lie once their power reaches this. */
-export const REVEAL_POWER_MIN = 40;
+export const SONS_POWER_DIVISOR = 5;
+/** The Sons can broadcast the Lie once their power reaches this. It sits near the top of their usual range, so it takes a bitter age. */
+export const REVEAL_POWER_MIN = 59;
 /** Resentment added at every mining location when the Lie is revealed. */
 export const LIE_RESENTMENT = 40;
 export const LIE_SONS_POWER = 20;
@@ -216,7 +222,7 @@ export const BATTLE_UNREST = 10;
 /** Fraction of each Color's population lost at the target per battle. */
 export const BATTLE_POPULATION_LOSS = 0.01;
 /** Chance per battle that each named adult at the target dies. A war can be eight battles, so this adds up. */
-export const BATTLE_NPC_DEATH = 0.04;
+export const BATTLE_NPC_DEATH = 0.035;
 /** Peace is made after this many seasons of war with no capture. */
 export const WAR_WEARINESS = 8;
 /** Shipping disruption added at the target per battle there. */

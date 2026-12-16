@@ -18,13 +18,13 @@ import {
   ATTACK_MILITARY_RATIO,
   ATTACK_RELATION_MAX,
   CRACKDOWN_OPPRESSION,
-  CRACKDOWN_RESENTMENT,
   CRACKDOWN_UNREST,
   CRACKDOWN_UNREST_MIN,
   INVEST_SPEND,
   KNIGHTS_CELL_DAMAGE,
   LIE_RESENTMENT,
   LIE_SONS_POWER,
+  MARCH_RESERVE_MIN,
   MILITARY_PER_WEALTH,
   NOISE_MAX,
   NOISE_MIN,
@@ -139,6 +139,7 @@ function attackCandidate(world: World, f: Faction, t: Faction, military: number)
   const claim = lost.length > 0;
   if (
     targetLocs.length === 0 ||
+    f.reserve < MARCH_RESERVE_MIN ||
     (t.kind !== 'rebellion' && rel > (claim ? CLAIM_RELATION_MAX : ATTACK_RELATION_MAX)) ||
     ratio < (claim ? CLAIM_MILITARY_RATIO : ATTACK_MILITARY_RATIO) ||
     isAtWar(world, f.id, t.id)
@@ -610,13 +611,6 @@ export function executeOption(draft: GameState, factionId: FacId, opt: FactionOp
           l.oppression,
         ),
         meterDelta(l, 'unrest', clampMeter(l.unrest + CRACKDOWN_UNREST), (v) => (l.unrest = v), l.unrest),
-        meterDelta(
-          l,
-          'resentment',
-          clampMeter(l.resentment + CRACKDOWN_RESENTMENT),
-          (v) => (l.resentment = v),
-          l.resentment,
-        ),
       ];
       // This season's trigger if there is one; otherwise the riot or revolt that kept unrest high.
       const now = findCauses(draft, l.id, ['quota_shortfall', 'riot', 'revolt'], 0);
