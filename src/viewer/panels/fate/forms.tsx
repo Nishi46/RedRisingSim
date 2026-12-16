@@ -28,7 +28,7 @@ function stateAt(history: readonly GameState[], turn: number | null): GameState 
   return state;
 }
 
-const CONTROL =
+export const CONTROL =
   'w-full rounded-panel border border-hairline bg-glass-raised px-2 py-1 font-sans text-[12.5px] text-text ' +
   'aria-[invalid=true]:border-war';
 

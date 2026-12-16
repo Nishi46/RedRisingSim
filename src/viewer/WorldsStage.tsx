@@ -105,6 +105,7 @@ function WorldsView() {
 
 export function WorldsStage() {
   const tab = useViewer((s) => s.view.tab);
+  const seed = useViewer((s) => s.seed);
   const cinematic = useViewer((s) => s.view.cinematic);
   const toggleCinematic = useViewer((s) => s.toggleCinematic);
   const setStop = useViewer((s) => s.setStop);
@@ -135,7 +136,8 @@ export function WorldsStage() {
       {worlds && cinematic && picked && <Inspector floating />}
       {tab === 'ledgers' && <Ledgers />}
       {tab === 'society' && <Society />}
-      {tab === 'fate' && <HandOfFate />}
+      {/* Keyed by seed: its forms and messages name people of one world. */}
+      {tab === 'fate' && <HandOfFate key={seed} />}
       <div className="absolute right-2 bottom-2 flex gap-1">
         {worlds && (
           <button

@@ -1,10 +1,11 @@
 // The timeline bar (viewer.md § Timeline): brand, seed, transport, speed, scrubber and the season readout.
-// Seed changes, scrubber marks and keyboard shortcuts beyond the native controls arrive with later tickets.
+// Not built yet: marks on the scrubber, and shortcuts beyond the native controls.
 
 import { seasonLabel } from '../../sim';
 import { canStepBack, currentState, type Speed } from '../worldStore';
 import { seasonReadout } from '../format';
 import { useViewer } from '../StoreContext';
+import { SeedControl } from './SeedControl';
 
 const SPEEDS: readonly Speed[] = [1, 4, 16];
 
@@ -20,7 +21,6 @@ function BrandMark() {
 }
 
 export function Timeline() {
-  const seed = useViewer((s) => s.seed);
   const cursor = useViewer((s) => s.cursor);
   const maxSeasons = useViewer((s) => s.maxSeasons);
   const playing = useViewer((s) => s.playing);
@@ -35,7 +35,7 @@ export function Timeline() {
   const done = maxSeasons > 0 ? (cursor / maxSeasons) * 100 : 0;
 
   return (
-    <header className="panel col-span-full flex items-center gap-3 px-4" aria-label="Timeline">
+    <header className="panel z-20 col-span-full flex items-center gap-3 px-4" aria-label="Timeline">
       <div className="flex items-center gap-2.5 border-r border-hairline pr-3">
         <BrandMark />
         <div>
@@ -45,8 +45,7 @@ export function Timeline() {
       </div>
       {!cinematic && (
         <>
-          <span className="eyebrow">Seed</span>
-          <span className="px-1.5 font-mono">{seed}</span>
+          <SeedControl />
           <button className="btn" aria-label="Step back" disabled={!backOk} onClick={stepBack}>
             ◀
           </button>

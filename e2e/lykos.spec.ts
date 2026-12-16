@@ -31,8 +31,11 @@ test('arriving at Lykos opens the wedge and shows the Lie; leaving closes both',
 });
 
 test('the cutaway looks as designed', async ({ page }) => {
+  // Text is drawn differently on every system, and the baseline was made on a Mac.
+  test.skip(process.platform !== 'darwin', 'the baseline is for macOS');
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await goToLykos(page);
+  await page.goto('/?seed=42&turn=125&stop=loc_lykos&select=loc_lykos');
+  await expect(scene(page)).toHaveAttribute('data-at', 'loc_lykos', { timeout: 45_000 });
   await expect(scene(page)).toHaveAttribute('data-peel', '1');
   await expect(card(page)).toHaveCSS('opacity', '1');
   await page.mouse.move(0, 0);
