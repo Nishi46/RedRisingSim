@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Red Rising Sim is a deterministic simulation of Pierce Brown's *Red Rising* Society, starting ~737 PCE. It is a **personal, non-commercial fan project: never publish or deploy it publicly.**
 
-Phases 0 and 1 are done: the canon world is typed data in `src/content/`, and the headless engine in `src/sim/` runs it season by season with no player. Phase 2 (the Living World Viewer, `src/viewer/`) is in progress: its design is approved (`.planning/design/screens/viewer.md`, binding tokens in `.planning/design/system/tokens.md`, prototypes in `.planning/design/screens/viewer/`), and the store, graph and selectors are built; `src/main.tsx` is still a placeholder. three.js and `@react-three/*` may be used only in `src/viewer/scene/`. The design docs are the source of truth, so read the relevant one before building anything:
+Phases 0 and 1 are done: the canon world is typed data in `src/content/`, and the headless engine in `src/sim/` runs it season by season with no player. Phase 2 (the Living World Viewer, `src/viewer/`) is in progress: its design is approved (`.planning/design/screens/viewer.md`, binding tokens in `.planning/design/system/tokens.md`, prototypes in `.planning/design/screens/viewer/`), and the shell, panels, 3D Worlds scene and flat fallback map are built; navigation (2.8), the Lykos cutaway (2.9) and the milestone ticket (2.15) remain. three.js and `@react-three/*` may be used only in `src/viewer/scene/`. The design docs are the source of truth, so read the relevant one before building anything:
 
 - `docs/VISION.md`: what it is, core decisions, roadmap, verification goals
 - `docs/ARCHITECTURE.md`: stack, data model, formulas, repo layout, and the ticket breakdown (§15). Work proceeds ticket by ticket (≈ one PR each).
@@ -26,6 +26,7 @@ npm run typecheck      # tsc -b over tsconfig.sim (src/sim, src/content, tests; 
 npm run lint           # eslint . (strict type-checked; src/sim bans Math.random, Date, I/O, React and content imports)
 npm run format         # prettier --write .   (format:check in CI; Markdown is not formatted)
 npm run dev / build    # vite; build = tsc -b && vite build
+npm run test:e2e       # Playwright in the installed Chrome, against its own build (E2E_PORT=4181 for a parallel run)
 npm run simulate -- --seed 42 --turns 200            # print the chronicle (--summary for the end state)
 npm run simulate -- --seed 42 --turns 200 --why we_00123   # cause tree of one event
 npm run soak -- --seeds 50 --turns 300               # many seeds: fails on crash/NaN/out-of-range; prints how often revolts, wars, falls happen

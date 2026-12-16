@@ -26,7 +26,7 @@ How the Red Rising Sim is built, from stack to formulas to tickets. Read [VISION
 | UI | **React** (latest stable) | Card and panel UI; large ecosystem |
 | Styling | **Tailwind CSS** + CSS variables for design tokens | Fast iteration; the 14 Colors as tokens |
 | UI state | **Zustand** | Tiny store that wraps the sim state; no boilerplate |
-| Worlds view (3D) | **three** 0.187 + **@react-three/fiber** 9 + **@react-three/drei** 10, in `src/viewer/scene/` only | Declarative three.js in React, so the scene re-renders from the same store and selectors as the panels. drei gives tested pieces (camera controls, `Html` labels, `Line`, `Billboard`) instead of hand-rolled ones. Loaded as a lazy chunk on the Worlds tab. |
+| Worlds view (3D) | **three** 0.187 + **@react-three/fiber** 9, in `src/viewer/scene/` only | Declarative three.js in React, so the scene re-renders from the same store and selectors as the panels. Labels are plain DOM buttons placed by our own collision logic, so no helper library (drei) is needed. Loaded as a lazy chunk on the Worlds tab. |
 | Worlds fallback (2D) | **SVG in React**, drawn from the same scene layout | Only when WebGL is missing or lost. No library needed for nine places and seven standards. |
 | Fonts | **@fontsource/cinzel**, **@fontsource/ibm-plex-sans**, **@fontsource/ibm-plex-mono** | Bundled with the app: works offline, no CDN |
 | Charts | **Hand-drawn SVG in React** (`src/viewer/panels/ledgers/`) | Four small charts with a season cursor, temperament line styles and a heatmap: a shared frame in a fixed viewBox is simpler than a chart library, lays out the same in tests, and uses the tokens directly |
