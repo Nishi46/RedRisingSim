@@ -1,7 +1,8 @@
-// The Lenses rail (viewer.md § Rail). The Society pyramid joins it in ticket 2.13.
+// The Lenses rail (viewer.md § Rail): the Lenses, then the Society pyramid.
 
 import { LENSES, LENS_LABELS } from '../scene/types';
 import { useViewer } from '../StoreContext';
+import { RailPyramid } from './society/RailPyramid';
 
 export function Rail() {
   const lenses = useViewer((s) => s.view.lenses);
@@ -25,6 +26,8 @@ export function Rail() {
           {LENS_LABELS[lens]}
         </label>
       ))}
+      <h3 className="section-title">The Society</h3>
+      <RailPyramid />
       <h3 className="section-title">Navigate</h3>
       <p className="my-1 text-[11.5px] text-text-muted">
         <kbd className="kbd">Esc</kbd> up · <kbd className="kbd">F</kbd> cinematic · <kbd className="kbd">H</kbd> the

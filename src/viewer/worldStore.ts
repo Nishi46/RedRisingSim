@@ -12,7 +12,10 @@ import { createStore, type StoreApi } from 'zustand/vanilla';
 import { advanceWorld, newGame, type GameState, type Intervention, type ScheduledIntervention } from '../sim';
 import type { WorldContent } from '../sim';
 import { DEFAULT_FILTERS as DEFAULT_GRAPH_FILTERS, type GraphFilters } from './graph/types';
+import { buildLayout } from './scene/layout';
+import { stopFor, stopForEvent } from './scene/navigation';
 import { LENSES, SYSTEM_STOP, type CameraStop, type Lens } from './scene/types';
+import { eventEntities, eventTypeLabel } from './selectors';
 
 export { EDGE_TYPES, NODE_TYPES, type EdgeType, type NodeType } from './graph/types';
 
@@ -71,7 +74,11 @@ export interface WorldViewerState {
   setSpeed: (speed: Speed) => void;
   /** Called by the playback loop each interval: when playing, advances `speed` seasons. */
   tick: () => void;
-  select: (selection: Selection | null) => void;
+  /**
+   * Selects a node or an event. Unless `fly` is false (a click inside the 3D view), the camera moves to it in the
+   * same action: a place → its Place stop, a house → its world, an event → its place, world or a Frame of every world.
+   */
+  select: (selection: Selection | null, options?: { fly?: boolean }) => void;
   setFilters: (filters: Partial<ViewerFilters>) => void;
   addIntervention: (turn: number, action: Intervention) => void;
   removeIntervention: (index: number) => void;
@@ -122,6 +129,15 @@ function extendTo(
     out.push(last);
   }
   return out;
+}
+
+/** Where the camera goes for a selection, or null to stay (Colors, unknown ids, events not yet reached). */
+function stopForSelection(state: GameState, selection: Selection): CameraStop | null {
+  const layout = buildLayout(state);
+  if (selection.kind === 'node') return stopFor(selection.id, layout, state.npcs);
+  const event = state.chronicle.find((e) => e.id === selection.id);
+  if (!event) return null;
+  return stopForEvent(eventEntities(state, event.id), layout, eventTypeLabel(event.type));
 }
 
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, Math.trunc(n)));
@@ -191,8 +207,9 @@ export function createWorldStore({ content, seed, maxSeasons = DEFAULT_MAX_SEASO
         const { playing, cursor, speed } = get();
         if (playing) goTo(cursor + speed);
       },
-      select: (selection) => {
-        set({ selection });
+      select: (selection, { fly = true } = {}) => {
+        const stop = fly && selection ? stopForSelection(currentState(get()), selection) : null;
+        set(stop ? { selection, view: { ...get().view, stop } } : { selection });
       },
       setFilters: (filters) => {
         set({ filters: { ...get().filters, ...filters } });
