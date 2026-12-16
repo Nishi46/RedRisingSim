@@ -290,17 +290,22 @@ battleStrength = committed × (1 + temperamentBonus) × rng(0.8, 1.2)
 loser loses  military × LOSS_RATE, winner loses less
 3 straight losses or military < threshold → location changes controller
 battles at a location: unrest +, population −, npc death rolls for NPCs there
-a faction with no locations and military < 5 → alive = false (chronicle: "House X falls")
+a faction with no locations and military < FALL_MILITARY → alive = false (chronicle: "House X falls")
 ```
 - **Revolts.** The Sons fight with the cells at the location. A rising is local and sudden: the house relieves the garrison with `COMMIT_FRACTION` of its reserve only if that reserve isn't already fighting another war. So a war elsewhere is what lets a revolt succeed, and the deciding battle cites that war as a cause.
 - **Exhaustion.** A war or revolt with no capture after `WAR_WEARINESS` seasons ends in `peace`. A rising that burns out leaves the town spent: unrest −`REVOLT_EXHAUSTION`, surviving cells scatter, resentment stays, so it can rise again later.
 - **Reinforcement.** Each season a house tops up garrisons below `GARRISON_FLOOR` from its reserve (`REINFORCE_PER_SEASON` each), except where fighting is going on.
+- **Children** (under `SUCCESSION_MIN_AGE`) never die in battle.
+- **A freed town arms itself.** A successful revolt adds `REVOLT_MILITIA` to the surviving cells, so the Sons can hold what they take for some years.
+- **Birthright.** Each location remembers who held it at the start (`homeOf`). A house attacks for its own lost land over lesser grudges (`CLAIM_RELATION_MAX`) and at worse odds (`CLAIM_MILITARY_RATIO`). Land the Sons hold can be attacked whatever the relation.
+- **Land grants.** The Sovereign can give land that isn't her birthright to the landless house she favours most (`grantLand`; a `control_change` tagged `grant`), returning its birthright first. Without claims and grants, a house that lost its only seat could never recover, and the map froze.
 - **Falls.** A house falls when it is landless and broken, or when its leader dies with no Gold heir of age (§7.5). Either way its land escheats to the throne (`control_change` caused by the `house_fall`) and its conflicts end.
 
 ### 7.5 NPCs
 - Age +1 every 4 turns. Death chance per year rises after 65 (Golds live long). War and revolt deaths are separate.
 - Dead leaders are replaced by the highest-ambition adult (16+) in the faction; houses and the throne take only a Gold heir, while the Sons can be led by anyone. With 30% chance the new leader's traits shift the faction's temperament, and a war that new leader declares cites the succession as a cause. A house with no heir falls.
-- No births in v0.1, so dynasties thin out over long runs. Content gives thin houses a few generated Gold kin (`FillerSpec.family`).
+- **Births.** Once a year, a *line* (a faction's people of one Color, or a town's lowColors) that has fewer people under `ELDER_AGE` than it started with may have a child: chance = `BIRTH_CHANCE_PER_MISSING` × how many it is short. The child needs a living parent aged `PARENT_AGE_MIN`–`PARENT_AGE_MAX` and takes their family name, Color, home and sometimes a trait. A Gold child of a house or the throne is a `birth` event. Elders don't count, so heirs arrive before the old generation dies. A house can still die out, through war or bad luck. The Institute's unaffiliated students have no line.
+- Content gives thin houses a few generated Gold kin (`FillerSpec.family`).
 - `opinionOfPlayer` changes only through effects. NPCs remember (tags such as `betrayed-by-player`) to enable callbacks later.
 
 ### 7.6 Causality, so you can see *why*
