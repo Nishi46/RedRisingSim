@@ -23,7 +23,11 @@ function Tabs() {
   const tab = useViewer((s) => s.view.tab);
   const setTab = useViewer((s) => s.setTab);
   return (
-    <div className="col-start-2 row-start-2 flex self-start justify-self-center" role="tablist" aria-label="Views">
+    <div
+      className="relative z-10 col-start-2 row-start-2 flex self-start justify-self-center"
+      role="tablist"
+      aria-label="Views"
+    >
       {TABS.map(([id, label]) => (
         <button
           key={id}
