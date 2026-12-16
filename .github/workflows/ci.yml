@@ -47,3 +47,21 @@ jobs:
 
       - name: Mini soak
         run: npm run soak -- --seeds 10 --turns 200
+
+  browser:
+    name: Browser tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      # Builds for production and drives that build in the Chrome already on the runner.
+      - name: Browser tests
+        run: npm run test:e2e
