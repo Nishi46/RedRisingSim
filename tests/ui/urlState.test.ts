@@ -36,7 +36,11 @@ describe('the link to what you are looking at', () => {
 
   it('a Frame comes back from its event', () => {
     const a = open('?seed=42&turn=125');
-    a.getState().select({ kind: 'event', id: 'we_01287' });
+    // any event that spans two worlds
+    for (const e of currentState(a.getState()).chronicle) {
+      a.getState().select({ kind: 'event', id: e.id });
+      if (a.getState().view.stop.kind === 'frame') break;
+    }
     expect(a.getState().view.stop.kind).toBe('frame');
     expect(open(urlFor(a.getState())).getState().view.stop).toEqual(a.getState().view.stop);
     a.getState().clearEvent();

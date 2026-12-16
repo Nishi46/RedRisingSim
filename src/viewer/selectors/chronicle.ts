@@ -6,6 +6,7 @@ import type { EventId, GameState, WorldEvent, WorldEventType } from '../../sim';
 export const EVENT_TYPE_LABELS: Record<WorldEventType, string> = {
   quota_shortfall: 'Shortfall',
   quota_raised: 'Quota raised',
+  quota_lowered: 'Quota lowered',
   crackdown: 'Crackdown',
   riot: 'Riot',
   revolt: 'Revolt',

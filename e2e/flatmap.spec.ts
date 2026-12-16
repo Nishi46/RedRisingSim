@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { REVOLT_BATTLE, REVOLT_READOUT, REVOLT_SEASON, REVOLT_SHIPPED } from './moments';
 
 // Chrome with every 3D API switched off, so canvas.getContext('webgl2') returns null.
 test.use({ launchOptions: { args: ['--disable-3d-apis'] } });
@@ -22,8 +23,8 @@ test('without WebGL the Worlds cell shows the flat map, with the same selection 
   await expect(map.getByRole('button', { name: /, standard,/ })).toHaveCount(7);
   await shot('season-0');
 
-  await page.getByRole('slider', { name: 'Season' }).fill('125');
-  await expect(page.getByTestId('season-readout')).toContainText('Summer 768 PCE');
+  await page.getByRole('slider', { name: 'Season' }).fill(String(REVOLT_SEASON));
+  await expect(page.getByTestId('season-readout')).toContainText(REVOLT_READOUT);
 
   // Augustus, by its banner: two gold rings, and the inspector opens.
   await map.locator('[data-mark="fac_augustus"]').click();
@@ -34,16 +35,16 @@ test('without WebGL the Worlds cell shows the flat map, with the same selection 
   // The battle at Lykos: dashed rings on exactly what it and its causes ref, while Augustus stays selected in gold.
   await page
     .getByRole('region', { name: 'Chronicle' })
-    .getByRole('button', { name: /we_01287/ })
+    .getByRole('button', { name: new RegExp(REVOLT_BATTLE) })
     .click();
   await expect(map.locator('[data-ring="event"]')).toHaveCount(4);
   for (const id of ['fac_sons', 'fac_rim', 'loc_lykos', 'loc_rim'])
     await expect(map.locator(`[data-mark="${id}"] [data-ring="event"]`)).toHaveAttribute('stroke-dasharray', '5 4');
   await expect(map.locator('[data-ring="selected"]')).toHaveCount(2);
   await expect(map.locator('[data-mark="fac_augustus"] [data-ring="selected"]')).toHaveCount(2);
-  await shot('we_01287');
+  await shot(REVOLT_BATTLE);
 
-  await expect(map.getByText('He-3 · 35 shipped')).toBeVisible();
+  await expect(map.getByText(`He-3 · ${REVOLT_SHIPPED} shipped`)).toBeVisible();
 
   // Captions stay clear of their marks on the real page, with the real fonts.
   const tooClose = await map.evaluate((root) => {

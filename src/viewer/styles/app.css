@@ -79,6 +79,9 @@
   /* Radius and elevation */
   --radius-panel: 2px;
   --shadow-pop: 0 8px 24px rgb(0 0 0 / 0.6);
+
+  /* 1440 px, where the full layout starts (viewer.md § Responsive). Below lg (1024 px) it is one column. */
+  --breakpoint-wide: 90rem;
 }
 
 /* Planet shades (tokens.md § Worlds), shared by the 3D scene and the flat map. Outside @theme: they are never utility
@@ -126,9 +129,65 @@
     cursor: default;
     opacity: 0.4;
   }
+  /* 44 px touch targets in small windows. */
+  @media (width < 64rem) {
+    button,
+    select,
+    input:not([type='checkbox']) {
+      min-height: 44px;
+    }
+    button {
+      min-width: 44px;
+    }
+  }
 }
 
 @layer components {
+  /* The layout (viewer.md § Layout, § Responsive). Three columns; then the side panels become drawers over the view;
+     then one column that scrolls inside the window when it's short. */
+  .shell {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    gap: 6px;
+    padding: 6px;
+    grid-template:
+      'timeline timeline timeline' 64px
+      'rail view inspector' minmax(0, 1fr)
+      'dock dock dock' 246px / 236px minmax(0, 1fr) 356px;
+  }
+  .shell[data-cinematic] {
+    grid-template:
+      'timeline' 64px
+      'view' minmax(0, 1fr) / minmax(0, 1fr);
+  }
+  @media (width < 90rem) {
+    .shell:not([data-cinematic]) {
+      grid-template:
+        'timeline timeline' 64px
+        'rail view' minmax(0, 1fr)
+        'dock dock' 246px / 40px minmax(0, 1fr);
+    }
+  }
+  @media (width < 75rem) {
+    /* The timeline wraps. max-content, because a .panel in an auto row would shrink when the window is short. */
+    .shell:not([data-cinematic]) {
+      grid-template-rows: max-content minmax(0, 1fr) 246px;
+    }
+  }
+  @media (width < 64rem) {
+    .shell:not([data-cinematic]) {
+      overflow: hidden auto;
+      grid-template:
+        'timeline timeline' max-content
+        'rail tabs' max-content
+        'view view' minmax(20rem, 1fr)
+        'dock dock' max-content / 46px minmax(0, 1fr);
+    }
+    .shell[data-cinematic] {
+      grid-template-rows: max-content minmax(0, 1fr);
+    }
+  }
   /* Glass panel with gold corner brackets (top-left and bottom-right), the holo-table's frame. */
   .panel {
     position: relative;
@@ -232,6 +291,22 @@
   }
 }
 
+/* The timeline wraps where one line would squeeze the scrubber: it gets a line to itself, with the readout beside the
+   buttons. Outside the layers, so it wins over the flex utilities on the controls. */
+@media (width < 75rem) {
+  .timeline {
+    flex-wrap: wrap;
+    row-gap: 4px;
+    padding-block: 8px;
+  }
+  .timeline > .scrubber,
+  .timeline > :has(> .scrubber) {
+    order: 1;
+    flex: 1 0 100%;
+    min-height: 60px; /* room for the marks' lanes above and below the line */
+  }
+}
+
 /* The Lie card waits for the camera, then fades in. [data-at] is the stop the 3D camera has arrived at. */
 .lie-card {
   opacity: 0;
@@ -241,8 +316,33 @@
   transition: opacity 600ms ease-out 900ms;
 }
 
-/* The season scrubber: a gold hairline with a gold diamond knob. */
+/* The season scrubber: a hairline that glows gold over the computed seasons, with a gold diamond knob. The cell is the
+   timeline's full height; its marks keep to lanes above and below the knob, so they never take a drag from it. */
+.scrubber-cell {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  align-self: stretch;
+  min-width: 0;
+}
+/* Season 0 to the last season: the knob's centre stops half its width (7px) short of each end. */
+.scrubber-scale {
+  position: absolute;
+  inset: 0 7px;
+  pointer-events: none;
+}
+.scrubber-computed {
+  position: absolute;
+  top: calc(50% - 1px);
+  left: 0;
+  height: 2px;
+  background: var(--color-accent);
+  opacity: 0.7;
+  box-shadow: 0 0 6px var(--color-accent);
+}
 .scrubber {
+  position: relative;
   appearance: none;
   width: 100%;
   height: 36px;
@@ -251,19 +351,11 @@
 }
 .scrubber::-webkit-slider-runnable-track {
   height: 2px;
-  background: linear-gradient(
-    90deg,
-    rgb(212 175 55 / 0.7) 0 var(--done, 0%),
-    var(--color-hairline) var(--done, 0%) 100%
-  );
+  background: var(--color-hairline);
 }
 .scrubber::-moz-range-track {
   height: 2px;
   background: var(--color-hairline);
-}
-.scrubber::-moz-range-progress {
-  height: 2px;
-  background: rgb(212 175 55 / 0.7);
 }
 .scrubber::-webkit-slider-thumb {
   appearance: none;
@@ -284,6 +376,47 @@
   border: 0;
   border-radius: 0;
   box-shadow: 0 0 12px rgb(212 175 55 / 0.6);
+}
+/* 12px wide (MARK_PITCH in ScrubberMarks.tsx). Lanes from the middle: the knob reaches 10px up and down. */
+.scrubber-mark {
+  position: absolute;
+  width: 12px;
+  min-width: 0; /* not a 44px touch target: the lanes have no room, and the slider is the big one */
+  height: 9px;
+  min-height: 0;
+  margin-left: -6px;
+  padding: 0 1.5px;
+  pointer-events: auto;
+}
+.scrubber-mark svg {
+  display: block;
+  overflow: visible;
+}
+.scrubber-mark:hover svg {
+  transform: scale(1.3);
+}
+.scrubber-mark:hover,
+.scrubber-mark:focus-visible {
+  z-index: 1;
+}
+.scrubber-mark:focus-visible {
+  outline-offset: 0;
+}
+.scrubber-mark[data-kind='house_fall'] {
+  top: calc(50% - 29px);
+  color: var(--color-c-white);
+}
+.scrubber-mark[data-kind='revolt'] {
+  top: calc(50% - 20px);
+  color: var(--color-sons);
+}
+.scrubber-mark[data-kind='war_declared'] {
+  top: calc(50% + 11px);
+  color: var(--color-war);
+}
+.scrubber-mark[data-kind='intervention'] {
+  top: calc(50% + 20px);
+  color: var(--color-accent);
 }
 
 @media (prefers-reduced-motion: reduce) {

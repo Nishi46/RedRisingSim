@@ -1,9 +1,9 @@
 // The Hand of Fate tab (viewer.md § Hand of Fate): sandbox interventions. One form per kind, then the scheduled list,
 // each removable. Applying one adds it to the store's input log, which recomputes the history after its season.
 
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { seasonLabel, type Intervention } from '../../sim';
-import { useViewer } from '../StoreContext';
+import { useViewer, useWorldStore } from '../StoreContext';
 import { KillForm, OppressionForm, QuotaForm, TemperamentForm, WarForm, type FateContext } from './fate/forms';
 import { describeIntervention } from './fate/rules';
 
@@ -15,6 +15,14 @@ export function HandOfFate() {
   const addIntervention = useViewer((s) => s.addIntervention);
   const removeIntervention = useViewer((s) => s.removeIntervention);
   const [status, setStatus] = useState('');
+  const store = useWorldStore();
+  /** Read after the change: the engine may have thrown on the way, and then the banner has the rest. */
+  const say = useCallback(
+    (what: string) => {
+      setStatus(`${what} · ${store.getState().crash ? 'the world crashed while recomputing' : 'history recomputed'}.`);
+    },
+    [store],
+  );
 
   // Names never change, so the latest computed state names everything that has ever existed in it.
   const latest = history[history.length - 1];
@@ -30,11 +38,11 @@ export function HandOfFate() {
         addIntervention(turn, action);
         if (latest) {
           const when = seasonLabel(turn, latest.startYear);
-          setStatus(`${describeIntervention(latest, action)} at ${when} · history recomputed.`);
+          say(`${describeIntervention(latest, action)} at ${when}`);
         }
       },
     }),
-    [history, cursor, maxSeasons, addIntervention, latest],
+    [history, cursor, maxSeasons, addIntervention, latest, say],
   );
 
   const scheduled = useMemo(
@@ -50,7 +58,10 @@ export function HandOfFate() {
   );
 
   return (
-    <section className="absolute inset-0 overflow-auto px-6 pt-14 pb-6" aria-label="Hand of Fate">
+    <section
+      className="absolute inset-0 overflow-auto px-6 pt-14 pb-6 max-lg:px-3 max-lg:pt-3 max-lg:pb-16"
+      aria-label="Hand of Fate"
+    >
       <span className="eyebrow" aria-hidden="true">
         Manus Fati
       </span>
@@ -81,7 +92,7 @@ export function HandOfFate() {
           {scheduled.map(({ index, turn, text }) => (
             <li
               key={index}
-              className="flex items-center gap-3 border-b border-hairline py-1.5 text-[12.5px] last:border-b-0"
+              className="flex items-center gap-x-3 border-b border-hairline py-1.5 text-[12.5px] last:border-b-0 max-sm:flex-wrap"
             >
               <span className="w-40 shrink-0 font-mono text-[11.5px] text-text-muted">
                 Season {turn} · {label(turn)}
@@ -94,7 +105,7 @@ export function HandOfFate() {
                 title="Remove"
                 onClick={() => {
                   removeIntervention(index);
-                  setStatus(`Removed: ${text} at ${label(turn)} · history recomputed.`);
+                  say(`Removed: ${text} at ${label(turn)}`);
                 }}
               >
                 ✕

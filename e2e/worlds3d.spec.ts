@@ -1,12 +1,13 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { REVOLT_SEASON, REVOLT_SHIPPED, RIM_FALL_SEASON, RIM_FALL_SEED } from './moments';
 
-// The 3D Worlds scene on seed 42: Augustus and Bellona are at war at season 10, Lykos is in revolt at 125, and the
-// Rim (House Raa) falls in season 158.
+// The 3D Worlds scene on seed 42: Augustus and Bellona are at war at season 10, and later ones
+// are in moments.ts.
 
 const scene = (page: Page) => page.getByTestId('worlds-scene');
 
-async function open(page: Page): Promise<Locator> {
-  await page.goto('/');
+async function open(page: Page, seed = 42): Promise<Locator> {
+  await page.goto(`/?seed=${String(seed)}`);
   await expect(scene(page)).toHaveAttribute('data-ready', 'true', { timeout: 45_000 });
   return scene(page);
 }
@@ -36,10 +37,10 @@ test('seasons change heat, arcs and torchships, and never the camera', async ({ 
 
   await page.getByRole('button', { name: 'Step forward' }).click();
   await expect(s).not.toHaveAttribute('data-ships', '0');
-  await scrub(page, 125);
+  await scrub(page, REVOLT_SEASON);
   await expect(s).toHaveAttribute('data-arcs', /revolt:.*fac_sons/);
   await expect(s).toHaveAttribute('data-arcs', /war:/);
-  await expect(s.getByText('He-3 · 35.0 shipped')).toBeVisible();
+  await expect(s.getByText(`He-3 · ${REVOLT_SHIPPED} shipped`)).toBeVisible();
   await expectSameCamera(s, home);
   await page.screenshot({ path: 'test-results/worlds3d-system.png' });
 
@@ -82,14 +83,14 @@ test('clicking a world or a standard in the canvas picks it', async ({ page }) =
 });
 
 test('a house that falls keeps its selection and its gold rings', async ({ page }) => {
-  const s = await open(page);
-  await scrub(page, 158);
+  const s = await open(page, RIM_FALL_SEED);
+  await scrub(page, RIM_FALL_SEASON);
   await s.getByRole('button', { name: /^The Rim, world/ }).click();
   await expect(s).toHaveAttribute('data-at', 'saturn');
   await s.getByRole('button', { name: /^The Rim .*, standard/ }).click();
   await expect(s).toHaveAttribute('data-halos', 'selected:fac_rim');
   const before = await camera(s);
-  await scrub(page, 159);
+  await scrub(page, RIM_FALL_SEASON + 1);
   await expect(s.getByRole('button', { name: /^The Rim .*, standard, .*fallen/ })).toBeVisible();
   await expect(s).toHaveAttribute('data-halos', 'selected:fac_rim');
   await expectSameCamera(s, before);

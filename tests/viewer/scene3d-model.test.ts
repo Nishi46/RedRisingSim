@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { canonContent } from '../../src/content';
-import { newGame, runWorld, type GameState } from '../../src/sim';
+import { newGame, type GameState } from '../../src/sim';
 import { MIN_STANDARD_GAP_PX, layoutAtStop, standardScaleAt, viewFor } from '../../src/viewer/scene/camera';
 import { buildLayout, standardList } from '../../src/viewer/scene/layout';
 import { standardRect } from '../../src/viewer/scene/projection';
@@ -21,10 +21,10 @@ import {
 } from '../../src/viewer/scene/three/model';
 import { shortHouse, shortPlace } from '../../src/viewer/scene/names';
 import { LENSES, type CameraStop } from '../../src/viewer/scene/types';
+import { crisisState, rimFallenState } from '../fixtures/crisis';
 
 const s0 = newGame({ seed: 42, content: canonContent });
-// Season 125: the Sons in revolt at Lykos, Augustus at war with the Rim (the prototype's season).
-const s125 = runWorld(s0, 125);
+const crisis = crisisState();
 const SYSTEM: CameraStop = { kind: 'system' };
 const MARS: CameraStop = { kind: 'world', body: 'mars' };
 const NONE = { selected: null, event: [] };
@@ -48,27 +48,27 @@ describe('heatRgb', () => {
 });
 
 describe('arcs', () => {
-  it('draws a war and a revolt at season 125, 3 px far out, 2 px at a World, none at a Place', () => {
-    const layout = buildLayout(s125);
-    const far = conflictArcs(s125, layout, SYSTEM);
+  it('draws a war and a revolt, 3 px far out, 2 px at a World, none at a Place', () => {
+    const layout = buildLayout(crisis);
+    const far = conflictArcs(crisis, layout, SYSTEM);
     expect(far.map((a) => a.kind).sort()).toEqual(['revolt', 'war']);
     expect(far.every((a) => a.width === 3)).toBe(true);
-    expect(conflictArcs(s125, layout, MARS).every((a) => a.width === 2)).toBe(true);
-    expect(conflictArcs(s125, layout, { kind: 'place', id: 'loc_lykos' })).toEqual([]);
+    expect(conflictArcs(crisis, layout, MARS).every((a) => a.width === 2)).toBe(true);
+    expect(conflictArcs(crisis, layout, { kind: 'place', id: 'loc_lykos' })).toEqual([]);
     expect(conflictArcs(s0, buildLayout(s0), SYSTEM)).toEqual([]);
   });
 
   it('draws only the selected house’s strong relations', () => {
-    const layout = buildLayout(s125);
-    const arcs = relationArcs(s125, layout, 'fac_augustus');
-    const strong = Object.entries(s125.world.relations.fac_augustus ?? {}).filter(
-      ([id, v]) => Math.abs(v) >= RELATION_MIN && s125.world.factions[id as 'fac_x']?.alive,
+    const layout = buildLayout(crisis);
+    const arcs = relationArcs(crisis, layout, 'fac_augustus');
+    const strong = Object.entries(crisis.world.relations.fac_augustus ?? {}).filter(
+      ([id, v]) => Math.abs(v) >= RELATION_MIN && crisis.world.factions[id as 'fac_x']?.alive,
     );
     expect(arcs).toHaveLength(strong.length);
     expect(arcs.length).toBeGreaterThan(0);
     for (const a of arcs) expect(a.width).toBeGreaterThanOrEqual(1.5 + RELATION_MIN / 100);
-    expect(relationArcs(s125, layout, null)).toEqual([]);
-    expect(relationArcs(s125, layout, 'loc_lykos')).toEqual([]);
+    expect(relationArcs(crisis, layout, null)).toEqual([]);
+    expect(relationArcs(crisis, layout, 'loc_lykos')).toEqual([]);
   });
 
   it('tethers every place to its living holder', () => {
@@ -92,12 +92,12 @@ describe('names', () => {
 
 describe('labels', () => {
   it('names the four worlds and the lane at the System stop, and no places or houses', () => {
-    expect(labels(s125, SYSTEM).map((l) => l.id)).toEqual(['earth', 'luna', 'mars', 'saturn', 'he3']);
-    expect(labels(s125, SYSTEM)[2]?.name).toBe('Mars, world, 6 places');
+    expect(labels(crisis, SYSTEM).map((l) => l.id)).toEqual(['earth', 'luna', 'mars', 'saturn', 'he3']);
+    expect(labels(crisis, SYSTEM)[2]?.name).toBe('Mars, world, 6 places');
   });
 
   it('labels Mars’s places north to south, then its standards', () => {
-    const l = labels(s125, MARS);
+    const l = labels(crisis, MARS);
     expect(l.filter((x) => x.kind === 'place').map((x) => x.text)).toEqual([
       'Yorkton',
       'Agea',
@@ -106,7 +106,7 @@ describe('labels', () => {
       'Lykos',
       'Phobos',
     ]);
-    const lykos = s125.world.locations.loc_lykos;
+    const lykos = crisis.world.locations.loc_lykos;
     expect(l.find((x) => x.id === 'loc_lykos')?.name).toBe(
       `Lykos, place, unrest ${String(Math.round(lykos?.unrest ?? -1))}, in revolt, held by House Augustus`,
     );
@@ -118,31 +118,31 @@ describe('labels', () => {
 
   it('labels only the highlighted things in a Frame', () => {
     const highlights = { selected: null, event: ['fac_rim', 'loc_lykos', 'npc_0001'] };
-    const l = labels(s125, { kind: 'frame', ids: highlights.event, label: 'x' }, highlights);
+    const l = labels(crisis, { kind: 'frame', ids: highlights.event, label: 'x' }, highlights);
     expect(l.filter((x) => x.kind !== 'body').map((x) => x.id)).toEqual(['loc_lykos', 'fac_rim']);
     expect(l.find((x) => x.id === 'loc_lykos')).toMatchObject({ event: true, selected: false, sub: null });
   });
 
   it('obeys the lenses', () => {
-    const l = labelSpecs(s125, buildLayout(s125), { stop: MARS, lenses: ['places'], highlights: NONE });
+    const l = labelSpecs(crisis, buildLayout(crisis), { stop: MARS, lenses: ['places'], highlights: NONE });
     expect(new Set(l.map((x) => x.kind))).toEqual(new Set(['place']));
   });
 
   it('keeps a fallen house’s label and selection, struck through', () => {
-    const s159 = runWorld(s0, 159);
-    const rim = labels(s159, { kind: 'world', body: 'saturn' }, { selected: 'fac_rim', event: [] }).find(
+    const fallen = rimFallenState();
+    const rim = labels(fallen, { kind: 'world', body: 'saturn' }, { selected: 'fac_rim', event: [] }).find(
       (x) => x.id === 'fac_rim',
     );
     expect(rim).toMatchObject({ fallen: true, selected: true });
     expect(rim?.name).toContain('fallen');
-    expect(relationArcs(s159, buildLayout(s159), 'fac_rim')).toEqual([]);
+    expect(relationArcs(fallen, buildLayout(fallen), 'fac_rim')).toEqual([]);
   });
 });
 
 describe('the System stop’s spread', () => {
   it('widens Mars’s arc only as far as the gap needs, not across the Sun and the Rim', () => {
     const viewport = { width: 1440, height: 900, cell: { x: 0, y: 0, w: 836, h: 566 } };
-    for (const s of [s0, s125]) {
+    for (const s of [s0, crisis]) {
       const layout = buildLayout(s);
       const drawn = layoutAtStop(SYSTEM, layout, viewport);
       const view = viewFor(SYSTEM, layout, viewport);
@@ -159,11 +159,11 @@ describe('the System stop’s spread', () => {
 
 describe('highlights', () => {
   it('a picked event highlights its entities, a node only itself', () => {
-    const war = s125.chronicle.find((e) => e.type === 'war_declared');
-    const h = highlightsOf(s125, { selection: null, event: war?.id ?? '' });
+    const war = crisis.chronicle.find((e) => e.type === 'war_declared');
+    const h = highlightsOf(crisis, { selection: null, event: war?.id ?? '' });
     expect(h.selected).toBeNull();
     for (const r of war?.refs ?? ['missing']) expect(h.event).toContain(r);
-    expect(highlightsOf(s125, { selection: { kind: 'node', id: 'fac_rim' }, event: null })).toEqual({
+    expect(highlightsOf(crisis, { selection: { kind: 'node', id: 'fac_rim' }, event: null })).toEqual({
       selected: 'fac_rim',
       event: [],
     });

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { canonContent } from '../../src/content';
 import { createWorldStore } from '../../src/viewer/worldStore';
+import { CRISIS_BATTLE, crisisState, storeAt } from '../fixtures/crisis';
 
 const make = () => createWorldStore({ content: canonContent, seed: 42, maxSeasons: 130 });
 
@@ -18,9 +19,8 @@ describe('select moves the camera (ARCHITECTURE §10.3)', () => {
   });
 
   it('a cross-world event frames every world it refs', () => {
-    const store = make();
-    store.getState().scrubTo(125);
-    store.getState().select({ kind: 'event', id: 'we_01287' });
+    const store = storeAt(crisisState());
+    store.getState().select({ kind: 'event', id: CRISIS_BATTLE });
     const { stop } = store.getState().view;
     expect(stop.kind).toBe('frame');
     if (stop.kind === 'frame') {
@@ -34,9 +34,9 @@ describe('select moves the camera (ARCHITECTURE §10.3)', () => {
     store.getState().setStop({ kind: 'world', body: 'mars' });
     store.getState().select({ kind: 'node', id: 'color_red' });
     store.getState().select({ kind: 'node', id: 'nope' });
-    store.getState().select({ kind: 'event', id: 'we_01287' });
+    store.getState().select({ kind: 'event', id: 'we_09999' });
     expect(store.getState().view.stop).toEqual({ kind: 'world', body: 'mars' });
-    expect(store.getState().event).toBe('we_01287');
+    expect(store.getState().event).toBe('we_09999');
   });
 
   it('selections from inside the scene can keep the camera still, and clearing never moves it', () => {

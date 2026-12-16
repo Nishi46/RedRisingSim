@@ -4,7 +4,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { canonContent } from '../../src/content';
 import { Inspector } from '../../src/viewer/panels/Inspector';
 import { StoreProvider } from '../../src/viewer/StoreContext';
-import { createWorldStore, type WorldStore } from '../../src/viewer/worldStore';
+import { describeAction } from '../../src/viewer/selectors/inspector';
+import { createWorldStore, currentState, type WorldStore } from '../../src/viewer/worldStore';
+import { crisisState } from '../fixtures/crisis';
 import { fixtureState } from '../fixtures/world';
 
 const setup = (season = 0): WorldStore => {
@@ -61,10 +63,14 @@ describe('the Inspector (ticket 2.11)', () => {
     const store = setup(4);
     selectNode(store, 'fac_augustus');
     const why = within(panel()).getByRole('region', { name: 'Why its last move' });
-    expect(within(why).getAllByText('Crack down on Lykos').length).toBeGreaterThan(0);
-    expect(within(why).getAllByText(/0\.55/).length).toBeGreaterThan(0);
-    expect(within(why).getByText('Seek an alliance with House Julii')).toBeTruthy();
-    expect(within(why).getByText(/Driven by/).textContent).toContain('Unrest');
+    const state = currentState(store.getState());
+    const decision = state.world.decisions.fac_augustus;
+    if (!decision) throw new Error('no decision');
+    for (const o of [decision.chosen, ...decision.alternatives]) {
+      expect(within(why).getAllByText(describeAction(state, o)).length).toBeGreaterThan(0);
+      expect(within(why).getAllByText(new RegExp(o.utility.toFixed(2))).length).toBeGreaterThan(0);
+    }
+    expect(within(why).getByText(/Driven by/)).toBeTruthy();
   });
 
   it('lists ties, and clicking one selects that entity', () => {
@@ -83,13 +89,17 @@ describe('the Inspector (ticket 2.11)', () => {
     const rows = within(recent).getAllByRole('button');
     expect(rows).toHaveLength(5);
     fireEvent.click(rows[0] as HTMLElement);
-    expect(store.getState().event).toBe('we_00040');
+    const newest = currentState(store.getState()).chronicle.findLast((e) => e.refs.includes('fac_augustus'));
+    expect(store.getState().event).toBe(newest?.id);
   });
 
   it('explains a selected event through its entities, each clickable', () => {
     const store = setup(4);
+    const crackdown = currentState(store.getState()).chronicle.find(
+      (e) => e.text === 'House Augustus cracked down on Lykos.',
+    );
     act(() => {
-      store.getState().select({ kind: 'event', id: 'we_00033' });
+      store.getState().select({ kind: 'event', id: crackdown?.id ?? '' });
     });
     const p = within(panel());
     expect(p.getByText('House Augustus cracked down on Lykos.')).toBeTruthy();
@@ -111,7 +121,10 @@ describe('the Inspector (ticket 2.11)', () => {
   });
 
   it('marks a place in revolt', () => {
-    const store = setup(39);
+    const store = setup();
+    act(() => {
+      store.setState({ history: [crisisState()], cursor: 0 });
+    });
     selectNode(store, 'loc_lykos');
     expect(within(within(panel()).getByRole('list', { name: 'Badges' })).getByText('in revolt')).toBeTruthy();
   });

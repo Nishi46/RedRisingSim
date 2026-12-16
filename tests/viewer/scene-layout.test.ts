@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { canonContent } from '../../src/content';
-import { newGame, runWorld, type FacId, type GameState, type LocId } from '../../src/sim';
+import { type FacId, type GameState, type LocId } from '../../src/sim';
 import {
   BODIES,
   FALLBACK_RING,
@@ -20,8 +20,9 @@ import {
 import { length, sub } from '../../src/viewer/scene/projection';
 import { fixtureState } from '../fixtures/world';
 import { ev } from './selectors-fixtures';
+import { crisisState } from '../fixtures/crisis';
 
-const s125 = runWorld(newGame({ seed: 42, content: canonContent }), 125);
+const crisis = crisisState();
 
 describe('places', () => {
   it('gives every canon location fixed coordinates on a body', () => {
@@ -90,19 +91,19 @@ describe('bodies', () => {
 
 describe('standards', () => {
   it('seats a house at its home seat when it holds it, else at its most populous holding', () => {
-    expect(seatOf(s125, 'fac_augustus')).toBe('loc_agea');
-    expect(seatOf(s125, 'fac_sovereign')).toBe('loc_luna');
-    expect(seatOf(s125, 'fac_julii')).toBe('loc_olympia');
-    expect(seatOf(s125, 'fac_bellona')).toBeNull();
+    expect(seatOf(crisis, 'fac_augustus')).toBe('loc_agea');
+    expect(seatOf(crisis, 'fac_sovereign')).toBe('loc_luna');
+    expect(seatOf(crisis, 'fac_julii')).toBe('loc_olympia');
+    expect(seatOf(crisis, 'fac_bellona')).toBeNull();
     // the fixture Augustus holds only Lykos
     expect(seatOf(fixtureState(), 'fac_augustus')).toBe('loc_lykos');
   });
 
   it("hangs a standard over its seat's world; a landless house over Mars; a landless throne over Luna", () => {
-    expect(standardBody(s125, 'fac_rim')).toBe('saturn');
-    expect(standardBody(s125, 'fac_sovereign')).toBe('luna');
-    expect(standardBody(s125, 'fac_bellona')).toBe('mars');
-    expect(standardBody(s125, 'fac_sons')).toBe('mars');
+    expect(standardBody(crisis, 'fac_rim')).toBe('saturn');
+    expect(standardBody(crisis, 'fac_sovereign')).toBe('luna');
+    expect(standardBody(crisis, 'fac_bellona')).toBe('mars');
+    expect(standardBody(crisis, 'fac_sons')).toBe('mars');
     const noThroneLand = fixtureState((d) => {
       for (const l of Object.values(d.world.locations)) l.controller = 'fac_augustus';
     });
@@ -127,7 +128,7 @@ describe('standards', () => {
   });
 
   it('stands the Sons off Mars at the fixed western-limb offset, outside the arc', () => {
-    const sons = buildLayout(s125).standards.fac_sons;
+    const sons = buildLayout(crisis).standards.fac_sons;
     expect(sons?.pos).toEqual([
       BODIES.mars.pos[0] + SONS_OFFSET[0],
       BODIES.mars.pos[1] + SONS_OFFSET[1],
@@ -138,7 +139,7 @@ describe('standards', () => {
   });
 
   it("arcs a world's standards above it: seated in the middle, landless at the ends, left to right", () => {
-    const layout = buildLayout(s125);
+    const layout = buildLayout(crisis);
     const mars = standardList(layout)
       .filter((s) => s.body === 'mars' && s.arc)
       .sort((a, b) => a.pos[0] - b.pos[0])
@@ -154,7 +155,7 @@ describe('standards', () => {
   });
 
   it("spreadStandards widens one world's arc and leaves the others alone", () => {
-    const layout = buildLayout(s125);
+    const layout = buildLayout(crisis);
     const wide = spreadStandards(layout, { mars: 2 });
     const x = (l: typeof layout, id: FacId): number => l.standards[id]?.pos[0] ?? NaN;
     const centre = BODIES.mars.pos[0];
@@ -165,13 +166,13 @@ describe('standards', () => {
   });
 
   it('spreading Mars leaves the Sons where they stand', () => {
-    const layout = buildLayout(s125);
+    const layout = buildLayout(crisis);
     expect(spreadStandards(layout, { mars: 2 }).standards.fac_sons).toEqual(layout.standards.fac_sons);
   });
 
   it('is deterministic and plain data', () => {
-    const a = buildLayout(s125);
-    const b = buildLayout(JSON.parse(JSON.stringify(s125)) as GameState);
+    const a = buildLayout(crisis);
+    const b = buildLayout(JSON.parse(JSON.stringify(crisis)) as GameState);
     expect(a).toEqual(b);
     expect(JSON.parse(JSON.stringify(a))).toEqual(a);
   });

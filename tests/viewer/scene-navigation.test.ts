@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { canonContent } from '../../src/content';
-import { newGame, runWorld } from '../../src/sim';
+import { newGame } from '../../src/sim';
 import { buildLayout } from '../../src/viewer/scene/layout';
 import {
   announce,
@@ -14,6 +14,7 @@ import {
   worldOfEntity,
 } from '../../src/viewer/scene/navigation';
 import { SYSTEM_STOP, type CameraStop } from '../../src/viewer/scene/types';
+import { crisisState } from '../fixtures/crisis';
 
 // Season 0 of the canon world is enough for navigation: who stands over which world only depends on seats.
 const state = newGame({ seed: 42, content: canonContent });
@@ -98,22 +99,22 @@ describe('sameStop', () => {
 });
 
 describe('the breadcrumb, the announcement and focus after a move', () => {
-  const s125 = runWorld(newGame({ seed: 42, content: canonContent }), 125);
+  const crisis = crisisState();
   const earth: CameraStop = { kind: 'world', body: 'earth' };
 
   it('names every stop above this one', () => {
-    const path = (stop: CameraStop) => crumbsFor(stop, s125).map((c) => c.label);
+    const path = (stop: CameraStop) => crumbsFor(stop, crisis).map((c) => c.label);
     expect(path(SYSTEM_STOP)).toEqual(['Sol']);
     expect(path(lykos)).toEqual(['Sol', 'Mars', 'Lykos']);
     expect(path(frame)).toEqual(['Sol', 'Battle · 2 worlds']);
-    expect(crumbsFor(lykos, s125)[1]?.stop).toEqual(mars);
+    expect(crumbsFor(lykos, crisis)[1]?.stop).toEqual(mars);
   });
 
   it('announces each kind of stop', () => {
-    expect(announce(SYSTEM_STOP, s125)).toBe('The system. 4 worlds, 7 standards.');
-    expect(announce(mars, s125)).toBe('Mars. 6 places, 5 standards.');
-    expect(announce(lykos, s125)).toMatch(/^Lykos\. Unrest \d+, in revolt\.$/);
-    expect(announce(frame, s125)).toBe('Battle · 2 worlds.');
+    expect(announce(SYSTEM_STOP, crisis)).toBe('The system. 4 worlds, 7 standards.');
+    expect(announce(mars, crisis)).toBe('Mars. 6 places, 5 standards.');
+    expect(announce(lykos, crisis)).toMatch(/^Lykos\. Unrest \d+, in revolt\.$/);
+    expect(announce(frame, crisis)).toBe('Battle · 2 worlds.');
   });
 
   it('focus follows the subject: the place dived to, or the thing left behind on the way up', () => {

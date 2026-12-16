@@ -7,6 +7,9 @@
 // same seed and the same input log the engine regenerates it identically, so keeping it is equivalent to discarding
 // and recomputing. Only a change to the input log (an intervention added or removed) makes it stale, and then exactly
 // the states after the intervention's turn are dropped and recomputed.
+//
+// If the engine throws, every season computed so far stays, playback stops, and `crash` says what happened. The cursor
+// is never left outside the history.
 
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import { advanceWorld, newGame, type GameState, type Intervention, type ScheduledIntervention } from '../sim';
@@ -57,6 +60,12 @@ export interface ViewState {
 
 export const DEFAULT_VIEW: ViewState = { tab: 'worlds', stop: SYSTEM_STOP, cinematic: false, lenses: [...LENSES] };
 
+/** The engine threw while playing out season `turn`, the last one in the history. */
+export interface Crash {
+  turn: number;
+  message: string;
+}
+
 export interface WorldViewerState extends Picked {
   seed: number;
   /** Index = turn. Never longer than maxSeasons + 1. */
@@ -70,6 +79,8 @@ export interface WorldViewerState extends Picked {
   /** The last turn the store will compute. */
   maxSeasons: number;
   view: ViewState;
+  /** Set while the cursor rests on a season the engine couldn't play out; any way on from it clears this. */
+  crash: Crash | null;
 
   newSeed: (seed: number) => void;
   stepForward: () => void;
@@ -99,10 +110,14 @@ export interface WorldViewerState extends Picked {
 
 export type WorldStore = StoreApi<WorldViewerState>;
 
+/** The engine's step. Tests swap it for one that throws. */
+export type Advance = typeof advanceWorld;
+
 export interface WorldStoreOptions {
   content: WorldContent;
   seed: number;
   maxSeasons?: number;
+  advance?: Advance;
 }
 
 /** The state the viewer is showing. */
@@ -125,19 +140,42 @@ function interventionsFor(log: readonly ScheduledIntervention[], turn: number): 
   return log.filter((i) => i.turn === turn).map((i) => i.action);
 }
 
-/** Returns `history` extended (never shortened) so that index `target` exists. Earlier entries keep their identity. */
+/** Everything needed to see the crash again, as JSON; null when there isn't one. */
+export function crashRepro(s: Pick<WorldViewerState, 'crash' | 'seed' | 'interventions'>): string | null {
+  if (!s.crash) return null;
+  const { turn: season, message: error } = s.crash;
+  return JSON.stringify({ seed: s.seed, season, interventions: s.interventions, error }, null, 2);
+}
+
+// Typed minimally so this compiles without DOM or Node types.
+const host = globalThis as unknown as { console: { error: (...args: unknown[]) => void } };
+
+interface Extended {
+  history: readonly GameState[];
+  crash: { turn: number; error: unknown } | null;
+}
+
+/**
+ * Returns `history` extended (never shortened) so that index `target` exists, or as far as the engine gets before it
+ * throws. Earlier entries keep their identity.
+ */
 function extendTo(
   history: readonly GameState[],
   log: readonly ScheduledIntervention[],
   target: number,
-): readonly GameState[] {
-  if (target < history.length) return history;
+  advance: Advance,
+): Extended {
+  if (target < history.length) return { history, crash: null };
   const out = history.slice();
   for (let last = out[out.length - 1]; out.length <= target && last !== undefined;) {
-    last = advanceWorld(last, interventionsFor(log, last.turn));
+    try {
+      last = advance(last, interventionsFor(log, last.turn));
+    } catch (error) {
+      return { history: out, crash: { turn: last.turn, error } };
+    }
     out.push(last);
   }
-  return out;
+  return { history: out, crash: null };
 }
 
 /** Where the camera goes for a selection, or null to stay (Colors, unknown ids, events not yet reached). */
@@ -151,7 +189,12 @@ function stopForSelection(state: GameState, selection: Selection): CameraStop | 
 
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, Math.trunc(n)));
 
-export function createWorldStore({ content, seed, maxSeasons = DEFAULT_MAX_SEASONS }: WorldStoreOptions): WorldStore {
+export function createWorldStore({
+  content,
+  seed,
+  maxSeasons = DEFAULT_MAX_SEASONS,
+  advance = advanceWorld,
+}: WorldStoreOptions): WorldStore {
   const fresh = (s: number) => ({
     seed: s,
     history: [newGame({ seed: s, content })] as readonly GameState[],
@@ -160,25 +203,52 @@ export function createWorldStore({ content, seed, maxSeasons = DEFAULT_MAX_SEASO
     interventions: [] as readonly ScheduledIntervention[],
     selection: null,
     event: null,
+    crash: null,
   });
 
   return createStore<WorldViewerState>()((set, get) => {
+    /**
+     * Puts the cursor on `target`, computing forward from `history`, or on the season that crashed on the way. Stops
+     * playing at maxSeasons or at a crash.
+     */
+    const computeTo = (history: readonly GameState[], log: readonly ScheduledIntervention[], target: number) => {
+      const { seed: current, playing } = get();
+      const to = extendTo(history, log, target, advance);
+      if (!to.crash) {
+        set({
+          interventions: log,
+          history: to.history,
+          cursor: target,
+          playing: playing && target < maxSeasons,
+          crash: null,
+        });
+        return;
+      }
+      const { turn, error } = to.crash;
+      host.console.error(`The world crashed at season ${String(turn)} (seed ${String(current)})`, error);
+      set({
+        interventions: log,
+        history: to.history,
+        cursor: to.history.length - 1,
+        playing: false,
+        crash: { turn, message: error instanceof Error ? error.message : String(error) },
+      });
+    };
+
     /** Moves the cursor to `turn` (clamped), computing forward as needed; stops playing at maxSeasons. */
     const goTo = (turn: number) => {
-      const { history, interventions, playing } = get();
-      const cursor = clamp(turn, 0, maxSeasons);
-      set({
-        history: extendTo(history, interventions, cursor),
-        cursor,
-        playing: playing && cursor < maxSeasons,
-      });
+      const { history, interventions } = get();
+      computeTo(history, interventions, clamp(turn, 0, maxSeasons));
     };
 
     /** Replaces the input log: drops states after `fromTurn` and recomputes back up to the current cursor. */
     const changeLog = (log: readonly ScheduledIntervention[], fromTurn: number) => {
-      const { history, cursor } = get();
-      const kept = history.slice(0, Math.min(history.length, fromTurn + 1));
-      set({ interventions: log, history: extendTo(kept, log, cursor) });
+      const { history, cursor, crash } = get();
+      if (crash && fromTurn > crash.turn) {
+        set({ interventions: log }); // the world still breaks before it gets that far
+        return;
+      }
+      computeTo(history.slice(0, fromTurn + 1), log, cursor);
     };
 
     return {
@@ -201,7 +271,7 @@ export function createWorldStore({ content, seed, maxSeasons = DEFAULT_MAX_SEASO
       },
       scrubTo: goTo,
       play: () => {
-        set({ playing: get().cursor < maxSeasons });
+        set({ playing: get().cursor < maxSeasons, crash: null });
       },
       pause: () => {
         set({ playing: false });

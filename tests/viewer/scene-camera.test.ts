@@ -1,6 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { canonContent } from '../../src/content';
-import { newGame, runWorld } from '../../src/sim';
 import { eventEntities } from '../../src/viewer/selectors';
 import {
   FOV_DEG,
@@ -23,13 +21,14 @@ import {
   type SceneLayout,
   type Viewport,
 } from '../../src/viewer/scene/types';
+import { CRISIS_BATTLE, crisisState } from '../fixtures/crisis';
 
 // The unobstructed centre cell at 1440×900: 236 px rail and 356 px inspector on the sides, 64 px top bar, 246 px dock.
 const VIEWPORT: Viewport = { width: 1440, height: 900, cell: { x: 248, y: 76, w: 836, h: 566 } };
 const EPS = 0.5;
 
-const s125 = runWorld(newGame({ seed: 42, content: canonContent }), 125);
-const layout = buildLayout(s125);
+const crisis = crisisState();
+const layout = buildLayout(crisis);
 
 const inCell = (r: Rect, cell = VIEWPORT.cell): boolean =>
   r.x >= cell.x - EPS &&
@@ -110,7 +109,7 @@ describe('the System stop', () => {
   });
 
   it('leaves the raw layout alone, and stands the Sons below Mars, clear of every other banner', () => {
-    expect(buildLayout(s125)).toEqual(layout);
+    expect(buildLayout(crisis)).toEqual(layout);
     const sons = drawn.standards.fac_sons;
     if (!sons) throw new Error('no Sons');
     const rectOf = (s: typeof sons) => standardRect(s.pos, s.power, standardScaleAt(stop), view, VIEWPORT);
@@ -143,11 +142,11 @@ describe('the World stops', () => {
   }
 });
 
-describe('the Frame of we_01287 (the Sons rise at Lykos while Augustus fights the Rim)', () => {
-  const ids = eventEntities(s125, 'we_01287');
+describe('the Frame of the battle (the Sons rise at Lykos while Augustus fights the Rim)', () => {
+  const ids = eventEntities(crisis, CRISIS_BATTLE);
   const stop = stopForEvent(ids, layout, 'Battle');
 
-  it('exists at season 125 and spans Mars and the Rim', () => {
+  it('exists and spans Mars and the Rim', () => {
     expect(ids).toEqual(expect.arrayContaining(['fac_sons', 'fac_augustus', 'loc_lykos', 'fac_rim', 'loc_rim']));
     expect(stop).toEqual({ kind: 'frame', ids, label: 'Battle · 2 worlds' });
   });
@@ -184,6 +183,6 @@ describe('the Place stops', () => {
 describe('determinism', () => {
   it('gives the same view for the same inputs', () => {
     const stops: CameraStop[] = [SYSTEM_STOP, { kind: 'world', body: 'mars' }, { kind: 'place', id: 'loc_lykos' }];
-    for (const s of stops) expect(viewFor(s, layout, VIEWPORT)).toEqual(viewFor(s, buildLayout(s125), VIEWPORT));
+    for (const s of stops) expect(viewFor(s, layout, VIEWPORT)).toEqual(viewFor(s, buildLayout(crisis), VIEWPORT));
   });
 });

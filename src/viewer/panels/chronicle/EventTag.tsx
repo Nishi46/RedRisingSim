@@ -17,6 +17,7 @@ const TONE_CLASS: Record<Tone, string> = {
 const TAGS: Record<WorldEventType, readonly [string, Tone]> = {
   quota_shortfall: ['SHORTFALL', 'he3'],
   quota_raised: ['QUOTA', 'he3'],
+  quota_lowered: ['QUOTA', 'he3'],
   crackdown: ['CRACKDOWN', 'order'],
   riot: ['RIOT', 'sons'],
   revolt: ['REVOLT', 'sons'],

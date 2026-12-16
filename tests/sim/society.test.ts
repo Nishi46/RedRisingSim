@@ -8,7 +8,6 @@ import {
   RIOT_UNREST,
   OPPRESSION_DRIFT,
   OPPRESSION_POLICY,
-  RESENT_DECAY,
   RESENT_FLOOR_RATIO,
   SONS_POWER_DIVISOR,
 } from '../../src/sim/constants';
@@ -50,10 +49,9 @@ describe('unrest, resentment and oppression', () => {
       societyTick,
     );
     const l = loc(s, 'loc_lykos');
-    // 40 + 25 × 0.2 − 0.05 × 60 = 42
     expect(l.unrest).toBeCloseTo(40 + K_QUOTA * 0.2 - K_SUPPRESS * 60);
-    expect(l.resentment).toBeCloseTo(55 + 60 * K_RESENT);
-    // cunning Augustus: 60 → 45 by 10%
+    expect(l.resentment).toBeCloseTo(55 + K_RESENT * (60 - 55));
+    // cunning Augustus rules more mildly than 60
     expect(l.oppression).toBeCloseTo(60 + OPPRESSION_DRIFT * (OPPRESSION_POLICY.cunning - 60));
   });
 
@@ -94,7 +92,7 @@ describe('unrest, resentment and oppression', () => {
     );
     const l = loc(s, 'loc_olympia');
     expect(l.unrest).toBeCloseTo(50 - K_SUPPRESS * 80);
-    expect(l.resentment).toBeCloseTo(10 + 80 * K_RESENT);
+    expect(l.resentment).toBeCloseTo(10 + K_RESENT * (80 - 10));
   });
 
   it('resentment heals slowly under light oppression', () => {
@@ -106,7 +104,7 @@ describe('unrest, resentment and oppression', () => {
       }),
       societyTick,
     );
-    expect(loc(s, 'loc_phobos').resentment).toBeCloseTo(20 + 10 * K_RESENT - RESENT_DECAY);
+    expect(loc(s, 'loc_phobos').resentment).toBeCloseTo(20 - K_RESENT * (20 - 10));
   });
 
   it('the resentment floor holds: unrest cannot fall below resentment × 0.5', () => {
@@ -274,7 +272,7 @@ describe('revolts', () => {
 
   it('needs unrest above REVOLT_UNREST', () => {
     const s = runSystem(ripe(), (d) => {
-      loc(d, 'loc_lykos').unrest = 60;
+      loc(d, 'loc_lykos').unrest = 40; // this season's shortfall and crackdowns still leave it short of the bar
       societyTick(d);
     });
     expect(eventsOf(s, 'revolt')).toHaveLength(0);

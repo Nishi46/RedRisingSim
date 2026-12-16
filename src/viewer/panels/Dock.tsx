@@ -5,7 +5,7 @@ import { WhyPanel } from './chronicle/WhyPanel';
 
 export function Dock() {
   return (
-    <div className="col-span-full grid min-h-0 grid-cols-2 gap-1.5">
+    <div className="grid min-h-0 gap-1.5 [grid-area:dock] max-lg:grid-rows-[16rem_12rem] lg:grid-cols-2">
       <ChroniclePanel />
       <WhyPanel />
     </div>

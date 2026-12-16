@@ -1,6 +1,8 @@
 // The Inspector (viewer.md § Inspector): explains the selected standard, place, person, Color or event and what it's
 // tied to. A picked event shows here only while nothing is selected; the Why panel always has it. Clicking a tie or a recent event only calls the store's select(); the scene flies to the selection.
 
+import { useRef } from 'react';
+import { DRAWER, DrawerClose, useDrawerClose } from '../responsive';
 import { kindOf } from '../selectors';
 import { useViewer } from '../StoreContext';
 import { EntityView } from './inspector/EntityView';
@@ -15,8 +17,20 @@ function Empty() {
   );
 }
 
-/** `floating` is the cinematic card: the same inspector over the view, with a way to dismiss it. */
-export function Inspector({ floating = false }: { floating?: boolean }) {
+const PLACE = {
+  card: 'absolute! top-2 right-2 z-5 max-h-[calc(100%-64px)] w-[340px] max-w-[calc(100%-16px)]',
+  drawer: `${DRAWER} lg:mt-9 lg:mb-11 lg:w-[356px] lg:justify-self-end`,
+  column: '[grid-area:inspector]',
+} as const;
+
+export interface InspectorProps {
+  /** The cinematic card: the same inspector over the view, with a way to dismiss it. */
+  floating?: boolean;
+  /** Makes it a drawer, for windows with no room for the column. */
+  onClose?: (() => void) | undefined;
+}
+
+export function Inspector({ floating = false, onClose }: InspectorProps) {
   // Primitives and stable references only, so zustand doesn't re-render on every store change.
   const history = useViewer((s) => s.history);
   const cursor = useViewer((s) => s.cursor);
@@ -24,6 +38,8 @@ export function Inspector({ floating = false }: { floating?: boolean }) {
   const event = useViewer((s) => s.event);
   const select = useViewer((s) => s.select);
   const state = history[cursor];
+  const root = useRef<HTMLElement>(null);
+  const close = useDrawerClose(root, onClose, 'view');
 
   let body = <Empty />;
   if (state && id && kindOf(state, id) !== null) {
@@ -35,11 +51,8 @@ export function Inspector({ floating = false }: { floating?: boolean }) {
   return (
     <aside
       data-floating={floating || undefined}
-      className={
-        floating
-          ? 'panel absolute! top-2 right-2 z-5 max-h-[calc(100%-64px)] w-[340px] max-w-[calc(100%-16px)] overflow-auto max-lg:[&_button]:min-h-11 px-4 py-3.5'
-          : 'panel col-start-3 row-start-2 overflow-auto px-4 py-3.5'
-      }
+      ref={root}
+      className={`panel overflow-auto px-4 py-3.5 ${PLACE[floating ? 'card' : close ? 'drawer' : 'column']}`}
       aria-label="Inspector"
       aria-live="polite"
     >
@@ -47,17 +60,14 @@ export function Inspector({ floating = false }: { floating?: boolean }) {
         Inspectio
       </span>
       {floating && (
-        <button
-          type="button"
-          className="absolute top-2 right-2 grid size-8 place-items-center text-text-muted hover:text-accent max-lg:size-11"
-          aria-label="Clear the selection"
+        <DrawerClose
+          label="Clear the selection"
           onClick={() => {
             select(null);
           }}
-        >
-          ✕
-        </button>
+        />
       )}
+      {close && <DrawerClose label="Close the inspector" onClick={close} />}
       {body}
     </aside>
   );

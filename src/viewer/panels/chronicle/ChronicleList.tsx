@@ -1,12 +1,14 @@
-// The chronicle's rows, windowed: every row is ROW_HEIGHT tall, so only the rows inside the scroll viewport (plus a
+// The chronicle's rows, windowed: every row is equally tall (24 px, or two lines on 44 px below 1024 px), so only the rows inside the scroll viewport (plus a
 // little overscan) are rendered, however long the chronicle grows. Without a measured viewport (jsdom, first paint)
 // it renders the first FALLBACK_ROWS.
 
 import { useLayoutEffect, useRef, useState } from 'react';
 import { seasonLabel, type WorldEvent } from '../../../sim';
+import { NARROW, useMediaQuery } from '../../responsive';
 import { EventTag } from './EventTag';
 
-export const ROW_HEIGHT = 24;
+const ROW_HEIGHT = 24;
+const NARROW_ROW_HEIGHT = 44;
 export const FALLBACK_ROWS = 40;
 const OVERSCAN = 8;
 
@@ -37,9 +39,10 @@ export function ChronicleList({ events, startYear, selectedId, onPick }: Chronic
     };
   }, []);
 
+  const rowHeight = useMediaQuery(NARROW) ? NARROW_ROW_HEIGHT : ROW_HEIGHT;
   const measured = viewport > 0;
-  const start = measured ? Math.max(0, Math.floor(scrollTop / ROW_HEIGHT) - OVERSCAN) : 0;
-  const count = measured ? Math.ceil(viewport / ROW_HEIGHT) + 2 * OVERSCAN : FALLBACK_ROWS;
+  const start = measured ? Math.max(0, Math.floor(scrollTop / rowHeight) - OVERSCAN) : 0;
+  const count = measured ? Math.ceil(viewport / rowHeight) + 2 * OVERSCAN : FALLBACK_ROWS;
   const end = Math.min(events.length, start + count);
   const shown = events.slice(start, end);
 
@@ -54,17 +57,17 @@ export function ChronicleList({ events, startYear, selectedId, onPick }: Chronic
       <ul
         aria-label="Chronicle events"
         className="relative m-0 list-none p-0"
-        style={{ height: events.length * ROW_HEIGHT }}
+        style={{ height: events.length * rowHeight }}
       >
         {shown.map((event, i) => {
           const selected = event.id === selectedId;
           return (
-            <li key={event.id} className="absolute inset-x-0" style={{ top: (start + i) * ROW_HEIGHT }}>
+            <li key={event.id} className="absolute inset-x-0" style={{ top: (start + i) * rowHeight }}>
               <button
                 type="button"
                 aria-current={selected ? 'true' : undefined}
                 title={event.text}
-                className={`grid h-6 w-full grid-cols-[84px_64px_84px_1fr] items-center gap-2 px-1.5 text-left text-[12.5px] text-text ${
+                className={`grid h-6 w-full grid-cols-[84px_64px_84px_1fr] items-center gap-2 px-1.5 text-left text-[12.5px] text-text max-lg:h-11 max-lg:grid-cols-[84px_64px_1fr] max-lg:content-center max-lg:gap-y-0.5 ${
                   selected ? 'bg-accent/7 shadow-[inset_2px_0_var(--color-accent)]' : 'hover:bg-glass-raised'
                 }`}
                 onClick={() => {
@@ -74,7 +77,7 @@ export function ChronicleList({ events, startYear, selectedId, onPick }: Chronic
                 <EventTag type={event.type} />
                 <span className="font-mono text-[11px] text-text-faint">{event.id}</span>
                 <span className="font-mono text-[11px] text-text-faint">{seasonLabel(event.turn, startYear)}</span>
-                <span className="truncate">{event.text}</span>
+                <span className="truncate max-lg:col-span-full">{event.text}</span>
               </button>
             </li>
           );

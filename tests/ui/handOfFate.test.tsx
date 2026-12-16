@@ -86,7 +86,7 @@ describe('the Hand of Fate tab (ticket 2.14)', () => {
     act(() => {
       baseline.getState().scrubTo(30);
     });
-    const before = linesAfter(at(baseline, 30), 10);
+    const before = linesAfter(at(baseline, 30), 9);
     expect(at(baseline, 11).npcs[NERO]?.alive).toBe(true);
 
     const store = setup(30);
@@ -101,7 +101,7 @@ describe('the Hand of Fate tab (ticket 2.14)', () => {
     for (let t = 11; t <= 30; t++) expect(at(store, t).npcs[NERO]?.alive).toBe(false);
     const final = at(store, 30);
     expect(final.chronicle.some((e) => e.type === 'intervention' && e.turn === 10)).toBe(true);
-    expect(linesAfter(final, 10)).not.toEqual(before);
+    expect(linesAfter(final, 9).filter((l) => !l.includes(' intervention '))).not.toEqual(before);
 
     // The status line and the scheduled list name Nero, not his id.
     expect(screen.getByRole('status').textContent).toContain('Nero au Augustus struck dead');

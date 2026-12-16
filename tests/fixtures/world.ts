@@ -118,6 +118,7 @@ export function baseState(): GameState {
       disruption: {},
       sonsCells: { loc_lykos: 3 },
       lieRevealed: false,
+      yearsShort: 0,
       ledger: { quota: 100, produced: 0, shipped: 0, shortfall: 0 },
       decisions: {},
     },

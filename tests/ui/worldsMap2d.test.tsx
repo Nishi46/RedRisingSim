@@ -21,6 +21,7 @@ import { buildFlatModel } from '../../src/viewer/scene/map2d/model';
 import { LENSES } from '../../src/viewer/scene/types';
 import { ViewerApp } from '../../src/viewer/ViewerApp';
 import { createWorldStore, currentState } from '../../src/viewer/worldStore';
+import { CRISIS_BATTLE, crisisState, rimFallenState, storeAt } from '../fixtures/crisis';
 
 const PLACES = [
   'Agea',
@@ -33,11 +34,8 @@ const PLACES = [
   'The Rim',
   'Yorkton',
 ];
-const EVENT = 'we_01287';
 
-const setup = (turn = 0, maxSeasons = 130) => {
-  const store = createWorldStore({ content: canonContent, seed: 42, maxSeasons });
-  store.getState().scrubTo(turn);
+const setup = (store = createWorldStore({ content: canonContent, seed: 42, maxSeasons: 130 })) => {
   render(<ViewerApp store={store} playback={false} />);
   return store;
 };
@@ -73,9 +71,9 @@ describe('the flat map (ticket 2.10)', () => {
   });
 
   it('gives everything a picked event refs a dashed ring, and nothing else', () => {
-    const store = setup(125);
+    const store = setup(storeAt(crisisState()));
     act(() => {
-      store.getState().select({ kind: 'event', id: EVENT });
+      store.getState().select({ kind: 'event', id: CRISIS_BATTLE });
     });
     expect(marksWith('event')).toEqual(['fac_augustus', 'fac_rim', 'fac_sons', 'loc_lykos', 'loc_rim']);
     expect(marksWith('selected')).toEqual([]);
@@ -85,7 +83,7 @@ describe('the flat map (ticket 2.10)', () => {
   });
 
   it('clicking a place selects it and stops there, from its caption or its diamond', () => {
-    const store = setup(125);
+    const store = setup(storeAt(crisisState()));
     fireEvent.click(button(/^Lykos, place, unrest 100, in revolt, held by House Augustus$/));
     expect(store.getState().selection).toEqual({ kind: 'node', id: 'loc_lykos' });
     expect(store.getState().view.stop).toEqual({ kind: 'place', id: 'loc_lykos' });
@@ -104,7 +102,7 @@ describe('the flat map (ticket 2.10)', () => {
   });
 
   it('lenses switch their layers off and on', () => {
-    const store = setup(125);
+    const store = setup(storeAt(crisisState()));
     const count = (q: string) => map().querySelectorAll(q).length;
     const toggle = (lens: (typeof LENSES)[number]) => {
       act(() => {
@@ -128,7 +126,7 @@ describe('the flat map (ticket 2.10)', () => {
   });
 
   it('lowers a fallen house where it stood and strikes its name through', () => {
-    setup(159, 160);
+    setup(storeAt(rimFallenState()));
     const fallen = button(/^The Rim \(House Raa and the Moon Lords\), standard, fallen$/);
     expect(fallen.querySelector('s')?.textContent).toBe('Raa');
     const mark = map().querySelector('[data-mark="fac_rim"]');
@@ -144,7 +142,8 @@ describe('flat map geometry', () => {
   beforeAll(() => {
     const store = createWorldStore({ content: canonContent, seed: 42, maxSeasons: 350 });
     store.getState().scrubTo(350);
-    states = [0, 125, 159, 260, 350].flatMap((t) => store.getState().history[t] ?? []);
+    states = [0, 125, 260, 350].flatMap((t) => store.getState().history[t] ?? []);
+    states.push(crisisState(), rimFallenState());
   });
 
   it('puts the Core left, Mars in the centre and largest, the Rim right', () => {

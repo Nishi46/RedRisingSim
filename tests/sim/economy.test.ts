@@ -6,6 +6,9 @@ import {
   K_CRACKDOWN,
   MERCANTILE_INCOME_MULT,
   QUOTA_GROWTH,
+  QUOTA_PATIENCE,
+  QUOTA_RELIEF,
+  QUOTA_TOLERANCE,
   SOVEREIGN_TITHE,
   UPKEEP_PER_MILITARY,
 } from '../../src/sim/constants';
@@ -157,6 +160,21 @@ describe('quota shortfall and crackdown', () => {
     expect(next.causeIndex.loc_lykos?.crackdown?.id).toBe(crackdown?.id);
   });
 
+  it('lets a near miss pass without reprisal, and without a raise', () => {
+    const near = (shortBy: number) =>
+      run(
+        fixtureState((d) => {
+          d.turn = 4;
+          d.world.quota = 80 / (1 - shortBy); // Lykos ships 80
+        }),
+      );
+    const spared = near(QUOTA_TOLERANCE * 0.9);
+    expect(spared.world.ledger.shortfall).toBeGreaterThan(0);
+    expect(spared.chronicle).toEqual([]);
+    expect(L(spared, 'loc_lykos').oppression).toBe(60);
+    expect(eventsOf(near(QUOTA_TOLERANCE * 1.5), 'crackdown')).toHaveLength(1);
+  });
+
   it('clamps oppression to 100', () => {
     const next = run(
       fixtureState((d) => {
@@ -233,10 +251,42 @@ describe('quota growth', () => {
     expect(eventsOf(t4, 'quota_raised')).toEqual([]);
   });
 
+  it('gives way after QUOTA_PATIENCE yearly misses in a row, citing the shortfall', () => {
+    let s = fixtureState();
+    const lowered = () => eventsOf(s, 'quota_lowered');
+    for (let year = 1; year <= QUOTA_PATIENCE; year++) {
+      expect(lowered()).toEqual([]);
+      s = run({ ...s, turn: year * 4 });
+    }
+    const to = 100 * (1 - QUOTA_RELIEF);
+    expect(s.world.quota).toBeCloseTo(to);
+    expect(s.world.yearsShort).toBe(0);
+    expect(lowered()[0]?.deltas).toEqual([{ entity: 'fac_sovereign', field: 'quota', from: 100, to }]);
+    expect(lowered()[0]?.causes).toEqual([eventsOf(s, 'quota_shortfall').at(-1)?.id]);
+  });
+
+  it('a met year resets her patience, and only yearly reckonings count', () => {
+    const midYear = run({ ...fixtureState(), turn: 5 });
+    expect(midYear.world.yearsShort).toBe(0);
+    const good = run(
+      fixtureState((d) => {
+        d.turn = 8;
+        d.world.yearsShort = QUOTA_PATIENCE - 1;
+        L(d, 'loc_lykos').unrest = 0;
+      }),
+    );
+    expect(good.world.yearsShort).toBe(0);
+    expect(eventsOf(good, 'quota_lowered')).toEqual([]);
+  });
+
   it('names the last quota raise as a cause of a later shortfall', () => {
     const t4 = met(4);
     const raised = eventsOf(t4, 'quota_raised')[0]?.id;
-    const t5 = run({ ...t4, turn: 5 });
+    const t5 = run({
+      ...t4,
+      turn: 5,
+      world: { ...t4.world, disruption: { loc_phobos: 0.5 } },
+    });
     const shortfall = eventsOf(t5, 'quota_shortfall').find((e) => e.turn === 5);
     expect(shortfall?.causes).toContain(raised);
   });

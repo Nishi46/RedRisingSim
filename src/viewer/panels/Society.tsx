@@ -26,7 +26,10 @@ export function Society() {
   );
 
   return (
-    <section className="absolute inset-0 overflow-auto px-6 pt-14 pb-6" aria-label="The Society">
+    <section
+      className="absolute inset-0 overflow-auto px-6 pt-14 pb-6 max-lg:px-3 max-lg:pt-3 max-lg:pb-16"
+      aria-label="The Society"
+    >
       <span className="eyebrow" aria-hidden="true">
         Ordo
       </span>
@@ -59,7 +62,11 @@ export function Society() {
             const homes = colorHomes(state, step.color);
             const top = Math.max(1, ...homes.map((h) => h.population));
             return (
-              <div key={step.color} className="flex items-center gap-3" style={{ width }}>
+              <div
+                key={step.color}
+                className="flex items-center gap-3 max-lg:my-1 max-lg:flex-wrap max-lg:justify-center"
+                style={{ width }}
+              >
                 <StepButton step={step} className="h-7 min-w-40 flex-1 text-[12.5px]">
                   <span className="relative font-mono text-[12px] text-text tabular-nums">
                     {formatPopulation(step.population)}
@@ -67,7 +74,7 @@ export function Society() {
                 </StepButton>
                 <ul
                   aria-label={`Where the ${name}s live`}
-                  className="m-0 flex w-64 shrink-0 list-none flex-wrap gap-x-2 gap-y-0.5 p-0 text-[10px] text-text-muted"
+                  className="m-0 flex w-64 list-none max-lg:w-auto lg:shrink-0 flex-wrap gap-x-2 gap-y-0.5 p-0 text-[10px] text-text-muted"
                 >
                   {homes.length === 0 && <li className="text-text-faint italic">no one</li>}
                   {homes.map((h) => (

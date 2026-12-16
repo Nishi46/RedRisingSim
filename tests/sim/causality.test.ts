@@ -69,7 +69,7 @@ describe('canonical cause chains (§7.6)', () => {
   it('revolt at Lykos ← crackdown ×3 + quota_shortfall', () => {
     const s0 = fixtureState((d) => {
       const lykos = getLocation(d.world, 'loc_lykos');
-      lykos.unrest = 50;
+      lykos.unrest = 20;
       lykos.resentment = 80;
       d.world.sonsCells.loc_lykos = 40;
       // A harsh demand: Lykos falls far short every season, so crackdowns pile up before it breaks.

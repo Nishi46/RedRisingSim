@@ -81,7 +81,7 @@ function WorldsView() {
     return (
       <>
         <WorldsMap2D />
-        <p className="absolute top-9 left-1/2 m-0 w-max max-w-full -translate-x-1/2 bg-label-plate px-2 py-0.5 text-[11px] text-text-muted">
+        <p className="absolute top-9 left-1/2 max-lg:top-14 m-0 w-max max-w-full -translate-x-1/2 bg-label-plate px-2 py-0.5 text-[11px] text-text-muted">
           Flat map: this browser can&apos;t draw the 3D view. Selection, the chronicle and the inspector work as usual.
         </p>
       </>
@@ -115,7 +115,7 @@ export function WorldsStage() {
   const worlds = tab === 'worlds';
   return (
     <main
-      className={`relative min-h-0 overflow-hidden outline-none ${cinematic ? 'col-span-full row-start-2' : 'col-start-2 row-start-2'}`}
+      className="relative min-h-0 overflow-hidden outline-none [grid-area:view]"
       aria-label="The Worlds"
       aria-describedby={worlds ? 'view-keys' : undefined}
       id="view"

@@ -2,13 +2,15 @@
 // centre cell with its tabs, the Inspector, and the Chronicle / Why dock. Cinematic mode leaves the timeline and the
 // view. Everything reads one world store.
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { startPlayback } from './playback';
+import { CrashBanner } from './panels/CrashBanner';
 import { Dock } from './panels/Dock';
 import { Inspector } from './panels/Inspector';
-import { Rail } from './panels/Rail';
+import { Rail, RailToggle } from './panels/Rail';
 import { Timeline } from './panels/Timeline';
 import { StoreProvider, useViewer } from './StoreContext';
+import { NARROW, useDrawer, useDrawerEsc, useMediaQuery } from './responsive';
 import { WorldsStage } from './WorldsStage';
 import type { ViewerTab, WorldStore } from './worldStore';
 
@@ -24,7 +26,7 @@ function Tabs() {
   const setTab = useViewer((s) => s.setTab);
   return (
     <div
-      className="relative z-10 col-start-2 row-start-2 mr-2 flex self-start justify-self-end"
+      className="relative z-10 flex max-lg:[grid-area:tabs] lg:mr-2 lg:self-start lg:justify-self-end lg:[grid-area:view]"
       role="tablist"
       aria-label="Views"
     >
@@ -33,7 +35,7 @@ function Tabs() {
           key={id}
           role="tab"
           aria-selected={tab === id}
-          className={`border-b px-3 py-1.5 font-display text-xs font-semibold tracking-[0.12em] uppercase ${
+          className={`border-b px-3 py-1.5 font-display text-xs font-semibold tracking-[0.12em] uppercase max-lg:flex-1 max-sm:px-1 max-sm:text-[11px] max-sm:leading-tight max-sm:tracking-[0.06em] ${
             tab === id ? 'border-accent text-text' : 'border-transparent text-text-muted hover:text-text'
           }`}
           onClick={() => {
@@ -47,20 +49,61 @@ function Tabs() {
   );
 }
 
+/**
+ * Below 1440 px the Inspector and the Rail are drawers over the view, and below 1024 px they are bottom sheets
+ * (viewer.md § Responsive); the grid itself is .shell in app.css.
+ */
 function Shell() {
   const cinematic = useViewer((s) => s.view.cinematic);
+  const selection = useViewer((s) => s.selection);
+  const drawers = useDrawer();
+  useDrawerEsc();
+  const narrow = useMediaQuery(NARROW);
+  const [railOpen, setRailOpen] = useState(false);
+  // Closing the inspector keeps the selection. Every select() makes a new object, so picking anything, even the same
+  // thing again, reopens it. A picked event alone doesn't: the Why panel explains it, and a sheet would cover that.
+  const [closedFor, setClosedFor] = useState<typeof selection>(null);
+
   return (
-    <div
-      className={`grid h-full gap-1.5 p-1.5 ${
-        cinematic ? 'grid-cols-[1fr] grid-rows-[64px_1fr]' : 'grid-cols-[236px_1fr_356px] grid-rows-[64px_1fr_246px]'
-      }`}
-    >
-      <Timeline />
-      {!cinematic && <Rail />}
-      <WorldsStage />
-      {!cinematic && <Tabs />}
-      {!cinematic && <Inspector />}
-      {!cinematic && <Dock />}
+    <div className="flex h-full flex-col">
+      <CrashBanner />
+      <div className="shell" data-cinematic={cinematic || undefined}>
+        <Timeline />
+        {!cinematic && drawers && (
+          <RailToggle
+            open={railOpen}
+            onToggle={() => {
+              setRailOpen(!railOpen);
+              if (narrow && !railOpen) setClosedFor(selection); // two sheets would cover each other
+            }}
+          />
+        )}
+        {!cinematic && (!drawers || railOpen) && (
+          <Rail
+            onClose={
+              drawers
+                ? () => {
+                    setRailOpen(false);
+                  }
+                : undefined
+            }
+          />
+        )}
+        <WorldsStage />
+        {!cinematic && <Tabs />}
+        {!cinematic && (!drawers || (selection && selection !== closedFor)) && (
+          <Inspector
+            onClose={
+              drawers
+                ? () => {
+                    setClosedFor(selection);
+                  }
+                : undefined
+            }
+          />
+        )}
+        {!cinematic && <Dock />}
+      </div>
     </div>
   );
 }

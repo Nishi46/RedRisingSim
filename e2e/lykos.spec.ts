@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
+import { REVOLT_SEASON } from './moments';
 
-// The Lykos cutaway (ticket 2.9) on seed 42 at season 125, when the Sons are in revolt there.
+// The Lykos cutaway (ticket 2.9) on seed 42 in a season when the Sons are in revolt there.
 
 const scene = (page: Page) => page.getByTestId('worlds-scene');
 const card = (page: Page) => page.getByTestId('lie-card');
@@ -9,7 +10,7 @@ async function goToLykos(page: Page) {
   await page.goto('/');
   const s = scene(page);
   await expect(s).toHaveAttribute('data-ready', 'true', { timeout: 45_000 });
-  await page.getByRole('slider', { name: 'Season', exact: true }).fill('125');
+  await page.getByRole('slider', { name: 'Season', exact: true }).fill(String(REVOLT_SEASON));
   await s.getByRole('button', { name: /^Mars, world/ }).click();
   await expect(s).toHaveAttribute('data-at', 'mars');
   await s.getByRole('button', { name: /^Lykos, place/ }).click();
@@ -34,7 +35,7 @@ test('the cutaway looks as designed', async ({ page }) => {
   // Text is drawn differently on every system, and the baseline was made on a Mac.
   test.skip(process.platform !== 'darwin', 'the baseline is for macOS');
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/?seed=42&turn=125&stop=loc_lykos&select=loc_lykos');
+  await page.goto(`/?seed=42&turn=${String(REVOLT_SEASON)}&stop=loc_lykos&select=loc_lykos`);
   await expect(scene(page)).toHaveAttribute('data-at', 'loc_lykos', { timeout: 45_000 });
   await expect(scene(page)).toHaveAttribute('data-peel', '1');
   await expect(card(page)).toHaveCSS('opacity', '1');

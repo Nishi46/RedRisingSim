@@ -6,16 +6,18 @@ import {
   GARRISON_FLOOR,
   GRANT_RELATION_GAIN,
   REPEAT_PENALTY,
+  REVEAL_POWER_MIN,
   ALLY_RELATION_GAIN,
   ARBITRATE_RELATION_GAIN,
   CRACKDOWN_OPPRESSION,
-  CRACKDOWN_RESENTMENT,
+  CRACKDOWN_UNREST_MIN,
   CRACKDOWN_UNREST,
   INVEST_SPEND,
   KNIGHTS_CELL_DAMAGE,
   LIE_RESENTMENT,
   LIE_SONS_POWER,
   MILITARY_PER_WEALTH,
+  MARCH_RESERVE_MIN,
   PETITION_POWER_GAIN,
   PETITION_RELATION_GAIN,
   PUNISH_POWER_LOSS,
@@ -94,6 +96,16 @@ describe('claims', () => {
       if (bellona) bellona.reserve = 5;
     });
     expect(hasOption(broken, 'fac_bellona', 'attack', 'fac_augustus')).toBe(false);
+  });
+
+  it('never with an empty reserve: garrisons hold ground, they do not march', () => {
+    const garrisoned = lostSeat((d) => {
+      const bellona = d.world.factions.fac_bellona;
+      const phobos = d.world.locations.loc_phobos;
+      if (bellona) bellona.reserve = MARCH_RESERVE_MIN - 1;
+      if (phobos) Object.assign(phobos, { controller: 'fac_bellona', garrison: 200 });
+    });
+    expect(hasOption(garrisoned, 'fac_bellona', 'attack', 'fac_augustus')).toBe(false);
   });
 
   it('land the Sons have seized is a target however old the quarrel', () => {
@@ -357,11 +369,11 @@ describe('house actions', () => {
     expect(lastEvent(next)?.type).toBe('petition');
   });
 
-  it('crackdown hits a controlled location with unrest >= 50 and cites this season’s shortfall', () => {
+  it('crackdown hits a controlled location with unrest >= CRACKDOWN_UNREST_MIN and cites this season’s shortfall', () => {
     expect(hasOption(fixtureState(), 'fac_augustus', 'crackdown')).toBe(false);
     const state = fixtureState((d) => {
       d.turn = 2;
-      (d.world.locations.loc_lykos as { unrest: number }).unrest = 70;
+      (d.world.locations.loc_lykos as { unrest: number }).unrest = CRACKDOWN_UNREST_MIN;
       emit(d, { type: 'quota_shortfall', text: 'short', refs: ['loc_lykos', 'fac_sovereign'] });
     });
     const opt = option(state, 'fac_augustus', 'crackdown');
@@ -369,21 +381,20 @@ describe('house actions', () => {
     const { state: next } = execute(state, 'fac_augustus', opt);
     const lykos = next.world.locations.loc_lykos;
     expect(lykos?.oppression).toBe(60 + CRACKDOWN_OPPRESSION);
-    expect(lykos?.unrest).toBe(70 + CRACKDOWN_UNREST);
-    expect(lykos?.resentment).toBe(55 + CRACKDOWN_RESENTMENT);
+    expect(lykos?.unrest).toBe(CRACKDOWN_UNREST_MIN + CRACKDOWN_UNREST);
+    expect(lykos?.resentment).toBe(55); // it follows oppression later (§7.2)
     expect(lastEvent(next)).toMatchObject({ type: 'crackdown', causes: ['we_00001'] });
     expect(lastEvent(next)?.refs).toEqual(expect.arrayContaining(['loc_lykos', 'fac_augustus']));
   });
 
   it('crackdown clamps meters to 0..100', () => {
     const state = fixtureState((d) => {
-      const l = d.world.locations.loc_lykos as { unrest: number; oppression: number; resentment: number };
+      const l = d.world.locations.loc_lykos as { unrest: number; oppression: number };
       l.unrest = 100;
       l.oppression = 98;
-      l.resentment = 99;
     });
     const { state: next } = execute(state, 'fac_augustus', option(state, 'fac_augustus', 'crackdown'));
-    expect(next.world.locations.loc_lykos).toMatchObject({ oppression: 100, resentment: 100, unrest: 90 });
+    expect(next.world.locations.loc_lykos).toMatchObject({ oppression: 100, unrest: 90 });
   });
 });
 
@@ -505,7 +516,7 @@ describe('the Sovereign', () => {
 describe('the Sons of Ares', () => {
   it('only recruit, sabotage, riot, reveal or idle', () => {
     const state = fixtureState((d) => {
-      (d.world.factions.fac_sons as { power: number }).power = 50;
+      (d.world.factions.fac_sons as { power: number }).power = REVEAL_POWER_MIN;
     });
     const actions = new Set(scoreOptions(state, 'fac_sons').map((o) => o.action));
     for (const a of actions) expect(['recruit', 'sabotage', 'riot', 'reveal', 'idle']).toContain(a);
@@ -543,13 +554,13 @@ describe('the Sons of Ares', () => {
     expect(lastEvent(next)?.type).toBe('riot');
   });
 
-  it('reveal needs power >= 40, happens once, and hits every mining location', () => {
+  it('reveal needs power >= REVEAL_POWER_MIN, happens once, and hits every mining location', () => {
     const weak = fixtureState((d) => {
-      (d.world.factions.fac_sons as { power: number }).power = 39;
+      (d.world.factions.fac_sons as { power: number }).power = REVEAL_POWER_MIN - 1;
     });
     expect(hasOption(weak, 'fac_sons', 'reveal')).toBe(false);
     const state = fixtureState((d) => {
-      (d.world.factions.fac_sons as { power: number }).power = 40;
+      (d.world.factions.fac_sons as { power: number }).power = REVEAL_POWER_MIN;
       emit(d, { type: 'recruit', text: 'recruit', refs: ['fac_sons', 'loc_lykos'] });
     });
     const opt = option(state, 'fac_sons', 'reveal');
@@ -557,7 +568,7 @@ describe('the Sons of Ares', () => {
     expect(next.world.lieRevealed).toBe(true);
     expect(next.world.locations.loc_lykos?.resentment).toBe(55 + LIE_RESENTMENT);
     expect(next.world.locations.loc_olympia?.resentment).toBe(20);
-    expect(next.world.factions.fac_sons?.power).toBe(40 + LIE_SONS_POWER);
+    expect(next.world.factions.fac_sons?.power).toBe(REVEAL_POWER_MIN + LIE_SONS_POWER);
     expect(lastEvent(next)).toMatchObject({ type: 'lie_revealed', causes: ['we_00001'] });
     expect(lastEvent(next)?.refs).toEqual(
       expect.arrayContaining(['fac_sons', 'fac_sovereign', 'fac_augustus', 'fac_bellona', 'loc_lykos']),
@@ -610,7 +621,7 @@ describe('factionAITick', () => {
 
   it('keeps relations symmetric and in range, meters in range, no NaN, over many seasons', () => {
     let state = fixtureState((d) => {
-      (d.world.factions.fac_sons as { power: number }).power = 45;
+      (d.world.factions.fac_sons as { power: number }).power = REVEAL_POWER_MIN;
     });
     for (let t = 0; t < 60; t++) {
       state = runSystem(state, (d) => {

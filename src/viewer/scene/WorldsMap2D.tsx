@@ -72,7 +72,7 @@ export function WorldsMap2D() {
       ref={ref}
       role="group"
       aria-label="Flat map of the worlds"
-      className="map2d absolute inset-x-0 top-14 bottom-0"
+      className="map2d absolute inset-x-0 top-14 bottom-0 max-lg:top-24"
     >
       <svg
         viewBox={`0 0 ${String(VIEW.w)} ${String(VIEW.h)}`}
@@ -83,7 +83,7 @@ export function WorldsMap2D() {
         <Backdrop onWorld={pickWorld} />
         <Marks model={model} onPlace={pickPlace} onStandard={pickStandard} />
       </svg>
-      <p className="pointer-events-none absolute bottom-2 left-3 m-0 text-[11px] leading-4 text-text-faint italic">
+      <p className="pointer-events-none absolute bottom-2 left-3 m-0 max-lg:max-w-[calc(100%-120px)] text-[11px] leading-4 text-text-faint italic">
         Above, the green Mars the Golds made generations ago.
         <br />
         <span className="text-sons">Below, the Reds who are told the surface is still poison.</span>

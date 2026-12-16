@@ -1,11 +1,12 @@
 // The timeline bar (viewer.md § Timeline): brand, seed, transport, speed, scrubber and the season readout.
-// Not built yet: marks on the scrubber, and shortcuts beyond the native controls.
+// The marks on the scrubber are in timeline/ScrubberMarks. Not built yet: shortcuts beyond the native controls.
 
 import { seasonLabel } from '../../sim';
 import { canStepBack, currentState, type Speed } from '../worldStore';
 import { seasonReadout } from '../format';
 import { useViewer } from '../StoreContext';
 import { SeedControl } from './SeedControl';
+import { ScrubberMarks } from './timeline/ScrubberMarks';
 
 const SPEEDS: readonly Speed[] = [1, 4, 16];
 
@@ -32,11 +33,11 @@ export function Timeline() {
   const { stepBack, stepForward, togglePlay, setSpeed, scrubTo } = useViewer((s) => s);
 
   const readout = seasonReadout(cursor, startYear, maxSeasons);
-  const done = maxSeasons > 0 ? (cursor / maxSeasons) * 100 : 0;
+  const computedShare = maxSeasons > 0 ? (computed / maxSeasons) * 100 : 0;
 
   return (
-    <header className="panel z-20 col-span-full flex items-center gap-3 px-4" aria-label="Timeline">
-      <div className="flex items-center gap-2.5 border-r border-hairline pr-3">
+    <header className="timeline panel z-20 col-span-full flex items-center gap-3 px-4" aria-label="Timeline">
+      <div className="flex items-center gap-2.5 border-r border-hairline pr-3 max-sm:border-r-0">
         <BrandMark />
         <div>
           <h1 className="m-0 font-display text-[17px] leading-5 font-semibold tracking-[0.16em]">RED RISING</h1>
@@ -78,25 +79,35 @@ export function Timeline() {
               </button>
             ))}
           </span>
-          <input
-            className="scrubber flex-1"
-            type="range"
-            min={0}
-            max={maxSeasons}
-            step={1}
-            value={cursor}
-            aria-label="Season"
-            aria-valuetext={seasonLabel(cursor, startYear) + ' PCE'}
-            title={`${String(computed)} seasons computed`}
-            style={{ ['--done' as string]: `${String(done)}%` }}
-            onChange={(e) => {
-              scrubTo(Number(e.target.value));
-            }}
-          />
+          <div className="scrubber-cell">
+            <div className="scrubber-scale" aria-hidden="true">
+              <div
+                className="scrubber-computed"
+                data-testid="computed-seasons"
+                style={{ width: `${String(computedShare)}%` }}
+              />
+            </div>
+            <input
+              className="scrubber"
+              type="range"
+              min={0}
+              max={maxSeasons}
+              step={1}
+              value={cursor}
+              aria-label="Season"
+              aria-valuetext={seasonLabel(cursor, startYear) + ' PCE'}
+              title={`${String(computed)} seasons computed`}
+              onChange={(e) => {
+                scrubTo(Number(e.target.value));
+              }}
+            />
+            <ScrubberMarks />
+          </div>
         </>
       )}
+      {/* Wide enough for the longest year (DCCLXXXVIII), so the scrubber doesn't resize under a drag or while playing. */}
       <div
-        className={`text-right leading-tight ${cinematic ? '' : 'ml-auto'}`}
+        className={`text-right leading-tight ${cinematic ? '' : 'ml-auto min-w-[200px]'}`}
         data-testid="season-readout"
         aria-live="polite"
       >

@@ -1,10 +1,11 @@
 {
-  "version": 2,
+  "version": 3,
   "seed": 42,
   "turn": 0,
   "startYear": 737,
   "world": {
     "quota": 100,
+    "yearsShort": 0,
     "locations": {
       "loc_lykos": {
         "id": "loc_lykos",
