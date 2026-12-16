@@ -29,7 +29,7 @@ How the Red Rising Sim is built, from stack to formulas to tickets. Read [VISION
 | Worlds view (3D) | **three** 0.187 + **@react-three/fiber** 9 + **@react-three/drei** 10, in `src/viewer/scene/` only | Declarative three.js in React, so the scene re-renders from the same store and selectors as the panels. drei gives tested pieces (camera controls, `Html` labels, `Line`, `Billboard`) instead of hand-rolled ones. Loaded as a lazy chunk on the Worlds tab. |
 | Worlds fallback (2D) | **SVG in React**, drawn from the same scene layout | Only when WebGL is missing or lost. No library needed for nine places and seven standards. |
 | Fonts | **@fontsource/cinzel**, **@fontsource/ibm-plex-sans**, **@fontsource/ibm-plex-mono** | Bundled with the app: works offline, no CDN |
-| Charts | **Recharts** | Faction power over time, unrest lines, economy series. Simple React API |
+| Charts | **Hand-drawn SVG in React** (`src/viewer/panels/ledgers/`) | Four small charts with a season cursor, temperament line styles and a heatmap: a shared frame in a fixed viewBox is simpler than a chart library, lays out the same in tests, and uses the tokens directly |
 | Immutable updates | **Immer** (`produce`) inside the sim | Write readable "mutating" code while still returning new state; works headless |
 | Unit tests | **Vitest** | Native to Vite, fast, same config |
 | Property tests | **fast-check** | Invariants hold for random seeds and random choices |
@@ -617,7 +617,7 @@ Estimates assume evenings/weekends, solo. Each ticket is roughly one PR.
 | 2.10 | 2D fallback (`WorldsMap2D`) from the same layout and props, inside the shell | With WebGL disabled in Playwright, the Worlds cell shows the flat map and its one-line note while the other panels stay; selecting Augustus gives it gold rings and picking `we_01278` gives the Sons, Lykos and the Rim dashed event rings |
 | 2.11 | Inspector panel on the selectors, with ties that fly the camera | Clicking any standard, place or tie explains what it is and what it's tied to, and flies to ties |
 | 2.12 | Chronicle + Why panels, halos and framing | Clicking a revolt shows its full chain of causes; a cross-world event frames every world it refs |
-| 2.13 | Ledgers and Society tabs (Recharts) | Scrubbing to season 125 moves every chart's cursor to x = 125 and its tooltip shows that season's values from `factionSeries` / `he3Series` for seed 42 |
+| 2.13 | Ledgers and Society tabs (SVG charts) | Scrubbing to season 125 moves every chart's cursor to x = 125 and its tooltip shows that season's values from `factionSeries` / `he3Series` for seed 42 |
 | 2.14 | Hand of Fate tab on the interventions | "Kill Nero au Augustus at season 10" from the UI visibly changes the history that follows |
 | 2.15 | URL state, Playwright smoke, local production build | **Living World milestone:** run it locally, fly to any world in any seed, and ask "why?" about anything |
 
