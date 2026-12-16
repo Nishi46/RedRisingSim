@@ -11,7 +11,9 @@ import type { FacId, LocId } from '../../sim';
 import { useViewer } from '../StoreContext';
 import { currentState } from '../worldStore';
 import { FAR, FOV_DEG, NEAR, layoutAtStop } from './camera';
+import { peelTarget } from './cutaway';
 import { buildLayout } from './layout';
+import { LieCard } from './LieCard';
 import { stopKey, up } from './navigation';
 import type { BodyId, CameraStop, CameraView, Vec3 } from './types';
 import { Arcs, HE3_NOTE_AT, He3Lane, he3Lane } from './three/Arcs';
@@ -58,6 +60,7 @@ export default function WorldsScene({ onContextLost }: WorldsSceneProps) {
   const labels = useRef<HTMLDivElement>(null);
   const perf = useRef<HTMLDivElement>(null);
   const view = useRef<CameraView | null>(null);
+  const peel = useRef<number>(peelTarget(stop)); // arriving here from another tab is a cut, so it starts where it ends
   const viewport = useCellViewport(root);
   const reduced = useReducedMotion();
   const fontsReady = useFontsReady();
@@ -91,7 +94,8 @@ export default function WorldsScene({ onContextLost }: WorldsSceneProps) {
   );
   const ships = lane && lenses.includes('he3') ? torchshipCount(state.world.ledger.shipped) : 0;
   const pulsingRings = lenses.includes('places') && revoltPlaces(state).size > 0;
-  const moving = !reduced && (ships > 0 || wars.length > 0 || pulsingRings);
+  const atLykos = peelTarget(stop) === 1;
+  const moving = !reduced && (ships > 0 || wars.length > 0 || pulsingRings || atLykos);
 
   // A tooltip belongs to the stop it opened at: the thing under the pointer may have gone with the old one.
   const [tip, setTip] = useState<(TipAnchor & { stop: CameraStop }) | null>(null);
@@ -150,7 +154,7 @@ export default function WorldsScene({ onContextLost }: WorldsSceneProps) {
     else if (spec.kind === 'standard') pickHouse(spec.id as FacId);
   };
 
-  const marks = drawn && { state, layout: drawn, stop, highlights, tokens, textures, reduced, onHover };
+  const marks = drawn && { peel, state, layout: drawn, stop, highlights, tokens, textures, reduced, onHover };
   const halos = specs.filter((s) => isHighlighted(highlights, s.id));
   return (
     <div
@@ -185,7 +189,16 @@ export default function WorldsScene({ onContextLost }: WorldsSceneProps) {
             root={root}
             onDrag={closeTip}
           />
-          <Worlds tokens={tokens} textures={textures} onPick={pickBody} onHover={onHover} />
+          <Worlds
+            stop={stop}
+            peel={peel}
+            root={root}
+            reduced={reduced}
+            tokens={tokens}
+            textures={textures}
+            onPick={pickBody}
+            onHover={onHover}
+          />
           {lenses.includes('places') && <Places {...marks} onPick={pickPlace} />}
           {/* Banners carry a Cinzel initial, so they wait for the font. */}
           {lenses.includes('standards') && fontsReady && <Standards {...marks} dropped={dropped} onPick={pickHouse} />}
@@ -211,6 +224,7 @@ export default function WorldsScene({ onContextLost }: WorldsSceneProps) {
             root={root}
             container={labels}
             view={view}
+            peel={peel}
             onDropped={onDropped}
             specs={specs}
             layout={marks.layout}
@@ -224,6 +238,7 @@ export default function WorldsScene({ onContextLost }: WorldsSceneProps) {
         </Canvas>
       )}
       <Labels specs={specs} container={labels} onPick={pickLabel} onTip={onLabelTip} />
+      <LieCard shown={atLykos} />
       {tip && tipText && <Tooltip at={tip} text={tipText} onClose={closeTip} />}
       {showPerf && (
         <div

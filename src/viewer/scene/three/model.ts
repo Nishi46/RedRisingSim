@@ -6,6 +6,7 @@ import { buildGraph } from '../../graph/buildGraph';
 import { eventEntities } from '../../selectors';
 import type { Picked } from '../../worldStore';
 import { arrowOrder, placeLabelVisible, facing, type LabelKind, type OrderItem } from '../labels';
+import { groundGone } from '../cutaway';
 import { WORLD_NAMES, shortHouse, shortPlace } from '../names';
 import { BODIES, buildLayout, placeList, standardList, worldOf } from '../layout';
 import { add, distance as dist, dot, scale, sub } from '../projection';
@@ -123,11 +124,11 @@ export function focusWorld(stop: CameraStop, layout: SceneLayout): WorldId | nul
 
 /** Place markers are read at the World and Place stops; at the far stops only highlighted ones show. */
 export const markerShown = (p: PlaceLayout, stop: CameraStop, h: Highlights): boolean =>
-  stop.kind === 'world' || stop.kind === 'place' || isHighlighted(h, p.id);
+  !groundGone(p, stop) && (stop.kind === 'world' || stop.kind === 'place' || isHighlighted(h, p.id));
 
 function placeLabelled(p: PlaceLayout, stop: CameraStop, focus: WorldId | null, h: Highlights): boolean {
   if (stop.kind === 'frame') return isHighlighted(h, p.id);
-  if (stop.kind === 'system') return false;
+  if (stop.kind === 'system' || groundGone(p, stop)) return false;
   return worldOf(p.body) === focus || (focus === 'earth' && p.body === 'luna');
 }
 

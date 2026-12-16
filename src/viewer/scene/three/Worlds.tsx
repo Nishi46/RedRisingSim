@@ -1,10 +1,9 @@
-// The sky and the bodies: nothing here changes between seasons, so it renders once.
+// The sky and the bodies: nothing here changes between seasons, only Mars at Lykos (Cutaway.tsx).
 
 import type { ThreeEvent } from '@react-three/fiber';
 import { memo, useMemo } from 'react';
 import {
   AdditiveBlending,
-  BackSide,
   BufferGeometry,
   DoubleSide,
   Float32BufferAttribute,
@@ -16,11 +15,12 @@ import {
 import { BODIES, SATURN_RING, latLonDir } from '../layout';
 import { distance } from '../projection';
 import type { BodyId, Vec3 } from '../types';
+import { Mars, type MarsProps } from './Cutaway';
 import type { OnHover } from './model';
 import { sceneRandom, type SceneTextures } from './textures';
 import type { Tokens } from './tokens';
 
-export interface WorldsProps {
+export interface WorldsProps extends Pick<MarsProps, 'stop' | 'peel' | 'root' | 'reduced'> {
   tokens: Tokens;
   textures: SceneTextures;
   onPick: (body: BodyId) => void;
@@ -88,7 +88,16 @@ function Orbit({ center, radius, tilt, color }: { center: Vec3; radius: number; 
   return <primitive object={line} position={center} rotation={[0, 0, tilt]} />;
 }
 
-export const Worlds = memo(function Worlds({ tokens, textures, onPick, onHover }: WorldsProps) {
+export const Worlds = memo(function Worlds({
+  stop,
+  peel,
+  root,
+  reduced,
+  tokens,
+  textures,
+  onPick,
+  onHover,
+}: WorldsProps) {
   const stars = useMemo(starGeometry, []);
   const belt = useMemo(beltGeometry, []);
   const ring = useMemo(ringGeometry, []);
@@ -143,14 +152,15 @@ export const Worlds = memo(function Worlds({ tokens, textures, onPick, onHover }
           emissiveIntensity={0.6}
         />
       </mesh>
-      <mesh position={mars.pos} {...pick('mars')}>
-        <sphereGeometry args={[mars.r, 96, 64]} />
-        <meshStandardMaterial map={textures.mars} roughness={0.95} />
-      </mesh>
-      <mesh position={mars.pos}>
-        <sphereGeometry args={[mars.r * 1.036, 64, 48]} />
-        <meshBasicMaterial color={tokens.marsRust} transparent opacity={0.08} side={BackSide} />
-      </mesh>
+      <Mars
+        stop={stop}
+        peel={peel}
+        root={root}
+        tokens={tokens}
+        textures={textures}
+        reduced={reduced}
+        handlers={pick('mars')}
+      />
       <mesh position={phobos.pos} {...pick('phobos')}>
         <sphereGeometry args={[phobos.r, 48, 32]} />
         <meshStandardMaterial map={textures.luna} roughness={0.95} />

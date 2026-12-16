@@ -1,7 +1,7 @@
 // What stands on the worlds: place markers, house standards with their tethers, and the halos.
 
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, type RefObject } from 'react';
 import { BufferGeometry, OctahedronGeometry, Vector3, type Sprite } from 'three';
 import type { FacId, GameState, LocId } from '../../../sim';
 import { standardScaleAt } from '../camera';
@@ -9,6 +9,7 @@ import { shortHouse } from '../names';
 import { BODIES, placeList, standardList } from '../layout';
 import { BANNER_ASPECT, add, scale, standardBaseScale } from '../projection';
 import type { CameraStop, PlaceLayout, SceneLayout, StandardLayout, Vec3 } from '../types';
+import { Sinking } from './Cutaway';
 import {
   heatRgb,
   isHighlighted,
@@ -31,6 +32,8 @@ export interface MarksProps {
   tokens: Tokens;
   textures: SceneTextures;
   reduced: boolean;
+  /** How open the Lykos cutaway is, 0..1. */
+  peel: RefObject<number>;
   /** What's under the pointer, or null. */
   onHover: OnHover;
 }
@@ -87,14 +90,14 @@ function PlaceRing({ place, revolt, textures, reduced }: PlaceRingProps) {
 export const PULSE = (2 * Math.PI) / 1.6;
 
 export function Places(props: MarksProps & { onPick: (id: LocId) => void }) {
-  const { state, layout, stop, highlights, tokens, textures, reduced, onPick, onHover } = props;
+  const { state, layout, stop, highlights, tokens, textures, reduced, peel, onPick, onHover } = props;
   const stops = useMemo(() => heatStops(tokens), [tokens]);
   const revolts = useMemo(() => revoltPlaces(state), [state]);
   return placeList(layout)
     .filter((p) => markerShown(p, stop, highlights))
     .map((p) => {
       return (
-        <group key={p.id}>
+        <Sinking key={p.id} id={p.id} peel={peel}>
           <mesh
             geometry={MARKER}
             position={lifted(p)}
@@ -108,7 +111,7 @@ export function Places(props: MarksProps & { onPick: (id: LocId) => void }) {
             <meshBasicMaterial color={cssRgb(heatRgb(state.world.locations[p.id]?.unrest ?? 0, stops))} />
           </mesh>
           <PlaceRing place={p} revolt={revolts.has(p.id)} textures={textures} reduced={reduced} />
-        </group>
+        </Sinking>
       );
     });
 }
@@ -196,15 +199,17 @@ const PLACE_HALO = 0.064;
 
 /** Two gold rings on the selection, one dashed ring on what a picked event refs. Drawn over everything. */
 export function Halos(
-  props: Pick<MarksProps, 'layout' | 'stop' | 'highlights' | 'textures'> & {
+  props: Pick<MarksProps, 'layout' | 'stop' | 'highlights' | 'textures' | 'peel'> & {
     dropped: ReadonlySet<string>;
     places: boolean;
     standards: boolean;
   },
 ) {
-  const { layout, stop, highlights, textures, dropped, places, standards } = props;
+  const { layout, stop, highlights, textures, peel, dropped, places, standards } = props;
   const marks = [
-    ...(places ? placeList(layout) : []).map((p) => ({ id: p.id, pos: lifted(p), size: PLACE_HALO, centerY: 0.5 })),
+    ...(places ? placeList(layout) : [])
+      .filter((p) => markerShown(p, stop, highlights))
+      .map((p) => ({ id: p.id, pos: lifted(p), size: PLACE_HALO, centerY: 0.5 })),
     ...(standards ? standardList(layout) : [])
       .filter((s) => !dropped.has(s.id))
       .map((s) => ({
@@ -215,14 +220,16 @@ export function Halos(
       })),
   ].filter((m) => isHighlighted(highlights, m.id));
   return marks.map((m) => (
-    <sprite key={m.id} position={m.pos} scale={m.size} center-x={0.5} center-y={m.centerY} renderOrder={2}>
-      <spriteMaterial
-        map={highlights.selected === m.id ? textures.selectedRing : textures.eventRing}
-        transparent
-        depthTest={false}
-        depthWrite={false}
-        sizeAttenuation={false}
-      />
-    </sprite>
+    <Sinking key={m.id} id={m.id} peel={peel}>
+      <sprite position={m.pos} scale={m.size} center-x={0.5} center-y={m.centerY} renderOrder={2}>
+        <spriteMaterial
+          map={highlights.selected === m.id ? textures.selectedRing : textures.eventRing}
+          transparent
+          depthTest={false}
+          depthWrite={false}
+          sizeAttenuation={false}
+        />
+      </sprite>
+    </Sinking>
   ));
 }

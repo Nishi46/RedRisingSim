@@ -4,7 +4,6 @@ import {
   LIMB_FACING,
   arrowOrder,
   facing,
-  lieCardRect,
   overlaps,
   placeLabelVisible,
   placeLabels,
@@ -155,7 +154,10 @@ describe('placeLabels', () => {
   });
 
   it('treats the Lie card as an obstacle', () => {
-    const lie: Obstacle = { kind: 'lie', rect: lieCardRect(CELL) };
+    const lie: Obstacle = {
+      kind: 'lie',
+      rect: { x: CELL.x + CELL.w / 2 - 178, y: CELL.y + CELL.h - 80, w: 356, h: 62 },
+    };
     const x = CELL.x + CELL.w / 2;
     const y = lie.rect.y - 14; // the below slot would land on the card
     const r = placeLabels({ labels: [place('loc_lykos', x, y)], obstacles: [lie], cell: CELL, stopKind: 'place' });
@@ -169,21 +171,16 @@ describe('placeLabels', () => {
     const atPlace = placeLabels({ labels: [hidden, other], obstacles: [CRUMBS], cell: CELL, stopKind: 'place' });
     expect(atPlace[0]).toMatchObject({ state: 'ghost', dropped: true });
     expect(atPlace[1]?.state).toBe('placed');
+    // The pole may clear the breadcrumb while the banner above it doesn't.
+    const poking = standard('fac_poking', CRUMBS.rect.x + 40, CRUMBS.rect.y + CRUMBS.rect.h + 20);
+    const half = placeLabels({ labels: [poking], obstacles: [CRUMBS], cell: CELL, stopKind: 'place' });
+    expect(half[0]?.dropped).toBe(true);
     const atWorld = placeLabels({ labels: [hidden], obstacles: [CRUMBS], cell: CELL, stopKind: 'world' });
     expect(atWorld[0]?.dropped).toBe(false);
   });
 
   it('is deterministic', () => {
     expect(placeLabels({ labels, obstacles, cell: CELL, stopKind: 'world' })).toEqual(result);
-  });
-});
-
-describe('lieCardRect', () => {
-  it('sits centred at the bottom of the cell, inside it', () => {
-    const r = lieCardRect(CELL);
-    expect(r.x + r.w / 2).toBeCloseTo(CELL.x + CELL.w / 2, 9);
-    expect(r.y + r.h).toBeCloseTo(CELL.y + CELL.h - 18, 9);
-    expect(r.w).toBeLessThanOrEqual(CELL.w);
   });
 });
 

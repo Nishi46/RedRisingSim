@@ -24,7 +24,7 @@ function Tabs() {
   const setTab = useViewer((s) => s.setTab);
   return (
     <div
-      className="relative z-10 col-start-2 row-start-2 flex self-start justify-self-center"
+      className="relative z-10 col-start-2 row-start-2 mr-2 flex self-start justify-self-end"
       role="tablist"
       aria-label="Views"
     >

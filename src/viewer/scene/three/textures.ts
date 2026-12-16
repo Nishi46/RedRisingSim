@@ -96,6 +96,67 @@ function ring(color: string, width: number, opts: { dash?: number[]; double?: bo
   });
 }
 
+/** Depth bands on a cut face, as fractions of Mars's radius: the made-green skin, the rust, then the crust. */
+const CRUST_BANDS: readonly (readonly [number, WorldShade])[] = [
+  [1, 'marsGreen'],
+  [0.975, 'marsHi'],
+  [0.93, 'marsMid'],
+  [0.84, 'crust1'],
+  [0.68, 'crust2'],
+  [0.48, 'crust3'],
+  [0.3, 'crustBase'],
+];
+/** The mine's shafts and galleries: [fraction of the radius, pixels down]. They meet about two-thirds of the way out. */
+const SHAFTS: readonly (readonly (readonly [number, number])[])[] = [
+  [
+    [0.9, -6],
+    [0.74, -10],
+    [0.66, 8],
+    [0.58, 2],
+  ],
+  [
+    [0.74, -10],
+    [0.68, -42],
+    [0.6, -50],
+  ],
+  [
+    [0.66, 8],
+    [0.62, 44],
+  ],
+];
+const LAMPS: readonly (readonly [number, number])[] = [
+  [0.58, 2],
+  [0.6, -50],
+  [0.62, 44],
+  [0.66, 8],
+];
+
+/** A cut face. The cap uses the right half of the disc: its centre is Mars's, its rim the surface. */
+function crustTexture(t: Tokens): Texture {
+  return canvasTexture(512, 512, (ctx) => {
+    const R = 256;
+    const at = ([depth, down]: readonly [number, number]) => [R + R * depth, R + down] as const;
+    for (const [edge, shade] of CRUST_BANDS) {
+      ctx.fillStyle = t[shade];
+      ctx.beginPath();
+      ctx.arc(R, R, R * edge, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.strokeStyle = ctx.fillStyle = ctx.shadowColor = t.heat100;
+    ctx.lineWidth = 3;
+    ctx.shadowBlur = 14;
+    for (const shaft of SHAFTS) {
+      trace(ctx, shaft.map(at));
+      ctx.stroke();
+    }
+    for (const lamp of LAMPS) {
+      ctx.beginPath();
+      ctx.arc(...at(lamp), 5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  });
+}
+
 function paintTextures(t: Tokens) {
   const w = Object.fromEntries(WORLD_SHADES.map((k) => [k, rgbOf(t[k])])) as Record<WorldShade, Rgb>;
   const random = sceneRandom(42);
@@ -127,6 +188,8 @@ function paintTextures(t: Tokens) {
         ctx.fillRect(x, 0, 1, 4);
       }
     }),
+    crust: crustTexture(t),
+    mineGlow: glow(t.heat100),
     sunGlow: glow(t.sun),
     shipGlow: glow(t.he3),
     calmRing: ring(t.ring, 6),

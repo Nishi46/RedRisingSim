@@ -54,7 +54,7 @@ export interface PlacedLabel {
   /** placed: shown at rect; ghost: invisible but focusable, shown at rect when focused; hidden: not in the view. */
   state: 'placed' | 'ghost' | 'hidden';
   rect: Rect;
-  /** A standard whose pole sits under the breadcrumb at a Place stop: draw no banner, ghost its label. */
+  /** A standard whose pole or banner sits under the breadcrumb or the tabs at a Place stop: draw no banner, ghost its label. */
   dropped: boolean;
 }
 
@@ -97,7 +97,13 @@ export function placeLabels(input: PlaceLabelsInput): PlacedLabel[] {
   const crumbs = obstacles.filter((o) => o.kind === 'crumbs').map((o) => o.rect);
   const dropped = new Set(
     stopKind === 'place'
-      ? labels.filter((l) => l.kind === 'standard' && crumbs.some((c) => contains(c, l.anchor))).map((l) => l.id)
+      ? labels
+          .filter(
+            (l) =>
+              l.kind === 'standard' &&
+              crumbs.some((c) => contains(c, l.anchor) || (l.marker && overlaps(c, l.marker, 0))),
+          )
+          .map((l) => l.id)
       : [],
   );
   const visible = labels.filter((l) => contains(cell, l.anchor));
@@ -144,19 +150,6 @@ export function facing(cameraPos: Vec3, point: Vec3, normal: Vec3): number {
 /** A place label shows only when its place faces the camera enough; a highlighted one shows up to the limb itself. */
 export const placeLabelVisible = (facingValue: number, highlighted: boolean): boolean =>
   facingValue >= (highlighted ? 0 : LIMB_FACING);
-
-// ---- View chrome ----
-
-/** The Lie card's default size: two 20 px lines, 10 px padding, at most 560 px wide. */
-export const LIE_CARD_SIZE = { w: 560, h: 62 } as const;
-/** The Lie card floats this far above the cell's bottom edge. */
-export const LIE_CARD_BOTTOM = 18;
-
-/** Where the Lie card sits (centred at the bottom of the cell), so labels can avoid it. Pass a measured size. */
-export function lieCardRect(cell: Rect, size: { w: number; h: number } = LIE_CARD_SIZE): Rect {
-  const w = Math.min(size.w, cell.w);
-  return { x: cell.x + cell.w / 2 - w / 2, y: cell.y + cell.h - LIE_CARD_BOTTOM - size.h, w, h: size.h };
-}
 
 // ---- Arrow order ----
 

@@ -232,6 +232,15 @@
   }
 }
 
+/* The Lie card waits for the camera, then fades in. [data-at] is the stop the 3D camera has arrived at. */
+.lie-card {
+  opacity: 0;
+}
+[data-at='loc_lykos'] .lie-card {
+  opacity: 1;
+  transition: opacity 600ms ease-out 900ms;
+}
+
 /* The season scrubber: a gold hairline with a gold diamond knob. */
 .scrubber {
   appearance: none;
@@ -282,6 +291,7 @@
   *::before,
   *::after {
     transition-duration: 0ms !important;
+    transition-delay: 0ms !important;
     animation-duration: 0ms !important;
   }
 }

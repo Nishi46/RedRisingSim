@@ -9,6 +9,7 @@ import { placeLabels, type LabelInput, type Obstacle } from '../labels';
 import { BODIES, standardList } from '../layout';
 import { project, pxPerUnit, standardRect } from '../projection';
 import type { BodyId, CameraStop, CameraView, Rect, SceneLayout, Vec3, Viewport } from '../types';
+import { sunk } from './Cutaway';
 import { labelDiscRadius, placeFacesCamera, type LabelSpec } from './model';
 
 const KIND_CLASS: Record<LabelSpec['kind'], string> = {
@@ -117,6 +118,7 @@ function toInput(
   size: { w: number; h: number },
   view: CameraView,
   { layout, stop, viewport, note }: PlacerInputs,
+  peel: number,
 ): LabelInput | null {
   const base = { id: spec.id, kind: spec.kind, size, priority: spec.selected || spec.event };
   const seen = (p: Vec3) => {
@@ -131,7 +133,7 @@ function toInput(
     case 'place': {
       const p = layout.places[spec.id as LocId];
       if (!p || !placeFacesCamera(p, view.position, stop, base.priority)) return null;
-      const at = seen(p.pos);
+      const at = seen(sunk(p.id, p.pos, peel));
       return at && { ...base, anchor: at, marker: boxAround(at.x, at.y, MARKER_PX) };
     }
     case 'standard': {
@@ -161,10 +163,9 @@ function chromeObstacles(root: HTMLElement): Obstacle[] {
     ...[...(main?.querySelectorAll('button') ?? [])]
       .filter((el) => !root.contains(el) && !el.closest('nav'))
       .map((el): [Obstacle['kind'], Element] => ['button', el]),
-    ...[...document.querySelectorAll('[role=tablist], [data-floating]')].map((el): [Obstacle['kind'], Element] => [
-      'button',
-      el,
-    ]),
+    // The tabs head the view like the breadcrumb, so a banner behind them is dropped the same way.
+    ...[...document.querySelectorAll('[role=tablist]')].map((el): [Obstacle['kind'], Element] => ['crumbs', el]),
+    ...[...document.querySelectorAll('[data-floating]')].map((el): [Obstacle['kind'], Element] => ['button', el]),
   ];
   return found.map(([kind, el]) => {
     const r = el.getBoundingClientRect();
@@ -176,12 +177,14 @@ export interface LabelPlacerProps extends PlacerInputs {
   root: RefObject<HTMLDivElement | null>;
   container: RefObject<HTMLDivElement | null>;
   view: RefObject<CameraView | null>;
+  /** How open the Lykos cutaway is: Lykos's label goes down with its marker. */
+  peel: RefObject<number>;
   /** Banners that sit under the breadcrumb at a Place stop and shouldn't be drawn. */
   onDropped: (ids: readonly string[]) => void;
 }
 
-export function LabelPlacer({ root, container, view, onDropped, ...inputs }: LabelPlacerProps) {
-  const last = useRef<{ view: CameraView; inputs: PlacerInputs } | null>(null);
+export function LabelPlacer({ root, container, view, peel, onDropped, ...inputs }: LabelPlacerProps) {
+  const last = useRef<{ view: CameraView; peel: number; inputs: PlacerInputs } | null>(null);
   const sizes = useRef(new Map<string, { w: number; h: number }>());
   const frames = useRef(0);
 
@@ -196,11 +199,11 @@ export function LabelPlacer({ root, container, view, onDropped, ...inputs }: Lab
     const now = view.current;
     if (!host || !container.current || !now) return;
 
-    if (last.current?.view !== now || !sameInputs(last.current.inputs, inputs)) {
+    if (last.current?.view !== now || last.current.peel !== peel.current || !sameInputs(last.current.inputs, inputs)) {
       const old = last.current?.inputs;
       // New fonts, or a window that crossed the touch-target width, change the labels' sizes.
       if (old && (old.fontsReady !== inputs.fontsReady || old.viewport !== inputs.viewport)) sizes.current.clear();
-      last.current = { view: now, inputs };
+      last.current = { view: now, peel: peel.current, inputs };
       place(host, container.current, now);
       host.dataset['camera'] = now.position.map((n) => n.toFixed(9)).join(',');
     }
@@ -224,7 +227,7 @@ export function LabelPlacer({ root, container, view, onDropped, ...inputs }: Lab
     };
     const wanted = specs.flatMap((spec) => {
       const el = elements.get(spec.id);
-      return (el && toInput(spec, measure(spec, el), now, inputs)) ?? [];
+      return (el && toInput(spec, measure(spec, el), now, inputs, peel.current)) ?? [];
     });
     const labelled = new Set(specs.map((s) => s.id));
     const bare: Obstacle[] = (banners ? standardList(layout) : [])

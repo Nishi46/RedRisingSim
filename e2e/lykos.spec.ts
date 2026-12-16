@@ -1,0 +1,40 @@
+import { expect, test, type Page } from '@playwright/test';
+
+// The Lykos cutaway (ticket 2.9) on seed 42 at season 125, when the Sons are in revolt there.
+
+const scene = (page: Page) => page.getByTestId('worlds-scene');
+const card = (page: Page) => page.getByTestId('lie-card');
+
+async function goToLykos(page: Page) {
+  await page.goto('/');
+  const s = scene(page);
+  await expect(s).toHaveAttribute('data-ready', 'true', { timeout: 45_000 });
+  await page.getByRole('slider', { name: 'Season', exact: true }).fill('125');
+  await s.getByRole('button', { name: /^Mars, world/ }).click();
+  await expect(s).toHaveAttribute('data-at', 'mars');
+  await s.getByRole('button', { name: /^Lykos, place/ }).click();
+  await expect(s).toHaveAttribute('data-stop', 'loc_lykos');
+}
+
+test('arriving at Lykos opens the wedge and shows the Lie; leaving closes both', async ({ page }) => {
+  await goToLykos(page);
+  const s = scene(page);
+  await expect(card(page)).toHaveCSS('opacity', '0'); // it waits for the camera
+  await expect(s).toHaveAttribute('data-at', 'loc_lykos');
+  await expect(s).toHaveAttribute('data-peel', '1');
+  await expect(card(page)).toHaveCSS('opacity', '1');
+  await expect(card(page)).toContainText('told the surface is still poison');
+
+  await page.getByRole('button', { name: 'Mars', exact: true }).click();
+  await expect(card(page)).toHaveCount(0);
+  await expect(s).toHaveAttribute('data-peel', '0');
+});
+
+test('the cutaway looks as designed', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await goToLykos(page);
+  await expect(scene(page)).toHaveAttribute('data-peel', '1');
+  await expect(card(page)).toHaveCSS('opacity', '1');
+  await page.mouse.move(0, 0);
+  await expect(page).toHaveScreenshot('lykos-cutaway.png', { maxDiffPixelRatio: 0.01 });
+});
