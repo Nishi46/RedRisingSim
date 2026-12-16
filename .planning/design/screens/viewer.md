@@ -167,6 +167,8 @@ Frame: a chronicle event whose places and houses span worlds frames all of them 
 - after the camera settles, a glass card fades in: *"Above, the green Mars the Golds made generations ago. / Below, the
   Reds who are told the surface is still poison."* (the second line in `--sons`).
 
+Places whose ground the wedge removes (Agea, Yorkton, the Institute) are hidden while it is open.
+
 Leaving Lykos closes the wedge. No other place has a cutaway, so the moment stays special.
 
 ### Layout is view data
