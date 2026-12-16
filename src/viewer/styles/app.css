@@ -81,6 +81,27 @@
   --shadow-pop: 0 8px 24px rgb(0 0 0 / 0.6);
 }
 
+/* Planet shades (tokens.md § Worlds), shared by the 3D scene and the flat map. Outside @theme: they are never utility
+   classes, and Tailwind would drop the ones it doesn't find in the source. */
+:root {
+  --world-mars-lit: #b8653c;
+  --world-mars: #8a3b20;
+  --world-mars-dark: #3a140b;
+  --world-mars-green: #6f8f52;
+  --world-crust-1: #7a2e1a;
+  --world-crust-2: #5a2214;
+  --world-crust-3: #3a1a12;
+  --world-crust-core: #2a0f09;
+  --world-earth-lit: #5e8fbd;
+  --world-earth: #2f5b85;
+  --world-earth-dark: #0d1b2a;
+  --world-luna-lit: #d9d5cc;
+  --world-luna-dark: #4b4943;
+  --world-saturn-lit: #e0c890;
+  --world-saturn-dark: #5c4a2a;
+  --world-saturn-ring: #b49a6a;
+}
+
 @layer base {
   html,
   body,
