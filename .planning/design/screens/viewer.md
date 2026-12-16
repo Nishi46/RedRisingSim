@@ -173,7 +173,7 @@ Leaving Lykos closes the wedge. No other place has a cutaway, so the moment stay
 - Bodies have fixed positions and radii; places have a latitude and longitude on their body
   (`src/viewer/scene/layout.ts`, which replaces the planned `graph/positions.ts`).
 - **Standards** stand in an arc above their world: houses with a seat in the middle, landless houses (only Mars has
-  them) at the ends, each tethered to its holdings. The Sons' torn standard stands off Mars's western limb at the
+  them) at the ends, each tethered to its holdings. The Sons' torn standard stands off Mars's western limb (below Mars at the System stop, clear of Luna) at the
   equator, tethered down to what they hold: low enough to read as "below", clear of the dock at every stop. A
   standard's world is its seat's world; a landless house stands over Mars.
 - A place with no coordinates (new content) goes on a fallback ring below Mars, so it still shows and can be clicked.

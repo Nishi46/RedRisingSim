@@ -472,7 +472,8 @@ interface WorldViewerState {
   history: GameState[];        // index = turn
   cursor: number;
   playing: boolean; speed: 1 | 4 | 16;
-  selection: { kind: 'node' | 'event'; id: string } | null;
+  selection: { kind: 'node'; id: string } | null;
+  event: string | null;                    // the picked chronicle event, kept beside the selection
   filters: { nodeTypes: Set<NodeType>; edgeTypes: Set<EdgeType>; tags: string[] };
   interventions: { turn: number; action: Intervention }[];
   view: { tab: 'worlds' | 'ledgers' | 'society' | 'fate'; stop: CameraStop; cinematic: boolean; lenses: Lens[] };
