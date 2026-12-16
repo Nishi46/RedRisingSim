@@ -9,8 +9,10 @@ const OUT = `node_modules/.tmp/e2e-${String(PORT)}`;
 
 export default defineConfig({
   testDir: 'e2e',
-  timeout: 60_000,
-  expect: { timeout: 15_000 },
+  timeout: process.env['CI'] ? 180_000 : 60_000, // CI draws WebGL on two shared cores
+  forbidOnly: Boolean(process.env['CI']),
+  workers: process.env['CI'] ? 1 : undefined,
+  expect: { timeout: process.env['CI'] ? 45_000 : 15_000 },
   use: {
     baseURL: `http://localhost:${String(PORT)}`,
     channel: 'chrome',
