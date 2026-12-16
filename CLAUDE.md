@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Red Rising Sim is a deterministic simulation of Pierce Brown's *Red Rising* Society, starting ~737 PCE. It is a **personal, non-commercial fan project: never publish or deploy it publicly.**
 
-Phases 0 and 1 are done: the canon world is typed data in `src/content/`, and the headless engine in `src/sim/` runs it season by season with no player. Phase 2 (the Living World Viewer, `src/viewer/`) is in progress: its design is approved (`.planning/design/screens/viewer.md`, binding tokens in `.planning/design/system/tokens.md`, prototypes in `.planning/design/screens/viewer/`), and the shell, panels, 3D Worlds scene with its navigation and the Lykos cutaway, and flat fallback map are built; only the milestone ticket (2.15) remains. three.js and `@react-three/*` may be used only in `src/viewer/scene/`. The design docs are the source of truth, so read the relevant one before building anything:
+Phases 0 and 1 are done: the canon world is typed data in `src/content/`, and the headless engine in `src/sim/` runs it season by season with no player. Phase 2 (the Living World Viewer, `src/viewer/`) is built: its design is approved (`.planning/design/screens/viewer.md`, binding tokens in `.planning/design/system/tokens.md`, prototypes in `.planning/design/screens/viewer/`), and and it has the shell, panels, 3D Worlds scene with its navigation and the Lykos cutaway, flat fallback map, and URL state (`urlState.ts`). Designed but not built: marks on the timeline scrubber, the engine-crash banner with Copy repro, and the narrow-window layout. three.js and `@react-three/*` may be used only in `src/viewer/scene/`. The design docs are the source of truth, so read the relevant one before building anything:
 
 - `docs/VISION.md`: what it is, core decisions, roadmap, verification goals
 - `docs/ARCHITECTURE.md`: stack, data model, formulas, repo layout, and the ticket breakdown (§15). Work proceeds ticket by ticket (≈ one PR each).
@@ -25,6 +25,7 @@ npm test               # vitest run   (single test: npx vitest run tests/sim/war
 npm run typecheck      # tsc -b over tsconfig.sim (src/sim, src/content, tests; no DOM), .app (viewer; DOM, JSX), .node (vite config, scripts)
 npm run lint           # eslint . (strict type-checked; src/sim bans Math.random, Date, I/O, React and content imports)
 npm run format         # prettier --write .   (format:check in CI; Markdown is not formatted)
+npm start              # production build, served at localhost:4173 only
 npm run dev / build    # vite; build = tsc -b && vite build
 npm run test:e2e       # Playwright in the installed Chrome, against its own build (E2E_PORT=4181 for a parallel run; `-- --update-snapshots` redraws the Lykos baseline after a deliberate visual change)
 npm run simulate -- --seed 42 --turns 200            # print the chronicle (--summary for the end state)
@@ -33,7 +34,7 @@ npm run soak -- --seeds 50 --turns 300               # many seeds: fails on cras
 npm run test:properties                              # property tests on 100 seeds each (~50 s; npm test runs them on 20)
 ```
 
-CI (`.github/workflows/ci.yml`) runs format check, lint, typecheck, test, build, the 100-seed property tests and a 10-seed mini soak on every push to main and every PR. `npm run lint:content` comes with the game phase.
+CI (`.github/workflows/ci.yml`) runs format check, lint, typecheck, test, build, the 100-seed property tests and a 10-seed mini soak, plus the Playwright tests in a second job, on every push to main and every PR. The Lykos screenshot is compared on macOS only. `npm run lint:content` comes with the game phase.
 
 ## Architecture rules that span the codebase
 

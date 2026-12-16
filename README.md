@@ -8,4 +8,16 @@ A living simulation of Pierce Brown's *Red Rising* Society, starting at the open
 - [docs/WORLD_BIBLE.md](docs/WORLD_BIBLE.md): canon lore, Colors, powers, locations, characters, secrets, starting sim data
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): stack, data model, engine, viewer, build plan
 
-**Status:** Phase 0: canon world bible drafted; *(verify)* items under review.
+**Status:** the Living World is built (Phases 0–2). The world runs by itself, and you can watch it, fly around it, ask why anything happened, and interfere. The game phases haven't started.
+
+## Run it
+
+Needs Node 22 or newer.
+
+```
+npm install
+npm start        # builds it and opens http://localhost:4173 (Ctrl+C stops it)
+npm run dev      # or: the development server, which reloads as you edit
+```
+
+The address keeps what you're looking at, so you can bookmark it: `?seed=42&turn=125&stop=loc_lykos&select=fac_augustus`. Interventions aren't kept: a link always shows the seed's untouched history.
