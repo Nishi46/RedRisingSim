@@ -1,4 +1,5 @@
-// World state types (ARCHITECTURE.md §4). The game layer (player, pending events, flags) arrives in Phase 3.
+// State types (ARCHITECTURE.md §4): the world, and the game layer on top of it (player, pending card, story memory).
+// The event content schema is in events/dsl.ts.
 
 export const COLORS = [
   'gold',
@@ -221,7 +222,9 @@ export type WorldEventType =
   | 'birth'
   | 'succession'
   // viewer (Phase 2)
-  | 'intervention';
+  | 'intervention'
+  // game layer: a line of the player's own story, or a change the player made to the world
+  | 'story';
 
 /** A number that changed, recorded on the event that changed it. */
 export interface Delta {
@@ -347,6 +350,89 @@ export interface ScheduledIntervention {
   action: Intervention;
 }
 
+// ---- Game layer (ARCHITECTURE.md §4, §8, §9). Empty in world-only mode. ----
+
+export const STAT_KEYS = ['might', 'cunning', 'bearing', 'lore'] as const;
+export type StatKey = (typeof STAT_KEYS)[number];
+
+/** The meters that end the game at 0 (health, morale) or at 100 (exposure). */
+export type PlayerMeter = 'health' | 'morale' | 'exposure';
+
+export type GameStatus = 'playing' | 'dead' | 'exposed' | 'broken' | 'won';
+
+export type Act = 1 | 2 | 3;
+
+/** What a story flag can hold. */
+export type FlagValue = boolean | number | string;
+
+export interface Player {
+  name: string;
+  trueColor: 'red';
+  /** 'red' until the Carving. */
+  presentedColor: Color;
+  /** 1..10 each. */
+  stats: Record<StatKey, number>;
+  /** 0..100 each. */
+  health: number;
+  morale: number;
+  exposure: number;
+  location: LocId;
+  /** -100..100 per faction; a faction with no entry counts as 0. */
+  reputation: Partial<Record<FacId, number>>;
+}
+
+/**
+ * Who the player starts as, given to newGame. Today always an original Red; playing as an existing NPC (Darrow) is a
+ * planned later option.
+ */
+export interface PlayerDef {
+  /** Drawn from the Red names as "<given> of <place>" when left out. */
+  name?: string;
+  location: LocId;
+  /** STAT_MIN..STAT_MAX each. */
+  stats: Record<StatKey, number>;
+  health: number;
+  morale: number;
+  reputation?: Partial<Record<FacId, number>>;
+}
+
+/** The event card waiting for the player's choice. Its text and choices are looked up by id in the event registry. */
+export interface PendingEvent {
+  /** An EventDef id, e.g. 'a1.mine.cave_in'. */
+  event: string;
+  /** Who plays each role in it, bound when the card was drawn (events/cast.ts). */
+  cast: Record<string, NpcId>;
+  /** The turn it was drawn. */
+  turn: number;
+  /**
+   * The chronicle events that made it eligible: what its top-level `happened` conditions matched ([] for most cards).
+   * Chronicle lines the card writes cite them, so a world reaction links back to the world.
+   */
+  causes: EventId[];
+}
+
+/**
+ * What the last resolved card did, rendered for the UI: kept in the state (not returned beside it) so the state stays
+ * the only output of advance(), plain JSON, and a reloaded save can still show the last result.
+ */
+export interface CardResult {
+  /** The EventDef id of the card that was resolved. */
+  event: string;
+  /** The index of the choice taken. */
+  choice: number;
+  /** The turn it was resolved. */
+  turn: number;
+  /** The choice's resultText (if any), then each roll's pass or fail text in the order they happened. */
+  texts: string[];
+  /** An `end` effect's text, if the card ended the game that way. */
+  endText: string | null;
+}
+
+export interface EventRecord {
+  lastFired: number;
+  count: number;
+}
+
 export interface GameState {
   /** Save schema version. */
   version: number;
@@ -354,6 +440,8 @@ export interface GameState {
   /** 1 turn = 1 season; turn 0 is spring of startYear. */
   turn: number;
   startYear: number;
+  act: Act;
+  status: GameStatus;
   world: World;
   npcs: Record<NpcId, Npc>;
   /** Name tables from the content, for children born during the run. */
@@ -362,4 +450,15 @@ export interface GameState {
   causeIndex: CauseIndex;
   /** Next event sequence number, for stable ids. */
   nextEventSeq: number;
+  /** null in world-only mode. */
+  player: Player | null;
+  pending: PendingEvent | null;
+  /** Cards drawn so far this season, 0..CARDS_PER_SEASON_MAX; a chained card doesn't count (it's the same scene). */
+  seasonCards: number;
+  /** The last resolved card's rendered texts; null before the first choice and in world-only mode. */
+  lastResult: CardResult | null;
+  /** Keyed by EventDef id; a card counts as fired when it is drawn. */
+  eventHistory: Record<string, EventRecord>;
+  /** Story memory, e.g. 'a1.beat2': true. */
+  flags: Record<string, FlagValue>;
 }

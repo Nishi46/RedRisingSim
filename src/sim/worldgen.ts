@@ -1,10 +1,11 @@
 // Builds the starting GameState from injected content (ARCHITECTURE.md §3: sim never imports content). Generated
 // filler NPCs come from the 'worldgen' stream, so the same seed always produces the same people.
 
-import { SAVE_VERSION } from './constants';
+import { SAVE_VERSION, STAT_MAX, STAT_MIN } from './constants';
 import { drawNewName } from './names';
 import { rngFor, type Rng } from './rng';
 import {
+  STAT_KEYS,
   TRAITS,
   type FacId,
   type Faction,
@@ -15,6 +16,8 @@ import {
   type NameTable,
   type Npc,
   type NpcId,
+  type Player,
+  type PlayerDef,
   type World,
   type WorldContent,
 } from './types';
@@ -22,9 +25,11 @@ import {
 export interface NewGameInput {
   seed: number;
   content: WorldContent;
+  /** Game mode: who the player starts as. Left out, the world runs with no player. */
+  player?: PlayerDef;
 }
 
-export function newGame({ seed, content }: NewGameInput): GameState {
+export function newGame({ seed, content, player }: NewGameInput): GameState {
   const rng = rngFor({ seed, turn: 0 }, 'worldgen');
 
   const factions: Record<FacId, Faction> = {};
@@ -61,6 +66,8 @@ export function newGame({ seed, content }: NewGameInput): GameState {
     seed,
     turn: 0,
     startYear: content.startYear,
+    act: 1,
+    status: 'playing',
     world: {
       quota: content.quota,
       yearsShort: 0,
@@ -79,7 +86,54 @@ export function newGame({ seed, content }: NewGameInput): GameState {
     chronicle: [],
     causeIndex: {},
     nextEventSeq: 1,
+    player: player ? createPlayer(player, { seed, locations, npcs, names: content.names }) : null,
+    pending: null,
+    seasonCards: 0,
+    lastResult: null,
+    eventHistory: {},
+    flags: {},
   };
+}
+
+/** The player from its definition. The name draw has its own stream, so it never shifts the world's generation. */
+function createPlayer(
+  def: PlayerDef,
+  world: { seed: number; locations: Record<LocId, Location>; npcs: Record<NpcId, Npc>; names: WorldContent['names'] },
+): Player {
+  const place = world.locations[def.location];
+  if (!place) throw new Error(`The player starts at ${def.location}, which isn't a location`);
+  for (const stat of STAT_KEYS) {
+    const v = def.stats[stat];
+    if (!Number.isInteger(v) || v < STAT_MIN || v > STAT_MAX) {
+      throw new Error(
+        `The player's ${stat} is ${String(v)}; it must be a whole number from ${String(STAT_MIN)} to ${String(STAT_MAX)}`,
+      );
+    }
+  }
+  return {
+    name: def.name ?? playerName(world, place.name),
+    trueColor: 'red',
+    presentedColor: 'red',
+    stats: { ...def.stats },
+    health: def.health,
+    morale: def.morale,
+    exposure: 0,
+    location: def.location,
+    reputation: { ...def.reputation },
+  };
+}
+
+function playerName(
+  world: { seed: number; npcs: Record<NpcId, Npc>; names: WorldContent['names'] },
+  place: string,
+): string {
+  const table = world.names.red;
+  if (!table || table.given.length === 0) throw new Error('No Red name table to name the player from');
+  const rng = rngFor({ seed: world.seed, turn: 0 }, 'worldgen', 'player');
+  const used = new Set(Object.values(world.npcs).map((n) => n.name));
+  const given = new Set(Object.values(world.npcs).map((n) => n.name.split(' ')[0]));
+  const free = table.given.filter((g) => !given.has(g) && !used.has(`${g} of ${place}`));
+  return `${rng.pick(free.length > 0 ? free : table.given)} of ${place}`;
 }
 
 function generateFillers(spec: FillerSpec, table: NameTable | undefined, rng: Rng, usedNames: Set<string>): Npc[] {

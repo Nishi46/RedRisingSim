@@ -1,0 +1,113 @@
+// Event conditions (ARCHITECTURE.md §8): pure checks of the state against a card's conditions, choice requirements and
+// weight modifiers. An unknown faction or location, or an unbound optional role, makes a condition false rather than
+// throwing, so content can name things that may not exist in every run.
+
+import { HAPPENED_WITHIN } from '../constants';
+import type { EventId, FlagValue, GameState, LocId, Player } from '../types';
+import { militaryOf } from '../world/helpers';
+import type { Condition, EventContext, Op } from './dsl';
+
+/** The player, or a clear error: events only run in game mode. */
+export function requirePlayer(state: Pick<GameState, 'player'>, what: string): Player {
+  if (!state.player) throw new Error(`event ${what} needs a player, but there is no player (world-only mode)`);
+  return state.player;
+}
+
+/** Resolves 'here' to the player's location. */
+export function resolveLoc(state: Pick<GameState, 'player'>, loc: LocId | 'here', what: string): LocId {
+  return loc === 'here' ? requirePlayer(state, what).location : loc;
+}
+
+/** == and != compare any two values strictly; ordering ops need two numbers and are false otherwise. */
+export function compare(a: FlagValue, op: Op, b: FlagValue): boolean {
+  if (op === '==') return a === b;
+  if (op === '!=') return a !== b;
+  if (typeof a !== 'number' || typeof b !== 'number') return false;
+  switch (op) {
+    case '<':
+      return a < b;
+    case '<=':
+      return a <= b;
+    case '>':
+      return a > b;
+    case '>=':
+      return a >= b;
+  }
+}
+
+export function evaluateCondition(state: GameState, c: Condition, ctx: EventContext): boolean {
+  switch (c.k) {
+    case 'stat':
+      return compare(requirePlayer(state, "condition 'stat'").stats[c.stat], c.op, c.v);
+    case 'player':
+      return compare(requirePlayer(state, "condition 'player'")[c.field], c.op, c.v);
+    case 'flag': {
+      const value = state.flags[c.flag];
+      if (c.op === undefined) return value !== undefined;
+      // An unset flag equals nothing, so only != holds.
+      if (value === undefined || c.v === undefined) return c.op === '!=' && value !== c.v;
+      return compare(value, c.op, c.v);
+    }
+    case 'loc': {
+      const location = state.world.locations[resolveLoc(state, c.loc, "condition 'loc' here")];
+      return location ? compare(location[c.field], c.op, c.v) : false;
+    }
+    case 'faction': {
+      const faction = state.world.factions[c.fac];
+      if (!faction) return false;
+      const value = c.field === 'military' ? militaryOf(state.world, c.fac) : faction[c.field];
+      return compare(value, c.op, c.v);
+    }
+    case 'rep':
+      return compare(requirePlayer(state, "condition 'rep'").reputation[c.fac] ?? 0, c.op, c.v);
+    case 'world':
+      return worldFact(state, c.field) === c.v;
+    case 'turn':
+      return compare(state.turn, c.op, c.v);
+    case 'happened':
+      return findHappened(state, c) !== null;
+    case 'cast': {
+      const id = ctx.cast[c.role];
+      const npc = id === undefined ? undefined : state.npcs[id];
+      if (!npc) return false;
+      const value = c.field === 'opinion' ? npc.opinionOfPlayer : npc[c.field];
+      return compare(value, c.op, c.v);
+    }
+    case 'all':
+      return c.of.every((sub) => evaluateCondition(state, sub, ctx));
+    case 'any':
+      return c.of.some((sub) => evaluateCondition(state, sub, ctx));
+    case 'not':
+      return !evaluateCondition(state, c.c, ctx);
+  }
+}
+
+/** The latest chronicle event that satisfies a `happened` condition, or null: a card can cite it as a cause. */
+export function findHappened(state: GameState, c: Extract<Condition, { k: 'happened' }>): EventId | null {
+  const since = state.turn - (c.within ?? HAPPENED_WITHIN);
+  const at = c.at === undefined ? null : resolveLoc(state, c.at, "condition 'happened'");
+  for (let i = state.chronicle.length - 1; i >= 0; i--) {
+    const e = state.chronicle[i];
+    if (!e || e.turn < since) break;
+    if (e.type === c.type && (at === null || e.refs.includes(at))) return e.id;
+  }
+  return null;
+}
+
+function worldFact(state: GameState, field: 'atWar' | 'revoltActive' | 'quotaShortfall'): boolean {
+  switch (field) {
+    case 'atWar':
+      return state.world.conflicts.some((cf) => cf.kind === 'war');
+    case 'revoltActive': {
+      const here = requirePlayer(state, "condition 'world.revoltActive'").location;
+      return state.world.conflicts.some((cf) => cf.kind === 'revolt' && cf.target === here);
+    }
+    case 'quotaShortfall':
+      return state.world.ledger.shortfall > 0;
+  }
+}
+
+/** True when every condition passes; no conditions pass. */
+export function evaluateAll(state: GameState, cs: readonly Condition[] | undefined, ctx: EventContext): boolean {
+  return (cs ?? []).every((c) => evaluateCondition(state, c, ctx));
+}

@@ -3,6 +3,7 @@ import { factions } from './factions';
 import { locations } from './locations';
 import { fillers, names } from './names';
 import { npcs } from './npcs';
+export { lykosRed } from './player';
 import { relations } from './relations';
 
 // The canon starting world, 737 PCE (WORLD_BIBLE.md). Injected into the engine via newGame({ seed, content }).

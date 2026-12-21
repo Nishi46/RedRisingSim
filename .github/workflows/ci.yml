@@ -33,6 +33,9 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Content lint
+        run: npm run lint:content
+
       - name: Typecheck
         run: npm run typecheck
 

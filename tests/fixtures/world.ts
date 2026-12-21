@@ -46,6 +46,8 @@ export function baseState(): GameState {
     seed: 1,
     turn: 0,
     startYear: 737,
+    act: 1,
+    status: 'playing',
     world: {
       quota: 100,
       factions: {
@@ -179,6 +181,12 @@ export function baseState(): GameState {
     chronicle: [],
     causeIndex: {},
     nextEventSeq: 1,
+    player: null,
+    pending: null,
+    seasonCards: 0,
+    lastResult: null,
+    eventHistory: {},
+    flags: {},
   };
 }
 

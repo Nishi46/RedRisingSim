@@ -31,6 +31,7 @@ export const EVENT_TYPE_LABELS: Record<WorldEventType, string> = {
   birth: 'Birth',
   succession: 'Succession',
   intervention: 'Intervention',
+  story: 'Story',
 };
 
 export const eventTypeLabel = (type: WorldEventType): string => EVENT_TYPE_LABELS[type];

@@ -42,6 +42,7 @@ const TAGS: Record<WorldEventType, readonly [string, Tone]> = {
   birth: ['BIRTH', 'order'],
   succession: ['SUCCESSION', 'order'],
   intervention: ['HAND OF FATE', 'fate'],
+  story: ['STORY', 'fate'],
 };
 
 export const eventTagText = (type: WorldEventType): string => TAGS[type][0];

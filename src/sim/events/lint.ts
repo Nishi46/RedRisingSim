@@ -1,0 +1,247 @@
+// The content linter (ARCHITECTURE.md §8): static checks on every EventDef, run by `npm run lint:content` and by
+// tests/content/events.test.ts. Pure: it takes the events and, optionally, the ids and NPC tags of the world they will
+// run in, and returns messages that each start with the event id and say where in the event the problem is.
+// Errors are content that is broken or can never work; warnings are content that is probably a mistake.
+
+import { EVENT_CHOICES_MAX, EVENT_CHOICES_MIN, EVENT_ID_PATTERN, LINT_DC_MAX, LINT_DC_MIN } from '../constants';
+import type { FlagValue, GameState } from '../types';
+import { BORN_TAG } from '../world/npcs';
+import type { Condition, Effect, EventDef } from './dsl';
+import { templateProblems } from './template';
+
+/** What the events will run against. Without `npcTags`, cast tags aren't checked. */
+export interface LintWorld {
+  locations: readonly string[];
+  factions: readonly string[];
+  npcTags?: readonly string[];
+}
+
+export interface LintResult {
+  errors: string[];
+  warnings: string[];
+}
+
+/** The location and faction ids and NPC tags of a world, sorted, for lintEvents. Includes the tag a birth gives. */
+export function lintWorldOf(state: GameState): Required<LintWorld> {
+  const tags = new Set(Object.values(state.npcs).flatMap((n) => n.tags));
+  tags.add(BORN_TAG);
+  return {
+    locations: Object.keys(state.world.locations).sort(),
+    factions: Object.keys(state.world.factions).sort(),
+    npcTags: [...tags].sort(),
+  };
+}
+
+interface At<T> {
+  where: string;
+  node: T;
+  /** A condition that must hold for the event to fire: reached from `conditions` only through `all`. */
+  required: boolean;
+}
+
+const ACTS: readonly unknown[] = [1, 2, 3, 'any'];
+
+/** Every condition of the event, nested ones included, with where it is. */
+function conditionsOf(def: EventDef): At<Condition>[] {
+  const out: At<Condition>[] = [];
+  const walk = (c: Condition, where: string, required: boolean): void => {
+    const at = `${where} (${c.k})`;
+    out.push({ where: at, node: c, required });
+    if (c.k === 'all' || c.k === 'any') {
+      c.of.forEach((sub, i) => {
+        walk(sub, `${at} of ${String(i + 1)}`, required && c.k === 'all');
+      });
+    } else if (c.k === 'not') {
+      walk(c.c, `${at} c`, false);
+    }
+  };
+  (def.conditions ?? []).forEach((c, i) => {
+    walk(c, `condition ${String(i + 1)}`, true);
+  });
+  (def.weightMods ?? []).forEach((m, i) => {
+    walk(m.when, `weightMod ${String(i + 1)} when`, false);
+  });
+  def.choices.forEach((ch, i) => {
+    (ch.requires ?? []).forEach((c, j) => {
+      walk(c, `choice ${String(i + 1)} requires ${String(j + 1)}`, false);
+    });
+  });
+  return out;
+}
+
+/** Every effect of every choice, roll branches included, with where it is. */
+function effectsOf(def: EventDef): At<Effect>[] {
+  const out: At<Effect>[] = [];
+  const walk = (effects: readonly Effect[], prefix: string): void => {
+    effects.forEach((e, i) => {
+      const at = `${prefix} effect ${String(i + 1)} (${e.k})`;
+      out.push({ where: at, node: e, required: false });
+      if (e.k === 'roll') {
+        walk(e.pass, `${at} pass`);
+        walk(e.fail, `${at} fail`);
+      }
+    });
+  };
+  def.choices.forEach((ch, i) => {
+    walk(ch.effects, `choice ${String(i + 1)}`);
+  });
+  return out;
+}
+
+const show = (v: FlagValue): string => JSON.stringify(v);
+
+/** Static checks on a set of events. Pass `world` to also check location, faction and tag names. */
+export function lintEvents(defs: readonly EventDef[], world?: LintWorld): LintResult {
+  const errors: string[] = [];
+  const warnings: string[] = [];
+
+  const ids = new Set(defs.map((d) => d.id));
+  const locations = world ? new Set(world.locations) : null;
+  const factions = world ? new Set(world.factions) : null;
+
+  // Flags across all content: who sets which values, who reads them.
+  const flagValues = new Map<string, FlagValue[]>();
+  const flagsRead = new Set<string>();
+  const addedTags = new Set<string>();
+  for (const def of defs) {
+    for (const { node } of effectsOf(def)) {
+      if (node.k === 'flag') flagValues.set(node.flag, [...(flagValues.get(node.flag) ?? []), node.v]);
+      if (node.k === 'npcTag') addedTags.add(node.tag);
+    }
+    for (const { node } of conditionsOf(def)) if (node.k === 'flag') flagsRead.add(node.flag);
+  }
+  const npcTags = world?.npcTags ? new Set([...world.npcTags, ...addedTags]) : null;
+
+  const firstIndex = new Map<string, number>();
+  defs.forEach((def, index) => {
+    const err = (where: string, msg: string): void => {
+      errors.push(`${def.id}: ${where}: ${msg}`);
+    };
+    const warn = (where: string, msg: string): void => {
+      warnings.push(`${def.id}: ${where}: ${msg}`);
+    };
+
+    const first = firstIndex.get(def.id);
+    if (first === undefined) firstIndex.set(def.id, index);
+    else err('id', `duplicate id (events ${String(first + 1)} and ${String(index + 1)} in the list)`);
+    if (!EVENT_ID_PATTERN.test(def.id)) {
+      err('id', "must be dot-separated lowercase segments of a-z, 0-9 and _, like 'a1.mine.cave_in'");
+    }
+
+    if (!ACTS.includes(def.act)) warn('act', `${String(def.act)} is not 1, 2, 3 or 'any', so it can never fire`);
+    if (def.weight !== undefined && !(def.weight > 0)) err('weight', `${String(def.weight)} must be above 0`);
+    (def.weightMods ?? []).forEach((m, i) => {
+      if (!(m.mul >= 0)) err(`weightMod ${String(i + 1)}`, `mul ${String(m.mul)} must be 0 or more`);
+    });
+    if (def.cooldown !== undefined && !(def.cooldown >= 0)) {
+      err('cooldown', `${String(def.cooldown)} must be 0 or more`);
+    }
+    const n = def.choices.length;
+    if (n < EVENT_CHOICES_MIN || n > EVENT_CHOICES_MAX) {
+      err('choices', `has ${String(n)}; a card needs ${String(EVENT_CHOICES_MIN)}..${String(EVENT_CHOICES_MAX)}`);
+    }
+
+    const roles = def.cast ?? {};
+    for (const name of Object.keys(roles).sort()) {
+      const role = roles[name] ?? {};
+      const at = `cast role '${name}'`;
+      if (factions && role.faction !== undefined && !factions.has(role.faction)) {
+        err(at, `unknown faction '${role.faction}'`);
+      }
+      if (npcTags) {
+        for (const tag of role.tags ?? []) {
+          if (!npcTags.has(tag)) warn(at, `no NPC has the tag '${tag}', and no event adds it`);
+        }
+      }
+    }
+    const checkRole = (where: string, role: string): void => {
+      if (!Object.hasOwn(roles, role)) err(where, `role '${role}' is not declared in cast`);
+    };
+    const checkLoc = (where: string, loc: string | undefined): void => {
+      if (locations && loc !== undefined && loc !== 'here' && !locations.has(loc)) {
+        err(where, `unknown location '${loc}'`);
+      }
+    };
+    const checkFac = (where: string, fac: string): void => {
+      if (factions && !factions.has(fac)) err(where, `unknown faction '${fac}'`);
+    };
+
+    for (const { where, node: c, required } of conditionsOf(def)) {
+      switch (c.k) {
+        case 'cast':
+          checkRole(where, c.role);
+          break;
+        case 'loc':
+          checkLoc(where, c.loc);
+          break;
+        case 'happened':
+          checkLoc(where, c.at);
+          break;
+        case 'faction':
+        case 'rep':
+          checkFac(where, c.fac);
+          break;
+        case 'flag': {
+          const set = flagValues.get(c.flag);
+          const needed = c.op === undefined || c.op === '==';
+          if (def.kind === 'spine' && required && needed) {
+            if (set === undefined) {
+              err(where, `needs flag '${c.flag}', which no event ever sets, so the spine can't go on`);
+              break;
+            }
+            if (c.op === '==' && c.v !== undefined && !set.includes(c.v)) {
+              const value = c.v;
+              err(
+                where,
+                `needs flag '${c.flag}' == ${show(value)}, but no event sets it to that, so the spine can't go on`,
+              );
+              break;
+            }
+          }
+          if (set === undefined) warn(where, `reads flag '${c.flag}', which no event ever sets`);
+          break;
+        }
+        default:
+          break;
+      }
+    }
+
+    for (const { where, node: e } of effectsOf(def)) {
+      switch (e.k) {
+        case 'opinion':
+        case 'npcTag':
+        case 'kill':
+        case 'reveal':
+          checkRole(where, e.role);
+          break;
+        case 'loc':
+          checkLoc(where, e.loc);
+          break;
+        case 'move':
+          checkLoc(where, e.to);
+          break;
+        case 'rep':
+          checkFac(where, e.fac);
+          break;
+        case 'chain':
+          if (!ids.has(e.event)) err(where, `chains to unknown event '${e.event}'`);
+          break;
+        case 'roll':
+          if (e.pass.length === 0 && e.fail.length === 0) err(where, 'has no pass and no fail effects');
+          if (!Number.isInteger(e.dc) || e.dc < LINT_DC_MIN || e.dc > LINT_DC_MAX) {
+            err(where, `dc ${String(e.dc)} must be a whole number in ${String(LINT_DC_MIN)}..${String(LINT_DC_MAX)}`);
+          }
+          break;
+        case 'flag':
+          if (!flagsRead.has(e.flag)) warn(where, `sets flag '${e.flag}', which no event ever reads`);
+          break;
+        default:
+          break;
+      }
+    }
+
+    errors.push(...templateProblems(def));
+  });
+
+  return { errors, warnings };
+}

@@ -3,7 +3,7 @@
 
 import type { Color, FactionAction, Temperament, Trait } from './types';
 
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 5;
 export const SEASONS_PER_YEAR = 4;
 export const SEASON_NAMES = ['Spring', 'Summer', 'Autumn', 'Winter'] as const;
 
@@ -282,3 +282,48 @@ export const TRAIT_TEMPERAMENT: Partial<Record<Trait, Temperament>> = {
   sociopathic: 'cunning',
   brilliant: 'cunning',
 };
+
+// ---- Events: conditions and effects (§8) ----
+/** Player stats (might, cunning, bearing, lore) stay in this range. */
+export const STAT_MIN = 1;
+export const STAT_MAX = 10;
+/** Player meters (health, morale, exposure) stay in this range. */
+export const PLAYER_METER_MIN = 0;
+export const PLAYER_METER_MAX = 100;
+/** The player's reputation with a faction stays in this range. */
+export const REPUTATION_MIN = -100;
+export const REPUTATION_MAX = 100;
+/** An NPC's opinion of the player stays in this range. */
+export const OPINION_MIN = -100;
+export const OPINION_MAX = 100;
+/** A location's unrest, oppression and resentment, when an event changes them. */
+export const LOC_METER_MIN = 0;
+export const LOC_METER_MAX = 100;
+/** A roll passes when 1dROLL_DIE_SIDES + stat ≥ dc. */
+export const ROLL_DIE_SIDES = 10;
+/** The odds word the UI shows before a roll: 'likely' at this chance of passing or better, ... */
+export const ODDS_LIKELY_MIN = 0.7;
+/** ... 'risky' at this or better, 'desperate' below it. */
+export const ODDS_RISKY_MIN = 0.4;
+/** How many seasons back a `happened` condition looks by default: 1 reaches the world tick that just ran. */
+export const HAPPENED_WITHIN = 1;
+
+// ---- Events: content lint (§8, scripts/lint-content.ts) ----
+/** An event id is dot-separated lowercase segments (letters, digits, _), at least two: 'a1.mine.cave_in', 'world.revolt'. */
+export const EVENT_ID_PATTERN = /^[a-z0-9_]+(\.[a-z0-9_]+)+$/;
+/** A card offers this many choices, inclusive. */
+export const EVENT_CHOICES_MIN = 2;
+export const EVENT_CHOICES_MAX = 4;
+/** A roll's dc must be a whole number in this range; with stats 1..10 and a d10, beyond it a roll is a foregone result. */
+export const LINT_DC_MIN = 2;
+export const LINT_DC_MAX = 20;
+
+// ---- Events: selection and the game turn (§6, §8) ----
+/** An event card's weight when its def gives none. */
+export const EVENT_WEIGHT = 10;
+/** The chance that the first card of a season is an eligible world reaction rather than an ambient card. */
+export const WORLD_EVENT_CHANCE = 0.6;
+/** The most cards a season shows: the first, then a world reaction if one is eligible. */
+export const CARDS_PER_SEASON_MAX = 2;
+/** Seasons the world may run with no eligible card before that is reported as a content bug. */
+export const MAX_IDLE_SEASONS = 40;

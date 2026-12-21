@@ -28,6 +28,11 @@ describe('newGame', () => {
     expect(s.world.sonsCells).toEqual(canonContent.sonsCells);
   });
 
+  it('starts in world-only mode: Act 1, playing, no player, no card, no story memory', () => {
+    const s = newGame({ seed: 42, content: canonContent });
+    expect(s).toMatchObject({ act: 1, status: 'playing', player: null, pending: null, eventHistory: {}, flags: {} });
+  });
+
   it('keys factions and locations by id, all factions alive', () => {
     const { world } = newGame({ seed: 42, content: canonContent });
     expect(Object.keys(world.factions)).toHaveLength(7);

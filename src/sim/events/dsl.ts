@@ -1,0 +1,113 @@
+// The event content schema (ARCHITECTURE.md §8). These types are the schema: content in src/content/events is typed
+// with them, so the compiler catches a misspelt field or an unknown kind. Evaluated by conditions.ts and effects.ts.
+
+import type {
+  Act,
+  Color,
+  EventId,
+  FacId,
+  FlagValue,
+  LocId,
+  NpcId,
+  PlayerMeter,
+  StatKey,
+  WorldEventType,
+} from '../types';
+
+export type Op = '<' | '<=' | '>' | '>=' | '==' | '!=';
+
+export type EventKind = 'spine' | 'world' | 'ambient';
+
+export interface EventDef {
+  /** e.g. 'a1.mine.cave_in' */
+  id: string;
+  act: Act | 'any';
+  kind: EventKind;
+  /** Fires at most once. */
+  unique?: boolean;
+  /** Turns before it can fire again. */
+  cooldown?: number;
+  /** Default EVENT_WEIGHT. */
+  weight?: number;
+  weightMods?: { when: Condition; mul: number }[];
+  /** NPCs bound when the card is drawn. */
+  cast?: Record<string, CastRole>;
+  /** All must pass. */
+  conditions?: Condition[];
+  title: string;
+  /** "{friend.name} drags you from the rubble…" */
+  text: string;
+  /** 2..4 */
+  choices: ChoiceDef[];
+}
+
+export interface CastRole {
+  color?: Color[];
+  /** The NPC must have every one of these tags. */
+  tags?: string[];
+  faction?: FacId;
+  sameLocationAsPlayer?: boolean;
+  /** Inclusive range of opinionOfPlayer. */
+  opinion?: [min: number, max: number];
+  /** If no NPC matches, the event is still eligible and the role stays unbound. */
+  optional?: boolean;
+}
+
+export interface ChoiceDef {
+  label: string;
+  /** Shown but disabled if unmet, with a reason. */
+  requires?: Condition[];
+  effects: Effect[];
+  /** Shown after choosing. */
+  resultText?: string;
+}
+
+export type Condition =
+  | { k: 'stat'; stat: StatKey; op: Op; v: number }
+  | { k: 'player'; field: PlayerMeter; op: Op; v: number }
+  /** No op means "is set". */
+  | { k: 'flag'; flag: string; op?: Op; v?: FlagValue }
+  | { k: 'loc'; loc: LocId | 'here'; field: 'unrest' | 'oppression' | 'garrison'; op: Op; v: number }
+  | { k: 'faction'; fac: FacId; field: 'power' | 'wealth' | 'military' | 'alive'; op: Op; v: number | boolean }
+  | { k: 'rep'; fac: FacId; op: Op; v: number }
+  | { k: 'world'; field: 'atWar' | 'revoltActive' | 'quotaShortfall'; v: boolean }
+  | { k: 'turn'; op: Op; v: number }
+  /**
+   * An event of this type is in the chronicle from the last `within` seasons (default HAPPENED_WITHIN, which reaches
+   * the world tick that just ran), involving `at` if given. How world-reaction cards respond to the world.
+   */
+  | { k: 'happened'; type: WorldEventType; at?: LocId | 'here'; within?: number }
+  | { k: 'cast'; role: string; field: 'opinion' | 'alive' | 'knowsSecret'; op: Op; v: number | boolean }
+  | { k: 'all' | 'any'; of: Condition[] }
+  | { k: 'not'; c: Condition };
+
+export type Effect =
+  | { k: 'stat'; stat: StatKey; d: number }
+  | { k: 'player'; field: PlayerMeter; d: number }
+  | { k: 'flag'; flag: string; v: FlagValue }
+  | { k: 'loc'; loc: LocId | 'here'; field: 'unrest' | 'oppression' | 'resentment'; d: number }
+  | { k: 'rep'; fac: FacId; d: number }
+  | { k: 'opinion'; role: string; d: number }
+  | { k: 'npcTag'; role: string; tag: string }
+  /** `cause` finishes the sentence after the NPC's name: 'was crushed in the cave-in' → "Mara was crushed in the cave-in." */
+  | { k: 'kill'; role: string; cause: string }
+  /** The NPC learns the player's secret. */
+  | { k: 'reveal'; role: string }
+  | { k: 'move'; to: LocId }
+  /** d10 + stat ≥ dc */
+  | { k: 'roll'; stat: StatKey; dc: number; pass: Effect[]; fail: Effect[]; passText?: string; failText?: string }
+  /** The next card in the same scene. */
+  | { k: 'chain'; event: string }
+  | { k: 'chronicle'; text: string; scope?: 'world' | 'player' }
+  | { k: 'setAct'; act: 2 | 3 }
+  | { k: 'carve'; presentAs: Color }
+  | { k: 'end'; status: 'won' | 'dead' | 'exposed' | 'broken'; text: string };
+
+/** What conditions and effects of one card are evaluated against: the card's bound roles. */
+export interface EventContext {
+  /** The EventDef id. */
+  event: string;
+  cast: Readonly<Record<string, NpcId>>;
+  /** Chronicle events the card responds to (PendingEvent.causes); every chronicle line its effects write cites them. */
+  causes?: readonly EventId[];
+}

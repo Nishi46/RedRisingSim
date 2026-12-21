@@ -1,0 +1,207 @@
+// Event effects (ARCHITECTURE.md §8): what a chosen option does, applied in order to an Immer draft. Changes to the
+// world (a location's meters, a death) are written to the chronicle, so world causality includes the player. Rolls draw
+// from the 'events' stream keyed by the card and the roll's position in it, so they are deterministic and independent.
+
+import { emit } from '../chronicle';
+import {
+  LOC_METER_MAX,
+  LOC_METER_MIN,
+  ODDS_LIKELY_MIN,
+  ODDS_RISKY_MIN,
+  OPINION_MAX,
+  OPINION_MIN,
+  PLAYER_METER_MAX,
+  PLAYER_METER_MIN,
+  REPUTATION_MAX,
+  REPUTATION_MIN,
+  ROLL_DIE_SIDES,
+  STAT_MAX,
+  STAT_MIN,
+} from '../constants';
+import { rngFor } from '../rng';
+import type { EntityId, GameState, Location, LocId, Npc } from '../types';
+import { clamp } from '../world/helpers';
+import { requirePlayer, resolveLoc } from './conditions';
+import type { Effect, EventContext } from './dsl';
+import { render } from './template';
+
+/** What applying a choice's effects produced, beyond the state itself. */
+export interface Resolution {
+  /** Roll pass/fail texts, in the order they happened. */
+  texts: string[];
+  /** The next card in the same scene; the last `chain` wins. */
+  chain: string | null;
+  end: { status: 'won' | 'dead' | 'exposed' | 'broken'; text: string } | null;
+}
+
+export function newResolution(): Resolution {
+  return { texts: [], chain: null, end: null };
+}
+
+/** The chance that d(ROLL_DIE_SIDES) + stat ≥ dc. */
+export function rollChance(stat: number, dc: number): number {
+  const faces = ROLL_DIE_SIDES - Math.max(1, dc - stat) + 1;
+  return clamp(faces, 0, ROLL_DIE_SIDES) / ROLL_DIE_SIDES;
+}
+
+/** The odds as the UI shows them: a word, not a number. */
+export function oddsWord(stat: number, dc: number): 'likely' | 'risky' | 'desperate' {
+  const p = rollChance(stat, dc);
+  if (p >= ODDS_LIKELY_MIN) return 'likely';
+  if (p >= ODDS_RISKY_MIN) return 'risky';
+  return 'desperate';
+}
+
+export function applyEffects(draft: GameState, effects: readonly Effect[], ctx: EventContext, out: Resolution): void {
+  applyList(draft, effects, ctx, out, '');
+}
+
+function applyList(draft: GameState, effects: readonly Effect[], ctx: EventContext, out: Resolution, prefix: string) {
+  effects.forEach((effect, i) => {
+    applyOne(draft, effect, ctx, out, prefix === '' ? String(i) : `${prefix}.${String(i)}`);
+  });
+}
+
+/** Tags every chronicle entry an event writes with the card it came from. */
+const cardTag = (ctx: EventContext): string => `event:${ctx.event}`;
+
+function applyOne(draft: GameState, e: Effect, ctx: EventContext, out: Resolution, path: string): void {
+  switch (e.k) {
+    case 'stat': {
+      const p = requirePlayer(draft, "effect 'stat'");
+      p.stats[e.stat] = clamp(p.stats[e.stat] + e.d, STAT_MIN, STAT_MAX);
+      return;
+    }
+    case 'player': {
+      const p = requirePlayer(draft, "effect 'player'");
+      p[e.field] = clamp(p[e.field] + e.d, PLAYER_METER_MIN, PLAYER_METER_MAX);
+      return;
+    }
+    case 'flag':
+      draft.flags[e.flag] = e.v;
+      return;
+    case 'loc':
+      changeLocation(draft, e, ctx);
+      return;
+    case 'rep': {
+      const p = requirePlayer(draft, "effect 'rep'");
+      if (!draft.world.factions[e.fac])
+        throw new Error(`event ${ctx.event}: effect 'rep' names unknown faction ${e.fac}`);
+      p.reputation[e.fac] = clamp((p.reputation[e.fac] ?? 0) + e.d, REPUTATION_MIN, REPUTATION_MAX);
+      return;
+    }
+    case 'opinion': {
+      const npc = castNpc(draft, ctx, e.role);
+      if (npc) npc.opinionOfPlayer = clamp(npc.opinionOfPlayer + e.d, OPINION_MIN, OPINION_MAX);
+      return;
+    }
+    case 'npcTag': {
+      const npc = castNpc(draft, ctx, e.role);
+      if (npc && !npc.tags.includes(e.tag)) npc.tags.push(e.tag);
+      return;
+    }
+    case 'reveal': {
+      const npc = castNpc(draft, ctx, e.role);
+      if (npc) npc.knowsSecret = true;
+      return;
+    }
+    case 'kill':
+      kill(draft, e, ctx);
+      return;
+    case 'move': {
+      const p = requirePlayer(draft, "effect 'move'");
+      p.location = location(draft, e.to, ctx).id;
+      return;
+    }
+    case 'roll': {
+      const p = requirePlayer(draft, "effect 'roll'");
+      const die = rngFor(draft, 'events', `${ctx.event}#${path}`).int(1, ROLL_DIE_SIDES);
+      const passed = die + p.stats[e.stat] >= e.dc;
+      const text = passed ? e.passText : e.failText;
+      if (text !== undefined) out.texts.push(text);
+      applyList(draft, passed ? e.pass : e.fail, ctx, out, path);
+      return;
+    }
+    case 'chain':
+      out.chain = e.event;
+      return;
+    case 'chronicle':
+      emit(draft, {
+        type: 'story',
+        scope: e.scope ?? 'player',
+        text: render(e.text, draft, ctx.cast),
+        refs: Object.values(ctx.cast).sort(),
+        causes: [...(ctx.causes ?? [])],
+        tags: [cardTag(ctx)],
+      });
+      return;
+    case 'setAct':
+      draft.act = e.act;
+      return;
+    case 'carve':
+      requirePlayer(draft, "effect 'carve'").presentedColor = e.presentAs;
+      return;
+    case 'end':
+      draft.status = e.status;
+      out.end = { status: e.status, text: e.text };
+      return;
+  }
+}
+
+function location(draft: GameState, id: LocId, ctx: EventContext): Location {
+  const loc = draft.world.locations[id];
+  if (!loc) throw new Error(`event ${ctx.event}: unknown location ${id}`);
+  return loc;
+}
+
+/** The NPC playing `role`, or null if the role is unbound (optional and unmatched). */
+function castNpc(draft: GameState, ctx: EventContext, role: string): Npc | null {
+  const id = ctx.cast[role];
+  if (id === undefined) return null;
+  const npc = draft.npcs[id];
+  if (!npc) throw new Error(`event ${ctx.event}: role ${role} is bound to unknown NPC ${id}`);
+  return npc;
+}
+
+const FIELD_NAMES = { unrest: 'Unrest', oppression: 'Oppression', resentment: 'Resentment' } as const;
+
+function changeLocation(draft: GameState, e: Effect & { k: 'loc' }, ctx: EventContext): void {
+  const loc = location(draft, resolveLoc(draft, e.loc, "effect 'loc' here"), ctx);
+  const from = loc[e.field];
+  const to = clamp(from + e.d, LOC_METER_MIN, LOC_METER_MAX);
+  if (to === from) return;
+  loc[e.field] = to;
+  emit(draft, {
+    type: 'story',
+    scope: 'player',
+    text: `${FIELD_NAMES[e.field]} ${to > from ? 'rose' : 'fell'} at ${loc.name}.`,
+    refs: [loc.id],
+    deltas: [{ entity: loc.id, field: e.field, from, to }],
+    causes: [...(ctx.causes ?? [])],
+    tags: [cardTag(ctx)],
+  });
+}
+
+/**
+ * The NPC dies. `cause` reads as the rest of the sentence after the name ("was crushed in the cave-in"). A dead
+ * leader is replaced by the npcs system at the next world tick, which finds this event as the succession's cause.
+ */
+function kill(draft: GameState, e: Effect & { k: 'kill' }, ctx: EventContext): void {
+  const npc = castNpc(draft, ctx, e.role);
+  if (!npc?.alive) return;
+  npc.alive = false;
+  const faction = npc.faction ? draft.world.factions[npc.faction] : undefined;
+  const role = faction?.alive && faction.leader === npc.id ? `, head of ${faction.name},` : '';
+  const cause = e.cause.trim();
+  const refs: EntityId[] = [npc.id, npc.location];
+  if (npc.faction) refs.push(npc.faction);
+  emit(draft, {
+    type: 'npc_death',
+    scope: 'player',
+    text: `${npc.name}${role} ${cause}${/[.!?]$/.test(cause) ? '' : '.'}`,
+    refs,
+    deltas: [{ entity: npc.id, field: 'alive', from: 1, to: 0 }],
+    causes: [...(ctx.causes ?? [])],
+    tags: [cardTag(ctx)],
+  });
+}

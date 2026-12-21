@@ -1,8 +1,10 @@
 {
-  "version": 3,
+  "version": 5,
   "seed": 42,
   "turn": 0,
   "startYear": 737,
+  "act": 1,
+  "status": "playing",
   "world": {
     "quota": 100,
     "yearsShort": 0,
@@ -2482,5 +2484,11 @@
   },
   "chronicle": [],
   "causeIndex": {},
-  "nextEventSeq": 1
+  "nextEventSeq": 1,
+  "player": null,
+  "pending": null,
+  "seasonCards": 0,
+  "lastResult": null,
+  "eventHistory": {},
+  "flags": {}
 }
