@@ -1,0 +1,290 @@
+# Content guide: writing events
+
+This guide is for whoever writes event cards. An event is a typed object, an `EventDef`. The types in
+`src/sim/events/dsl.ts` are the schema, so the compiler catches a misspelt field or an unknown kind. When this guide and
+the code disagree, the code wins: fix the guide.
+
+Events live in `src/content/events/`: Act 1 cards in `act1/`, world reactions in `world/` (ARCHITECTURE.md §3). Each
+folder exports a list, and `src/content/events/index.ts` joins them into `events`. Run `npm run lint:content` after
+every change.
+
+## The player
+
+The player is an original young Red of Lykos (`src/content/player.ts`), not Darrow. Darrow is an NPC the world runs,
+like everyone else. Playing as him may come later.
+
+So never cast the player's own family with Darrow's family tags. `tags: ['family']` or `['lambda']` finds Darrow, Eo,
+Kieran, Narol and the rest of *his* family. Use them only when the card is about Darrow's family as other people.
+
+## The fields of an EventDef
+
+| Field | What it is |
+|---|---|
+| `id` | Unique. Dot-separated lowercase segments of `a-z`, `0-9`, `_`, at least two: `a1.mine.cave_in`, `a1.spine.03_tragedy`, `world.revolt`. Start with the act (`a1`, `a2`) or `world`. |
+| `act` | `1`, `2`, `3` or `'any'`. The card is only drawn in that act. World reactions are usually `'any'`. |
+| `kind` | `'spine'`, `'world'` or `'ambient'`. See *How a card is picked*. |
+| `unique` | `true`: fires at most once per game. Use it for every spine beat. |
+| `cooldown` | Seasons before the card can fire again. 0 or more. |
+| `weight` | How likely an ambient card is, against the others that are eligible. Above 0. The default is `EVENT_WEIGHT` (10). |
+| `weightMods` | `[{ when: Condition, mul: number }]`. Each one whose `when` holds multiplies the weight. `mul` is 0 or more; 0 switches the card off while `when` holds. |
+| `cast` | The NPCs the card needs, by role name. See *Casting*. |
+| `conditions` | All must hold for the card to be eligible. |
+| `title` | The card's heading. May use template variables. |
+| `text` | The card's body. May use template variables. |
+| `choices` | 2 to 4 options. Each is `{ label, requires?, effects, resultText? }`. |
+
+A choice:
+
+- `label`: the button text.
+- `requires`: conditions. If one fails, the choice is shown but disabled, with the reason.
+- `effects`: what happens, applied in order.
+- `resultText`: shown after the player picks it.
+
+## How a card is picked
+
+Each season shows 1 or 2 cards. Then the world ticks. A second card appears only for a world reaction. For each card the
+engine takes the first of these that has something (ARCHITECTURE.md §6, §8):
+
+1. A `chain` from the previous choice: the next card of the same scene.
+2. A **spine** card whose conditions all hold. Spine cards are the act's backbone, gated by turn and flags.
+3. A **world** card, if one is eligible, at a 60% chance. World cards react to what the last world tick did (a revolt,
+   a war, a crackdown, a missed quota), usually with a `happened` condition.
+4. A weighted random **ambient** card, among those whose conditions hold. `weight` × each matching `weightMods.mul`.
+
+A card is never eligible if its act doesn't match, if it is `unique` and has fired, if it is in its cooldown, if a
+condition fails, or if a required role can't be cast.
+
+How the season plays out (`src/sim/events/advance.ts`):
+
+- After the season's first card, a **second card** comes only if a world card is eligible that hasn't been shown this
+  season (no 60% roll for it). Otherwise the world ticks and the next season starts.
+- A **chained** card doesn't use up one of the season's two cards. It is checked only against its own conditions and
+  cast (act, `unique` and cooldown don't apply), and it is a content error if those fail.
+- An `end` effect ends the game at once. Health or morale at 0, or exposure at 100, ends it **after the scene's last
+  card**, so a chain can give a last chance before the end.
+- If no card at all is eligible, the world keeps ticking until one is (up to 40 seasons, then it's reported as a content
+  bug). Every act needs ambient cards that can almost always fire.
+- What the player reads after choosing (`resultText`, roll texts, the end text) is in `state.lastResult`.
+
+## Template variables
+
+`title`, `text`, choice `label` and `resultText`, roll `passText` and `failText`, and the `text` of `chronicle` and
+`end` effects may use variables in braces:
+
+| Variable | Gives |
+|---|---|
+| `{player.name}` | The player's name. |
+| `{here.name}` | The name of the player's location. |
+| `{role.name}` | The full name of the NPC cast in `role`: `{friend.name}` → "Kieran". |
+| `{role.firstName}` | The first word of that name: "Timony cu Podginus" → "Timony". |
+
+Nothing else works. A role must be declared in `cast`. An **optional role can't be used in text**: it may be unbound
+when the text is shown. A brace that isn't part of a variable is an error. Don't name a role `player` or `here`.
+
+## Casting
+
+`cast` maps role names to filters. When the card is drawn, each role gets one living NPC that matches every filter:
+
+| Filter | The NPC must |
+|---|---|
+| `color: ['red', 'pink']` | be one of these Colors. |
+| `tags: ['sons-cell']` | have every one of these tags. |
+| `faction: 'fac_augustus'` | belong to this faction. |
+| `sameLocationAsPlayer: true` | be where the player is. |
+| `opinion: [20, 100]` | have an opinion of the player in this range, inclusive. |
+| `optional: true` | (not a filter) If nobody matches, the card is still eligible and the role stays unbound. |
+
+Each NPC plays at most one role on a card. Casting is seeded, so the same state always gives the same cast. If a required
+role can't be filled, the card isn't eligible.
+
+Effects on an unbound optional role do nothing, and a `cast` condition on it is false. Tags come from
+`src/content/npcs.ts`, from the filler groups in `src/content/names.ts` (`'clan'`, `'garrison'`, …, and `'filler'`),
+`'born'` for NPCs born in play, and any tag an `npcTag` effect adds.
+
+## Conditions
+
+Every condition kind, with an example:
+
+| Kind | Example | Holds when |
+|---|---|---|
+| `stat` | `{ k: 'stat', stat: 'cunning', op: '>=', v: 5 }` | a player stat (`might`, `cunning`, `bearing`, `lore`; 1..10) compares true. |
+| `player` | `{ k: 'player', field: 'morale', op: '<', v: 30 }` | a player meter (`health`, `morale`, `exposure`; 0..100) compares true. |
+| `flag` | `{ k: 'flag', flag: 'a1.beat2' }` | the flag is set. With `op` and `v`, it compares: `{ k: 'flag', flag: 'a1.path', op: '==', v: 'sons' }`. An unset flag only passes `!=`. |
+| `loc` | `{ k: 'loc', loc: 'here', field: 'unrest', op: '>=', v: 60 }` | a location's `unrest`, `oppression` or `garrison` compares true. `'here'` is the player's location. |
+| `faction` | `{ k: 'faction', fac: 'fac_augustus', field: 'alive', op: '==', v: true }` | a faction's `power`, `wealth`, `military` or `alive` compares true. |
+| `rep` | `{ k: 'rep', fac: 'fac_sons', op: '>', v: 20 }` | the player's reputation with the faction (-100..100) compares true. |
+| `world` | `{ k: 'world', field: 'atWar', v: true }` | `atWar` (any war), `revoltActive` (a revolt at the player's location) or `quotaShortfall` (the last quota was missed) equals `v`. |
+| `turn` | `{ k: 'turn', op: '>=', v: 6 }` | the season number compares true. |
+| `happened` | `{ k: 'happened', type: 'crackdown', at: 'here' }` | an event of that type is in the chronicle from the last `within` seasons (default 1: the world tick that just ran), involving `at` if given. The card cites that event as its cause. |
+| `cast` | `{ k: 'cast', role: 'friend', field: 'opinion', op: '>=', v: 50 }` | the NPC in the role has this `opinion` of the player, is `alive`, or `knowsSecret`. |
+| `all` / `any` | `{ k: 'any', of: [c1, c2] }` | all / at least one of `of` hold. |
+| `not` | `{ k: 'not', c: { k: 'flag', flag: 'a1.sons_refused' } }` | `c` doesn't hold. |
+
+`op` is one of `<`, `<=`, `>`, `>=`, `==`, `!=`. An unknown faction or location makes a condition false, but the
+linter reports it as an error.
+
+`happened` is how world reactions respond to the world. Its `type` is any chronicle event type in
+`WorldEventType` (`src/sim/types.ts`): `revolt`, `riot`, `crackdown`, `quota_shortfall`, `war_declared`, `battle`,
+`house_fall`, `npc_death` and the rest.
+
+## Effects
+
+Every effect kind, with an example:
+
+| Kind | Example | Does |
+|---|---|---|
+| `stat` | `{ k: 'stat', stat: 'might', d: 1 }` | changes a player stat, kept in 1..10. |
+| `player` | `{ k: 'player', field: 'health', d: -15 }` | changes a player meter, kept in 0..100. Health or morale at 0, or exposure at 100, ends the game once the scene is over. |
+| `flag` | `{ k: 'flag', flag: 'a1.beat2', v: true }` | sets a story flag to a boolean, number or string. |
+| `loc` | `{ k: 'loc', loc: 'here', field: 'unrest', d: 5 }` | changes a location's `unrest`, `oppression` or `resentment`, kept in 0..100, and writes it to the chronicle. |
+| `rep` | `{ k: 'rep', fac: 'fac_sons', d: 10 }` | changes the player's reputation with a faction, kept in -100..100. |
+| `opinion` | `{ k: 'opinion', role: 'friend', d: -20 }` | changes the role's opinion of the player, kept in -100..100. |
+| `npcTag` | `{ k: 'npcTag', role: 'friend', tag: 'owes-player' }` | gives the role's NPC a tag. |
+| `kill` | `{ k: 'kill', role: 'friend', cause: 'was crushed in the cave-in' }` | the NPC dies, and the chronicle says so. |
+| `reveal` | `{ k: 'reveal', role: 'rival' }` | the NPC learns the player's secret (`knowsSecret`). |
+| `move` | `{ k: 'move', to: 'loc_yorkton' }` | moves the player. |
+| `roll` | see *Rolls* | a dice roll with pass and fail effects. |
+| `chain` | `{ k: 'chain', event: 'a1.mine.cave_in_2' }` | the next card of the same scene comes straight after. |
+| `chronicle` | `{ k: 'chronicle', text: '{friend.name} sang at the gallows.', scope: 'world' }` | writes a line to the chronicle. `scope` is `'player'` (default) or `'world'`. |
+| `setAct` | `{ k: 'setAct', act: 2 }` | moves the game to Act 2 or 3. |
+| `carve` | `{ k: 'carve', presentAs: 'gold' }` | the Carving: the player now presents as this Color. |
+| `end` | `{ k: 'end', status: 'dead', text: 'The mine takes you.' }` | ends the game: `won`, `dead`, `exposed` or `broken`. |
+
+`kill.cause` is the rest of the sentence after the NPC's name, with no name and no capital: `'was crushed in the
+cave-in'` gives "Kieran was crushed in the cave-in." A final full stop is added if missing.
+
+## Rolls
+
+```ts
+{
+  k: 'roll', stat: 'might', dc: 10,
+  pass: [{ k: 'player', field: 'morale', d: 5 }],
+  fail: [{ k: 'player', field: 'health', d: -20 }],
+  passText: 'You hold the beam until they pull you clear.',
+  failText: 'The beam slips. Something in your shoulder gives.',
+}
+```
+
+A roll passes when d10 + the stat ≥ `dc`. The player never sees the number. Before choosing, the UI shows a word:
+
+| dc − stat | Chance | Word |
+|---|---|---|
+| 1 or less | 100% | likely |
+| 2 to 4 | 90% to 70% | likely |
+| 5 to 7 | 60% to 40% | risky |
+| 8 or more | 30% or less | desperate |
+
+DC guidance: stats run 1 to 10, and the Act 1 player starts at might 5, cunning 4, bearing 2, lore 3. Use 8 for a fair
+test, 10 to 12 for a hard one, 14 to 16 for a long shot. The linter allows whole numbers from 2 to 20. A roll needs at
+least one pass or fail effect. Rolls may nest.
+
+## Flags
+
+Flags are the story's memory. Name them with the act and what they record, in the same dot style as ids:
+
+- `a1.beat2`: the spine has reached beat 2. Each spine beat sets the next beat's flag.
+- `a1.sons_refused`, `a1.path`: a choice the player made. A string flag can hold which way they went (`'sons'`).
+
+Every flag that is set should be read somewhere, and every flag read should be set somewhere.
+
+## unique, cooldown, weight, weightMods
+
+- Spine beats: `unique: true`. Gate them with `turn` and the previous beat's flag.
+- Ambient cards: leave `unique` off and give a `cooldown` (4 to 8 seasons), so the same card doesn't come back at once.
+- `weight` sets how common an ambient card is: 5 is rare, 10 is normal, 20 is common.
+- `weightMods` make a card likelier, or switch it off, in some states:
+  `{ when: { k: 'loc', loc: 'here', field: 'unrest', op: '>=', v: 60 }, mul: 3 }`.
+
+## The linter
+
+```
+npm run lint:content
+```
+
+It checks every event in `src/content/events` against the canon world's locations, factions and NPC tags. It prints
+warnings and errors, each starting with the event id and where in the event the problem is, and exits 1 on any error.
+CI runs it, and `npm test` runs the same check (`tests/content/events.test.ts`).
+
+Errors:
+
+- a duplicate id, or an id not in the dot style;
+- fewer than 2 or more than 4 choices; a `weight` of 0 or less; a `weightMods.mul` below 0; a `cooldown` below 0;
+- a `chain` to an id no event has;
+- every template mistake (unknown variable or field, a role not in `cast`, an optional role in text, a lone brace);
+- a role used in an `opinion`, `npcTag`, `kill` or `reveal` effect or a `cast` condition that isn't in `cast`;
+- a roll with no pass and no fail effects, or a `dc` that isn't a whole number from 2 to 20;
+- a location or faction id the world doesn't have (`loc`, `move`, `rep`, `faction`, `happened.at`, a role's `faction`);
+- a spine card that needs a flag (`flag` with no op, or `==` a value) that no event ever sets (to that value), so the
+  spine can't go on. Only conditions that must hold count: top-level ones and those inside `all`.
+
+Warnings:
+
+- a flag set but never read, or read but never set;
+- a cast tag that no NPC has and no `npcTag` effect adds;
+- an `act` that isn't 1, 2, 3 or `'any'`.
+
+The checks are `lintEvents` in `src/sim/events/lint.ts`.
+
+## A worked example
+
+An ambient Act 1 card. A friend from the player's clan is trapped by a cave-in. The player can dig, or run for the Gray
+guards.
+
+```ts
+import type { EventDef } from '../../../sim/events/dsl';
+
+export const caveIn: EventDef = {
+  id: 'a1.mine.cave_in',
+  act: 1,
+  kind: 'ambient',
+  cooldown: 6,
+  weight: 10,
+  weightMods: [{ when: { k: 'loc', loc: 'here', field: 'oppression', op: '>=', v: 60 }, mul: 2 }],
+  cast: {
+    friend: { color: ['red'], tags: ['clan'], sameLocationAsPlayer: true },
+    guard: { color: ['gray'], sameLocationAsPlayer: true, optional: true },
+  },
+  conditions: [{ k: 'player', field: 'health', op: '>', v: 20 }],
+  title: 'Cave-in',
+  text: 'The tunnel roof gives way. Through the dust you hear {friend.firstName} calling your name.',
+  choices: [
+    {
+      label: 'Dig for {friend.firstName}',
+      effects: [
+        {
+          k: 'roll',
+          stat: 'might',
+          dc: 10,
+          pass: [
+            { k: 'opinion', role: 'friend', d: 25 },
+            { k: 'flag', flag: 'a1.saved_friend', v: true },
+          ],
+          fail: [
+            { k: 'player', field: 'health', d: -20 },
+            { k: 'kill', role: 'friend', cause: 'was crushed in a cave-in' },
+          ],
+          passText: 'You drag {friend.name} out by the wrists.',
+          failText: 'The second fall comes before you reach {friend.firstName}.',
+        },
+      ],
+    },
+    {
+      label: 'Run for the guards',
+      effects: [
+        { k: 'opinion', role: 'guard', d: 5 },
+        { k: 'opinion', role: 'friend', d: -10 },
+        { k: 'loc', loc: 'here', field: 'resentment', d: 3 },
+      ],
+      resultText: 'The Grays come late, and slowly. {friend.firstName} lives, and does not forget who stopped digging.',
+    },
+  ],
+};
+```
+
+Notes on it:
+
+- `guard` is optional, so the card still comes up when no Gray is nearby. It is never named in text; its effect simply
+  does nothing when it is unbound.
+- `friend` uses the filler tag `'clan'`, not `'family'`, so it never casts Darrow's family as the player's own.
+- The flag `a1.saved_friend` must be read by some other card, or the linter warns.
+- Might 5 against dc 10 is 60%: "risky".

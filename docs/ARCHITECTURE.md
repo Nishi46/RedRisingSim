@@ -140,6 +140,8 @@ interface GameState {
   pending: PendingEvent | null;          // event card awaiting a choice
   eventHistory: Record<EventId, { lastFired: number; count: number }>;
   flags: Record<string, boolean | number | string>;  // story memory
+  seasonCards: number;                   // cards drawn this season (1–2)
+  lastResult: CardResult | null;         // what the player reads after the last choice, rendered
 }
 
 interface World {
@@ -241,6 +243,8 @@ advance(state, { choiceIndex })
 ```
 
 **Season structure:** each season shows **1–2 event cards** (a second card appears when a world reaction is eligible), and each card has 2–4 choices. Then the world ticks and the season ends. The UI shows a short "Season report" of the world chronicle entries from that tick.
+
+**As built (Phase 3):** `startGame(state, events)`, `advance(state, { choice }, events)` and `getPending(state, events)` in `src/sim/events/advance.ts`. A chained card doesn't count toward the season's two; an `end` effect ends the game at once, while health/morale 0 or exposure 100 end it after the scene's last card. If no card is eligible the world ticks until one is (`MAX_IDLE_SEASONS`). The player is created from a `PlayerDef` passed to `newGame({ seed, content, player })`; today an original Red of Lykos (`lykosRed`), with playing as Darrow a planned option.
 
 ---
 

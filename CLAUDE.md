@@ -24,6 +24,7 @@ Node ≥ 22 (`.nvmrc`; run `nvm use`). npm is the package manager.
 npm test               # vitest run   (single test: npx vitest run tests/sim/war.test.ts -t "name")
 npm run typecheck      # tsc -b over tsconfig.sim (src/sim, src/content, tests; no DOM), .app (viewer; DOM, JSX), .node (vite config, scripts)
 npm run lint           # eslint . (strict type-checked; src/sim bans Math.random, Date, I/O, React and content imports)
+npm run lint:content   # static checks on every event card (src/content/events) against the canon world; exits 1 on errors
 npm run format         # prettier --write .   (format:check in CI; Markdown is not formatted)
 npm start              # production build, served at localhost:4173 only
 npm run dev / build    # vite; build = tsc -b && vite build
@@ -34,7 +35,7 @@ npm run soak -- --seeds 50 --turns 300               # many seeds: fails on cras
 npm run test:properties                              # property tests on 100 seeds each (~50 s; npm test runs them on 20)
 ```
 
-CI (`.github/workflows/ci.yml`) runs format check, lint, typecheck, test, build, the 100-seed property tests and a 10-seed mini soak, plus the Playwright tests in a second job, on every push to main and every PR. The Lykos screenshot is compared on macOS only. `npm run lint:content` comes with the game phase.
+CI (`.github/workflows/ci.yml`) runs format check, lint, content lint, typecheck, test, build, the 100-seed property tests and a 10-seed mini soak, plus the Playwright tests in a second job, on every push to main and every PR. The Lykos screenshot is compared on macOS only. How to write an event, and what the content lint checks: `docs/CONTENT_GUIDE.md`.
 
 ## Architecture rules that span the codebase
 
