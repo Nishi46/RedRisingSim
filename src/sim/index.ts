@@ -7,6 +7,7 @@ export type * from './types';
 export { COLORS, STAT_KEYS, TEMPERAMENTS, TRAITS } from './types';
 export type * from './events/dsl';
 export { advance, getPending, startGame, type ChoiceView, type OddsWord, type PendingView } from './events/advance';
+export { cardLines, parseChoice, statusLine, turnLines } from './events/transcript';
 export { buildRegistry, type EventRegistry } from './events/registry';
 export { lintEvents, lintWorldOf, type LintResult, type LintWorld } from './events/lint';
 export { SHIPPING_HUB, SOVEREIGN_TITHE } from './constants';

@@ -656,7 +656,7 @@ Estimates assume evenings/weekends, solo. Each ticket is roughly one PR.
 | 3.4 | `lint-content.ts` + `docs/CONTENT_GUIDE.md` | Lint runs in CI; guide explains how to write an event |
 | 3.5 | Act 1 spine (6 beats) | Scripted-choice test reaches `carve` |
 | 3.6 | Act 1 ambient (~20) + world-reaction events (~6: revolt, crackdown, quota day, war news) | Soak: Act 1 averages 10–15 turns and every event fires in ≥ 1 of 50 seeds |
-| 3.7 | `simulate --interactive` CLI (pick choices in the terminal) | **Milestone:** Act 1 can be played start to finish in the terminal |
+| 3.7 | `simulate --interactive` CLI (pick choices in the terminal) | **Milestone:** Act 1 can be played start to finish in the terminal. *Built:* the text is `src/sim/events/transcript.ts` (pure); `--choices 1,3,2` replays a game; until Act 2 exists a placeholder card ends the game after the Carving |
 
 ### Phase 4 — Web UI MVP (≈ 2–3 weekends)
 | # | Ticket | Done when |

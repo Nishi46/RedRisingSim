@@ -2,11 +2,23 @@
 //   npm run simulate -- --seed 42 --turns 200
 //   npm run simulate -- --seed 42 --turns 200 --why we_00123   (cause tree for one event)
 //   npm run simulate -- --seed 42 --turns 200 --summary        (end state only)
+//   npm run simulate -- --interactive --seed 42                (play Act 1 in the terminal: type a choice's number)
+//   npm run simulate -- --interactive --seed 42 --choices 1,3,2 (replay those choices first, then keep playing)
 
+import { createInterface } from 'node:readline/promises';
 import { parseArgs } from 'node:util';
-import { canonContent } from '../src/content';
+import { canonContent, lykosRed } from '../src/content';
+import { events } from '../src/content/events';
 import {
+  advance,
+  buildRegistry,
+  cardLines,
   causeTree,
+  getPending,
+  parseChoice,
+  startGame,
+  statusLine,
+  turnLines,
   militaryOf,
   newGame,
   runWorld,
@@ -22,6 +34,8 @@ const { values } = parseArgs({
     turns: { type: 'string', default: '200' },
     why: { type: 'string' },
     summary: { type: 'boolean', default: false },
+    interactive: { type: 'boolean', default: false },
+    choices: { type: 'string' },
   },
 });
 
@@ -30,6 +44,11 @@ const turns = Number(values.turns);
 if (!Number.isInteger(seed) || !Number.isInteger(turns) || turns < 0) {
   console.error('--seed and --turns must be whole numbers');
   process.exit(1);
+}
+
+if (values.interactive) {
+  await play(seed, values.choices ?? '');
+  process.exit(0);
 }
 
 const end = runWorld(newGame({ seed, content: canonContent }), turns);
@@ -85,4 +104,60 @@ function printSummary(s: GameState): void {
         `garrison ${l.garrison.toFixed(0).padStart(3)}  cells ${(s.world.sonsCells[l.id] ?? 0).toFixed(1)}`,
     );
   }
+}
+
+/**
+ * Plays the game in the terminal from the default player at the seed. Scripted choices (1-based, comma-separated) are
+ * taken first; then each choice is read from stdin. The choices made are printed at the end, to replay the game.
+ */
+async function play(seed: number, scripted: string): Promise<void> {
+  const registry = buildRegistry(events);
+  const queue = scripted
+    .split(',')
+    .map((c) => c.trim())
+    .filter((c) => c !== '');
+  const made: number[] = [];
+  const rl = createInterface({ input: process.stdin, output: process.stdout, terminal: process.stdin.isTTY });
+  const lines = rl[Symbol.asyncIterator]();
+  const ask = async (): Promise<string | null> => {
+    const next = queue.shift();
+    if (next !== undefined) {
+      console.log(`> ${next}`);
+      return next;
+    }
+    process.stdout.write('> ');
+    const r = await lines.next();
+    return r.done ? null : r.value;
+  };
+
+  let state = startGame(newGame({ seed, content: canonContent, player: lykosRed }), registry);
+  console.log(`Red Rising Sim, seed ${String(seed)}. Type a choice's number; q quits.\n`);
+  console.log(statusLine(state));
+  while (state.status === 'playing') {
+    const view = getPending(state, registry);
+    if (!view) break;
+    console.log('');
+    for (const l of cardLines(view)) console.log(l);
+    let choice: number | null = null;
+    while (choice === null) {
+      const input = await ask();
+      if (input === null || input.trim().toLowerCase() === 'q') {
+        rl.close();
+        console.log(
+          `\nStopped. Replay: npm run simulate -- --interactive --seed ${String(seed)} --choices ${made.join(',')}`,
+        );
+        return;
+      }
+      const parsed = parseChoice(input, view);
+      if ('error' in parsed) console.log(parsed.error);
+      else choice = parsed.choice;
+    }
+    made.push(choice + 1);
+    const before = state;
+    state = advance(state, { choice }, registry);
+    console.log('');
+    for (const l of turnLines(before, state)) console.log(l);
+  }
+  rl.close();
+  console.log(`\nReplay: npm run simulate -- --interactive --seed ${String(seed)} --choices ${made.join(',')}`);
 }

@@ -12,6 +12,8 @@ const OP_WORDS: Record<Op, string> = {
   '!=': 'other than',
 };
 
+const STORY_SO_FAR = 'something from earlier in your story';
+
 const WORLD_FACTS = {
   atWar: ['a war in the Society', 'peace in the Society'],
   revoltActive: ['a revolt where you are', 'no revolt where you are'],
@@ -45,9 +47,9 @@ export function describeCondition(state: GameState, c: Condition, cast: Readonly
       return `${c.stat} ${OP_WORDS[c.op]} ${String(c.v)}`;
     case 'player':
       return `${c.field} ${OP_WORDS[c.op]} ${String(c.v)}`;
+    // Flags are the story's memory, and their names would give the story away.
     case 'flag':
-      if (c.op === undefined) return `story flag '${c.flag}' to be set`;
-      return `story flag '${c.flag}' ${OP_WORDS[c.op]} ${value(c.v)}`;
+      return STORY_SO_FAR;
     case 'loc':
       return `${c.field} at ${placeName(state, c.loc)} ${OP_WORDS[c.op]} ${String(c.v)}`;
     case 'faction': {
@@ -74,6 +76,7 @@ export function describeCondition(state: GameState, c: Condition, cast: Readonly
     case 'any':
       return `one of: ${c.of.map((sub) => describeCondition(state, sub, cast)).join('; ')}`;
     case 'not':
+      if (c.c.k === 'flag') return 'a different path earlier in your story';
       return `not ${describeCondition(state, c.c, cast)}`;
   }
 }

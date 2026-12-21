@@ -31,6 +31,7 @@ npm run dev / build    # vite; build = tsc -b && vite build
 npm run test:e2e       # Playwright in the installed Chrome, against its own build (E2E_PORT=4181 for a parallel run; `-- --update-snapshots` redraws the Lykos baseline after a deliberate visual change)
 npm run simulate -- --seed 42 --turns 200            # print the chronicle (--summary for the end state)
 npm run simulate -- --seed 42 --turns 200 --why we_00123   # cause tree of one event
+npm run simulate -- --interactive --seed 42                # play Act 1 in the terminal (--choices 1,3,2 replays choices first)
 npm run soak -- --seeds 50 --turns 300               # many seeds: fails on crash/NaN/out-of-range; prints how often revolts, wars, falls happen
 npm run test:properties                              # property tests on 100 seeds each (~50 s; npm test runs them on 20)
 ```
