@@ -507,6 +507,94 @@
       "opinionOfPlayer": 0,
       "knowsSecret": false
     },
+    "npc_sorcha": {
+      "id": "npc_sorcha",
+      "name": "Sorcha",
+      "color": "red",
+      "age": 38,
+      "faction": null,
+      "location": "loc_lykos",
+      "traits": [
+        "stoic",
+        "kind"
+      ],
+      "loyalty": 70,
+      "ambition": 10,
+      "tags": [
+        "player-family",
+        "omicron",
+        "parent"
+      ],
+      "alive": true,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false
+    },
+    "npc_tadhg": {
+      "id": "npc_tadhg",
+      "name": "Tadhg",
+      "color": "red",
+      "age": 19,
+      "faction": null,
+      "location": "loc_lykos",
+      "traits": [
+        "reckless",
+        "cheerful"
+      ],
+      "loyalty": 60,
+      "ambition": 30,
+      "tags": [
+        "player-family",
+        "omicron",
+        "sibling",
+        "helldiver"
+      ],
+      "alive": true,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false
+    },
+    "npc_brigid": {
+      "id": "npc_brigid",
+      "name": "Brigid",
+      "color": "red",
+      "age": 16,
+      "faction": null,
+      "location": "loc_lykos",
+      "traits": [
+        "defiant",
+        "idealistic"
+      ],
+      "loyalty": 60,
+      "ambition": 40,
+      "tags": [
+        "player-family",
+        "omicron",
+        "beloved"
+      ],
+      "alive": true,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false
+    },
+    "npc_faolan": {
+      "id": "npc_faolan",
+      "name": "Faolan",
+      "color": "red",
+      "age": 55,
+      "faction": null,
+      "location": "loc_lykos",
+      "traits": [
+        "weary",
+        "cunning"
+      ],
+      "loyalty": 60,
+      "ambition": 10,
+      "tags": [
+        "omicron",
+        "elder"
+      ],
+      "alive": true,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false
+    },
     "npc_podginus": {
       "id": "npc_podginus",
       "name": "Timony cu Podginus",

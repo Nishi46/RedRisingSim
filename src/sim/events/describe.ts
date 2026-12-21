@@ -16,6 +16,7 @@ const WORLD_FACTS = {
   atWar: ['a war in the Society', 'peace in the Society'],
   revoltActive: ['a revolt where you are', 'no revolt where you are'],
   quotaShortfall: ['a missed quota', 'the quota met'],
+  lieRevealed: ['the Lie revealed', 'the Lie still kept'],
 } as const;
 
 /** What a boolean comparison asks for: `alive != false` asks for alive. */

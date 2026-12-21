@@ -131,7 +131,7 @@ interface GameState {
   turn: number;                          // 1 turn = 1 season
   rng: RngState;                         // { s: uint32 }, base stream state
   act: 1 | 2 | 3;
-  status: 'playing' | 'dead' | 'exposed' | 'broken' | 'won';
+  status: 'playing' | 'dead' | 'exposed' | 'broken' | 'quiet' | 'won';  // quiet: the player turned away from the fight
   world: World;
   npcs: Record<NpcId, Npc>;
   chronicle: WorldEvent[];               // world history with causal links (see §7.6)
@@ -244,7 +244,7 @@ advance(state, { choiceIndex })
 
 **Season structure:** each season shows **1–2 event cards** (a second card appears when a world reaction is eligible), and each card has 2–4 choices. Then the world ticks and the season ends. The UI shows a short "Season report" of the world chronicle entries from that tick.
 
-**As built (Phase 3):** `startGame(state, events)`, `advance(state, { choice }, events)` and `getPending(state, events)` in `src/sim/events/advance.ts`. A chained card doesn't count toward the season's two; an `end` effect ends the game at once, while health/morale 0 or exposure 100 end it after the scene's last card. If no card is eligible the world ticks until one is (`MAX_IDLE_SEASONS`). The player is created from a `PlayerDef` passed to `newGame({ seed, content, player })`; today an original Red of Lykos (`lykosRed`), with playing as Darrow a planned option.
+**As built (Phase 3):** `startGame(state, events)`, `advance(state, { choice }, events)` and `getPending(state, events)` in `src/sim/events/advance.ts`. A chained card doesn't count toward the season's two; an `end` effect ends the game at once, while health/morale 0 or exposure 100 end it after the scene's last card. If no card is eligible the world ticks until one is (`MAX_IDLE_SEASONS`). The player is created from a `PlayerDef` passed to `newGame({ seed, content, player })`; today an original Red of Lykos (`lykosRed`), with playing as Darrow a planned option. A `PlayerDef` may set starting `opinions` (the player's own family at Lykos starts fond of them); every other NPC starts at 0.
 
 ---
 
@@ -369,7 +369,7 @@ type Condition =
   | { k: 'loc'; loc: LocId | 'here'; field: 'unrest' | 'oppression' | 'garrison'; op: Op; v: number }
   | { k: 'faction'; fac: FacId; field: 'power' | 'wealth' | 'military' | 'alive'; op: Op; v: number | boolean }
   | { k: 'rep'; fac: FacId; op: Op; v: number }
-  | { k: 'world'; field: 'atWar' | 'revoltActive' | 'quotaShortfall'; v: boolean }
+  | { k: 'world'; field: 'atWar' | 'revoltActive' | 'quotaShortfall' | 'lieRevealed'; v: boolean }
   | { k: 'turn'; op: Op; v: number }
   | { k: 'cast'; role: string; field: 'opinion' | 'alive' | 'knowsSecret'; op: Op; v: number | boolean }
   | { k: 'all' | 'any'; of: Condition[] }
@@ -391,7 +391,7 @@ type Effect =
   | { k: 'chronicle'; text: string; scope?: 'world' | 'player' }
   | { k: 'setAct'; act: 2 | 3 }
   | { k: 'carve'; presentAs: Color }
-  | { k: 'end'; status: 'won' | 'dead' | 'exposed' | 'broken'; text: string };
+  | { k: 'end'; status: 'won' | 'dead' | 'exposed' | 'broken' | 'quiet'; text: string };
 ```
 
 **Rolls:** `d10 + stat ≥ dc` (stat 1–10, DC typically 8–16). Before choosing, the UI shows the odds as a word ("likely", "risky", "desperate"), not a number.

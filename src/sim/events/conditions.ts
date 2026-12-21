@@ -5,7 +5,7 @@
 import { HAPPENED_WITHIN } from '../constants';
 import type { EventId, FlagValue, GameState, LocId, Player } from '../types';
 import { militaryOf } from '../world/helpers';
-import type { Condition, EventContext, Op } from './dsl';
+import type { Condition, EventContext, Op, WorldFact } from './dsl';
 
 /** The player, or a clear error: events only run in game mode. */
 export function requirePlayer(state: Pick<GameState, 'player'>, what: string): Player {
@@ -94,7 +94,7 @@ export function findHappened(state: GameState, c: Extract<Condition, { k: 'happe
   return null;
 }
 
-function worldFact(state: GameState, field: 'atWar' | 'revoltActive' | 'quotaShortfall'): boolean {
+function worldFact(state: GameState, field: WorldFact): boolean {
   switch (field) {
     case 'atWar':
       return state.world.conflicts.some((cf) => cf.kind === 'war');
@@ -104,6 +104,8 @@ function worldFact(state: GameState, field: 'atWar' | 'revoltActive' | 'quotaSho
     }
     case 'quotaShortfall':
       return state.world.ledger.shortfall > 0;
+    case 'lieRevealed':
+      return state.world.lieRevealed;
   }
 }
 

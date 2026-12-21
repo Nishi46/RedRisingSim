@@ -13,6 +13,12 @@ every change.
 The player is an original young Red of Lykos (`src/content/player.ts`), not Darrow. Darrow is an NPC the world runs,
 like everyone else. Playing as him may come later.
 
+The player's own people are original NPCs of Clan Omicron at Lykos (`src/content/npcs.ts`): Sorcha (mother, tag
+`parent`), Tadhg (older brother, `sibling`), Brigid (sweetheart, `beloved`), all tagged `player-family` and `omicron`, and
+the clan elder Faolan (`omicron`, `elder`). They start fond of the player (`lykosRed.opinions`). The world runs them like
+everyone else, so any of them may already be dead when a card wants them: cast them with an `optional` role, or give
+the card a variant for when they're gone.
+
 So never cast the player's own family with Darrow's family tags. `tags: ['family']` or `['lambda']` finds Darrow, Eo,
 Kieran, Narol and the rest of *his* family. Use them only when the card is about Darrow's family as other people.
 
@@ -113,7 +119,7 @@ Every condition kind, with an example:
 | `loc` | `{ k: 'loc', loc: 'here', field: 'unrest', op: '>=', v: 60 }` | a location's `unrest`, `oppression` or `garrison` compares true. `'here'` is the player's location. |
 | `faction` | `{ k: 'faction', fac: 'fac_augustus', field: 'alive', op: '==', v: true }` | a faction's `power`, `wealth`, `military` or `alive` compares true. |
 | `rep` | `{ k: 'rep', fac: 'fac_sons', op: '>', v: 20 }` | the player's reputation with the faction (-100..100) compares true. |
-| `world` | `{ k: 'world', field: 'atWar', v: true }` | `atWar` (any war), `revoltActive` (a revolt at the player's location) or `quotaShortfall` (the last quota was missed) equals `v`. |
+| `world` | `{ k: 'world', field: 'atWar', v: true }` | `atWar` (any war), `revoltActive` (a revolt at the player's location), `quotaShortfall` (the last quota was missed) or `lieRevealed` (the Sons have broadcast that the surface is habitable) equals `v`. |
 | `turn` | `{ k: 'turn', op: '>=', v: 6 }` | the season number compares true. |
 | `happened` | `{ k: 'happened', type: 'crackdown', at: 'here' }` | an event of that type is in the chronicle from the last `within` seasons (default 1: the world tick that just ran), involving `at` if given. The card cites that event as its cause. |
 | `cast` | `{ k: 'cast', role: 'friend', field: 'opinion', op: '>=', v: 50 }` | the NPC in the role has this `opinion` of the player, is `alive`, or `knowsSecret`. |
@@ -148,7 +154,7 @@ Every effect kind, with an example:
 | `chronicle` | `{ k: 'chronicle', text: '{friend.name} sang at the gallows.', scope: 'world' }` | writes a line to the chronicle. `scope` is `'player'` (default) or `'world'`. |
 | `setAct` | `{ k: 'setAct', act: 2 }` | moves the game to Act 2 or 3. |
 | `carve` | `{ k: 'carve', presentAs: 'gold' }` | the Carving: the player now presents as this Color. |
-| `end` | `{ k: 'end', status: 'dead', text: 'The mine takes you.' }` | ends the game: `won`, `dead`, `exposed` or `broken`. |
+| `end` | `{ k: 'end', status: 'dead', text: 'The mine takes you.' }` | ends the game: `won`, `dead`, `exposed`, `broken` or `quiet` (the player turns away from the fight and lives out their life: an ending, not a defeat). |
 
 `kill.cause` is the rest of the sentence after the NPC's name, with no name and no capital: `'was crushed in the
 cave-in'` gives "Kieran was crushed in the cave-in." A final full stop is added if missing.

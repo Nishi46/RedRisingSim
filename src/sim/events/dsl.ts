@@ -4,6 +4,7 @@
 import type {
   Act,
   Color,
+  EndStatus,
   EventId,
   FacId,
   FlagValue,
@@ -17,6 +18,8 @@ import type {
 export type Op = '<' | '<=' | '>' | '>=' | '==' | '!=';
 
 export type EventKind = 'spine' | 'world' | 'ambient';
+
+export type WorldFact = 'atWar' | 'revoltActive' | 'quotaShortfall' | 'lieRevealed';
 
 export interface EventDef {
   /** e.g. 'a1.mine.cave_in' */
@@ -70,7 +73,8 @@ export type Condition =
   | { k: 'loc'; loc: LocId | 'here'; field: 'unrest' | 'oppression' | 'garrison'; op: Op; v: number }
   | { k: 'faction'; fac: FacId; field: 'power' | 'wealth' | 'military' | 'alive'; op: Op; v: number | boolean }
   | { k: 'rep'; fac: FacId; op: Op; v: number }
-  | { k: 'world'; field: 'atWar' | 'revoltActive' | 'quotaShortfall'; v: boolean }
+  /** lieRevealed: the Sons have broadcast that the surface is habitable (world.lieRevealed). */
+  | { k: 'world'; field: WorldFact; v: boolean }
   | { k: 'turn'; op: Op; v: number }
   /**
    * An event of this type is in the chronicle from the last `within` seasons (default HAPPENED_WITHIN, which reaches
@@ -101,7 +105,7 @@ export type Effect =
   | { k: 'chronicle'; text: string; scope?: 'world' | 'player' }
   | { k: 'setAct'; act: 2 | 3 }
   | { k: 'carve'; presentAs: Color }
-  | { k: 'end'; status: 'won' | 'dead' | 'exposed' | 'broken'; text: string };
+  | { k: 'end'; status: EndStatus; text: string };
 
 /** What conditions and effects of one card are evaluated against: the card's bound roles. */
 export interface EventContext {

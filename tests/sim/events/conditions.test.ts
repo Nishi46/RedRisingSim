@@ -195,6 +195,19 @@ describe('world', () => {
     expect(ev({ k: 'world', field: 'quotaShortfall', v: true }, short)).toBe(true);
     expect(ev({ k: 'world', field: 'quotaShortfall', v: false }, short)).toBe(false);
   });
+
+  it('lieRevealed: the Sons have broadcast the truth about the surface', () => {
+    const revealed = gameState((d) => {
+      d.world.lieRevealed = true;
+    });
+    expect(ev({ k: 'world', field: 'lieRevealed', v: true })).toBe(false);
+    expect(ev({ k: 'world', field: 'lieRevealed', v: false })).toBe(true);
+    expect(ev({ k: 'world', field: 'lieRevealed', v: true }, revealed)).toBe(true);
+  });
+
+  it('lieRevealed needs no player', () => {
+    expect(ev({ k: 'world', field: 'lieRevealed', v: false }, fixtureState())).toBe(true);
+  });
 });
 
 describe('turn', () => {

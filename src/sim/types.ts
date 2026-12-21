@@ -358,7 +358,9 @@ export type StatKey = (typeof STAT_KEYS)[number];
 /** The meters that end the game at 0 (health, morale) or at 100 (exposure). */
 export type PlayerMeter = 'health' | 'morale' | 'exposure';
 
-export type GameStatus = 'playing' | 'dead' | 'exposed' | 'broken' | 'won';
+/** How a game ended. 'quiet' is the player turning away from the fight to live out their life: an ending, not a defeat. */
+export type EndStatus = 'dead' | 'exposed' | 'broken' | 'quiet' | 'won';
+export type GameStatus = 'playing' | EndStatus;
 
 export type Act = 1 | 2 | 3;
 
@@ -394,6 +396,8 @@ export interface PlayerDef {
   health: number;
   morale: number;
   reputation?: Partial<Record<FacId, number>>;
+  /** Starting opinions of the player (OPINION_MIN..OPINION_MAX), e.g. their own family's. Every other NPC starts at 0. */
+  opinions?: Partial<Record<NpcId, number>>;
 }
 
 /** The event card waiting for the player's choice. Its text and choices are looked up by id in the event registry. */

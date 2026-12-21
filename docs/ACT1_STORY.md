@@ -1,6 +1,8 @@
 # Act 1: Lykos (story outline, draft for approval)
 
-Status: **draft** (ticket 3.5a). Nothing here is built yet. Once approved, it becomes the content for tickets 3.5 (spine) and 3.6 (ambient and world reactions). Event ids, flags and numbers are proposals.
+Status: **approved** (ticket 3.5a). It is the content for tickets 3.5 (spine) and 3.6 (ambient and world reactions). Event ids, flags and numbers are proposals; the cards in `src/content/events/act1/` are the source of truth once written.
+
+Decisions: the player is of Clan **Omicron**; the tragedy never takes Sorcha; refusing the Sons twice is a **quiet-life ending** (`end: quiet`), not `broken`.
 
 ## Premise
 
@@ -12,13 +14,15 @@ Act 1 follows the six beats of ARCHITECTURE.md §9 (Quota day → Family → Whi
 
 ## The player's own people (new content NPCs)
 
-New, original Reds at Lykos, tagged `omicron` and `player-family`, so no event casts Darrow's family as the player's. Names are deliberately outside the filler name table, so adding them doesn't change any generated filler.
+New, original Reds at Lykos, tagged `omicron` (and the three closest `player-family`), so no event casts Darrow's family as the player's. Names are outside the filler name table, so adding them doesn't change any generated filler. They start fond of the player (`lykosRed.opinions`: Sorcha 70, Tadhg 60, Brigid 55, Faolan 20).
+
+The world runs them like anyone else: in seed 42's 200-season run Tadhg falls in the Lykos rising of Autumn 750. Within Act 1 one of them may die before the spine reaches them, so every card that needs one has a fallback.
 
 | Id | Name | Age | Traits | Tags | Role |
 |---|---|---|---|---|---|
-| `npc_sorcha` | Sorcha | 38 | stoic, kind | player-family, parent | The player's mother; a gear-tender who remembers the old songs |
-| `npc_tadhg` | Tadhg | 19 | reckless, cheerful | player-family, sibling | Older brother, a Helldiver; the one most likely to do something brave and stupid |
-| `npc_brigid` | Brigid | 16 | defiant, idealistic | player-family, beloved | The player's sweetheart (or new spouse: one choice in beat 2 decides). Believes Mars can be free |
+| `npc_sorcha` | Sorcha | 38 | stoic, kind | player-family, omicron, parent | The player's mother; a gear-tender who remembers the old songs. The tragedy never takes her |
+| `npc_tadhg` | Tadhg | 19 | reckless, cheerful | player-family, omicron, sibling, helldiver | Older brother, a Helldiver; the one most likely to do something brave and stupid |
+| `npc_brigid` | Brigid | 16 | defiant, idealistic | player-family, omicron, beloved | The player's sweetheart (or new spouse: one choice in beat 2 decides). Believes Mars can be free |
 | `npc_faolan` | Faolan | 55 | weary, cunning | omicron, elder | Clan elder; knows the Laurel is rigged |
 
 Canon NPCs the act uses through tags, not by name: **Narol** (`sons-contact`), **Podginus** (`mine-magistrate`), **Dan the Ugly** (`garrison-captain`), **Dancer**, **Harmony** (`sons-cell`), **Mickey** (`carver`). If one of them is dead or gone in this seed, the role falls to whoever else fits (e.g. Harmony recruits if Narol was hanged in a crackdown).
@@ -47,9 +51,14 @@ Someone tagged `sons-contact` (Narol by default) tests the player: a coded word,
 
 ### 4. Tragedy (`a1.spine.04_tragedy`, turn ≥ 6)
 The heart of the act, and the beat the world shapes most. Variants, first eligible wins:
-- **After a crackdown or a revolt at Lykos** (`happened: crackdown|revolt at here`, within 2): Dan the Ugly's Grays make an example. A `player-family` member (Brigid if married, otherwise Tadhg) is to be hanged.
-- **After a quota shortfall** (`happened: quota_shortfall`): Podginus hangs a "saboteur" from Omicron to frighten the clans.
-- **Otherwise:** a cave-in in the deep seam takes Tadhg.
+- **After a revolt at Lykos** (`happened: revolt at here`, within 2): the rising is put down and the Grays hang a rebel.
+- **After a riot at Lykos**: Dan the Ugly's Grays make an example.
+- **After a missed quota** (`world: quotaShortfall`): Podginus hangs a "saboteur" from Omicron to frighten the clans.
+- **Otherwise:** a cave-in in the deep seam.
+
+The victim is Brigid if married, otherwise Tadhg; the other one if that one is dead; a clan friend if both are. Never Sorcha.
+
+*As built:* a crackdown alone doesn't pick the hanging, because Lykos misses its quota and is cracked down on almost every season from the start (unrest and oppression sit near 90–95 by turn 4). For the same reason the cave-in rarely comes up; it needs a season where the quota was met.
 
 Choices in the hanging variants: *sing the forbidden song at the gallows* (requires `a1.knows_song`; the dead becomes a martyr; Lykos unrest +, resentment +), *try to cut them down* (might roll: fail ends the game, `end: dead`; pass → hanged yourself but… see beat 5), *stay silent* (morale −−; may lead to `broken`).
 
@@ -59,7 +68,7 @@ The player's choice, and who died, go into the chronicle as **STORY** lines with
 The Sons come for the player: through Narol, or Harmony if he's gone. If the player tried to cut the body down, they fake the player's hanging (canon echo). They show the player the surface: Mars is green, the Lie is real.
 - If the Lie is **already revealed** in this world (the Sons broadcast it), the scene changes: the player has seen the proof on a holo; the Sons offer a role, not a revelation.
 - *Join* (flag `a1.joined`; move to Yorkton).
-- *Refuse* (the Sons come back once, after more of the world's cruelty; a second refusal leads to `end: broken`, "you go back down into the dark").
+- *Refuse* (the Sons come back once, after more of the world's cruelty; a second refusal leads to `end: quiet`, "you go back down into the dark": the player lives out a life in the mines, an ending rather than a defeat).
 
 ### 6. Carving (`a1.spine.06_carving`, in Yorkton)
 Mickey's workshop. Dancer explains the plan: a Red among the Golds.
@@ -90,16 +99,13 @@ Cards that respond to what the world just did, each citing the world event that 
 |---|---|
 | **Carved** (continue to Act 2) | Beat 6 |
 | **Dead** | Health 0 (mines, beatings, a failed gallows rescue) |
-| **Broken** | Morale 0, or refusing the Sons twice |
+| **Broken** | Morale 0 |
+| **A quiet life** | Refusing the Sons twice (`end: quiet`) |
 | **Exposed** | Not in Act 1 (exposure starts mattering after the Carving) |
 
-## Engine needs this outline adds
+## Engine additions for this act (done)
 
-- A `world` condition for **the Lie revealed** (`lieRevealed`), so beat 5 can change. Small addition to the DSL.
-- New content NPCs (the four above) in `src/content/npcs.ts`; the world snapshot changes, generated fillers don't.
-
-## Open questions for you
-
-1. Clan **Omicron** for the player, two tunnels from Lambda: fine, or another clan?
-2. Should beat 4 ever take **Sorcha** (the mother), or only Brigid/Tadhg?
-3. Should refusing the Sons twice end the game (`broken`), or let the player live out a quiet life as a different ending?
+- A `world` condition `lieRevealed`, so beat 5 can change.
+- The `quiet` ending (`end: quiet`, `GameStatus` `'quiet'`).
+- Starting `opinions` on `PlayerDef`, so the player's family starts fond of them.
+- The four NPCs above in `src/content/npcs.ts`. The world snapshot gains them; generated fillers don't change. The golden history gains their deaths in the world's battles and old age, and three Yorkton casualties move.

@@ -1,7 +1,7 @@
 // Builds the starting GameState from injected content (ARCHITECTURE.md §3: sim never imports content). Generated
 // filler NPCs come from the 'worldgen' stream, so the same seed always produces the same people.
 
-import { SAVE_VERSION, STAT_MAX, STAT_MIN } from './constants';
+import { OPINION_MAX, OPINION_MIN, SAVE_VERSION, STAT_MAX, STAT_MIN } from './constants';
 import { drawNewName } from './names';
 import { rngFor, type Rng } from './rng';
 import {
@@ -60,6 +60,7 @@ export function newGame({ seed, content, player }: NewGameInput): GameState {
   for (const spec of [...content.fillers].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))) {
     for (const npc of generateFillers(spec, content.names[spec.color], rng, usedNames)) npcs[npc.id] = npc;
   }
+  if (player?.opinions) setOpinions(npcs, player.opinions);
 
   return {
     version: SAVE_VERSION,
@@ -93,6 +94,20 @@ export function newGame({ seed, content, player }: NewGameInput): GameState {
     eventHistory: {},
     flags: {},
   };
+}
+
+/** The player's starting ties: each named NPC's opinion of the player. */
+function setOpinions(npcs: Record<NpcId, Npc>, opinions: Partial<Record<NpcId, number>>): void {
+  for (const [id, v] of Object.entries(opinions)) {
+    const npc = npcs[id as NpcId];
+    if (!npc) throw new Error(`The player starts with an opinion from ${id}, who isn't an NPC`);
+    if (v === undefined || !Number.isFinite(v) || v < OPINION_MIN || v > OPINION_MAX) {
+      throw new Error(
+        `${id}'s starting opinion of the player is ${String(v)}; it must be from ${String(OPINION_MIN)} to ${String(OPINION_MAX)}`,
+      );
+    }
+    npc.opinionOfPlayer = v;
+  }
 }
 
 /** The player from its definition. The name draw has its own stream, so it never shifts the world's generation. */

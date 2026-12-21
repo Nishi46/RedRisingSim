@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { canonContent, lykosRed } from '../../src/content';
-import { STAT_MAX, STAT_MIN } from '../../src/sim/constants';
+import { OPINION_MAX, STAT_MAX, STAT_MIN } from '../../src/sim/constants';
 import { newGame } from '../../src/sim/worldgen';
 import type { PlayerDef } from '../../src/sim/types';
 
@@ -50,6 +50,22 @@ describe('newGame with a player', () => {
     expect(s.player?.reputation).not.toBe(def.reputation);
   });
 
+  it('sets the starting opinions of the player the definition gives, and no others', () => {
+    const plain = newGame({ seed: 42, content: canonContent, player: def });
+    const tied = newGame({ seed: 42, content: canonContent, player: { ...def, opinions: { npc_kieran: 40 } } });
+    expect(tied.npcs.npc_kieran?.opinionOfPlayer).toBe(40);
+    expect({ ...tied.npcs, npc_kieran: plain.npcs.npc_kieran }).toEqual(plain.npcs);
+  });
+
+  it('rejects an opinion of an unknown NPC or out of range', () => {
+    expect(() => newGame({ seed: 1, content: canonContent, player: { ...def, opinions: { npc_nobody: 10 } } })).toThrow(
+      /npc_nobody/,
+    );
+    expect(() =>
+      newGame({ seed: 1, content: canonContent, player: { ...def, opinions: { npc_kieran: OPINION_MAX + 1 } } }),
+    ).toThrow(/npc_kieran/);
+  });
+
   it('rejects stats out of range and an unknown starting place', () => {
     const bad = { ...def, stats: { ...def.stats, might: STAT_MAX + 1 } };
     expect(() => newGame({ seed: 1, content: canonContent, player: bad })).toThrow(/might/);
@@ -69,5 +85,13 @@ describe('the default player, an original Red of Lykos', () => {
       expect(v).toBeGreaterThanOrEqual(STAT_MIN);
       expect(v).toBeLessThanOrEqual(STAT_MAX);
     }
+  });
+
+  it('starts loved by their own family and known to their elder', () => {
+    const { npcs } = newGame({ seed: 42, content: canonContent, player: lykosRed });
+    for (const id of ['npc_sorcha', 'npc_tadhg', 'npc_brigid'] as const) {
+      expect(npcs[id]?.opinionOfPlayer).toBeGreaterThanOrEqual(50);
+    }
+    expect(npcs.npc_faolan?.opinionOfPlayer).toBeGreaterThan(0);
   });
 });

@@ -147,6 +147,24 @@ describe('canon starting world', () => {
       expect(npcById.get('npc_darrow')).toMatchObject({ color: 'red', age: 16, location: 'loc_lykos' });
       expect(npcById.get('npc_eo')).toMatchObject({ color: 'red', location: 'loc_lykos' });
     });
+
+    it("give the player their own family at Lykos, never tagged as Darrow's", () => {
+      const own = npcs.filter((n) => n.tags.includes('player-family')).map((n) => n.id);
+      expect(own.sort()).toEqual(['npc_brigid', 'npc_sorcha', 'npc_tadhg']);
+      for (const id of [...own, 'npc_faolan' as const]) {
+        const n = npcById.get(id);
+        expect(n).toMatchObject({ color: 'red', faction: null, location: 'loc_lykos' });
+        expect(n?.tags).toContain('omicron');
+        expect(n?.tags).not.toContain('family');
+        expect(n?.tags).not.toContain('lambda');
+      }
+      expect(npcById.get('npc_faolan')?.tags).toContain('elder');
+    });
+
+    it("keep the player's family names out of the filler name table", () => {
+      const red = names.red?.given ?? [];
+      for (const name of ['Sorcha', 'Tadhg', 'Brigid', 'Faolan']) expect(red).not.toContain(name);
+    });
   });
 
   it('places starting Sons cells only in existing locations', () => {

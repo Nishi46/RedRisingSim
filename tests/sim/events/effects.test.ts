@@ -296,6 +296,12 @@ describe('chain, setAct, end', () => {
     expect(next.status).toBe('dead');
     expect(out.end).toEqual({ status: 'dead', text: 'The mine takes you.' });
   });
+
+  it('end can be a quiet life, which is not a defeat', () => {
+    const { next, out } = run(s, [{ k: 'end', status: 'quiet', text: 'You go back down into the dark.' }]);
+    expect(next.status).toBe('quiet');
+    expect(out.end?.status).toBe('quiet');
+  });
 });
 
 describe('chronicle', () => {

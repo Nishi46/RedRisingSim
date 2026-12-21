@@ -19,7 +19,7 @@ import {
   STAT_MIN,
 } from '../constants';
 import { rngFor } from '../rng';
-import type { EntityId, GameState, Location, LocId, Npc } from '../types';
+import type { EndStatus, EntityId, GameState, Location, LocId, Npc } from '../types';
 import { clamp } from '../world/helpers';
 import { requirePlayer, resolveLoc } from './conditions';
 import type { Effect, EventContext } from './dsl';
@@ -31,7 +31,7 @@ export interface Resolution {
   texts: string[];
   /** The next card in the same scene; the last `chain` wins. */
   chain: string | null;
-  end: { status: 'won' | 'dead' | 'exposed' | 'broken'; text: string } | null;
+  end: { status: EndStatus; text: string } | null;
 }
 
 export function newResolution(): Resolution {
