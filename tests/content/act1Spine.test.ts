@@ -4,7 +4,7 @@
 
 import { produce } from 'immer';
 import { describe, expect, it } from 'vitest';
-import { act1Spine } from '../../src/content/events/act1/spine';
+import { act1Spine, BEAT_FROM } from '../../src/content/events/act1/spine';
 import { canonContent, lykosRed } from '../../src/content/index';
 import {
   advance,
@@ -116,8 +116,22 @@ const BEFORE_RECRUITING = [...BEFORE_TRAGEDY, 'a1.beat4'];
 const drawn = (state: GameState) => startGame(state, reg).pending;
 
 describe('the Act 1 spine', () => {
+  it('spaces the beats so Act 1 lasts 10 to 15 seasons, with room for ambient cards between them', () => {
+    expect(BEAT_FROM.tragedy).toBeGreaterThanOrEqual(7);
+    expect(BEAT_FROM.recruitment).toBeGreaterThanOrEqual(BEAT_FROM.tragedy + 2);
+    expect(BEAT_FROM.carving).toBeGreaterThanOrEqual(BEAT_FROM.recruitment + 2);
+  });
+
   it('fires beat 1 first and each beat only after the previous one, at or after its season', () => {
-    const minTurn = [0, 0, 2, 4, 6, 7, 9];
+    const minTurn = [
+      0,
+      BEAT_FROM.quotaDay,
+      BEAT_FROM.family,
+      BEAT_FROM.whispers,
+      BEAT_FROM.tragedy,
+      BEAT_FROM.recruitment,
+      BEAT_FROM.carving,
+    ];
     for (const seed of SEEDS) {
       for (const policy of [joiner, firstEnabled, lastEnabled]) {
         const { shown } = play(seed, policy);
@@ -152,8 +166,8 @@ describe('the Act 1 spine', () => {
         'a1.spine.06_carving_lessons',
       ]);
       expect(state.chronicle.some((e) => e.type === 'story' && e.text.includes('Carver'))).toBe(true);
-      // The Carving comes after about ten seasons (docs/ACT1_STORY.md: 10–15).
-      expect(state.turn).toBeGreaterThanOrEqual(9);
+      // Act 1 lasts 10–15 seasons (docs/ACT1_STORY.md).
+      expect(state.turn).toBeGreaterThanOrEqual(11);
       expect(state.turn).toBeLessThanOrEqual(15);
     }
   });
@@ -184,7 +198,7 @@ describe('the Act 1 spine', () => {
     const outcomes = new Set<string>();
     for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 42]) {
       const s = startGame(
-        storyAt(seed, 6, BEFORE_TRAGEDY, (d) => {
+        storyAt(seed, BEAT_FROM.tragedy, BEFORE_TRAGEDY, (d) => {
           happenedAtLykos(d, 'riot');
         }),
         reg,
@@ -212,13 +226,13 @@ describe('the Act 1 spine', () => {
 
 describe('beat 4: the tragedy', () => {
   it('takes Tadhg when the player is unmarried, Brigid when married', () => {
-    expect(drawn(storyAt(42, 6, BEFORE_TRAGEDY))?.cast.victim).toBe('npc_tadhg');
-    expect(drawn(storyAt(42, 6, [...BEFORE_TRAGEDY, 'a1.married']))?.cast.victim).toBe('npc_brigid');
+    expect(drawn(storyAt(42, BEAT_FROM.tragedy, BEFORE_TRAGEDY))?.cast.victim).toBe('npc_tadhg');
+    expect(drawn(storyAt(42, BEAT_FROM.tragedy, [...BEFORE_TRAGEDY, 'a1.married']))?.cast.victim).toBe('npc_brigid');
   });
 
   it('takes the other one when the usual victim is already dead', () => {
     const married = drawn(
-      storyAt(42, 6, [...BEFORE_TRAGEDY, 'a1.married'], (d) => {
+      storyAt(42, BEAT_FROM.tragedy, [...BEFORE_TRAGEDY, 'a1.married'], (d) => {
         killNpc(d, 'npc_brigid');
       }),
     );
@@ -226,7 +240,7 @@ describe('beat 4: the tragedy', () => {
     expect(married?.cast.victim).toBe('npc_tadhg');
 
     const single = drawn(
-      storyAt(42, 6, BEFORE_TRAGEDY, (d) => {
+      storyAt(42, BEAT_FROM.tragedy, BEFORE_TRAGEDY, (d) => {
         killNpc(d, 'npc_tadhg');
       }),
     );
@@ -237,7 +251,7 @@ describe('beat 4: the tragedy', () => {
   it('takes a clansfolk friend, never Sorcha, when Brigid and Tadhg are both dead', () => {
     for (const seed of SEEDS) {
       const s = startGame(
-        storyAt(seed, 6, BEFORE_TRAGEDY, (d) => {
+        storyAt(seed, BEAT_FROM.tragedy, BEFORE_TRAGEDY, (d) => {
           killNpc(d, 'npc_brigid');
           killNpc(d, 'npc_tadhg');
         }),
@@ -257,7 +271,7 @@ describe('beat 4: the tragedy', () => {
   it('is shaped by the world: a rising, a riot, a missed quota, or else a cave-in', () => {
     const at = (type: WorldEventType | null) =>
       drawn(
-        storyAt(42, 6, BEFORE_TRAGEDY, (d) => {
+        storyAt(42, BEAT_FROM.tragedy, BEFORE_TRAGEDY, (d) => {
           if (type) happenedAtLykos(d, type);
         }),
       );
@@ -273,7 +287,7 @@ describe('beat 4: the tragedy', () => {
 
   it('a hanging goes into the world chronicle with the victim and the player named', () => {
     const s = startGame(
-      storyAt(42, 6, [...BEFORE_TRAGEDY, 'a1.knows_song'], (d) => {
+      storyAt(42, BEAT_FROM.tragedy, [...BEFORE_TRAGEDY, 'a1.knows_song'], (d) => {
         happenedAtLykos(d, 'riot');
       }),
       reg,
@@ -289,8 +303,8 @@ describe('beat 4: the tragedy', () => {
 
 describe('beat 5: recruitment', () => {
   it('shows the surface through a window, or the broadcast once the Lie is revealed', () => {
-    expect(drawn(storyAt(42, 7, BEFORE_RECRUITING))?.event).toBe('a1.spine.05_recruitment');
-    const revealed = storyAt(42, 7, BEFORE_RECRUITING, (d) => {
+    expect(drawn(storyAt(42, BEAT_FROM.recruitment, BEFORE_RECRUITING))?.event).toBe('a1.spine.05_recruitment');
+    const revealed = storyAt(42, BEAT_FROM.recruitment, BEFORE_RECRUITING, (d) => {
       d.world.lieRevealed = true;
     });
     expect(drawn(revealed)?.event).toBe('a1.spine.05_recruitment_holo');
@@ -298,7 +312,7 @@ describe('beat 5: recruitment', () => {
 
   it('falls to another Red of the Sons when Narol is dead', () => {
     const s = startGame(
-      storyAt(42, 7, BEFORE_RECRUITING, (d) => {
+      storyAt(42, BEAT_FROM.recruitment, BEFORE_RECRUITING, (d) => {
         killNpc(d, 'npc_narol');
       }),
       reg,
@@ -315,7 +329,10 @@ describe('beat 5: recruitment', () => {
   });
 
   it('an informer has to win the Sons over', () => {
-    const view = getPending(startGame(storyAt(42, 7, [...BEFORE_RECRUITING, 'a1.informed']), reg), reg);
+    const view = getPending(
+      startGame(storyAt(42, BEAT_FROM.recruitment, [...BEFORE_RECRUITING, 'a1.informed']), reg),
+      reg,
+    );
     expect(view?.choices.find((c) => c.label === 'Go with them')?.enabled).toBe(false);
     expect(view?.choices.find((c) => c.label.startsWith('Swear'))?.enabled).toBe(true);
   });
@@ -324,7 +341,7 @@ describe('beat 5: recruitment', () => {
 describe('fallbacks for the Sons', () => {
   it('beat 3 comes from another Red of the Sons when Narol is dead', () => {
     const s = startGame(
-      storyAt(42, 4, ['a1.beat1', 'a1.beat2'], (d) => {
+      storyAt(42, BEAT_FROM.whispers, ['a1.beat1', 'a1.beat2'], (d) => {
         killNpc(d, 'npc_narol');
       }),
       reg,
@@ -334,7 +351,7 @@ describe('fallbacks for the Sons', () => {
 
   it('beat 6 is explained by another Red of the Sons when Dancer is dead, and still ends Act 1', () => {
     let s = startGame(
-      storyAt(42, 9, [...BEFORE_RECRUITING, 'a1.joined'], (d) => {
+      storyAt(42, BEAT_FROM.carving, [...BEFORE_RECRUITING, 'a1.joined'], (d) => {
         killNpc(d, 'npc_dancer');
         killNpc(d, 'npc_mickey');
         killNpc(d, 'npc_matteo');

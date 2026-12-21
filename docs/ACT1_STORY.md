@@ -29,7 +29,7 @@ Canon NPCs the act uses through tags, not by name: **Narol** (`sons-contact`), *
 
 ## Spine (6 beats)
 
-Each beat sets a flag (`a1.beat1` … `a1.beat6`) and is gated by the one before, plus a minimum turn so the world gets time to move.
+Each beat sets a flag (`a1.beat1` … `a1.beat4`; then `a1.joined` gates the Carving) and is gated by the one before, plus a minimum turn so the world gets time to move. The turns are `BEAT_FROM` in `src/content/events/act1/spine.ts`.
 
 ### 1. Quota day (`a1.spine.01_quota_day`, turn ≥ 0)
 The Laurel is announced; Gamma wins again; Omicron's rations are cut.
@@ -49,7 +49,7 @@ Someone tagged `sons-contact` (Narol by default) tests the player: a coded word,
 - *Report it to the Grays* (Augustus reputation +, Sons −, morale −; the Sons remember: later recruitment is harder).
 - *Pretend not to understand* (nothing now; the beat can come back once).
 
-### 4. Tragedy (`a1.spine.04_tragedy`, turn ≥ 6)
+### 4. Tragedy (`a1.spine.04_tragedy`, turn ≥ 7)
 The heart of the act, and the beat the world shapes most. Variants, first eligible wins:
 - **After a revolt at Lykos** (`happened: revolt at here`, within 2): the rising is put down and the Grays hang a rebel.
 - **After a riot at Lykos**: Dan the Ugly's Grays make an example.
@@ -64,13 +64,13 @@ Choices in the hanging variants: *sing the forbidden song at the gallows* (requi
 
 The player's choice, and who died, go into the chronicle as **STORY** lines with the world events that caused them, so the viewer can trace "why was Brigid hanged" back to a war or a quota hike.
 
-### 5. Recruitment (`a1.spine.05_recruitment`, turn ≥ 7)
+### 5. Recruitment (`a1.spine.05_recruitment`, turn ≥ 9)
 The Sons come for the player: through Narol, or Harmony if he's gone. If the player tried to cut the body down, they fake the player's hanging (canon echo). They show the player the surface: Mars is green, the Lie is real.
 - If the Lie is **already revealed** in this world (the Sons broadcast it), the scene changes: the player has seen the proof on a holo; the Sons offer a role, not a revelation.
 - *Join* (flag `a1.joined`; move to Yorkton).
 - *Refuse* (the Sons come back once, after more of the world's cruelty; a second refusal leads to `end: quiet`, "you go back down into the dark": the player lives out a life in the mines, an ending rather than a defeat).
 
-### 6. Carving (`a1.spine.06_carving`, in Yorkton)
+### 6. Carving (`a1.spine.06_carving`, in Yorkton, turn ≥ 11)
 Mickey's workshop. Dancer explains the plan: a Red among the Golds.
 - Short chain of cards: the pain, the first look in the mirror, Matteo's lessons (bearing roll: sets starting bearing for Act 2).
 - Ends with `carve: gold`, `setAct: 2`.
@@ -97,7 +97,7 @@ Cards that respond to what the world just did, each citing the world event that 
 
 | End | How |
 |---|---|
-| **Carved** (continue to Act 2) | Beat 6 |
+| **Carved** (continue to Act 2) | Beat 6. Until Act 2 is written, a placeholder card (`src/content/events/act2/`) then ends the game as `won`, "to be continued" |
 | **Dead** | Health 0 (mines, beatings, a failed gallows rescue) |
 | **Broken** | Morale 0 |
 | **A quiet life** | Refusing the Sons twice (`end: quiet`) |

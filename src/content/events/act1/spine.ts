@@ -12,6 +12,20 @@ import type { FlagValue } from '../../../sim/types';
 // a1.informed, a1.cut_down, a1.joined, a1.sons_refused, a1.carving.
 
 // ---------------------------------------------------------------------------------------------------------------
+/**
+ * The first season each beat can fire. The spine fires each beat as soon as it's open, so these set the act's pace;
+ * ambient and world cards fill the seasons between. Act 1 should last 10–15 seasons (docs/ACT1_STORY.md).
+ */
+export const BEAT_FROM = {
+  quotaDay: 0,
+  family: 2,
+  whispers: 4,
+  whispersAgain: 5,
+  tragedy: 7,
+  recruitment: 9,
+  carving: 11,
+} as const;
+
 // Small builders
 
 const flag = (f: string): Condition => ({ k: 'flag', flag: f });
@@ -72,7 +86,7 @@ const quotaDay: EventDef = {
   kind: 'spine',
   unique: true,
   cast: { brother: SIBLING, elder: ELDER },
-  conditions: [notFlag('a1.beat1'), fromTurn(0)],
+  conditions: [notFlag('a1.beat1'), fromTurn(BEAT_FROM.quotaDay)],
   title: 'Laurel day',
   text:
     'The whole of Lykos packs the common hall for the Laurel. The holo crackles, the magistrate reads the tally, ' +
@@ -131,7 +145,7 @@ const FAMILY_BASE = {
   unique: true,
   title: 'A night at home',
 } as const;
-const familyGate: Condition[] = [flag('a1.beat1'), notFlag('a1.beat2'), fromTurn(2)];
+const familyGate: Condition[] = [flag('a1.beat1'), notFlag('a1.beat2'), fromTurn(BEAT_FROM.family)];
 
 const marry: ChoiceDef = {
   label: 'Ask {beloved.firstName} to marry you at the next gathering',
@@ -255,7 +269,7 @@ const whispersFirst: EventDef = {
   kind: 'spine',
   unique: true,
   cast: { contact: NAROL },
-  conditions: [flag('a1.beat2'), notFlag('a1.beat3'), notFlag('a1.whispers_ignored'), fromTurn(4)],
+  conditions: [flag('a1.beat2'), notFlag('a1.beat3'), notFlag('a1.whispers_ignored'), fromTurn(BEAT_FROM.whispers)],
   title: 'A word in the dark',
   text:
     '{contact.name} from Lambda drops his clawdrill beside you on the lift and leaves it there a moment too long. ' +
@@ -293,7 +307,7 @@ const whispersAgain: EventDef = {
   kind: 'spine',
   unique: true,
   cast: { contact: NAROL },
-  conditions: [flag('a1.whispers_ignored'), notFlag('a1.beat3'), fromTurn(5)],
+  conditions: [flag('a1.whispers_ignored'), notFlag('a1.beat3'), fromTurn(BEAT_FROM.whispersAgain)],
   title: 'The question again',
   text:
     '{contact.name} finds you at the water line. No jokes this time. "Ares needs people who can keep their mouths ' +
@@ -547,7 +561,7 @@ const SETTINGS: readonly Setting[] = [
   },
 ];
 
-const tragedyGate: Condition[] = [flag('a1.beat3'), notFlag('a1.beat4'), fromTurn(6)];
+const tragedyGate: Condition[] = [flag('a1.beat3'), notFlag('a1.beat4'), fromTurn(BEAT_FROM.tragedy)];
 
 const tragedy: EventDef[] = SETTINGS.flatMap((s) =>
   VICTIMS.map((v): EventDef => ({
@@ -606,7 +620,12 @@ const refuseFirst: ChoiceDef = {
   resultText: '"We’ll ask once more," says {sons.firstName}. "After the next one they hang."',
 };
 
-const recruitGate: Condition[] = [flag('a1.beat4'), notFlag('a1.joined'), notFlag('a1.sons_refused'), fromTurn(7)];
+const recruitGate: Condition[] = [
+  flag('a1.beat4'),
+  notFlag('a1.joined'),
+  notFlag('a1.sons_refused'),
+  fromTurn(BEAT_FROM.recruitment),
+];
 
 const recruitment: EventDef = {
   id: 'a1.spine.05_recruitment',
@@ -737,7 +756,7 @@ const carving: EventDef = {
   kind: 'spine',
   unique: true,
   cast: { leader: DANCER, carver: optional({ tags: ['carver'] }) },
-  conditions: [flag('a1.joined'), fromTurn(9)],
+  conditions: [flag('a1.joined'), fromTurn(BEAT_FROM.carving)],
   title: 'The Carver’s table',
   text:
     'A workshop under Yorkton, all steel and humming tanks. {leader.name} lays it out plainly: the Golds can’t ' +
