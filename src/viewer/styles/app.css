@@ -1,5 +1,6 @@
 /* The Living World Viewer's tokens and base styles. Source of truth: .planning/design/system/tokens.md.
-   Every colour in the viewer is one of these variables; Tailwind utilities read them through @theme. */
+   Every colour in the viewer is one of these variables; Tailwind utilities read them through @theme. `static` keeps
+   every variable in the CSS even when no utility uses it: the game sets Colors by name in inline styles. */
 @import 'tailwindcss';
 /* Latin and Latin Extended only (macrons in the Latin eyebrows); no other scripts appear. */
 @import '@fontsource/cinzel/latin-600.css';
@@ -19,7 +20,7 @@
 @import '@fontsource/ibm-plex-mono/latin-600.css';
 @import '@fontsource/ibm-plex-mono/latin-ext-600.css';
 
-@theme {
+@theme static {
   /* Space and surfaces */
   --color-space: #06070b;
   --color-glass: rgb(16 15 13 / 0.86);

@@ -1,0 +1,792 @@
+/* The game screen (.planning/design/screens/game.md). It reuses the viewer's tokens (viewer/styles/app.css, through
+   its @theme variables) and adds only the game.md "Token additions": the card title, story body, choice label, end
+   heading, disabled reason, key cap and delta chip type styles, the crust band names and the act surfaces. The
+   tints are the ones game.md lists. No other colours, fonts or spacing. */
+
+:root {
+  /* Names for the four --world-crust bands (tokens.md § Worlds). */
+  --crust-1: var(--world-crust-1);
+  --crust-2: var(--world-crust-2);
+  --crust-3: var(--world-crust-3);
+  --crust-4: var(--world-crust-core);
+  /* Act 1, the mine: a 6 px strip of crust bands over a 1 px --mars-rust edge. */
+  --act1-surface: linear-gradient(
+    90deg,
+    var(--crust-1),
+    var(--crust-2) 30%,
+    var(--crust-3) 55%,
+    var(--crust-2) 80%,
+    var(--crust-1)
+  );
+  /* Act 2, the court: --glass-raised with a 2 px --c-gold column every 12 px (the Gold Color as data, not the accent). */
+  --act2-surface: repeating-linear-gradient(90deg, var(--color-glass-raised) 0 10px, var(--color-c-gold) 10px 12px);
+  /* --glass with no alpha: the solid ground of the drawer, the sheets and the menu (game.md § tints). */
+  --game-solid: #100f0d;
+}
+
+/* ---- Shell ---------------------------------------------------------------------------------------------------- */
+
+.game-app {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  height: 100%;
+  padding: 6px;
+  background: radial-gradient(1200px 500px at 70% 120%, rgb(196 87 47 / 0.1), transparent 70%), var(--color-space);
+}
+.game-top {
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  height: 56px;
+  padding: 0 16px;
+}
+.game-brand {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font: 600 17px/20px var(--font-display);
+  letter-spacing: 0.16em;
+}
+.game-brand small {
+  display: block;
+  font: 500 10px/14px var(--font-mono);
+  letter-spacing: 0.18em;
+  color: var(--color-text-faint);
+}
+.game-brand .game-brand-season {
+  display: none;
+  color: var(--color-text-muted);
+}
+.game-readout {
+  text-align: center;
+}
+.game-readout-main {
+  font: 600 14px/18px var(--font-display);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.game-readout-roman {
+  font: 500 10px/14px var(--font-mono);
+  letter-spacing: 0.18em;
+  color: var(--color-text-faint);
+}
+.game-top-right {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+}
+.game-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  white-space: nowrap;
+  font: 500 13px/20px var(--font-sans);
+}
+.game-ghost {
+  background: transparent;
+}
+.game-tabs-btn {
+  display: none;
+}
+.game-dot {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+
+.game-cols {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 288px minmax(480px, 1fr) 360px;
+  gap: 6px;
+}
+.game-col {
+  min-height: 0;
+  overflow: auto;
+  padding: 16px;
+}
+.game-cardcol {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.game-strip,
+.game-bottombar,
+.game-sheet-close {
+  display: none;
+}
+
+/* ---- Shared bits ------------------------------------------------------------------------------------------------ */
+
+.game-num {
+  font: 400 13px/20px var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.game-small {
+  font: 500 12px/16px var(--font-sans);
+}
+.game-tag {
+  display: inline-block;
+  font: 600 9.5px/16px var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+  padding: 0 5px;
+  color: var(--color-text-muted);
+}
+.game-tag[data-tone='he3'] {
+  color: var(--color-he3);
+}
+.game-tag[data-tone='war'] {
+  color: var(--color-war);
+}
+.game-tag[data-tone='sons'] {
+  color: var(--color-sons);
+}
+.game-tag[data-tone='ally'] {
+  color: var(--color-ally);
+}
+.game-tag[data-tone='riot'] {
+  color: var(--color-heat-75);
+}
+.game-pip {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin: 0 6px 0 2px;
+  vertical-align: 1px;
+  transform: rotate(45deg);
+  outline: 1.3px solid var(--color-ring);
+}
+.game-pip[data-small] {
+  transform: rotate(45deg) scale(0.7);
+}
+.game-link {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--color-hairline-strong);
+  text-underline-offset: 3px;
+}
+.game-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 24px;
+}
+.game-actions-start {
+  justify-content: flex-start;
+  align-items: center;
+  margin-top: 8px;
+}
+
+/* ---- You -------------------------------------------------------------------------------------------------------- */
+
+.game-name {
+  margin: 0 0 4px;
+  font: 600 17px/22px var(--font-display);
+  letter-spacing: 0.08em;
+}
+.game-secret {
+  font: italic 400 11px/16px var(--font-sans);
+  color: var(--color-text-faint);
+}
+.game-meter {
+  display: grid;
+  grid-template-columns: 64px 36px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0;
+}
+.game-meter-note {
+  margin: -2px 0 0 72px;
+}
+.game-bar {
+  height: 6px;
+  overflow: hidden;
+  border: 1px solid var(--color-hairline);
+  border-radius: 1px;
+  background: var(--color-glass-raised);
+}
+.game-bar > i {
+  display: block;
+  height: 100%;
+}
+/* Delta chip (game.md token addition): Plex Mono 11/16 600, a 1 px border in its colour, 2 px radius. */
+.game-delta {
+  padding: 0 4px;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+  font: 600 11px/16px var(--font-mono);
+  animation: game-fade 400ms ease-out;
+}
+.game-delta[data-dir='down'] {
+  color: var(--color-war);
+}
+.game-delta[data-dir='up'] {
+  color: var(--color-ally);
+}
+.game-stat {
+  display: grid;
+  grid-template-columns: 64px 20px 1fr;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0;
+}
+.game-sq {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 3px;
+  background: var(--color-hairline);
+}
+.game-sq[data-on] {
+  background: var(--color-text-muted);
+}
+.game-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.game-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid rgb(212 175 55 / 0.08);
+}
+
+/* ---- The card --------------------------------------------------------------------------------------------------- */
+
+.game-card {
+  width: 100%;
+  max-width: calc(62ch + 48px);
+  padding: 0 0 24px;
+  overflow: clip;
+  animation: game-rise 220ms ease-out;
+}
+.game-card[aria-labelledby]:not(article) {
+  animation: game-fade 200ms ease-out;
+}
+.game-surface {
+  height: 6px;
+  background: var(--act1-surface);
+  border-bottom: 1px solid var(--color-mars-rust);
+}
+.game-surface[data-surface='act2'] {
+  background: var(--act2-surface);
+  border-bottom-color: var(--color-c-gold);
+}
+.game-surface[data-surface='dark'] {
+  background: var(--crust-4);
+  border-bottom-color: var(--crust-3);
+}
+.game-surface[data-surface='exposed'] {
+  height: 0;
+  background: none;
+  border-bottom-color: var(--color-sons);
+}
+.game-card-in {
+  padding: 24px 24px 0;
+}
+/* Card title (game.md token addition): Cinzel 24/600/30, tracking 0.06em, sentence case. */
+.game-card-title {
+  margin: 8px 0 16px;
+  font: 600 24px/30px var(--font-display);
+  letter-spacing: 0.06em;
+}
+/* Story body (game.md token addition): Plex Sans 17/400/28, max 62ch. */
+.game-story {
+  max-width: 62ch;
+  margin: 0 0 16px;
+  font: 400 17px/28px var(--font-sans);
+}
+.game-choices {
+  display: grid;
+  gap: 8px;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.game-choice {
+  display: grid;
+  grid-template-columns: 28px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 12px;
+  text-align: left;
+  color: var(--color-text);
+  background: var(--color-glass-raised);
+  border: 1px solid var(--color-hairline);
+  border-radius: 2px;
+  transition:
+    border-color 150ms ease-out,
+    opacity 150ms ease-out;
+}
+/* Key cap (game.md token addition): 28 × 28, Plex Mono 13/600, 1 px --hairline-strong, 2 px radius. */
+.game-key {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--color-hairline-strong);
+  border-radius: 2px;
+  font: 600 13px/1 var(--font-mono);
+  transition: background 150ms ease-out;
+}
+/* Choice label (game.md token addition): Plex Sans 15/500/22. */
+.game-choice-label {
+  font: 500 15px/22px var(--font-sans);
+}
+/* Disabled reason (game.md token addition): Plex Sans 13/400/18 italic, --text-faint. */
+.game-why {
+  display: block;
+  margin-top: 2px;
+  font: italic 400 13px/18px var(--font-sans);
+  color: var(--color-text-faint);
+}
+.game-odds {
+  display: inline-flex;
+  gap: 4px;
+}
+.game-tag[data-odds='likely'] {
+  color: var(--color-ally);
+}
+.game-tag[data-odds='risky'] {
+  color: var(--color-text);
+}
+.game-tag[data-odds='desperate'] {
+  color: var(--color-war);
+}
+.game-choice:not([aria-disabled='true']):hover,
+.game-choice:focus-visible {
+  border-color: var(--color-hairline-strong);
+}
+.game-choice:not([aria-disabled='true']):hover .game-key,
+.game-choice:focus-visible .game-key,
+.game-choice[data-look='chosen'] .game-key {
+  color: var(--color-space);
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+}
+.game-choice[data-look='chosen'] {
+  border-color: var(--color-accent);
+}
+.game-choice[data-look='faded'] {
+  opacity: 0.4;
+}
+.game-choice[aria-disabled='true'] {
+  cursor: not-allowed;
+}
+.game-choice[aria-disabled='true'] .game-choice-label {
+  color: var(--color-text-muted);
+}
+.game-choice[aria-disabled='true'] .game-key {
+  color: transparent;
+  border-color: var(--color-hairline);
+}
+.game-hint {
+  margin: 12px 0 0;
+  text-align: right;
+  font: 500 11px/16px var(--font-mono);
+  color: var(--color-text-faint);
+}
+
+/* ---- The result ------------------------------------------------------------------------------------------------- */
+
+.game-chosen {
+  margin: 0 0 12px;
+  font: 500 12px/16px var(--font-sans);
+  color: var(--color-text-muted);
+}
+.game-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+.game-chip {
+  padding: 3px 10px;
+  border: 1px solid var(--color-hairline);
+  border-radius: 999px;
+  background: var(--color-glass-raised);
+  font: 500 12px/16px var(--font-sans);
+  animation: game-fade 400ms ease-out;
+}
+.game-chip .game-num {
+  font-size: 12px;
+}
+.game-chip[data-dead] {
+  color: var(--color-war);
+  border-color: rgb(238 106 95 / 0.5);
+}
+.game-chip[data-dead] s {
+  color: var(--color-text);
+}
+.game-yours {
+  margin: 0 0 16px;
+  padding-left: 12px;
+  border-left: 2px solid var(--color-mars-rust);
+  font: italic 400 14px/22px var(--font-sans);
+}
+.game-meanwhile-title {
+  margin-top: 2px;
+  color: var(--color-text);
+}
+.game-season-h {
+  margin: 12px 0 4px;
+  font: 500 10px/14px var(--font-mono);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--color-text-faint);
+}
+.game-news {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.game-news li {
+  display: grid;
+  grid-template-columns: 92px 1fr;
+  align-items: baseline;
+  gap: 8px;
+  animation: game-fade 120ms ease-out backwards;
+}
+.game-news li:nth-child(2) {
+  animation-delay: 60ms;
+}
+.game-news li:nth-child(3) {
+  animation-delay: 120ms;
+}
+.game-news li:nth-child(4) {
+  animation-delay: 180ms;
+}
+.game-more {
+  margin: 6px 0 0;
+  font: 500 12px/16px var(--font-sans);
+  color: var(--color-text-faint);
+}
+.game-quiet {
+  margin: 0;
+  color: var(--color-text-faint);
+}
+
+/* ---- Endings, loading, crash, menu ------------------------------------------------------------------------------ */
+
+/* End heading (game.md token addition): Cinzel 32/600/38, tracking 0.06em. */
+.game-end-h {
+  margin: 8px 0 16px;
+  font: 600 32px/38px var(--font-display);
+  letter-spacing: 0.06em;
+}
+.game-end-sub {
+  display: block;
+  font-size: 17px;
+  line-height: 24px;
+  letter-spacing: 0.1em;
+  color: var(--color-text-muted);
+}
+.game-skel {
+  height: 14px;
+  margin: 10px 0;
+  border: 1px solid var(--color-hairline);
+  border-radius: 2px;
+  background: var(--color-glass-raised);
+  animation: game-pulse 1.5s ease-in-out infinite;
+}
+.game-skel[data-title] {
+  width: 48%;
+  height: 24px;
+  margin: 12px 0 20px;
+}
+.game-skel[data-short] {
+  width: 70%;
+}
+.game-banner {
+  width: 100%;
+  max-width: calc(62ch + 48px);
+  margin-bottom: 6px;
+  padding: 12px 16px;
+  border: 1px solid var(--color-war);
+  border-radius: 2px;
+  background: rgb(238 106 95 / 0.08);
+}
+.game-banner b {
+  color: var(--color-war);
+}
+.game-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  background: rgb(6 7 11 / 0.7);
+}
+.game-dialog {
+  width: min(560px, calc(100vw - 24px));
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+  padding: 24px;
+  background: var(--game-solid);
+  box-shadow: var(--shadow-pop);
+}
+.game-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font: 500 12px/16px var(--font-sans);
+}
+.game-check input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--color-accent);
+}
+.game-sheet-close {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 1;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  color: var(--color-text-muted);
+}
+.game-sheet-close:hover {
+  color: var(--color-accent);
+}
+
+@keyframes game-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes game-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes game-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+/* ---- 1024–1279: the side tabs become a drawer ------------------------------------------------------------------- */
+
+@media (width < 80rem) {
+  .game-cols {
+    grid-template-columns: 256px minmax(0, 1fr);
+  }
+  .game-tabs-btn {
+    display: inline-flex;
+  }
+  .game-side {
+    position: fixed;
+    top: 68px;
+    right: 6px;
+    bottom: 6px;
+    z-index: 20;
+    width: 360px;
+    padding-top: 52px;
+    background: var(--game-solid);
+    box-shadow: var(--shadow-pop);
+  }
+  .game-side:not([data-open]) {
+    display: none;
+  }
+  .game-side .game-sheet-close {
+    display: grid;
+  }
+}
+
+/* ---- 768–1023: one column and the status strip ------------------------------------------------------------------ */
+
+@media (width < 64rem) {
+  .game-cols {
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: max-content;
+    width: 100%;
+    max-width: 680px;
+    margin: 0 auto;
+    overflow: auto;
+  }
+  .game-col {
+    overflow: visible;
+  }
+  .game-you-col:not([data-open]) {
+    display: none;
+  }
+  .game-strip {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 16px;
+    text-align: left;
+    color: var(--color-text);
+    font: 500 12px/16px var(--font-sans);
+  }
+  .game-strip-caret {
+    margin-left: auto;
+  }
+}
+
+/* ---- under 768: bottom bar, full-screen sheets, sticky Continue ------------------------------------------------- */
+
+@media (width < 48rem) {
+  .game-app {
+    gap: 0;
+    padding: 0;
+  }
+  .game-top {
+    grid-template-columns: 1fr auto;
+    height: 52px;
+    padding: 0 12px;
+  }
+  .game-readout,
+  .game-tabs-btn,
+  .game-hint {
+    display: none;
+  }
+  .game-brand .game-brand-latin {
+    display: none;
+  }
+  .game-brand .game-brand-season {
+    display: block;
+  }
+  .game-strip {
+    flex-wrap: nowrap;
+    gap: 10px;
+    white-space: nowrap;
+  }
+  .game-cols {
+    max-width: none;
+  }
+  .game-side,
+  .game-you-col[data-open] {
+    position: fixed;
+    inset: 0 0 60px;
+    z-index: 20;
+    width: auto;
+    overflow: auto;
+    padding-top: 52px;
+    background: var(--game-solid);
+  }
+  .game-you-col .game-sheet-close {
+    display: grid;
+  }
+  .game-app button,
+  .game-app input:not([type='checkbox']) {
+    min-height: 48px;
+  }
+  .game-app .game-link {
+    min-height: 48px;
+  }
+  .game-card-in {
+    padding: 16px 16px 0;
+  }
+  .game-card-title {
+    font-size: 20px;
+    line-height: 26px;
+  }
+  .game-story {
+    font-size: 16px;
+    line-height: 26px;
+  }
+  .game-app .game-choice {
+    min-height: 56px;
+  }
+  .game-why {
+    font-style: normal;
+  }
+  .game-end-h {
+    font-size: 26px;
+    line-height: 32px;
+  }
+  .game-news li {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  /* Continue sticks to the bottom of the card column, above the bottom bar; the column leaves it room. */
+  .game-continue-row {
+    position: sticky;
+    bottom: 0;
+    margin: 24px 0 0;
+    padding: 12px 16px;
+    background: linear-gradient(180deg, rgb(16 15 13 / 0), var(--game-solid) 35%);
+  }
+  .game-continue {
+    width: 100%;
+  }
+  .game-cardcol[data-result] {
+    padding-bottom: 64px;
+  }
+  .game-bottombar {
+    display: grid;
+    flex: none;
+    grid-template-columns: repeat(5, 1fr);
+    border-top: 1px solid var(--color-hairline);
+    background: var(--game-solid);
+  }
+  .game-bottombar button {
+    min-height: 60px;
+    border: 0;
+    background: none;
+    color: var(--color-text-muted);
+    font: 600 10px/14px var(--font-display);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .game-bottombar button[aria-current='page'] {
+    color: var(--color-text);
+    box-shadow: inset 0 2px 0 var(--color-accent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-app *,
+  .game-app *::before,
+  .game-app *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Focus moves to a card's or result's heading so a screen reader reads it first (game.md § Accessibility); the heading
+   isn't a control, so it shows no ring. */
+.game-app [tabindex='-1']:focus {
+  outline: none;
+}

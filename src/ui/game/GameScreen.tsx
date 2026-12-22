@@ -1,0 +1,296 @@
+// The game screen (game.md § Layout, § Responsive): the top bar, You, the card column and the side tabs. The side tabs
+// come in as `side` (the integrator passes SideTabs), shown as the right column, as a drawer under 1280 px, and as a
+// full-screen sheet under 768 px, where a bottom bar (Card · World · People · Chronicle · You) replaces the columns.
+// This file reads the store; the pieces it renders take plain view props and compute no game logic.
+
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { playerView, seasonLabel, type ChronFilter, type SideTab } from '../../sim';
+import '../../viewer/styles/app.css';
+import { CrashBanner } from './CrashBanner';
+import { EndPlaceholder } from './EndPlaceholder';
+import { CardSkeleton, EventCard, PRESS_MS } from './EventCard';
+import { trapTab } from './focus';
+import './game.css';
+import { GameMenu } from './GameMenu';
+import { useGame, useGameStore } from './GameStoreContext';
+import { DRAWER, REDUCED_MOTION, SHEETS, useMediaQuery } from './media';
+import { PlayerPanel, StatusStrip } from './PlayerPanel';
+import { ResultView } from './ResultView';
+import { TABS_BUTTON_ID, TopBar } from './TopBar';
+
+type Pane = 'card' | 'world' | 'people' | 'chronicle' | 'you';
+const BAR: readonly (readonly [Pane, string])[] = [
+  ['card', 'Card'],
+  ['world', 'World'],
+  ['people', 'People'],
+  ['chronicle', 'Chronicle'],
+  ['you', 'You'],
+];
+const barId = (p: Pane) => `game-bar-${p}`;
+const SIDE_ID = 'game-side';
+const STRIP_ID = 'game-status-strip';
+const TYPING = 'input:not([type=checkbox]), select, textarea';
+
+export function GameScreen({ side }: { side: ReactNode }) {
+  const game = useGame((s) => s.game);
+  const pending = useGame((s) => s.pending);
+  const result = useGame((s) => s.result);
+  const choices = useGame((s) => s.choices);
+  const busy = useGame((s) => s.busy);
+  const crash = useGame((s) => s.crash);
+  const tab = useGame((s) => s.tab);
+  const changedTabs = useGame((s) => s.changedTabs);
+  const menuOpen = useGame((s) => s.menuOpen);
+  const numberKeys = useGame((s) => s.numberKeys);
+  const store = useGameStore();
+  const actions = useMemo(() => {
+    const now = () => store.getState();
+    return {
+      choose: (i: number) => {
+        now().choose(i);
+      },
+      continueOn: () => {
+        now().continueOn();
+      },
+      setTab: (t: SideTab) => {
+        now().setTab(t);
+      },
+      setChronFilter: (f: ChronFilter) => {
+        now().setChronFilter(f);
+      },
+      setMenuOpen: (open: boolean) => {
+        now().setMenuOpen(open);
+      },
+      setNumberKeys: (on: boolean) => {
+        now().setNumberKeys(on);
+      },
+    };
+  }, [store]);
+  const { choose, continueOn, setTab, setChronFilter, setMenuOpen, setNumberKeys } = actions;
+
+  const player = useMemo(() => (game?.player ? playerView(game) : null), [game]);
+  const season = game ? seasonLabel(game.turn, game.startYear) : null;
+  const act = game?.act ?? 1;
+
+  const drawerWide = useMediaQuery(DRAWER);
+  const sheets = useMediaQuery(SHEETS);
+  const reduced = useMediaQuery(REDUCED_MOTION);
+  const [sideOpen, setSideOpen] = useState(false);
+  const [youOpen, setYouOpen] = useState(false);
+  const sideModal = drawerWide && sideOpen;
+  const youModal = sheets && youOpen;
+  const keysBlocked = menuOpen || sideModal || youModal;
+  const returnTo = useRef<string>(TABS_BUTTON_ID);
+  const sideRef = useRef<HTMLElement>(null);
+  const youRef = useRef<HTMLElement>(null);
+  const menuButton = useRef<HTMLButtonElement>(null);
+
+  const openSide = (from: string) => {
+    returnTo.current = from;
+    setYouOpen(false);
+    setSideOpen(true);
+  };
+  const closeSide = () => {
+    setSideOpen(false);
+    if (sideRef.current?.contains(document.activeElement)) document.getElementById(returnTo.current)?.focus();
+  };
+  const openYou = (from: string) => {
+    returnTo.current = from;
+    setSideOpen(false);
+    setYouOpen(true);
+  };
+  const closeYou = () => {
+    setYouOpen(false);
+    if (youRef.current?.contains(document.activeElement)) document.getElementById(returnTo.current)?.focus();
+  };
+
+  // Focus goes into a drawer or sheet when it opens.
+  useEffect(() => {
+    if (!sideModal) return;
+    const box = sideRef.current;
+    const target =
+      box?.querySelector<HTMLElement>('[role=tab][aria-selected=true]') ??
+      box?.querySelector<HTMLElement>('button, [tabindex="0"]');
+    target?.focus();
+  }, [sideModal]);
+  useEffect(() => {
+    if (youModal) youRef.current?.querySelector<HTMLElement>('button')?.focus();
+  }, [youModal]);
+
+  // Closing the menu, however it closes, returns focus to the Menu button.
+  const wasOpen = useRef(menuOpen);
+  useEffect(() => {
+    if (wasOpen.current && !menuOpen) menuButton.current?.focus();
+    wasOpen.current = menuOpen;
+  }, [menuOpen]);
+
+  // Esc closes the menu, else an open drawer or sheet, else opens the menu.
+  const latest = useRef({ menuOpen, sideModal, youModal, closeSide, closeYou, setMenuOpen });
+  useEffect(() => {
+    latest.current = { menuOpen, sideModal, youModal, closeSide, closeYou, setMenuOpen };
+  });
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.repeat || e.defaultPrevented) return;
+      if (e.target instanceof Element && e.target.closest(TYPING)) return;
+      const now = latest.current;
+      e.preventDefault();
+      if (now.menuOpen) now.setMenuOpen(false);
+      else if (now.sideModal) now.closeSide();
+      else if (now.youModal) now.closeYou();
+      else now.setMenuOpen(true);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+    };
+  }, []);
+
+  const showTab = (t: SideTab, from: string) => {
+    setTab(t);
+    openSide(from);
+  };
+  const moreNews = () => {
+    setChronFilter('here');
+    showTab('chronicle', sheets ? barId('chronicle') : TABS_BUTTON_ID);
+  };
+  const pane: Pane = youOpen ? 'you' : sideOpen && sheets ? (tab === 'houses' ? 'world' : tab) : 'card';
+
+  let center: ReactNode;
+  if (!game) center = <CardSkeleton act={act} />;
+  else if (result)
+    center = (
+      <ResultView
+        key={`result-${String(choices.length)}`}
+        result={result}
+        season={seasonLabel(result.turn, game.startYear)}
+        act={act}
+        place={player?.location.name ?? ''}
+        numberKeys={numberKeys}
+        keysBlocked={keysBlocked}
+        busy={busy}
+        onContinue={continueOn}
+        onMoreNews={moreNews}
+      />
+    );
+  else if (game.status !== 'playing')
+    center = <EndPlaceholder status={game.status} endText={game.lastResult?.endText ?? null} />;
+  else if (pending && season)
+    center = (
+      <EventCard
+        key={`card-${String(choices.length)}`}
+        card={pending}
+        season={season}
+        act={act}
+        busy={busy}
+        locked={crash !== null}
+        numberKeys={numberKeys}
+        keysBlocked={keysBlocked}
+        pressMs={reduced ? 0 : PRESS_MS}
+        onChoose={choose}
+      />
+    );
+  else center = <CardSkeleton act={act} />;
+
+  return (
+    <div className="game-app" data-act={act >= 2 ? '2' : '1'}>
+      <TopBar
+        season={season}
+        act={game ? act : null}
+        place={player?.location.name ?? null}
+        menuButton={menuButton}
+        onMenu={() => {
+          setMenuOpen(true);
+        }}
+        tabsOpen={sideOpen}
+        tabsChanged={changedTabs.length > 0}
+        onTabs={() => {
+          if (sideOpen) closeSide();
+          else openSide(TABS_BUTTON_ID);
+        }}
+      />
+      {player && (
+        <StatusStrip
+          player={player}
+          open={youOpen}
+          onToggle={() => {
+            if (youOpen) closeYou();
+            else openYou(STRIP_ID);
+          }}
+        />
+      )}
+      <main className="game-cols">
+        <aside
+          ref={youRef}
+          className="game-col game-you-col panel"
+          data-open={youOpen || undefined}
+          aria-label="You"
+          role={youModal ? 'dialog' : undefined}
+          aria-modal={youModal || undefined}
+          onKeyDown={youModal ? trapTab : undefined}
+        >
+          {youModal && <SheetClose label="Close your panel" onClick={closeYou} />}
+          {player && <PlayerPanel player={player} changes={result?.changes ?? []} />}
+        </aside>
+        <section
+          className="game-col game-cardcol"
+          aria-label="The card"
+          inert={sheets && (sideOpen || youOpen)}
+          data-result={result ? '' : undefined}
+        >
+          {crash && <CrashBanner crash={crash} season={season} card={pending?.event ?? null} />}
+          {center}
+        </section>
+        <aside
+          ref={sideRef}
+          id={SIDE_ID}
+          className="game-col game-side panel"
+          data-open={sideOpen || undefined}
+          aria-label="Where you stand"
+          role={sideModal ? 'dialog' : undefined}
+          aria-modal={sideModal || undefined}
+          onKeyDown={sideModal ? trapTab : undefined}
+        >
+          {sideModal && <SheetClose label="Close the tabs" onClick={closeSide} />}
+          {side}
+        </aside>
+      </main>
+      <nav className="game-bottombar" aria-label="Screens">
+        {BAR.map(([p, label]) => (
+          <button
+            key={p}
+            type="button"
+            id={barId(p)}
+            aria-current={pane === p ? 'page' : undefined}
+            onClick={() => {
+              if (p === 'card') {
+                setSideOpen(false);
+                setYouOpen(false);
+              } else if (p === 'you') openYou(barId(p));
+              else showTab(p, barId(p));
+            }}
+          >
+            {label}
+          </button>
+        ))}
+      </nav>
+      {menuOpen && (
+        <GameMenu
+          numberKeys={numberKeys}
+          onNumberKeys={setNumberKeys}
+          onClose={() => {
+            setMenuOpen(false);
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+function SheetClose({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button type="button" className="game-sheet-close" aria-label={label} onClick={onClick}>
+      ✕
+    </button>
+  );
+}

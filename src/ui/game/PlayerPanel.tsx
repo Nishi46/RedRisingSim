@@ -1,0 +1,159 @@
+// You (game.md § You, the Sum panel): name, Color, where you are, the meters with this result's delta chips, the
+// stats as pips, and who knows your name. The status strip is its one-line form under 1024 px.
+
+import type { Change, Color, PlayerView, StatKey } from '../../sim';
+import { signed } from './format';
+
+const STATS: readonly (readonly [StatKey, string, string])[] = [
+  ['might', 'Might', 'Might: strength and nerve in a fight or a hard shift'],
+  ['cunning', 'Cunning', 'Cunning: seeing the trap, and setting one'],
+  ['bearing', 'Bearing', 'Bearing: how you carry yourself; helps you pass as Gold'],
+  ['lore', 'Lore', 'Lore: what you know of songs, tunnels and the Society'],
+];
+const STAT_MAX = 10;
+
+const colorName = (c: Color) => c.charAt(0).toUpperCase() + c.slice(1);
+
+export function Pip({ color, small = false }: { color: Color; small?: boolean }) {
+  return (
+    <span
+      className="game-pip"
+      data-small={small || undefined}
+      style={{ background: `var(--color-c-${color})` }}
+      aria-hidden="true"
+    />
+  );
+}
+
+/** Each meter's change in this result, from the result's chips: it shows until the next card. */
+export function meterDeltas(changes: readonly Change[]): Partial<Record<'health' | 'morale' | 'exposure', number>> {
+  const out: Partial<Record<'health' | 'morale' | 'exposure', number>> = {};
+  for (const c of changes) if (c.k === 'meter' && c.to !== c.from) out[c.meter] = c.to - c.from;
+  return out;
+}
+
+function Meter({ label, value, tone, delta }: { label: string; value: number; tone: string; delta?: number }) {
+  return (
+    <div className="game-meter">
+      <span className="game-small text-text-muted">{label}</span>
+      <span className="game-num">{value}</span>
+      <span className="game-bar" role="img" aria-label={`${label} ${String(value)} of 100`}>
+        <i style={{ width: `${String(Math.max(0, Math.min(100, value)))}%`, background: `var(${tone})` }} />
+      </span>
+      {delta ? (
+        <span
+          className="game-delta"
+          data-dir={delta < 0 ? 'down' : 'up'}
+          aria-label={`${label} ${delta < 0 ? 'down' : 'up'} ${String(Math.abs(delta))}`}
+        >
+          {signed(delta)}
+        </span>
+      ) : (
+        <span />
+      )}
+    </div>
+  );
+}
+
+export interface PlayerPanelProps {
+  player: PlayerView;
+  /** The shown result's changes, for the delta chips; [] while a card waits. */
+  changes: readonly Change[];
+}
+
+export function PlayerPanel({ player, changes }: PlayerPanelProps) {
+  const d = meterDeltas(changes);
+  return (
+    <div className="game-you">
+      <span className="eyebrow" aria-hidden="true">
+        Sum
+      </span>
+      <h2 className="panel-title">You</h2>
+      <p className="game-name">{player.name}</p>
+      {player.passing ? (
+        <>
+          <div>
+            <Pip color={player.presentedColor} />
+            {colorName(player.presentedColor)} <span className="text-text-faint">· seen by all</span>
+          </div>
+          <div className="game-secret">
+            <Pip color={player.trueColor} small />
+            born {colorName(player.trueColor)}, a secret
+          </div>
+        </>
+      ) : (
+        <div>
+          <Pip color={player.presentedColor} />
+          {colorName(player.presentedColor)}
+          {player.affiliation && <span className="text-text-faint"> · {player.affiliation}</span>}
+        </div>
+      )}
+      <div className="game-small mt-1 text-text-muted">at {player.location.name}</div>
+
+      <h3 className="section-title">Body and spirit</h3>
+      <Meter label="Health" value={player.health} tone="--color-text" delta={d.health} />
+      <Meter label="Morale" value={player.morale} tone="--color-ring" delta={d.morale} />
+      {player.exposure !== null && (
+        <>
+          <Meter label="Exposure" value={player.exposure} tone="--color-sons" delta={d.exposure} />
+          <div className="game-secret game-meter-note">how close the world is to finding you out</div>
+        </>
+      )}
+
+      <h3 className="section-title">What you are</h3>
+      {STATS.map(([key, label, tip]) => (
+        <div key={key} className="game-stat" title={tip}>
+          <span className="game-small text-text-muted">{label}</span>
+          <span className="game-num">{player.stats[key]}</span>
+          <span aria-hidden="true">
+            {Array.from({ length: STAT_MAX }, (_, i) => (
+              <i key={i} className="game-sq" data-on={i < player.stats[key] || undefined} />
+            ))}
+          </span>
+        </div>
+      ))}
+
+      <h3 className="section-title">Known to</h3>
+      {player.reputation.length === 0 ? (
+        <p className="empty">No one of note knows your name yet.</p>
+      ) : (
+        <ul className="game-rows">
+          {player.reputation.map((r) => (
+            <li key={r.faction.id} className="game-row">
+              <span>{r.faction.name}</span>
+              <span className="game-num">
+                {signed(r.value)} <span className="game-small text-text-faint">{r.word}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/** The one-line You under 1024 px: a button that opens the full panel. */
+export function StatusStrip({ player, open, onToggle }: { player: PlayerView; open: boolean; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      id="game-status-strip"
+      className="game-strip panel"
+      aria-expanded={open}
+      aria-label={`${player.name}: health ${String(player.health)}, morale ${String(player.morale)}. Show your full panel`}
+      onClick={onToggle}
+    >
+      <Pip color={player.presentedColor} />
+      <b className="font-semibold">{player.name}</b>
+      <span>
+        Health <span className="game-num">{player.health}</span>
+      </span>
+      <span>
+        Morale <span className="game-num">{player.morale}</span>
+      </span>
+      <span className="game-strip-caret text-text-faint" aria-hidden="true">
+        {open ? '▴' : '▾'}
+      </span>
+    </button>
+  );
+}
