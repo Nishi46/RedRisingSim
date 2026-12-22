@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { REVOLT_BATTLE, REVOLT_READOUT, REVOLT_SEASON, REVOLT_SHIPPED } from './moments';
+import { REVOLT_BATTLE, REVOLT_READOUT, REVOLT_SEASON, REVOLT_SEED, REVOLT_SHIPPED } from './moments';
 
 // Chrome with every 3D API switched off, so canvas.getContext('webgl2') returns null.
 test.use({ launchOptions: { args: ['--disable-3d-apis'] } });
@@ -8,7 +8,7 @@ test('without WebGL the Worlds cell shows the flat map, with the same selection 
   page,
 }, info) => {
   const shot = (name: string) => page.screenshot({ path: info.outputPath(`${name}.png`) });
-  await page.goto('/');
+  await page.goto(`/?seed=${String(REVOLT_SEED)}`);
   const map = page.getByRole('group', { name: 'Flat map of the worlds' });
   await expect(map).toBeVisible();
   expect(await page.evaluate(() => document.createElement('canvas').getContext('webgl2'))).toBeNull();
@@ -44,7 +44,7 @@ test('without WebGL the Worlds cell shows the flat map, with the same selection 
   await expect(map.locator('[data-mark="fac_augustus"] [data-ring="selected"]')).toHaveCount(2);
   await shot(REVOLT_BATTLE);
 
-  await expect(map.getByText(`He-3 · ${REVOLT_SHIPPED} shipped`)).toBeVisible();
+  await expect(map.getByText(`He-3 · ${String(REVOLT_SHIPPED)} shipped`)).toBeVisible();
 
   // Captions stay clear of their marks on the real page, with the real fonts.
   const tooClose = await map.evaluate((root) => {

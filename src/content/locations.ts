@@ -36,7 +36,7 @@ export const locations: LocationDef[] = [
     unrest: 40,
     oppression: 60,
     resentment: 55,
-    he3Output: 100,
+    he3Output: 120,
     garrison: 15,
   },
   {

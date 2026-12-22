@@ -1,3 +1,4 @@
+import { produce } from 'immer';
 import { describe, expect, it } from 'vitest';
 import { canonContent } from '../../src/content';
 import { advanceWorld, newGame, runWorld } from '../../src/sim';
@@ -20,8 +21,12 @@ describe('advanceWorld', () => {
     expect(s1.chronicle.every((e) => e.turn === 0)).toBe(true);
   });
 
-  it('runs economy before society: the opening shortfall crackdown already counts as an atrocity', () => {
-    const s0 = start();
+  it('runs economy before society: a shortfall crackdown already counts as an atrocity', () => {
+    // Lykos starts with room to meet the quota, so push it into a shortfall: hot enough to fall short, below riot level.
+    const s0 = produce(start(), (d) => {
+      const lykos = d.world.locations.loc_lykos;
+      if (lykos) lykos.unrest = 60;
+    });
     const s1 = advanceWorld(s0);
     const types = s1.chronicle.map((e) => e.type);
     expect(types.indexOf('quota_shortfall')).toBeLessThan(types.indexOf('crackdown'));

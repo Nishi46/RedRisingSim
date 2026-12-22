@@ -144,7 +144,7 @@ Population is in thousands, by Color. Unrest, oppression and resentment are 0–
 
 | Location | Controller | Population (k) | Unrest | Oppr. | Resent. | He-3 / season | Garrison |
 |---|---|---|---|---|---|---|---|
-| **Lykos** (mines, Mars) | Augustus | red 900, gray 5, copper 2 | 40 | 60 | 55 | 100 | 15 |
+| **Lykos** (mines, Mars) | Augustus | red 900, gray 5, copper 2 | 40 | 60 | 55 | 120 | 15 |
 | **Yorkton** (Mars surface) | Augustus | brown 120, red 40, orange 40, gray 20, pink 10, violet 5, gold 1 | 30 | 40 | 30 | 0 | 15 |
 | **Agea** (Martian capital) | Augustus | brown 300, gray 60, copper 40, silver 15, yellow 15, gold 5 | 15 | 45 | 20 | 0 | 35 |
 | **Olympia** (Bellona's city, Mars) | Bellona | brown 150, gray 30, copper 15, silver 5, yellow 5, gold 3 | 10 | 45 | 15 | 0 | 30 |
@@ -154,7 +154,7 @@ Population is in thousands, by Color. Unrest, oppression and resentment are 0–
 | **Earth** | Sovereign | (all Colors) 9000 *(abstracted)* | 25 | 40 | 30 | 0 | 40 |
 | **The Rim** (Io and the moons) | Rim | (all Colors) 2000 *(abstracted)* | 15 | 35 | 15 | 0 | 45 |
 
-Starting **quota: 100 units/season**. Lykos alone barely meets it, so any disruption causes a shortfall.
+Starting **quota: 100 units/season**. Lykos alone meets it only while unrest stays below about 45, so unrest, a disruption at Phobos or a raised quota soon causes a shortfall.
 
 ### Lykos
 A mining colony deep beneath Mars. Its 24 clans, named for Greek letters (**Lambda**, **Gamma**, **Mu**, **Chi** are named in the book; others such as Omega and Upsilon are fan-listed), live by sector, and **Helldivers** like Darrow drill the most dangerous seams. **Gamma** wins the Laurel every time. The Mine Magistrate **Podginus** (a Copper *(verify Color)*) runs it day to day with a Gray garrison. The chain of command runs from Mine Magistrate to city Governor to the ArchGovernor of Mars, Nero au Augustus. Public hangings for dissent. Songs are banned, above all **the forbidden song** (the fan wiki calls it the *Reaping Song*), which Eo sings before she's hanged. The holo audience later calls Eo *Persephone*; that's her nickname, not the song's name. The Vale is the Red afterlife in their songs and lore.

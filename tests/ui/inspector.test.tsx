@@ -94,7 +94,8 @@ describe('the Inspector (ticket 2.11)', () => {
   });
 
   it('explains a selected event through its entities, each clickable', () => {
-    const store = setup(4);
+    // Seed 42's first crackdown at Lykos comes in season 8.
+    const store = setup(9);
     const crackdown = currentState(store.getState()).chronicle.find(
       (e) => e.text === 'House Augustus cracked down on Lykos.',
     );

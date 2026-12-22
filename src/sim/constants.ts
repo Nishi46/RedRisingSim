@@ -12,7 +12,10 @@ export const SEASON_NAMES = ['Spring', 'Summer', 'Autumn', 'Winter'] as const;
 export const CAUSE_WINDOW = 8;
 
 // ---- Economy (§7.1) ----
-/** produced = he3Output × (1 − unrest / UNREST_OUTPUT_DIVISOR); at unrest 40 Lykos makes 80 of its 100 (a turn-1 shortfall, by design). */
+/**
+ * produced = he3Output × (1 − unrest / UNREST_OUTPUT_DIVISOR). Lykos (120) meets the 100 quota up to unrest ~45, so it
+ * starts with a little room that unrest, sabotage at Phobos or a raised quota soon eats.
+ */
 export const UNREST_OUTPUT_DIVISOR = 200;
 /** Wealth earned per unit of He-3 shipped. */
 export const WEALTH_PER_HE3 = 1;
@@ -44,8 +47,12 @@ export const SHIPPING_HUB = 'loc_phobos' as const;
 export const DISRUPTION_MIN = 0.01;
 
 // ---- Society (§7.2) ----
-/** Unrest added at mining locations per season at a 100% shortfall (scaled by shortfall / quota). */
-export const K_QUOTA = 40;
+/**
+ * Unrest added at mining locations per season at a 100% shortfall (scaled by shortfall / quota). Kept below what the
+ * crackdown it triggers suppresses (K_SUPPRESS × K_CRACKDOWN / OPPRESSION_DRIFT per unit), so a shortfall alone can't
+ * spiral: oppression wins the season, and the cost comes later through resentment.
+ */
+export const K_QUOTA = 25;
 /** Unrest added per atrocity (crackdown, hanging) at a location this season. */
 export const K_ATROCITY = 5;
 /** Unrest removed per season per point of oppression. */
@@ -140,7 +147,7 @@ export const RECRUIT_DIVISOR = 25;
 export const SABOTAGE_DISRUPTION = 0.3;
 export const SONS_RIOT_UNREST = 15;
 /** Sons power drifts toward (total lowColor-weighted resentment ÷ this), capped at 100. */
-export const SONS_POWER_DIVISOR = 5;
+export const SONS_POWER_DIVISOR = 4.75;
 /** The Sons can broadcast the Lie once their power reaches this. It sits near the top of their usual range, so it takes a bitter age. */
 export const REVEAL_POWER_MIN = 59;
 /** Resentment added at every mining location when the Lie is revealed. */
@@ -194,7 +201,7 @@ export const UTILITY = {
   knightsCellScale: 20,
   /** Sons: recruit = recruit × resentment/100; sabotage = sabotage × (1 − disruption); riot = riot × unrest/100. */
   recruit: 0.6,
-  sabotage: 0.3,
+  sabotage: 0.18,
   riot: 0.3,
   /** Telling the Lie is the Sons' great move: taken almost as soon as it is possible. */
   reveal: 0.9,

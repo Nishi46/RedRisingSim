@@ -473,8 +473,8 @@ function gallowsChoices(hangman: string): ChoiceDef[] {
   ];
 }
 
-// Which one the world picks, most violent first. At the start of the story Lykos misses its quota and is cracked
-// down on nearly every season, so a plain crackdown can't tell the seasons apart: a riot or a rising can.
+// Which one the world picks, most violent first. Lykos misses its quota in most seasons of Act 1, and every miss is
+// cracked down on, so a plain crackdown can't tell the seasons apart: a riot or a rising can.
 const rising = atLykosLately('revolt');
 const riot = atLykosLately('riot');
 const shortfall = atLykosLately('quota_shortfall');

@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { REVOLT_SEASON, REVOLT_SHIPPED, RIM_FALL_SEASON, RIM_FALL_SEED } from './moments';
+import { REVOLT_SEASON, REVOLT_SEED, REVOLT_SHIPPED, RIM_FALL_SEASON, RIM_FALL_SEED } from './moments';
 
 // The 3D Worlds scene on seed 42: Augustus and Bellona are at war at season 10, and later ones
 // are in moments.ts.
@@ -30,7 +30,7 @@ const scrub = (page: Page, season: number) =>
 test('seasons change heat, arcs and torchships, and never the camera', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  const s = await open(page);
+  const s = await open(page, REVOLT_SEED);
   await expect(s).toHaveAttribute('data-ships', '0');
   await expect(s).toHaveAttribute('data-arcs', '');
   const home = await camera(s);
@@ -40,7 +40,7 @@ test('seasons change heat, arcs and torchships, and never the camera', async ({ 
   await scrub(page, REVOLT_SEASON);
   await expect(s).toHaveAttribute('data-arcs', /revolt:.*fac_sons/);
   await expect(s).toHaveAttribute('data-arcs', /war:/);
-  await expect(s.getByText(`He-3 · ${REVOLT_SHIPPED} shipped`)).toBeVisible();
+  await expect(s.getByText(`He-3 · ${REVOLT_SHIPPED.toFixed(1)} shipped`)).toBeVisible();
   await expectSameCamera(s, home);
   await page.screenshot({ path: 'test-results/worlds3d-system.png' });
 
@@ -101,7 +101,7 @@ test('ambient motion stops under reduced motion, and the scene still follows the
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const s = await open(page);
   await page.getByRole('button', { name: 'Step forward' }).click();
-  await expect(s.getByText('He-3 · 80.0 shipped')).toBeVisible();
+  await expect(s.getByText('He-3 · 96.0 shipped')).toBeVisible();
   const shot = () => s.locator('canvas').screenshot();
   await page.waitForTimeout(500);
   const a = await shot();

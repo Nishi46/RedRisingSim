@@ -1,0 +1,1966 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Red Rising: the game (ticket 4.1 prototype)</title>
+    <!-- Tokens: .planning/design/system/tokens.md, plus the "Game" additions in game.md. Real seed 42 text and state
+         (npm run simulate -- --interactive --seed 42 --choices 1,1,1,1,1,1,1,1). Fonts fall back offline; the app
+         self-hosts Cinzel and IBM Plex. The bar at the very top picks a state; it is not part of the design. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --space: #06070b;
+        --glass: rgb(16 15 13 / 0.86);
+        --glass-raised: #1a1814;
+        --hairline: rgb(212 175 55 / 0.22);
+        --hairline-strong: rgb(212 175 55 / 0.55);
+        --text: #eee7d6;
+        --text-muted: #ada48e;
+        --text-faint: #968d78;
+        --accent: #d4af37;
+        --accent-hover: #e6c453;
+        --he3: #8fd3e8;
+        --war: #ee6a5f;
+        --sons: #e0483a;
+        --ally: #4cb38a;
+        --neutral: #6e685c;
+        --ring: #c9c2b2;
+        --mars-rust: #c4572f;
+        --c-gold: #d4af37;
+        --c-red: #d0392e;
+        --c-gray: #8a9097;
+        --c-copper: #c07a3e;
+        --c-violet: #9b6fd6;
+        --c-silver: #b8bec6;
+        --c-white: #f2efe6;
+        --heat-0: #2b2721;
+        --heat-25: #5c4426;
+        --heat-50: #9a5a22;
+        --heat-75: #d2652a;
+        --heat-100: #f0503a;
+        --crust-1: #7a2e1a;
+        --crust-2: #5a2214;
+        --crust-3: #3a1a12;
+        --crust-4: #2a0f09;
+        --shadow-pop: 0 8px 24px rgb(0 0 0 / 0.6);
+        --s1: 4px;
+        --s2: 8px;
+        --s3: 12px;
+        --s4: 16px;
+        --s6: 24px;
+        --s8: 32px;
+        --cinzel: 'Cinzel', 'Trajan Pro', serif;
+        --sans: 'IBM Plex Sans', system-ui, sans-serif;
+        --mono: 'IBM Plex Mono', ui-monospace, monospace;
+        /* Game additions (game.md, "Token additions") */
+        --act1-surface: linear-gradient(
+          90deg,
+          var(--crust-1),
+          var(--crust-2) 30%,
+          var(--crust-3) 55%,
+          var(--crust-2) 80%,
+          var(--crust-1)
+        );
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+      }
+      body {
+        background: radial-gradient(1200px 500px at 70% 120%, rgb(196 87 47 / 0.1), transparent 70%), var(--space);
+        color: var(--text);
+        font: 400 13px/20px var(--sans);
+      }
+      body::before {
+        content: '';
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        background-image:
+          radial-gradient(1px 1px at 12% 18%, rgb(238 231 214 / 0.7), transparent),
+          radial-gradient(1px 1px at 34% 72%, rgb(238 231 214 / 0.5), transparent),
+          radial-gradient(1px 1px at 58% 9%, rgb(238 231 214 / 0.6), transparent),
+          radial-gradient(1px 1px at 77% 44%, rgb(238 231 214 / 0.5), transparent),
+          radial-gradient(1px 1px at 91% 83%, rgb(238 231 214 / 0.7), transparent),
+          radial-gradient(1px 1px at 22% 91%, rgb(238 231 214 / 0.4), transparent),
+          radial-gradient(1px 1px at 46% 38%, rgb(238 231 214 / 0.4), transparent),
+          radial-gradient(1px 1px at 68% 63%, rgb(238 231 214 / 0.6), transparent),
+          radial-gradient(1px 1px at 5% 55%, rgb(238 231 214 / 0.5), transparent),
+          radial-gradient(1px 1px at 84% 21%, rgb(238 231 214 / 0.5), transparent);
+      }
+      :focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      button {
+        font: inherit;
+        color: inherit;
+      }
+      [hidden] {
+        display: none !important;
+      }
+
+      /* Prototype-only picker */
+      .proto {
+        position: sticky;
+        top: 0;
+        z-index: 50;
+        display: flex;
+        gap: var(--s2);
+        align-items: center;
+        height: 29px;
+        overflow: hidden;
+        white-space: nowrap;
+        padding: 6px var(--s3);
+        background: #000;
+        border-bottom: 1px dashed #555;
+        font: 500 11px/16px var(--mono);
+        color: #aaa;
+      }
+      .proto select {
+        max-width: 60vw;
+        font: inherit;
+        background: #111;
+        color: #ddd;
+        border: 1px solid #444;
+        padding: 2px 4px;
+      }
+
+      /* Shared pieces */
+      .glass {
+        position: relative;
+        background: var(--glass);
+        backdrop-filter: blur(6px);
+        border: 1px solid var(--hairline);
+        border-radius: 2px;
+      }
+      .glass::before,
+      .glass::after {
+        content: '';
+        position: absolute;
+        width: 10px;
+        height: 10px;
+        pointer-events: none;
+      }
+      .glass::before {
+        top: -1px;
+        left: -1px;
+        border-top: 1px solid var(--hairline-strong);
+        border-left: 1px solid var(--hairline-strong);
+      }
+      .glass::after {
+        bottom: -1px;
+        right: -1px;
+        border-bottom: 1px solid var(--hairline-strong);
+        border-right: 1px solid var(--hairline-strong);
+      }
+      .eyebrow {
+        font: 500 10px/14px var(--mono);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--text-faint);
+      }
+      .h2 {
+        font: 600 14px/20px var(--cinzel);
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        margin: 2px 0 var(--s3);
+      }
+      .h3 {
+        font: 600 12px/16px var(--cinzel);
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        margin: var(--s4) 0 var(--s2);
+        display: flex;
+        align-items: center;
+        gap: var(--s2);
+      }
+      .h3::after {
+        content: '';
+        flex: 1;
+        height: 1px;
+        background: linear-gradient(90deg, var(--hairline-strong), transparent);
+      }
+      .num {
+        font: 400 13px/20px var(--mono);
+        font-variant-numeric: tabular-nums;
+      }
+      .muted {
+        color: var(--text-muted);
+      }
+      .faint {
+        color: var(--text-faint);
+      }
+      .small {
+        font: 500 12px/16px var(--sans);
+      }
+      .tag {
+        display: inline-block;
+        font: 600 9.5px/16px var(--mono);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        border: 1px solid currentColor;
+        border-radius: 2px;
+        padding: 0 5px;
+      }
+      .pip {
+        display: inline-block;
+        width: 9px;
+        height: 9px;
+        transform: rotate(45deg);
+        vertical-align: 1px;
+        margin: 0 6px 0 2px;
+        outline: 1.3px solid var(--ring);
+        outline-offset: 0;
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: var(--s2);
+        min-height: 44px;
+        white-space: nowrap;
+        padding: 0 var(--s4);
+        border-radius: 2px;
+        border: 1px solid var(--hairline);
+        background: var(--glass-raised);
+        cursor: pointer;
+        font: 500 13px/20px var(--sans);
+        transition:
+          border-color 150ms ease-out,
+          background 150ms ease-out;
+      }
+      .btn:hover {
+        border-color: var(--hairline-strong);
+      }
+      .btn.primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: var(--space);
+        font-weight: 600;
+      }
+      .btn.primary:hover {
+        background: var(--accent-hover);
+      }
+      .btn.ghost {
+        background: transparent;
+      }
+      .link {
+        background: none;
+        border: 0;
+        padding: 0;
+        color: var(--text);
+        text-decoration: underline;
+        text-decoration-color: var(--hairline-strong);
+        text-underline-offset: 3px;
+        cursor: pointer;
+      }
+
+      /* App shell */
+      .app {
+        display: grid;
+        grid-template-rows: 56px 1fr;
+        gap: 6px;
+        padding: 6px;
+        height: calc(100vh - 29px);
+      }
+      .top {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        padding: 0 var(--s4);
+      }
+      .brand {
+        font: 600 17px/20px var(--cinzel);
+        letter-spacing: 0.16em;
+        display: flex;
+        gap: var(--s2);
+        align-items: center;
+      }
+      .brand small {
+        display: block;
+        font: 500 10px/14px var(--mono);
+        letter-spacing: 0.18em;
+        color: var(--text-faint);
+      }
+      .readout {
+        text-align: center;
+      }
+      .readout .main {
+        font: 600 14px/18px var(--cinzel);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+      .readout .roman {
+        font: 500 10px/14px var(--mono);
+        letter-spacing: 0.18em;
+        color: var(--text-faint);
+      }
+      .top-right {
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        gap: var(--s3);
+      }
+      .autosave {
+        font: 500 11px/16px var(--mono);
+        color: var(--text-faint);
+        white-space: nowrap;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .as-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--ally);
+        display: none;
+      }
+      .brand-season {
+        display: none !important;
+        color: var(--text-muted) !important;
+      }
+      .tabs-btn {
+        display: none;
+      }
+      .cols {
+        display: grid;
+        grid-template-columns: 288px minmax(480px, 1fr) 360px;
+        gap: 6px;
+        min-height: 0;
+      }
+      .col {
+        overflow: auto;
+        padding: var(--s4);
+        min-height: 0;
+      }
+
+      /* You */
+      .name {
+        font: 600 17px/22px var(--cinzel);
+        letter-spacing: 0.08em;
+        margin: 0 0 var(--s1);
+      }
+      .meter {
+        display: grid;
+        grid-template-columns: 64px 36px 1fr auto;
+        align-items: center;
+        gap: var(--s2);
+        margin: 6px 0;
+      }
+      .bar {
+        height: 6px;
+        background: var(--glass-raised);
+        border: 1px solid var(--hairline);
+        border-radius: 1px;
+        overflow: hidden;
+      }
+      .bar > i {
+        display: block;
+        height: 100%;
+      }
+      .delta {
+        font: 600 11px/16px var(--mono);
+        padding: 0 4px;
+        border-radius: 2px;
+        border: 1px solid currentColor;
+      }
+      .delta.down {
+        color: var(--war);
+      }
+      .delta.up {
+        color: var(--ally);
+      }
+      .stat {
+        display: grid;
+        grid-template-columns: 64px 20px 1fr;
+        align-items: center;
+        gap: var(--s2);
+        margin: 4px 0;
+      }
+      .sq {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        margin-right: 3px;
+        background: var(--hairline);
+      }
+      .sq.on {
+        background: var(--text-muted);
+      }
+      .secret {
+        font: 400 11px/16px var(--sans);
+        font-style: italic;
+        color: var(--text-faint);
+      }
+
+      /* Card */
+      .cardcol {
+        display: flex;
+        justify-content: center;
+      }
+      .card {
+        width: 100%;
+        max-width: calc(62ch + 48px);
+        align-self: flex-start;
+        padding: 0 0 var(--s6);
+        overflow: clip;
+      }
+      .surface {
+        height: 6px;
+        background: var(--act1-surface);
+        border-bottom: 1px solid var(--mars-rust);
+      }
+      .act2 .surface {
+        height: 6px;
+        background: repeating-linear-gradient(90deg, var(--glass-raised) 0 10px, var(--c-gold) 10px 12px);
+        border-bottom: 1px solid var(--c-gold);
+      }
+      .dead .surface {
+        background: var(--crust-4);
+        border-bottom-color: var(--crust-3);
+      }
+      .exposed .surface {
+        height: 0;
+        border-bottom: 1px solid var(--sons);
+      }
+      .card-in {
+        padding: var(--s6) var(--s6) 0;
+      }
+      .card-title {
+        font: 600 24px/30px var(--cinzel);
+        letter-spacing: 0.06em;
+        margin: var(--s2) 0 var(--s4);
+      }
+      .story {
+        font: 400 17px/28px var(--sans);
+        max-width: 62ch;
+        margin: 0 0 var(--s4);
+      }
+      .choices {
+        list-style: none;
+        margin: var(--s6) 0 0;
+        padding: 0;
+        display: grid;
+        gap: var(--s2);
+      }
+      .choice {
+        width: 100%;
+        min-height: 52px;
+        display: grid;
+        grid-template-columns: 28px 1fr auto;
+        gap: var(--s3);
+        align-items: center;
+        text-align: left;
+        padding: var(--s2) var(--s3);
+        background: var(--glass-raised);
+        border: 1px solid var(--hairline);
+        border-radius: 2px;
+        cursor: pointer;
+        transition:
+          border-color 150ms ease-out,
+          opacity 150ms ease-out;
+      }
+      .key {
+        width: 28px;
+        height: 28px;
+        display: grid;
+        place-items: center;
+        border: 1px solid var(--hairline-strong);
+        border-radius: 2px;
+        font: 600 13px/1 var(--mono);
+        transition: background 150ms ease-out;
+      }
+      .clabel {
+        font: 500 15px/22px var(--sans);
+      }
+      .why {
+        display: block;
+        font: italic 400 13px/18px var(--sans);
+        color: var(--text-faint);
+        margin-top: 2px;
+      }
+      .choice:hover:not([aria-disabled='true']),
+      .choice:focus-visible,
+      .choice.fake-focus {
+        border-color: var(--hairline-strong);
+      }
+      .choice:hover:not([aria-disabled='true']) .key,
+      .choice:focus-visible .key,
+      .choice.fake-focus .key {
+        background: var(--accent);
+        color: var(--space);
+        border-color: var(--accent);
+      }
+      .choice.fake-focus {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      .choice[aria-disabled='true'] {
+        cursor: not-allowed;
+      }
+      .choice[aria-disabled='true'] .clabel {
+        color: var(--text-muted);
+      }
+      .choice[aria-disabled='true'] .key {
+        border-color: var(--hairline);
+        color: transparent;
+      }
+      .odds-likely {
+        color: var(--ally);
+      }
+      .odds-risky {
+        color: var(--text);
+      }
+      .odds-desperate {
+        color: var(--war);
+      }
+      .hint {
+        margin-top: var(--s3);
+        font: 500 11px/16px var(--mono);
+        color: var(--text-faint);
+        text-align: right;
+      }
+      .chosen {
+        font: 500 12px/16px var(--sans);
+        color: var(--text-muted);
+        margin: 0 0 var(--s3);
+      }
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 0 0 var(--s4);
+      }
+      .chip {
+        font: 500 12px/16px var(--sans);
+        border: 1px solid var(--hairline);
+        border-radius: 999px;
+        padding: 3px 10px;
+        background: var(--glass-raised);
+      }
+      .chip .num {
+        font-size: 12px;
+      }
+      .chip.deadchip {
+        color: var(--war);
+        border-color: rgb(238 106 95 / 0.5);
+      }
+      .chip.deadchip s {
+        color: var(--text);
+      }
+      .yours {
+        font: italic 400 14px/22px var(--sans);
+        border-left: 2px solid var(--mars-rust);
+        padding-left: var(--s3);
+        margin: 0 0 var(--s4);
+        color: var(--text);
+      }
+      .news {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: grid;
+        gap: 6px;
+      }
+      .news li {
+        display: grid;
+        grid-template-columns: 92px 1fr;
+        gap: var(--s2);
+        align-items: baseline;
+      }
+      .t-short {
+        color: var(--he3);
+      }
+      .t-crack {
+        color: var(--war);
+      }
+      .t-riot {
+        color: var(--heat-75);
+      }
+      .t-sons {
+        color: var(--sons);
+      }
+      .t-story {
+        color: var(--text-muted);
+      }
+      .t-war {
+        color: var(--war);
+      }
+      .actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: var(--s2);
+        margin-top: var(--s6);
+        flex-wrap: wrap;
+      }
+      .actions.start {
+        justify-content: flex-start;
+      }
+      .skel {
+        height: 14px;
+        border-radius: 2px;
+        background: var(--glass-raised);
+        border: 1px solid var(--hairline);
+        margin: 10px 0;
+        animation: pulse 1.5s ease-in-out infinite;
+      }
+      @keyframes pulse {
+        50% {
+          opacity: 0.45;
+        }
+      }
+      @keyframes rise {
+        from {
+          opacity: 0;
+          transform: translateY(8px);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+      .card {
+        animation: rise 220ms ease-out;
+      }
+      .banner {
+        border: 1px solid var(--war);
+        background: rgb(238 106 95 / 0.08);
+        color: var(--text);
+        padding: var(--s3) var(--s4);
+        margin: var(--s4) var(--s6) 0;
+        border-radius: 2px;
+      }
+      .banner b {
+        color: var(--war);
+      }
+      .end-h {
+        font: 600 32px/38px var(--cinzel);
+        letter-spacing: 0.06em;
+        margin: var(--s2) 0 var(--s4);
+      }
+      .storylist {
+        list-style: none;
+        margin: 0;
+        padding: 0 0 0 var(--s3);
+        border-left: 2px solid var(--mars-rust);
+        display: grid;
+        gap: 6px;
+        font: italic 400 14px/22px var(--sans);
+      }
+      .storylist .eyebrow {
+        font-style: normal;
+        display: block;
+      }
+      .gameline {
+        display: flex;
+        gap: var(--s2);
+        align-items: center;
+        flex-wrap: wrap;
+        margin: var(--s4) 0 0;
+      }
+      code {
+        font: 400 12px/18px var(--mono);
+        background: var(--glass-raised);
+        border: 1px solid var(--hairline);
+        padding: 1px 6px;
+        border-radius: 2px;
+      }
+
+      /* Side tabs */
+      .tablist {
+        display: flex;
+        gap: 2px;
+        border-bottom: 1px solid var(--hairline);
+        margin: 0 calc(-1 * var(--s4)) var(--s3);
+        padding: 0 var(--s4);
+      }
+      .tab {
+        position: relative;
+        background: none;
+        border: 0;
+        border-bottom: 2px solid transparent;
+        padding: var(--s2) var(--s2) 6px;
+        cursor: pointer;
+        font: 600 12px/16px var(--cinzel);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--text-muted);
+        min-height: 44px;
+      }
+      .tab[aria-selected='true'] {
+        color: var(--text);
+        border-bottom-color: var(--accent);
+      }
+      .tab .dot {
+        position: absolute;
+        top: 9px;
+        right: 0;
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: var(--accent);
+      }
+      .row {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: var(--s2);
+        padding: 6px 0;
+        border-bottom: 1px solid rgb(212 175 55 / 0.08);
+        align-items: center;
+      }
+      .heat {
+        position: relative;
+        height: 8px;
+        border-radius: 1px;
+        background: linear-gradient(
+          90deg,
+          var(--heat-0),
+          var(--heat-25) 25%,
+          var(--heat-50) 50%,
+          var(--heat-75) 75%,
+          var(--heat-100)
+        );
+        margin: 6px 0 2px;
+      }
+      .heat .knob {
+        position: absolute;
+        top: -3px;
+        width: 2px;
+        height: 14px;
+        background: var(--text);
+      }
+      .heat .tick {
+        position: absolute;
+        top: 9px;
+        font: 500 9px/10px var(--mono);
+        color: var(--text-faint);
+        transform: translateX(-50%);
+      }
+      .heat .tick::before {
+        content: '';
+        position: absolute;
+        left: 50%;
+        top: -10px;
+        width: 1px;
+        height: 8px;
+        background: var(--text-faint);
+      }
+      .rumour {
+        font-style: italic;
+        color: var(--text-muted);
+      }
+      .rtag {
+        font: 500 9.5px/14px var(--mono);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--text-faint);
+        margin-left: 6px;
+      }
+      .std {
+        display: inline-grid;
+        place-items: center;
+        width: 20px;
+        height: 22px;
+        font: 600 11px/1 var(--cinzel);
+        background: var(--glass-raised);
+        clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+        margin-right: 8px;
+        vertical-align: middle;
+      }
+      .std.martial {
+        box-shadow: inset 0 0 0 2px var(--war);
+      }
+      .std.cunning {
+        box-shadow: inset 0 0 0 2px var(--c-violet);
+      }
+      .std.mercantile {
+        box-shadow: inset 0 0 0 2px var(--c-silver);
+      }
+      .std.pious {
+        box-shadow: inset 0 0 0 2px var(--c-white);
+      }
+      .std.sons {
+        background: var(--crust-3);
+        color: var(--sons);
+        box-shadow: inset 0 0 0 2px var(--sons);
+        clip-path: polygon(0 0, 100% 0, 92% 30%, 100% 55%, 90% 80%, 100% 100%, 50% 80%, 0 100%);
+        padding-right: 2px;
+      }
+      .op {
+        display: grid;
+        grid-template-columns: 1fr 60px;
+        gap: var(--s2);
+        align-items: center;
+      }
+      .opbar {
+        position: relative;
+        height: 4px;
+        background: var(--glass-raised);
+      }
+      .opbar::before {
+        content: '';
+        position: absolute;
+        left: 50%;
+        top: -2px;
+        width: 1px;
+        height: 8px;
+        background: var(--neutral);
+      }
+      .opbar i {
+        position: absolute;
+        top: 0;
+        height: 100%;
+        left: 50%;
+        background: var(--ally);
+      }
+      .person-dead {
+        color: var(--text-faint);
+      }
+      .person-dead s {
+        color: var(--text-muted);
+      }
+      .seg {
+        display: inline-flex;
+        border: 1px solid var(--hairline);
+        border-radius: 2px;
+        margin-bottom: var(--s3);
+        flex-wrap: wrap;
+      }
+      .seg button {
+        background: none;
+        border: 0;
+        padding: 6px 12px;
+        min-height: 44px;
+        font: 500 12px/16px var(--sans);
+        color: var(--text-muted);
+        cursor: pointer;
+      }
+      .seg button[aria-pressed='true'] {
+        background: var(--glass-raised);
+        color: var(--text);
+        box-shadow: inset 0 -2px 0 var(--accent);
+      }
+      .season-h {
+        font: 500 10px/14px var(--mono);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--text-faint);
+        margin: var(--s3) 0 var(--s1);
+      }
+      .chron {
+        display: grid;
+        grid-template-columns: 86px 1fr;
+        gap: var(--s2);
+        margin: 4px 0;
+      }
+      .empty {
+        padding: var(--s6) var(--s2);
+        text-align: left;
+        color: var(--text-muted);
+        font: italic 400 13px/20px var(--sans);
+        border: 1px dashed var(--hairline);
+        border-radius: 2px;
+      }
+
+      /* Dialog */
+      .scrim {
+        position: fixed;
+        inset: 0;
+        background: rgb(6 7 11 / 0.7);
+        display: grid;
+        place-items: center;
+        z-index: 30;
+      }
+      .dialog {
+        width: min(560px, calc(100vw - 24px));
+        max-height: calc(100vh - 48px);
+        overflow: auto;
+        padding: var(--s6);
+        box-shadow: var(--shadow-pop);
+        background: #100f0d;
+      }
+      .slot {
+        width: 100%;
+        display: grid;
+        grid-template-columns: 56px 1fr auto;
+        gap: var(--s3);
+        align-items: center;
+        text-align: left;
+        padding: var(--s3);
+        margin: 6px 0;
+        min-height: 56px;
+        background: var(--glass-raised);
+        border: 1px solid var(--hairline);
+        border-radius: 2px;
+        cursor: pointer;
+      }
+      .slot:hover {
+        border-color: var(--hairline-strong);
+      }
+      .confirm {
+        display: flex;
+        gap: var(--s2);
+        align-items: center;
+        padding: var(--s2) var(--s3);
+        border: 1px solid var(--hairline-strong);
+        border-top: 0;
+        margin-top: -6px;
+        flex-wrap: wrap;
+      }
+      .err {
+        color: var(--war);
+        font: 500 12px/18px var(--sans);
+        margin: 6px 0;
+      }
+
+      /* Title */
+      .title-screen {
+        position: relative;
+        height: calc(100vh - 29px);
+        overflow: hidden;
+      }
+      .horizon {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 34%;
+        background:
+          linear-gradient(180deg, rgb(42 15 9 / 0) 0%, rgb(42 15 9 / 0.35) 45%, var(--crust-4) 100%),
+          linear-gradient(
+            180deg,
+            var(--crust-1) 0 4px,
+            var(--crust-2) 4px 34px,
+            var(--crust-3) 34px 82px,
+            var(--crust-2) 82px 92px,
+            var(--crust-3) 92px 150px,
+            var(--crust-4) 150px
+          );
+        border-top: 1px solid var(--mars-rust);
+      }
+      .title-panel {
+        position: absolute;
+        left: 9vw;
+        bottom: 26%;
+        width: min(460px, calc(100vw - 32px));
+        padding: var(--s8) var(--s6) var(--s6);
+      }
+      .title-big {
+        font: 600 32px/38px var(--cinzel);
+        letter-spacing: 0.16em;
+        margin: var(--s1) 0 var(--s2);
+      }
+      .field {
+        display: grid;
+        gap: 4px;
+        margin: var(--s3) 0;
+      }
+      .field label {
+        font: 500 12px/16px var(--sans);
+        color: var(--text-muted);
+      }
+      .field .help {
+        font: 400 11px/16px var(--sans);
+        color: var(--text-faint);
+      }
+      .input {
+        min-height: 44px;
+        background: var(--glass-raised);
+        border: 1px solid var(--hairline);
+        border-radius: 2px;
+        color: var(--text);
+        padding: 0 var(--s3);
+        font: 400 13px/20px var(--sans);
+      }
+      .input:focus {
+        border-color: var(--accent);
+        outline: none;
+        box-shadow: 0 0 0 1px var(--accent);
+      }
+
+      .bottombar {
+        display: none;
+      }
+      .strip {
+        display: none;
+      }
+
+      /* 1024–1279: tabs become a drawer */
+      @media (max-width: 1279px) {
+        .cols {
+          grid-template-columns: 256px 1fr;
+        }
+        .side {
+          position: fixed;
+          right: 6px;
+          top: 97px;
+          bottom: 6px;
+          width: 360px;
+          z-index: 20;
+          box-shadow: var(--shadow-pop);
+          background: #100f0d;
+        }
+        .side.closed {
+          display: none;
+        }
+        .tabs-btn {
+          display: inline-flex;
+        }
+      }
+      /* 768–1023: one column, status strip */
+      @media (max-width: 1023px) {
+        .as-text {
+          display: none;
+        }
+        .as-dot {
+          display: inline-block;
+        }
+        .cols {
+          grid-template-columns: 1fr;
+          max-width: 680px;
+          margin: 0 auto;
+          width: 100%;
+        }
+        .you {
+          display: none;
+        }
+        .you.open {
+          display: block;
+        }
+        .strip {
+          display: flex;
+          gap: var(--s3);
+          align-items: center;
+          min-height: 44px;
+          padding: var(--s2) var(--s4);
+          font: 500 12px/16px var(--sans);
+          cursor: pointer;
+          flex-wrap: wrap;
+        }
+        .app {
+          grid-template-rows: 56px auto 1fr;
+        }
+      }
+      /* 375–767: bottom bar, sheets */
+      @media (max-width: 767px) {
+        .app {
+          padding: 0;
+          gap: 0;
+          grid-template-rows: 52px auto 1fr 60px;
+          height: calc(100vh - 29px);
+        }
+        .top {
+          grid-template-columns: 1fr auto;
+          padding: 0 var(--s3);
+        }
+        .readout {
+          display: none;
+        }
+        .brand-latin {
+          display: none !important;
+        }
+        .brand-season {
+          display: block !important;
+        }
+        .strip {
+          flex-wrap: nowrap;
+          gap: 10px;
+          white-space: nowrap;
+        }
+        .strip .faint {
+          margin-left: auto;
+        }
+        .tabs-btn {
+          display: none;
+        }
+        .btn,
+        .seg button,
+        .input,
+        .slot {
+          min-height: 48px;
+        }
+        .why {
+          font-style: normal;
+        }
+        .actions.sticky {
+          position: sticky;
+          bottom: calc(-1 * var(--s4));
+          margin: var(--s6) calc(-1 * var(--s4)) 0;
+          padding: var(--s3) var(--s4);
+          background: linear-gradient(180deg, rgb(16 15 13 / 0), #100f0d 35%);
+        }
+        .actions.sticky .btn {
+          width: 100%;
+        }
+        .card:has(.actions.sticky) .news:last-of-type {
+          margin-bottom: 64px;
+        }
+        .col {
+          padding: var(--s4);
+        }
+        .card-in {
+          padding: var(--s4) var(--s4) 0;
+        }
+        .card-title {
+          font-size: 20px;
+          line-height: 26px;
+        }
+        .story {
+          font-size: 16px;
+          line-height: 26px;
+        }
+        .choice {
+          min-height: 56px;
+        }
+        .side {
+          top: 81px;
+          left: 0;
+          right: 0;
+          bottom: 60px;
+          width: auto;
+        }
+        .bottombar {
+          display: grid;
+          grid-template-columns: repeat(5, 1fr);
+          border-top: 1px solid var(--hairline);
+          background: #100f0d;
+        }
+        .bottombar button {
+          background: none;
+          border: 0;
+          min-height: 60px;
+          font: 600 10px/14px var(--cinzel);
+          letter-spacing: 0.1em;
+          text-transform: uppercase;
+          color: var(--text-muted);
+          cursor: pointer;
+        }
+        .bottombar button[aria-current='page'] {
+          color: var(--text);
+          box-shadow: inset 0 2px 0 var(--accent);
+        }
+        .end-h {
+          font-size: 26px;
+          line-height: 32px;
+        }
+        .title-panel {
+          left: 16px;
+          right: 16px;
+          width: auto;
+          bottom: 14%;
+          padding: var(--s6) var(--s4) var(--s4);
+        }
+        .title-big {
+          font-size: 26px;
+        }
+        .news li {
+          grid-template-columns: 1fr;
+          gap: 0;
+        }
+        .hint {
+          display: none;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="proto" aria-label="Prototype controls (not part of the design)">
+      PROTOTYPE · state
+      <select id="pick" aria-label="Prototype state">
+        <option value="title-first">Title: first run</option>
+        <option value="title-saves">Title: with saves</option>
+        <option value="title-new">Title: new-game form</option>
+        <option value="title-import-error">Title: import error</option>
+        <option value="loading">Game: loading the first card</option>
+        <option value="card-laurel">Game: first card (empty chronicle)</option>
+        <option value="card-tragedy" selected>Game: card with a disabled + risky choice (focus on 2)</option>
+        <option value="result-tragedy">Game: result + Meanwhile</option>
+        <option value="result-quiet">Game: result, quiet season</option>
+        <option value="result-multi">Game: result after two seasons passed</option>
+        <option value="tab-houses">Tabs: Houses</option>
+        <option value="tab-people">Tabs: People (Brigid dead, changed dots)</option>
+        <option value="tab-chronicle">Tabs: Chronicle, everywhere</option>
+        <option value="chron-filtered-empty">Tabs: Chronicle, filter with no entries</option>
+        <option value="drawer-open">Tabs: drawer open (1024 / 768)</option>
+        <option value="menu">Game: menu, overwrite confirm</option>
+        <option value="menu-error">Game: menu, storage + import errors</option>
+        <option value="crash">Game: engine crash</option>
+        <option value="act2">Game: Act 2 surface (Lessons)</option>
+        <option value="end-dead">End: you died</option>
+        <option value="end-quiet">End: a quiet life</option>
+        <option value="end-won">End: you made it (to be continued)</option>
+      </select>
+      <span>Resize the window for 1440 / 1024 / 768 / 375. Keys 1–4, Enter, Esc work in the card states.</span>
+    </div>
+    <div id="root"></div>
+
+    <script>
+      const $ = (s, r = document) => r.querySelector(s);
+      const root = $('#root');
+      let tab = 'world';
+      let mobilePane = 'card';
+      let chronFilter = 'yours';
+
+      const seasons = {
+        laurel: { main: 'Spring 737 PCE · Act I · Lykos', roman: 'DCCXXXVII' },
+        tragedy: { main: 'Winter 738 PCE · Act I · Lykos', roman: 'DCCXXXVIII' },
+        summer: { main: 'Summer 737 PCE · Act I · Lykos', roman: 'DCCXXXVII' },
+        act2: { main: 'Spring 740 PCE · Act II · Yorkton', roman: 'DCCXL' },
+      };
+
+      const cards = {
+        laurel: {
+          when: 'Spring 737',
+          title: 'Laurel day',
+          text: 'The whole of Lykos packs the common hall for the Laurel. The holo crackles, the magistrate reads the tally, and the prize goes to Gamma again: extra food, extra smokes, the best seams. Omicron came close. Omicron always comes close. This quarter your clan eats less. Beside you, Tadhg spits on the floor.',
+          choices: [
+            { label: 'Work the deep seam with Tadhg to close the gap', odds: 'risky' },
+            { label: 'Take the cut and keep your head down' },
+            { label: 'Ask Faolan why Gamma always wins', odds: 'risky' },
+          ],
+        },
+        tragedy: {
+          when: 'Winter 738',
+          title: 'A saboteur for the quota',
+          text: 'The quota fell short again, and the magistrate needs a culprit before the Golds ask why. The Grays walk the Omicron tunnels at shift change and pick one name. They call it sabotage. Everyone knows it is a lesson. It is Brigid, who talked about the sky as if she had seen it.',
+          choices: [
+            { label: 'Sing the forbidden song at the gallows', why: 'needs something from earlier in your story' },
+            { label: 'Cut the body down', odds: 'risky' },
+            { label: 'Catch the eye of the Sons in the crowd' },
+            { label: 'Stand still and watch' },
+          ],
+        },
+        lessons: {
+          when: 'Spring 740',
+          title: 'Lessons',
+          text: 'A patient Pink tutor arrives each morning. A Gold must walk, eat, speak and sneer like one, and you were raised to bow. You learn how to hold a fork, how to stand in a doorway, how to look through a servant as if there were nobody there.',
+          choices: [
+            { label: 'Practise until your jaw aches', odds: 'risky' },
+            { label: 'Learn the manners, keep the anger' },
+          ],
+        },
+      };
+
+      const you = (o = {}) => {
+        const p = Object.assign(
+          { health: 60, morale: 78, dm: null, color: 'red', loc: 'Lykos', act2: false, exposure: 0 },
+          o,
+        );
+        const meter = (label, v, color, d) => `
+          <div class="meter"><span class="small muted">${label}</span><span class="num">${v}</span>
+          <span class="bar" role="img" aria-label="${label} ${v} of 100"><i style="width:${v}%;background:${color}"></i></span>
+          ${d ? `<span class="delta ${d < 0 ? 'down' : 'up'}" aria-label="${label} ${d > 0 ? 'up' : 'down'} ${Math.abs(d)}">${d > 0 ? '+' : '−'}${Math.abs(d)}</span>` : '<span></span>'}</div>`;
+        const stat = (label, v, tip) =>
+          `<div class="stat" title="${tip}"><span class="small muted">${label}</span><span class="num">${v}</span><span aria-hidden="true">${Array.from({ length: 10 }, (_, i) => `<i class="sq ${i < v ? 'on' : ''}"></i>`).join('')}</span></div>`;
+        const badge = p.act2
+          ? `<div><span class="pip" style="background:var(--c-gold)"></span>Gold <span class="faint">· seen by all</span></div><div class="secret"><span class="pip" style="background:var(--c-red);transform:rotate(45deg) scale(.7)"></span>born Red, a secret</div>`
+          : `<div><span class="pip" style="background:var(--c-red)"></span>Red <span class="faint">· Clan Omicron</span></div>`;
+        return `
+          <div class="eyebrow" aria-hidden="true">Sum</div>
+          <h2 class="h2">You</h2>
+          <p class="name">Doran of Lykos</p>
+          ${badge}
+          <div class="small muted" style="margin-top:4px">at ${p.loc}</div>
+          <h3 class="h3">Body and spirit</h3>
+          ${meter('Health', p.health, 'var(--text)', null)}
+          ${meter('Morale', p.morale, 'var(--ring)', p.dm)}
+          ${p.act2 ? meter('Exposure', p.exposure, 'var(--sons)', null) + '<div class="secret" style="margin:-2px 0 0 72px">how close the world is to finding you out</div>' : ''}
+          <h3 class="h3">What you are</h3>
+          ${stat('Might', 5, 'Might: strength and nerve in a fight or a hard shift')}
+          ${stat('Cunning', 4, 'Cunning: seeing the trap, and setting one')}
+          ${stat('Bearing', p.act2 ? 3 : 2, 'Bearing: how you carry yourself; helps you pass as Gold')}
+          ${stat('Lore', 4, 'Lore: what you know of songs, tunnels and the Society')}
+          <h3 class="h3">Known to</h3>
+          <div class="row"><span><span class="std sons">S</span>The Sons of Ares</span><span class="num">+16 <span class="small faint">noticed</span></span></div>
+          <div class="row"><span><span class="std cunning">A</span>House Augustus</span><span class="num">+2 <span class="small faint">a name</span></span></div>`;
+      };
+
+      const sideWorld = (act2) =>
+        act2
+          ? `
+        <div class="eyebrow" aria-hidden="true">Orbis</div>
+        <h3 class="h3" style="margin-top:0">Yorkton · you are here</h3>
+        <div class="small muted">held by <span class="std cunning">A</span>House Augustus</div>
+        <div style="margin-top:8px" class="row"><span class="small muted">Unrest</span><span class="num">18</span></div>
+        <div class="heat" role="img" aria-label="Unrest 18: quiet. Riots start above 65, revolt above 80.">
+          <span class="knob" style="left:18%"></span><span class="tick" style="left:65%">riot</span><span class="tick" style="left:80%">revolt</span>
+        </div>
+        <div style="height:14px"></div>
+        <div class="row"><span class="small muted">Oppression</span><span class="num">45</span></div>
+        <div class="row"><span class="small muted">Garrison</span><span class="num">15</span></div>
+        <h3 class="h3">Where you've been</h3>
+        <div class="small faint" style="margin-bottom:4px">Exact, but only as of when you left.</div>
+        <div class="row"><span><span class="std cunning">A</span>Lykos</span><span class="num">unrest 61 <span class="small faint">as of Summer 739</span></span></div>
+        <h3 class="h3">Elsewhere</h3>
+        <div class="small faint" style="margin-bottom:4px">What reaches a Gold's ears: rumour, not numbers.</div>
+        ${[
+          ['Olympia', 'martial', 'B', 'uneasy'],
+          ['Agea', 'cunning', 'A', 'quiet'],
+          ['Phobos', 'cunning', 'L', 'quiet'],
+          ['Luna / Hyperion', 'cunning', 'L', 'quiet'],
+          ['Earth', 'cunning', 'L', 'quiet'],
+          ['The Institute', 'cunning', 'L', 'quiet'],
+          ['The Rim', 'pious', 'R', 'quiet'],
+        ]
+          .map(
+            ([n, t, i, w]) =>
+              `<div class="row"><span><span class="std ${t}">${i}</span>${n}</span><span class="rumour">${w}<span class="rtag">rumour</span></span></div>`,
+          )
+          .join('')}`
+          : `
+        <div class="eyebrow" aria-hidden="true">Orbis</div>
+        <h3 class="h3" style="margin-top:0">Lykos · you are here</h3>
+        <div class="small muted">held by <span class="std cunning">A</span>House Augustus</div>
+        <div style="margin-top:8px" class="row"><span class="small muted">Unrest</span><span class="num">56</span></div>
+        <div class="heat" role="img" aria-label="Unrest 56: restless. Riots start above 65, revolt above 80.">
+          <span class="knob" style="left:56%"></span><span class="tick" style="left:65%">riot</span><span class="tick" style="left:80%">revolt</span>
+        </div>
+        <div style="height:14px"></div>
+        <div class="row"><span class="small muted">Oppression</span><span class="num">66</span></div>
+        <div class="row"><span class="small muted">Garrison</span><span class="num">15</span></div>
+        <div class="row"><span class="small muted">He-3 this season</span><span class="num">86.5 / 100 <span class="tag t-short">short</span></span></div>
+        <h3 class="h3">Elsewhere</h3>
+        <div class="small faint" style="margin-bottom:4px">What reaches the mines: rumour, not numbers.</div>
+        ${[
+          ['Olympia', 'martial', 'B', 'restless'],
+          ['Yorkton', 'cunning', 'A', 'quiet'],
+          ['Agea', 'cunning', 'A', 'quiet'],
+          ['Phobos', 'cunning', 'L', 'quiet'],
+          ['Luna / Hyperion', 'cunning', 'L', 'quiet'],
+          ['Earth', 'cunning', 'L', 'quiet'],
+          ['The Institute', 'cunning', 'L', 'quiet'],
+          ['The Rim', 'pious', 'R', 'quiet'],
+        ]
+          .map(
+            ([n, t, i, w]) =>
+              `<div class="row"><span><span class="std ${t}">${i}</span>${n}</span><span class="rumour">${w}<span class="rtag">rumour</span></span></div>`,
+          )
+          .join('')}`;
+
+      const sideHouses = () => `
+        <div class="eyebrow" aria-hidden="true">Domus</div>
+        ${[
+          ['The Sovereign (House Lune)', 'cunning', 'L', 'the strongest', 'holds Luna, Earth, Phobos', ''],
+          [
+            'House Augustus',
+            'cunning',
+            'A',
+            'strong',
+            'holds Lykos, Yorkton, Agea',
+            '<span class="tag t-war">war</span> with House Bellona over Olympia',
+          ],
+          [
+            'House Bellona',
+            'martial',
+            'B',
+            'strong',
+            'holds Olympia',
+            '<span class="tag t-war">war</span> with House Augustus',
+          ],
+          ['The Rim (House Raa and the Moon Lords)', 'pious', 'R', 'strong', 'holds the Rim', ''],
+          ['House Julii', 'mercantile', 'J', 'middling', 'no seat you have heard of', ''],
+          ['House Telemanus', 'martial', 'T', 'middling', 'no seat you have heard of', ''],
+        ]
+          .map(
+            ([n, t, i, p, h, w]) =>
+              `<div class="row" style="grid-template-columns:1fr"><span><span class="std ${t}">${i}</span><b style="font-weight:600">${n}</b></span><span class="small muted" style="padding-left:28px">${t} · <i>${p}</i><span class="rtag">rumour</span> · ${h}</span>${w ? `<span class="small" style="padding-left:28px">${w}</span>` : ''}</div>`,
+          )
+          .join('')}
+        <div class="row" style="grid-template-columns:1fr"><span><span class="std sons">S</span><b style="font-weight:600">The Sons of Ares</b></span><span class="small muted" style="padding-left:28px">a rising, not a house · your standing <span class="num">+16</span> noticed</span></div>`;
+
+      const person = (name, role, op, dead) => {
+        const word = op >= 60 ? 'devoted' : op >= 20 ? 'warm' : op > -20 ? 'neutral' : op > -60 ? 'cold' : 'hostile';
+        const w = Math.abs(op) / 2;
+        return dead
+          ? `<div class="row person-dead"><span><span class="pip" style="background:var(--c-red);opacity:.5"></span><s>${name}</s> <span class="small">· ${role}</span></span><span class="small">dead · ${dead}</span></div>`
+          : `<div class="row"><span><span class="pip" style="background:var(--c-red)"></span>${name} <span class="small muted">· ${role}</span></span>
+            <span class="op"><span class="small"><span class="num">${op > 0 ? '+' : ''}${op}</span> ${word}</span><span class="opbar" role="img" aria-label="${word}"><i style="width:${w}%;${op < 0 ? `left:${50 - w}%;background:var(--war)` : ''}"></i></span></span></div>`;
+      };
+      const sidePeople = (brigidDead) => `
+        <div class="eyebrow" aria-hidden="true">Gens</div>
+        <h3 class="h3" style="margin-top:0">Family</h3>
+        ${person('Sorcha', 'your mother', 70)}
+        ${person('Tadhg', 'your brother, a helldiver', 55)}
+        ${brigidDead ? person('Brigid', 'your wife', 0, 'hanged · Winter 738') : person('Brigid', 'your wife', 70)}
+        <h3 class="h3">Clan Omicron</h3>
+        ${person('Faolan', 'the clan’s elder', 20)}
+        ${person('Rua', 'clan, hid in your bunk', 25)}
+        <h3 class="h3">Others</h3>
+        ${person('Narol', 'from Lambda, talks too much', 20)}`;
+
+      const chronEntries = [
+        [
+          'Winter 738',
+          [
+            [
+              't-short',
+              'shortfall',
+              'The Sovereign’s He-3 quota fell short by 13.5: 86.5 shipped of 100 demanded.',
+              'lykos',
+            ],
+            [
+              't-crack',
+              'knights',
+              'The Sovereign sent Olympic Knights into Lykos; Sons of Ares cells were broken.',
+              'lykos',
+            ],
+          ],
+        ],
+        ['Autumn 738', [['t-story', 'you', 'You worked the double shift. Sixteen hours.', 'yours']]],
+        [
+          'Spring 738',
+          [
+            ['t-story', 'you', 'You answered Narol the way a friend of Ares would.', 'yours'],
+            ['t-sons', 'recruit', 'The Sons of Ares recruited among the bitter of Lykos.', 'lykos'],
+          ],
+        ],
+        [
+          'Autumn 737',
+          [
+            ['t-story', 'you', 'Brigid said yes. The clan danced in the low tunnel.', 'yours'],
+            ['t-war', 'war', 'House Augustus declared war on House Bellona and marched on Olympia.', 'all'],
+          ],
+        ],
+      ];
+      const sideChron = (empty, onlyYours) => {
+        const seg = `<div class="seg" role="group" aria-label="Show">${[
+          ['yours', 'Your story'],
+          ['lykos', 'Lykos'],
+          ['all', 'Everywhere'],
+        ]
+          .map(([k, l]) => `<button aria-pressed="${chronFilter === k}" data-chron="${k}">${l}</button>`)
+          .join('')}</div>`;
+        if (empty)
+          return `<div class="eyebrow" aria-hidden="true">Chronica</div>${seg}<div class="empty">Nothing is written yet. Your story starts on Laurel day.</div>`;
+        const keep = (s) => chronFilter === 'all' || s === chronFilter || (chronFilter === 'lykos' && s === 'lykos');
+        const body = (onlyYours ? chronEntries.map(([s, l]) => [s, l.filter((e) => e[3] === 'yours')]) : chronEntries)
+          .map(([season, list]) => {
+            const items = list.filter((e) => keep(e[3]));
+            if (!items.length) return '';
+            return `<div class="season-h">${season}</div>${items.map(([c, t, x]) => `<div class="chron"><span><span class="tag ${c}">${t}</span></span><span>${x}</span></div>`).join('')}`;
+          })
+          .join('');
+        return `<div class="eyebrow" aria-hidden="true">Chronica</div>${seg}${body || '<div class="empty">Nothing here yet. Try Everywhere.</div>'}`;
+      };
+
+      const side = (opts = {}) => {
+        const ch = opts.changed ?? [];
+        const tabs = [
+          ['world', 'World'],
+          ['houses', 'Houses'],
+          ['people', 'People'],
+          ['chronicle', 'Chronicle'],
+        ].map(([k, l]) => [k, l, ch.includes(k) && tab !== k]);
+        const panel =
+          tab === 'world'
+            ? sideWorld(opts.act2)
+            : tab === 'houses'
+              ? sideHouses()
+              : tab === 'people'
+                ? sidePeople(opts.brigidDead)
+                : sideChron(opts.emptyChron, opts.onlyYours);
+        return `<div class="tablist" role="tablist" aria-label="Where you stand">${tabs
+          .map(
+            ([k, l, d]) =>
+              `<button class="tab" role="tab" id="tab-${k}" aria-controls="tp" aria-selected="${tab === k}" tabindex="${tab === k ? 0 : -1}" data-tab="${k}" ${d ? `aria-label="${l} (changed)"` : ''}>${l}${d ? '<span class="dot" aria-hidden="true"></span>' : ''}</button>`,
+          )
+          .join('')}</div><div id="tp" role="tabpanel" aria-labelledby="tab-${tab}">${panel}</div>`;
+      };
+
+      const cardView = (c, { focus = -1, crash = false } = {}) => `
+        <article class="card glass" aria-labelledby="ct">
+          <div class="surface" aria-hidden="true"></div>
+          ${crash ? `<div class="banner" role="alert"><b>The game crashed at Winter 738 (seed 42).</b> Your last autosave is from Autumn 738.<div class="actions" style="justify-content:flex-start;margin-top:8px"><button class="btn">Copy repro</button><button class="btn primary">Go back to the last autosave</button></div></div>` : ''}
+          <div class="card-in">
+            <div class="eyebrow" aria-hidden="true">Fatum · ${c.when}</div>
+            <h1 class="card-title" id="ct" tabindex="-1">${c.title}</h1>
+            <p class="story">${c.text}</p>
+            <ol class="choices" aria-label="Your choices">
+              ${c.choices
+                .map((ch, i) => {
+                  const dis = crash || !!ch.why;
+                  return `<li><button class="choice ${i === focus ? 'fake-focus' : ''}" data-i="${i}" ${dis ? 'aria-disabled="true"' : ''} aria-describedby="${ch.why ? `why${i}` : ''}" aria-label="${ch.label}${ch.odds ? ', ' + ch.odds : ''}">
+                  <span class="key" aria-hidden="true">${i + 1}</span>
+                  <span><span class="clabel">${ch.label}</span>${ch.why ? `<span class="why" id="why${i}">${ch.why}</span>` : ''}</span>
+                  ${ch.odds ? `<span class="tag odds-${ch.odds}">${ch.odds}</span>` : '<span></span>'}
+                </button></li>`;
+                })
+                .join('')}
+            </ol>
+            <div class="hint" aria-hidden="true">Press 1–${c.choices.length} to choose</div>
+          </div>
+        </article>`;
+
+      const resultTragedy = () => `
+        <article class="card glass" role="region" aria-labelledby="rt" aria-describedby="rbody">
+          <div class="surface" aria-hidden="true"></div>
+          <div class="card-in">
+            <div class="eyebrow" aria-hidden="true">Quod fecisti · Winter 738</div>
+            <h1 class="card-title" id="rt" tabindex="-1">A saboteur for the quota</h1>
+            <p class="chosen">You chose: Catch the eye of the Sons in the crowd</p>
+            <p class="story" id="rbody">A hand closes on your arm before you can move. “Not today,” someone breathes. “Today they win. Not for long.” You watch Brigid die, and you are taken home before you can join them.</p>
+            <div class="chips" aria-label="What changed">
+              <span class="chip">Morale <span class="num">78 → 68</span></span>
+              <span class="chip deadchip"><s>Brigid</s> · dead</span>
+            </div>
+            <p class="yours">Brigid was hanged at Lykos. The Sons of Ares marked who gave the order.</p>
+            <div class="eyebrow" aria-hidden="true">Interea</div>
+            <h2 class="h3" style="margin-top:2px">Meanwhile in Lykos</h2>
+            <ul class="news">
+              <li><span><span class="tag t-short">shortfall</span></span><span>The Sovereign (House Lune)’s He-3 quota fell short by 39.7: 60.3 shipped of 100 demanded.</span></li>
+              <li><span><span class="tag t-crack">crackdown</span></span><span>House Augustus tightened its grip on Lykos after the quota fell short.</span></li>
+              <li><span><span class="tag t-riot">riot</span></span><span>Riots broke out in Lykos against House Augustus.</span></li>
+              <li><span><span class="tag t-sons">recruit</span></span><span>The Sons of Ares recruited among the bitter of Lykos.</span></li>
+            </ul>
+            <div class="actions sticky"><button class="btn primary" id="cont">Continue <span aria-hidden="true">⏎</span></button></div>
+          </div>
+        </article>`;
+
+      const resultQuiet = () => `
+        <article class="card glass" role="region" aria-labelledby="rt" aria-describedby="rbody">
+          <div class="surface" aria-hidden="true"></div>
+          <div class="card-in">
+            <div class="eyebrow" aria-hidden="true">Quod fecisti · Summer 737</div>
+            <h1 class="card-title" id="rt" tabindex="-1">Loose talk at the still</h1>
+            <p class="chosen">You chose: Get Narol home before a Gray hears</p>
+            <p class="story" id="rbody">Narol leans on you the whole way, mumbling. At the door he is suddenly sober for a breath.</p>
+            <div class="chips" aria-label="What changed"><span class="chip">Narol <span class="num">0 → 20</span> warm</span></div>
+            <div class="eyebrow" aria-hidden="true">Interea</div>
+            <h2 class="h3" style="margin-top:2px">Meanwhile in Lykos</h2>
+            <p class="faint" style="margin:0">A quiet season in Lykos.</p>
+            <div class="actions sticky"><button class="btn primary" id="cont">Continue <span aria-hidden="true">⏎</span></button></div>
+          </div>
+        </article>`;
+
+      const resultMulti = () => `
+        <article class="card glass" role="region" aria-labelledby="rt" aria-describedby="rbody">
+          <div class="surface" aria-hidden="true"></div>
+          <div class="card-in">
+            <div class="eyebrow" aria-hidden="true">Quod fecisti · Spring 739</div>
+            <h1 class="card-title" id="rt" tabindex="-1">Ration audit</h1>
+            <p class="chosen">You chose: Show everything and hope</p>
+            <p class="story" id="rbody">The clerk finds a surplus of two days and takes it back.</p>
+            <div class="chips" aria-label="What changed"><span class="chip">Health <span class="num">60 → 58</span></span></div>
+            <div class="eyebrow" aria-hidden="true">Interea</div>
+            <h2 class="h3" style="margin-top:2px">Meanwhile, two seasons passed</h2>
+            <h3 class="season-h">Spring 739 · Lykos</h3>
+            <ul class="news">
+              <li><span><span class="tag t-short">shortfall</span></span><span>The Sovereign (House Lune)’s He-3 quota fell short by 31.5: 68.5 shipped of 100 demanded.</span></li>
+              <li><span><span class="tag t-crack">crackdown</span></span><span>House Augustus cracked down on Lykos.</span></li>
+              <li><span><span class="tag t-riot">riot</span></span><span>The Sons of Ares stirred a riot in Lykos.</span></li>
+              <li><span><span class="tag t-crack">knights</span></span><span>The Sovereign (House Lune) sent Olympic Knights into Lykos; Sons of Ares cells were broken.</span></li>
+            </ul>
+            <p class="small faint" style="margin:6px 0 0"><button class="link">+1 more in the Chronicle</button></p>
+            <h3 class="season-h">Summer 739 · Lykos</h3>
+            <ul class="news">
+              <li><span><span class="tag t-short">shortfall</span></span><span>The Sovereign (House Lune)’s He-3 quota fell short by 32: 68 shipped of 100 demanded.</span></li>
+              <li><span><span class="tag t-sons">recruit</span></span><span>The Sons of Ares recruited among the bitter of Lykos.</span></li>
+            </ul>
+            <div class="actions sticky"><button class="btn primary" id="cont">Continue <span aria-hidden="true">⏎</span></button></div>
+          </div>
+        </article>`;
+
+      const loadingView = () => `
+        <article class="card glass" aria-busy="true" aria-label="Loading the first card">
+          <div class="surface" aria-hidden="true"></div>
+          <div class="card-in">
+            <div class="eyebrow" aria-hidden="true">Fatum · …</div>
+            <div class="skel" style="width:48%;height:24px;margin:12px 0 20px"></div>
+            <div class="skel"></div><div class="skel"></div><div class="skel" style="width:70%"></div>
+            <p class="faint" style="margin-top:20px">The mine wakes…</p>
+          </div>
+        </article>`;
+
+      const ends = {
+        dead: {
+          cls: 'dead',
+          h: 'You died.',
+          text: 'The Grays reach you before the knife is through the rope. The last thing you see is the common hall, full of people who will remember.',
+          story: [
+            ['Autumn 737', 'Brigid said yes. The clan danced in the low tunnel.'],
+            ['Spring 738', 'You answered Narol the way a friend of Ares would.'],
+            ['Winter 738', 'Brigid was hanged at Lykos, and Doran of Lykos climbed the gallows to cut the body down.'],
+          ],
+          line: 'Seed 42 · 9 choices · Winter 738',
+          replay: '1,1,1,1,1,1,1,1,2',
+        },
+        quiet: {
+          cls: '',
+          h: 'You chose a quiet life.',
+          text: 'You tell Narol no a second time, and he stops asking. The seams, the songs, the Laurel that never comes: it is a life, and it is yours.',
+          story: [
+            ['Autumn 737', 'Brigid said yes. The clan danced in the low tunnel.'],
+            ['Winter 738', 'Brigid was hanged at Lykos. The Sons of Ares marked who gave the order.'],
+            ['Summer 739', 'You said no to the Sons of Ares.'],
+          ],
+          line: 'Seed 42 · 13 choices · Autumn 739',
+          replay: '1,1,1,1,1,1,1,1,3,1,1,3,3',
+        },
+        won: {
+          cls: 'act2',
+          h: 'You made it.',
+          sub: 'To be continued.',
+          text: 'You left the mines alive and remade. What comes next is to be continued.',
+          story: [
+            ['Winter 738', 'Brigid was hanged at Lykos. The Sons of Ares marked who gave the order.'],
+            ['Summer 739', 'You went with the Sons. Yorkton was the first sky you ever stood under.'],
+            ['Winter 739', 'Doran of Lykos went under the Carver’s knives in Yorkton.'],
+          ],
+          line: 'Seed 42 · 17 choices · Spring 740',
+          replay: '1,1,1,1,1,1,1,1,3,1,1,1,1,1,1,1,1',
+        },
+      };
+      const endView = (k) => {
+        const e = ends[k];
+        return `
+        <article class="card glass" aria-labelledby="eh">
+          <div class="surface" aria-hidden="true"></div>
+          <div class="card-in">
+            <div class="eyebrow" aria-hidden="true">Finis</div>
+            <h1 class="end-h" id="eh" tabindex="-1">${e.h}${e.sub ? `<span style="display:block;font-size:17px;line-height:24px;color:var(--text-muted);letter-spacing:.1em">${e.sub}</span>` : ''}</h1>
+            <p class="story">${e.text}</p>
+            <h2 class="h3">Your story</h2>
+            <ol class="storylist">${e.story.map(([s, t]) => `<li><span class="eyebrow">${s}</span>${t}</li>`).join('')}</ol>
+            <h2 class="h3">This game</h2>
+            <div class="gameline"><span class="num">${e.line}</span></div>
+            <div class="gameline"><span class="small muted">Replay:</span> <code title="Also works in the terminal: npm run simulate -- --interactive --seed 42 --choices ${e.replay}">${e.replay.split(',').join(' · ')}</code><button class="btn ghost">Copy seed</button><button class="btn ghost">Copy replay</button></div>
+            <div class="actions start">
+              <button class="btn primary">New game</button>
+              <button class="btn">Play seed 42 again</button>
+              <button class="btn">Watch this world go on</button>
+              <button class="btn ghost">Back to title</button>
+            </div>
+          </div>
+        </article>`;
+      };
+
+      const menu = (err) => `
+        <div class="scrim"><div class="dialog glass" role="dialog" aria-modal="true" aria-labelledby="mh">
+          <div class="eyebrow" aria-hidden="true">Tabularium</div>
+          <h2 class="h2" id="mh" tabindex="-1">Menu</h2>
+          <h3 class="h3">Save</h3>
+          <button class="slot"><span class="eyebrow">Slot 1</span><span><b style="font-weight:600">Autumn 737</b> · Doran of Lykos · Act I<br><span class="small faint">saved yesterday 21:40</span></span><span class="small muted">Overwrite</span></button>
+          <button class="slot" style="border-color:var(--hairline-strong)"><span class="eyebrow">Slot 2</span><span><b style="font-weight:600">Spring 738</b> · Doran of Lykos · Act I<br><span class="small faint">saved today 14:02</span></span><span class="small muted">Overwrite</span></button>
+          ${err ? '' : `<div class="confirm" role="group" aria-label="Confirm overwrite"><span class="small">Overwrite slot 2 with Winter 738?</span><button class="btn primary">Yes, overwrite</button><button class="btn ghost">Keep it</button></div>`}
+          <button class="slot"><span class="eyebrow">Slot 3</span><span class="muted">Empty slot</span><span class="small muted">Save here</span></button>
+          ${err ? '<p class="err" role="alert">Couldn’t save: browser storage is full. <button class="link">Export instead</button>.</p>' : ''}
+          <h3 class="h3">Load</h3>
+          <button class="slot"><span class="eyebrow">Auto</span><span><b style="font-weight:600">Winter 738</b> · Doran of Lykos · Act I<br><span class="small faint">autosaved today 14:31</span></span><span class="small muted">Load</span></button>
+          <div class="small faint">Slots 1–3 load from here too.</div>
+          <h3 class="h3">Settings</h3>
+          <label class="small" style="display:flex;gap:8px;align-items:center;min-height:44px"><input type="checkbox" id="numkeys" ${numKeys ? 'checked' : ''} style="width:20px;height:20px;accent-color:var(--accent)" /> Number keys 1–4 choose, and Enter continues, while the card has focus</label>
+          <h3 class="h3">Move a game</h3>
+          <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn">Export <span class="small faint">red-rising-seed42-winter738.rrsim.json</span></button><button class="btn">Import a save…</button></div>
+          ${err ? '<p class="err" role="alert">This save is from a newer version (v7); this one reads up to v5.</p>' : ''}
+          <div class="actions"><button class="btn ghost">Back to title</button><button class="btn" id="closemenu">Close <span class="small faint">Esc</span></button></div>
+        </div></div>`;
+
+      const shell = ({ season, center, youOpts, sideOpts = {}, overlay = '', act2 = false, cls = '' }) => `
+        <div class="app ${act2 ? 'act2' : ''} ${cls}">
+          <header class="top glass">
+            <div class="brand"><span aria-hidden="true" style="color:var(--accent)">▲</span><div>RED RISING<small class="brand-latin" aria-hidden="true">Fabula</small><small class="brand-season">${season.main.split(' PCE')[0]} · ${season.main.split(' · ')[1]}</small></div></div>
+            <div class="readout" aria-live="polite"><div class="main">${season.main}</div><div class="roman" aria-hidden="true">${season.roman}</div></div>
+            <div class="top-right"><span class="autosave" title="Autosaved · ${season.main.split(' PCE')[0]}" aria-label="Autosaved · ${season.main.split(' PCE')[0]}"><span class="as-dot" aria-hidden="true"></span><span class="as-text" aria-hidden="true">autosaved · ${season.main.split(' PCE')[0]}</span></span><button class="btn ghost tabs-btn" id="tabsbtn">Tabs <span class="dot" style="display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--accent)"></span></button><button class="btn ghost" id="openmenu">☰ Menu</button></div>
+          </header>
+          <div class="strip glass" id="strip" role="button" tabindex="0" aria-label="Show your full panel"><span class="pip" style="background:var(--c-${act2 ? 'gold' : 'red'})"></span><b style="font-weight:600">Doran of Lykos</b><span>Health <span class="num">${youOpts?.health ?? 60}</span></span><span>Morale <span class="num">${youOpts?.morale ?? 78}</span></span><span class="faint">▾</span></div>
+          <main class="cols">
+            <aside class="col glass you ${mobilePane === 'you' ? 'open' : ''}" aria-label="You">${you(youOpts)}</aside>
+            <section class="col cardcol" aria-label="The card" ${mobilePane === 'card' || innerWidth >= 768 ? '' : 'hidden'}>${center}</section>
+            <aside class="col glass side ${innerWidth < 1280 && !sideOpen ? 'closed' : ''}" aria-label="Where you stand">${side(sideOpts)}</aside>
+          </main>
+          <nav class="bottombar" aria-label="Screens">${[
+            ['card', 'Card'],
+            ['world', 'World'],
+            ['people', 'People'],
+            ['chronicle', 'Chronicle'],
+            ['you', 'You'],
+          ]
+            .map(([k, l]) => `<button data-pane="${k}" ${mobilePane === k ? 'aria-current="page"' : ''}>${l}</button>`)
+            .join('')}</nav>
+        </div>${overlay}`;
+
+      const title = (mode) => `
+        <div class="title-screen">
+          <div class="horizon" aria-hidden="true"></div>
+          <main class="title-panel glass" aria-labelledby="tt">
+            <div class="eyebrow" aria-hidden="true">Fabula</div>
+            <h1 class="title-big" id="tt">RED RISING</h1>
+            <p class="muted" style="margin:0 0 20px;font-size:15px;line-height:22px">A Red of Lykos, a mine under a green world.</p>
+            ${
+              mode === 'new'
+                ? `<form onsubmit="return false">
+                    <div class="field"><label for="nm">Your name (or leave it to the clan)</label><input class="input" id="nm" placeholder="Doran of Lykos" /></div>
+                    <div class="field"><label for="sd">Seed</label><div style="display:flex;gap:8px"><input class="input" id="sd" value="42" inputmode="numeric" style="flex:1" /><button class="btn" type="button" aria-label="Random seed">⟳</button></div><span class="help">The same seed and the same choices tell the same story.</span></div>
+                    <div class="actions" style="justify-content:flex-start"><button class="btn primary">Start</button><button class="btn ghost" type="button">Cancel</button></div>
+                  </form>`
+                : mode === 'saves' || mode === 'import-error'
+                  ? `<button class="btn primary" style="width:100%;justify-content:space-between;min-height:56px">Continue <span class="small" style="font-weight:500">Winter 738 · Doran of Lykos · autosaved today 14:31</span></button>
+                    <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn">New game</button><button class="btn">Load</button><button class="btn">Import a save…</button></div>
+                    ${mode === 'import-error' ? '<p class="err" role="alert">That file isn’t a Red Rising save. Saves end in .rrsim.json.</p>' : ''}
+                    <p style="margin:20px 0 0"><button class="link">Watch the world without you</button> <span class="faint small">· the Living World Viewer</span></p>`
+                  : `<button class="btn primary" style="min-height:48px;padding:0 28px">New game</button>
+                    <p style="margin:20px 0 0"><button class="link">Watch the world without you</button> <span class="faint small">· the Living World Viewer</span></p>`
+            }
+          </main>
+        </div>`;
+
+      let sideOpen = false;
+      let lastState = '';
+      let numKeys = true;
+      let busy = false;
+      function render() {
+        const st = $('#pick').value;
+        if (st.startsWith('title')) {
+          root.innerHTML = title(st.replace('title-', ''));
+          return;
+        }
+        const map = {
+          loading: () =>
+            shell({
+              season: seasons.laurel,
+              center: loadingView(),
+              youOpts: { health: 80, morale: 60 },
+              sideOpts: { emptyChron: true },
+            }),
+          'card-laurel': () =>
+            shell({
+              season: seasons.laurel,
+              center: cardView(cards.laurel),
+              youOpts: { health: 80, morale: 60 },
+              sideOpts: { emptyChron: true },
+            }),
+          'card-tragedy': () => shell({ season: seasons.tragedy, center: cardView(cards.tragedy, { focus: 1 }) }),
+          'result-tragedy': () =>
+            shell({
+              season: seasons.tragedy,
+              center: resultTragedy(),
+              youOpts: { morale: 68, dm: -10 },
+              sideOpts: { brigidDead: true, changed: ['world', 'people', 'chronicle'] },
+            }),
+          'result-quiet': () =>
+            shell({
+              season: seasons.summer,
+              center: resultQuiet(),
+              youOpts: { health: 65, morale: 60 },
+              sideOpts: { changed: ['people', 'chronicle'] },
+            }),
+          'result-multi': () =>
+            shell({
+              season: { main: 'Summer 739 PCE · Act I · Lykos', roman: 'DCCXXXIX' },
+              center: resultMulti(),
+              youOpts: { health: 58, morale: 68 },
+              sideOpts: { brigidDead: true, changed: ['world', 'chronicle'] },
+            }),
+          'tab-houses': () => shell({ season: seasons.tragedy, center: cardView(cards.tragedy) }),
+          'tab-people': () =>
+            shell({
+              season: seasons.tragedy,
+              center: resultTragedy(),
+              youOpts: { morale: 68, dm: -10 },
+              sideOpts: { brigidDead: true, changed: ['world', 'chronicle'] },
+            }),
+          'tab-chronicle': () => shell({ season: seasons.tragedy, center: cardView(cards.tragedy) }),
+          'chron-filtered-empty': () =>
+            shell({ season: seasons.tragedy, center: cardView(cards.tragedy), sideOpts: { onlyYours: true } }),
+          'drawer-open': () => shell({ season: seasons.tragedy, center: cardView(cards.tragedy) }),
+          menu: () => shell({ season: seasons.tragedy, center: cardView(cards.tragedy), overlay: menu(false) }),
+          'menu-error': () => shell({ season: seasons.tragedy, center: cardView(cards.tragedy), overlay: menu(true) }),
+          crash: () => shell({ season: seasons.tragedy, center: cardView(cards.tragedy, { crash: true }) }),
+          act2: () =>
+            shell({
+              season: seasons.act2,
+              center: cardView(cards.lessons),
+              youOpts: { health: 44, morale: 68, act2: true, loc: 'Yorkton', exposure: 4 },
+              act2: true,
+              sideOpts: { act2: true, brigidDead: true },
+            }),
+          'end-dead': () =>
+            shell({
+              season: seasons.tragedy,
+              center: endView('dead'),
+              youOpts: { health: 0, morale: 68 },
+              sideOpts: { brigidDead: true },
+              cls: 'dead',
+            }),
+          'end-quiet': () =>
+            shell({
+              season: { main: 'Autumn 739 PCE · Act I · Lykos', roman: 'DCCXXXIX' },
+              center: endView('quiet'),
+              youOpts: { health: 58, morale: 52 },
+              sideOpts: { brigidDead: true },
+            }),
+          'end-won': () =>
+            shell({
+              season: seasons.act2,
+              center: endView('won'),
+              youOpts: { health: 44, morale: 68, act2: true, loc: 'Yorkton', exposure: 4 },
+              act2: true,
+              sideOpts: { act2: true, brigidDead: true },
+            }),
+        };
+        const preset = {
+          'tab-houses': ['houses', 'yours'],
+          'tab-people': ['people', 'yours'],
+          'tab-chronicle': ['chronicle', 'all'],
+          'chron-filtered-empty': ['chronicle', 'lykos'],
+        }[st];
+        if (preset && st !== lastState) [tab, chronFilter] = preset;
+        if (st === 'drawer-open' && st !== lastState) sideOpen = true;
+        lastState = st;
+        root.innerHTML = map[st]();
+        const pane = innerWidth < 768 ? mobilePane : null;
+        if (pane && pane !== 'card' && pane !== 'you') {
+          tab = pane;
+          sideOpen = true;
+        }
+        if (innerWidth < 768 && (pane === 'card' || pane === 'you')) {
+          const s = $('.side');
+          if (s) s.classList.add('closed');
+        }
+      }
+
+      document.addEventListener('click', (e) => {
+        const t = e.target.closest('button,[data-pane],#strip');
+        if (!t) return;
+        if (t.dataset.tab) {
+          tab = t.dataset.tab;
+          render();
+          $(`#tab-${tab}`)?.focus();
+          return;
+        }
+        if (t.dataset.chron) {
+          chronFilter = t.dataset.chron;
+          render();
+          return;
+        }
+        if (t.dataset.pane) {
+          mobilePane = t.dataset.pane;
+          if (['world', 'people', 'chronicle'].includes(mobilePane)) {
+            tab = mobilePane;
+            sideOpen = true;
+          } else sideOpen = false;
+          render();
+          return;
+        }
+        if (t.id === 'strip') {
+          mobilePane = mobilePane === 'you' ? 'card' : 'you';
+          render();
+          return;
+        }
+        if (t.id === 'tabsbtn') {
+          sideOpen = !sideOpen;
+          render();
+          return;
+        }
+        if (t.id === 'openmenu') {
+          $('#pick').value = 'menu';
+          render();
+          $('#mh')?.focus();
+          return;
+        }
+        if (t.id === 'closemenu') {
+          closeMenu();
+          return;
+        }
+        if (t.id === 'cont') {
+          $('#pick').value = 'card-tragedy';
+          render();
+          $('#ct')?.focus();
+          return;
+        }
+        if (t.classList.contains('choice') && t.getAttribute('aria-disabled') !== 'true' && !busy) {
+          busy = true; // one choice per card: later clicks and key repeats are ignored until the result shows
+          document.querySelectorAll('.choice').forEach((c) => {
+            if (c !== t) c.style.opacity = '0.4';
+          });
+          t.style.borderColor = 'var(--accent)';
+          setTimeout(() => {
+            busy = false;
+            $('#pick').value = 'result-tragedy';
+            render();
+            $('#rt')?.focus();
+          }, 150);
+        }
+      });
+      function closeMenu() {
+        $('#pick').value = 'card-tragedy';
+        render();
+        $('#openmenu')?.focus();
+      }
+      document.addEventListener('change', (e) => {
+        if (e.target.id === 'numkeys') numKeys = e.target.checked;
+      });
+      // Shortcuts work only while focus is on the card itself (its article, its heading, or nothing focused yet),
+      // never on another control, and never inside the menu: WCAG 2.1.4, and Enter on a tab stays a tab.
+      const cardHasFocus = () => {
+        const a = document.activeElement;
+        if ($('.dialog')) return false;
+        if (!a || a === document.body) return true;
+        const card = a.closest('article.card');
+        return !!card && (a === card || a.matches('h1[tabindex="-1"], .choice'));
+      };
+      document.addEventListener('keydown', (e) => {
+        if (e.target.matches('input, select, textarea')) return;
+        const st = $('#pick').value;
+        if (e.key === 'Escape') {
+          if ($('.dialog')) closeMenu();
+          else {
+            $('#pick').value = 'menu';
+            render();
+            $('#mh')?.focus();
+          }
+          return;
+        }
+        if ($('.dialog') && e.key === 'Tab') {
+          const f = [...$('.dialog').querySelectorAll('button, input, [tabindex="-1"]')];
+          const i = f.indexOf(document.activeElement);
+          if (e.shiftKey && i <= 0) {
+            e.preventDefault();
+            f.at(-1).focus();
+          } else if (!e.shiftKey && i === f.length - 1) {
+            e.preventDefault();
+            f[0].focus();
+          }
+          return;
+        }
+        if (e.repeat || busy || !numKeys || !cardHasFocus()) return;
+        if (/^[1-4]$/.test(e.key)) {
+          const b = document.querySelectorAll('.choice')[Number(e.key) - 1];
+          if (b) b.click();
+        }
+        if ((e.key === 'Enter' || e.key === ' ') && $('#cont') && !document.activeElement.matches('button')) {
+          e.preventDefault();
+          $('#cont').click();
+        }
+        if (e.target.getAttribute?.('role') === 'tab' && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
+          const order = ['world', 'houses', 'people', 'chronicle'];
+          tab = order[(order.indexOf(tab) + (e.key === 'ArrowRight' ? 1 : 3)) % 4];
+          render();
+          $(`#tab-${tab}`)?.focus();
+        }
+      });
+      $('#pick').addEventListener('change', render);
+      addEventListener('resize', render);
+      render();
+    </script>
+  </body>
+</html>

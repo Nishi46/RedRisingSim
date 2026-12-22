@@ -58,7 +58,7 @@ The heart of the act, and the beat the world shapes most. Variants, first eligib
 
 The victim is Brigid if married, otherwise Tadhg; the other one if that one is dead; a clan friend if both are. Never Sorcha.
 
-*As built:* a crackdown alone doesn't pick the hanging, because Lykos misses its quota and is cracked down on almost every season from the start (unrest and oppression sit near 90–95 by turn 4). For the same reason the cave-in rarely comes up; it needs a season where the quota was met.
+*As built:* a crackdown alone doesn't pick the hanging, because every missed quota is cracked down on. Lykos meets its quota for the first few seasons, then misses it in most seasons (about 80% by turn 7), so the tragedy is usually the quota hanging, sometimes the cave-in (a season with no recent shortfall), and rarely the riot hanging (in a 200-run random playthrough: quota 136, cave-in 58, riot 6).
 
 Choices in the hanging variants: *sing the forbidden song at the gallows* (requires `a1.knows_song`; the dead becomes a martyr; Lykos unrest +, resentment +), *try to cut them down* (might roll: fail ends the game, `end: dead`; pass → hanged yourself but… see beat 5), *stay silent* (morale −−; may lead to `broken`).
 

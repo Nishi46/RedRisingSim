@@ -1,0 +1,317 @@
+# Screen design: the game (Act 1 in the browser)
+
+**Date**: 2026-12-22
+**Status**: approved by the design critic; the §10b deviations and token additions await the user
+**Designer**: Claude (main agent)
+**Critic**: design-critic agent
+**Verdict**: PASSED in round 2 (round 1: NEEDS CHANGES, 16 items, all addressed below)
+**AI Assets**: no (no images; every glyph is original CSS or SVG)
+
+Ticket 4.1 (ARCHITECTURE.md §10b, §11). Tokens: `.planning/design/system/tokens.md`. They are binding, and this doc
+adds only the type styles and act surfaces listed in [Token additions](#token-additions-for-approval). Prototype:
+`.planning/design/screens/game/prototype.html`. It uses real seed 42 text: the cards, results and world news are copied
+from `npm run simulate -- --interactive --seed 42 --choices 1,1,1,1,1,1,1,1`, and the side panels show that game's
+state in Winter 738.
+
+**Who and why:** one person playing a Red of Lykos through Act 1, about 12 to 20 cards a game, often more than once
+with different choices. The screen optimises for three things, in order:
+1. **Read the card and choose.** The story is the screen. Everything else is there when you want it and quiet when you don't.
+2. **See what your choice did.** This covers your health and morale, the people who changed, and what the world did this season.
+3. **Know where you stand in the world.** Lykos's unrest, who holds what, who you know and how they feel about you. You see this as a Red would: exact for the mine, rumours for elsewhere.
+
+**The feel:** the viewer is the Gold strategist's holo-table. The game starts underneath it. Act 1 is played from the
+mine, so the same glass and hairlines sit over the **crust**: the card's header carries the crust bands and a rust edge,
+and gold is kept for what you can press. After the Carving (Act 2) the card's surface turns to the court: the crust
+strip becomes a frieze of the Gold Color (`--c-gold` columns on `--glass-raised`), and the player's Color badge reads Gold. That shift is the story of the game,
+told by the surface. It uses only colours that already exist in the tokens. The frieze is `--c-gold`, **the Gold Color as data** (you are now presented as Gold), not the UI accent, so it keeps the tokens' rule that the accent marks only interactive state.
+
+## What changes from ARCHITECTURE §10b (for your approval)
+
+1. **No SeasonReport modal.** A game averages 1.4 cards per season, so a modal between seasons would add a click to
+   almost every card. Instead, the result view has a **"Meanwhile"** block: this season's world news that touches
+   where you are, plus anything big elsewhere. The full report lives in the Chronicle tab. The engine already
+   provides this split: `turnLines` gives results, story lines and world news. When several seasons pass between two
+   cards, Meanwhile groups the news by season, each under its own season header, at most 4 lines per season, with
+   "+N more in the Chronicle" under any season that has more.
+2. **The title screen links to the Living World Viewer** ("Watch the world without you"). The end screen links to it
+   too, at the seed and season where your game ended. Both live in one app (ticket 4.6).
+3. **The true Color isn't hidden from you.** §10b says the true Color is "hidden after Carving". The player knows
+   they're Red, so the badge shows **Gold** large and **born Red** small, marked as a secret. "Hidden" means hidden
+   from the world: Act 2's exposure meter shows how close the world is to finding out.
+
+## Screen inventory
+
+| # | Screen | States | Priority |
+|---|---|---|---|
+| 1 | Title | first run (no saves), continue + slots, importing, import error, new-game form | must-have |
+| 2 | Game: card | loading the first card, card waiting, choice focused, disabled choice with its reason, risky choice | must-have |
+| 3 | Game: result | result + changes + Meanwhile, a quiet season (no news), several seasons passed, a death result leading to the end screen | must-have |
+| 4 | Game: side tabs | World (fog of war; at Lykos and, in Act 2, at Yorkton), Houses, People (with the dead), Chronicle (empty, filled, filter with no entries), the drawer at 1024 and 768 | must-have |
+| 5 | Game menu | save to a slot (empty, occupied → overwrite confirm), load, export, import, storage error | must-have |
+| 6 | End | dead, broken, exposed, quiet, won ("to be continued") | must-have |
+| 7 | Engine crash | banner with Copy repro, going back to the last autosave | must-have |
+| 8 | Act 2 surface | the card after the Carving (court surface, Gold badge, exposure meter) | must-have (it's in the build already: Lessons, To be continued) |
+
+## Layout (≥ 1280 px)
+
+```
+┌ Top bar (56) ───────────────────────────────────────────────────────────────────────────────────────┐
+│ ▲ RED RISING        WINTER 738 PCE · ACT I · LYKOS          autosaved · Winter 738        [☰ Menu]  │
+├ You (288) ─────────────┬ The card (fluid, text max 62ch) ────────────────────┬ Side tabs (360) ───────┤
+│ SUM · You              │ ▓▒░ crust strip, rust edge ░▒▓                      │ WORLD HOUSES PEOPLE    │
+│ Doran of Lykos         │ FATUM · Winter 738                                  │ CHRONICLE              │
+│ ◆ Red · Clan Omicron   │                                                     │                        │
+│ at Lykos               │ A SABOTEUR FOR THE QUOTA                            │ LYKOS (you are here)   │
+│                        │                                                     │ unrest 56 ███████░░░   │
+│ Health   60 ██████░░░░ │ The quota fell short again, and the magistrate      │ oppression 66          │
+│ Morale   78 ████████░░ │ needs a culprit before the Golds ask why. … It is   │ held by House Augustus │
+│                        │ Brigid, who talked about the sky as if she had      │ quota 86.5 / 100 short │
+│ Might    5 ▪▪▪▪▪       │ seen it.                                            │                        │
+│ Cunning  4 ▪▪▪▪        │                                                     │ ELSEWHERE (rumours)    │
+│ Bearing  2 ▪▪          │ [1] Sing the forbidden song at the gallows          │ Olympia  "restless"    │
+│ Lore     4 ▪▪▪▪        │     needs something from earlier in your story      │ Yorkton  "quiet"       │
+│                        │ [2] Cut the body down               RISKY           │ …                      │
+│ Known to               │ [3] Catch the eye of the Sons in the crowd          │                        │
+│ Sons of Ares  +16      │ [4] Stand still and watch                           │                        │
+│                        │                                     1–4 to choose   │                        │
+└────────────────────────┴─────────────────────────────────────────────────────┴────────────────────────┘
+```
+
+- CSS grid: rows `56px 1fr`; columns `288px minmax(480px, 1fr) 360px`; 6 px gaps over the starfield (as in the viewer). Each column scrolls on its own; the card column centres its content with a `62ch` measure.
+- **The card is the only big thing on the screen.** Its title is the largest type in the app (Card title, 24 px). The side columns use the viewer's sizes, so the card wins the hierarchy without ornament.
+- **Latin eyebrows** as in the viewer: *Sum* (you), *Fatum* (the card), *Orbis* (world), *Domus* (houses), *Gens* (people), *Chronica*. They're `aria-hidden`.
+
+## Regions
+
+### Top bar
+- Left: the ▲ mark and RED RISING in Cinzel (as in the viewer).
+- Centre: the season readout in Cinzel 14 caps, `WINTER 738 PCE · ACT I · LYKOS`, with the year in Roman numerals in Plex Mono 10 below it (DCCXXXVIII), as in the viewer.
+- Right: the autosave status in `--text-faint` ("autosaved · Winter 738", or "saving…". Under 1024 px it shrinks to a 6 px `--ally` dot whose accessible name and tooltip carry the text; a `--war` "Autosave failed: storage is full" with a **Fix** link that opens the menu), and the **Menu** button (ghost, `☰ Menu`, also `Esc`; it never wraps).
+- Under 768 px the season readout leaves the centre: the brand's subtitle becomes the short season, "Winter 738 · Act I", so the season is always on screen.
+
+### You (*Sum*, the PlayerPanel)
+- **Name** in Cinzel 17 (Title style), and **Color badge**: the diamond pip + "Red" + "Clan Omicron". The Red pip is ringed (tokens rule).
+- **Where you are:** "at Lykos". It changes to "at Yorkton" after the Sons take you, with a one-line note in the result.
+- **Meters:** Health and Morale, 0–100. Each shows its label, its number in Plex Mono and a 6 px bar on `--glass-raised`: health in `--text`, morale in `--ring`. (Not `--he3`: that colour means He-3 and the quota everywhere else.) Exposure joins them in Act 2 in `--sons`, with "how close the world is to finding you out". After a choice, a **delta chip** appears beside the number for that result: Plex Mono 11/16 600, a 1 px border in its colour, 2 px radius, `−10` in `--war` or `+5` in `--ally`, always with its sign, so colour isn't the only signal. It stays until the next card.
+- **Stats:** Might, Cunning, Bearing, Lore, 1–10. The number is shown, plus square pips (filled `--text-muted`, empty `--hairline`). A one-line tooltip says what each is for ("Bearing: how you carry yourself; helps you pass as Gold").
+- **Known to:** the player's reputation with each faction that isn't 0, as signed numbers with a word (`Sons of Ares +16 · noticed`). Empty state: "No one of note knows your name yet."
+
+### The card (*Fatum*, the EventCard and ChoiceButtons)
+- **Act surface:** in Act 1, a 6 px strip across the card's top in the `--world-crust` bands, with a 1 px `--mars-rust` lower edge. In Act 2 it's a 1 px `--hairline-strong` gold rule instead.
+- **Eyebrow:** `FATUM · WINTER 738` (Plex Mono 10).
+- **Title:** Cinzel 24/600/30, tracking 0.06em, set in sentence case ("A saboteur for the quota"). Cinzel has no lowercase, so this renders as a full capital followed by small capitals. That is deliberate: it keeps the inscription look of the viewer and is quieter than forcing full capitals, while the size, not the case, makes the card title the loudest thing on screen.
+- **Text:** Plex Sans 17/28 (Story body, new), `--text`, max 62ch. Paragraph breaks are kept.
+- **Choices:** one full-width button each, stacked, 8 px apart, min-height 52 px.
+  - The **key cap** `1` on the left: 28×28, Plex Mono 13/600, a 1 px `--hairline-strong` box, 2 px radius. The label is Plex Sans 15/22 500, `--text`.
+  - The odds word sits on the right as an outlined tag (the viewer's Event tag style): `LIKELY` `--ally`, `RISKY` `--text`, `DESPERATE` `--war`, each written out. (Risky isn't `--he3`, which already means He-3 and the quota.) A choice with no roll has no tag.
+  - **Rest:** `--glass-raised`, hairline border.
+  - **Hover and focus:** `--hairline-strong` border, and the key cap fills `--accent` with `--space` text. Focus also gets the viewer's 2 px gold outline.
+  - **Disabled:** label in `--text-muted` and an empty key cap. The reason sits below the label in Plex Sans 13/18 `--text-faint`, italic on desktop and upright under 768 px: "needs something from earlier in your story". It's the only explanation of the lock, so it's never smaller than 13 px. The button is `aria-disabled`, still focusable, and the reason is in its accessible description.
+  - **Pressed:** the chosen button stays gold-bordered for 150 ms; the others fade to 40%; then the result replaces the card. From the first press until the result shows, every further click, key and key repeat is ignored, so a choice can't be taken twice.
+- **Hint:** under the choices, faint: "Press 1–4 to choose". It's hidden under 768 px, where there are no keys to press.
+- There is **no primary gold button on a card.** Every choice is equal; gold is for focus and the one you take.
+
+### The result (ResultView, with Meanwhile)
+It replaces the card in place: the same column, the same strip, so the eye doesn't travel. It's a `region` labelled by its heading (the card's title, `tabindex=-1`) and described by the result text. **Focus moves to that heading**, so a screen reader reads the payoff first: the result, the changes, your story and Meanwhile, in reading order. Continue is the next Tab stop.
+- **Eyebrow:** `QUOD FECISTI · WINTER 738`, then the choice you took, quoted small in `--text-muted` ("You chose: Catch the eye of the Sons in the crowd").
+- **Result text** in Story body. Roll results read as prose. The odds aren't repeated here, since the text already says how it went.
+- **What changed:** a row of chips ("Morale 78 → 68", "Brigid: hanged"), with the numbers in Plex Mono. People who die get a struck-through name chip in `--war` with the word "dead".
+- **Your story:** chronicle lines that name you ("Brigid was hanged at Lykos. The Sons of Ares marked who gave the order."), in Plex Sans italic, with a 2 px `--mars-rust` left rule.
+- **Meanwhile:** a section (h3, Cinzel 12 caps, *Interea* eyebrow) with the season's world news about where you are, one line each, an Event tag first (`SHORTFALL`, `CRACKDOWN`, `RIOT`, `RECRUIT`). Up to 4 lines, then "+2 more in the Chronicle" (a link to the tab, filtered to this season). Quiet season: "A quiet season in Lykos." in `--text-faint`.
+- **Continue:** the one primary gold button on the screen, right-aligned, `Continue ⏎`. `Enter` or `Space` presses it while focus is on the result itself (its heading or text), never while focus is on another control. Under 768 px it is full width and sticks to the bottom of the card column, above the bottom bar, so it's never below the fold.
+
+### Side tabs
+Four tabs (Cinzel 12 caps, as in the viewer): **World · Houses · People · Chronicle**. Arrow keys move between them (ARIA tabs). A dot on a tab marks a real change since the last card: a place's unrest band moved, someone's opinion or life changed, or new entries were written. It clears when you open the tab. The tab's accessible name gets "(changed)" while the dot shows. On the first card no tab has a dot.
+
+**World (*Orbis*, fog of war through `visibleWorld`)**
+- **Where you are** comes first, in exact numbers: unrest (heat bar from the tokens' scale + number + the riot/revolt ticks), oppression, garrison, who holds it, and this season's quota line ("86.5 shipped of 100 · short").
+- **Elsewhere** follows in rumour form: one row per place, the name, the controller's standard initial, and a word in italics ("quiet", "restless", "rioting", "in revolt") from the rounded value, with "rumour" written on the row. No bars, because you don't know the numbers. The words come from the selector, and the design fixes the bands: 0–24 quiet, 25–49 uneasy, 50–64 restless, 65–79 rioting, ≥ 80 in revolt.
+- **"You are here" follows you.** After the Sons take you to Yorkton, Yorkton is the exact block at the top. Places you've been but left (Lykos) move to a **Where you've been** list: exact numbers frozen at the season you left, labelled "as of Summer 739". Everywhere else stays rumour, and the hint line changes from "What reaches the mines" to "What reaches a Gold's ears".
+
+**Houses (*Domus*)**
+- Each house's standard (the tokens' banner styles), name, temperament, power as a rumour word ("strong"), and wars the world knows of ("at war with House Bellona over Olympia"). The Sons appear only once you've met them (`a1.sons_contact`), and then with your reputation.
+- Your reputation per house, signed.
+
+**People (*Gens*)**
+- Known people: family first, then everyone a card has cast. Each row has the Color pip, name, role ("your mother", "Clan Omicron's elder", "from Lambda, talks too much"), and opinion of you as a word with its number (devoted ≥ 60, warm 20–59, neutral −19–19, cold −59 to −20, hostile ≤ −60) on a short diverging bar (`--war` ← `--neutral` → `--ally`).
+- The dead stay on the list, struck through, with how and when ("hanged · Winter 738"), in `--text-faint`.
+- Empty state (not reachable in Act 1, but designed): "You don't know anyone yet."
+
+**Chronicle (*Chronica*)**
+- A filter row: **Your story · Lykos · Everywhere** (segmented, default "Your story").
+- Entries grouped by season (newest first), with the season header in Plex Mono 10 caps. Tags as in the viewer.
+- Empty (Spring 737, first card): "Nothing is written yet. Your story starts on Laurel day."
+- A filter with no entries: "Nothing here yet. Try Everywhere."
+
+### Menu (dialog)
+A dialog (`--shadow-pop`, the only shadow) with focus trapped inside and `Esc` to close. It has five sections:
+- **Save:** three slots. An empty slot reads "Empty slot", and pressing it saves. An occupied slot shows its season, name, act and when it was saved, in local time ("Winter 738 · Doran of Lykos · Act I · saved today 14:02"); pressing it asks inline "Overwrite slot 2? Yes / Keep it".
+- **Load:** the same three slots plus the autosave. Loading a game in progress asks "Leave this game? It was autosaved in Winter 738."
+- **Export:** downloads `red-rising-seed42-winter738.rrsim.json`.
+- **Import:** a file picker.
+- **Settings:** one checkbox, on by default: "Number keys 1–4 choose, and Enter continues, while the card has focus". Turning it off removes every single-key shortcut (WCAG 2.1.4).
+- **Back to title.**
+
+Focus moves to the dialog's heading when it opens, `Tab` cycles inside it, and closing it (Close, `Esc`, or after a save) returns focus to the Menu button. After **Load** or **Import**, focus goes to the loaded card's title. After **New game** on the title screen, focus goes to the first card's title.
+
+There are four error states, each shown inline under its section in `--war` with a way out:
+- storage is full: "Couldn't save: browser storage is full. Export instead.";
+- the file isn't a save: "That file isn't a Red Rising save.";
+- the save is from a newer version: "This save is from a newer version (v7); this one reads up to v5.";
+- the save is damaged: "This save is damaged and can't be loaded."
+
+### Title screen
+- Full-bleed starfield, with the crust bands as a low horizon across the bottom third. Over it, one glass panel, left of centre (not centred; it sits on the horizon like a sign): RED RISING in Cinzel 32, the eyebrow *Fabula*, and one line: "A Red of Lykos, a mine under a green world."
+- **First run:** the primary button is **New game**, and a secondary link is **Watch the world without you** (the viewer).
+- **With saves:** the primary is **Continue** ("Winter 738 · Doran of Lykos · autosaved today 14:02"), then New game, Load (the slots), Import, and the viewer link.
+- **New game form** (inline, not a new page):
+  - **Name**, optional, with a placeholder from the Red names, and a label that stays visible: "Your name (or leave it to the clan)".
+  - **Seed**, optional, with a dice button for a random one. The help text says "The same seed and the same choices tell the same story."
+  - **Start**.
+- **Importing:** a progress line. An error shows inline, as in the menu.
+
+### End screen
+It takes the card column's place; the side tabs stay, so you can look at the world you left. The heading is the ending
+in Cinzel 32, written out in full, and the surface changes with the ending:
+
+| Ending | Heading | Surface |
+|---|---|---|
+| dead | You died. | Crust strip goes dark (`--world-crust` darkest band only), no gold anywhere except focus |
+| broken | You broke. | Same as dead |
+| exposed | You were found out. | `--sons` rule |
+| quiet | You chose a quiet life. | Crust strip, unchanged |
+| won (Act 2 placeholder) | You made it. *To be continued.* | The Gold frieze (the court surface) |
+
+Below the heading:
+- the end text in Story body;
+- **Your story:** the player chronicle, oldest first, as a short column;
+- **This game:** "Seed 42 · 9 choices · Winter 738", then "Replay: 1 · 1 · 1 · 1 · 1 · 1 · 1 · 1 · 2" with **Copy seed** and **Copy replay** ghost buttons. The copied replay is the comma list the CLI's `--choices` takes, and the tooltip says so;
+- **actions:** one left-aligned row: **New game** (the only gold button), Play seed 42 again, Watch this world go on (the viewer at seed 42, Winter 738), Back to title (ghost). They wrap as a row, never as a staircase.
+
+### Loading and crash
+- **Loading the first card:** `startGame` can run the world for a few seasons before a card is eligible. It's fast, but not instant on a slow machine. The card column shows its strip, the eyebrow "FATUM · …" and three hairline skeleton lines (no shimmer under reduced motion), plus "The mine wakes…" in `--text-faint`. The side panels render at once from the state.
+- **Engine crash:** the viewer's banner pattern. A `--war` banner over the card says "The game crashed at Winter 738 (seed 42)". It offers **Copy repro** (seed, choices, card id as JSON) and **Go back to the last autosave**. Choices are disabled, and the side tabs still work.
+
+## Responsive
+
+| Width | Layout |
+|---|---|
+| ≥ 1280 | Three columns as above |
+| 1024–1279 | The side tabs become a drawer from the right (a `Tabs` button in the top bar with the change dot); You stays as a 256 px column. The drawer traps focus while open, closes on `Esc`, and returns focus to the Tabs button. |
+| 768–1023 | One column, max 680 px, centred. You becomes a **status strip** under the top bar (name · pip · Health 60 · Morale 78, one line; tap to expand the full panel in place). The tabs are a drawer. |
+| 375–767 | One column, full width with 16 px padding. A status strip as above, then the card. Choices are full width and at least 56 px tall. The tabs and You move to a **bottom bar** with text labels: Card · World · People · Chronicle · You. World, People and Chronicle open one full-screen sheet with all four tabs across its top, so **Houses** is one tap from World. You opens the full player panel. The menu is a full-screen sheet. Sheets trap focus and return it to the bar button they came from. Every control is at least 48 px tall here. |
+
+Design rules that hold at every size:
+- The card text never goes below 16 px. At 375 px, Story body is 16/26 and the Card title is 20/26.
+- The choice key caps stay visible on mobile (as numbers to read, not keys to press), so desktop and mobile look like one game.
+- No horizontal scroll at any width. Long names wrap; they're never cut off in the card.
+- The status strip (768 and below) is one line, 44 px tall, and a button that opens the full panel.
+- Under 768 px the card column has bottom padding equal to the sticky Continue (64 px), so the last Meanwhile line scrolls clear of it.
+- The autosave dot never reports by colour alone: when a save fails, the dot is replaced by the visible text "save failed", in `--war`, which opens the menu.
+
+## Motion
+
+| Element | Animation | Trigger | Duration | Easing |
+|---|---|---|---|---|
+| Card | fade in + 8 px rise | new card | 220 ms | ease-out |
+| Chosen choice | others fade to 40% | choose | 150 ms | ease-out |
+| Result | cross-fade with the card, in place | after choose | 200 ms | ease-out |
+| Delta chips | fade in, numbers count from old to new | result shown | 400 ms | ease-out |
+| Meanwhile lines | stagger fade | result shown | 120 ms + 60 ms each | ease-out |
+| Tab change dot | single pulse, once | season changes | 600 ms | ease-in-out |
+| Season readout | cross-fade | new season | 200 ms | ease-out |
+| Act shift (Carving) | crust strip dissolves into the gold rule | first Act 2 card | 1200 ms, once per game | ease-in-out |
+| Skeleton | slow opacity pulse | loading | 1.5 s loop | ease-in-out |
+
+**Reduced motion:** everything is an instant change, numbers jump to their final value, and the act shift is a cut.
+It's read live, as in the viewer.
+
+## Accessibility
+
+- **Keyboard:**
+  - **Shortcuts are scoped to the card.** `1`–`4` choose (enabled choices only) and `Enter`/`Space` continue only while focus is on the card or result itself, its heading, a choice, or nowhere yet. They do nothing while focus is on a tab, a link, the Menu button, inside the menu or a sheet, or in a text field. A setting in the menu turns them off (WCAG 2.1.4). Key repeats are ignored.
+  - `Esc` opens and closes the menu. `Tab` follows the visual order (top bar, You, card, tabs). Tabs move with the arrow keys.
+  - After a choice, focus moves to the result's heading. After Continue, it moves to the new card's title (`tabindex=-1`), so a screen reader reads each from the top.
+- **Screen readers:**
+  - The card is an `article` labelled by its title, and the choices are a `list` of buttons.
+  - A disabled choice's reason is its `aria-describedby`, and the odds word is part of the button's name ("Cut the body down, risky").
+  - A polite live region announces the season when it changes ("Winter 738"). The card and result are read by moving focus to their headings, not by the live region, so nothing is read twice.
+  - The Latin eyebrows are `aria-hidden`.
+- **Contrast:** all text uses the tokens' text colours on glass (≥ 5.9:1).
+  - Disabled labels use `--text-muted` (7.8:1), so they're still readable; disabled is shown by the empty key cap and the reason line, not by dim text.
+  - Odds tags are outlined text in `--ally` 7.5, `--he3` 11.6 and `--war` 6.3.
+- **Colour is never the only signal:** meters show their numbers, deltas their signs, odds their words, opinions their words, dead people the word "dead" as well as the strike, and rumour rows the word "rumour".
+- **Touch:** every control is at least 44 px tall (buttons, inputs, tabs, segmented filters, slots, the status strip) and at least 48 px under 768 px, with choices at least 56 px. A checkbox counts by its whole label row (44 px).
+- **Reading:** the card measure is ≤ 62ch, and the line height is 1.65.
+
+## Token additions (for approval)
+
+These go into `tokens.md` under a new "Game" section, and into `ui/theme/tokens.css`. They introduce no new colours.
+
+| Style / token | Value | Why |
+|---|---|---|
+| Card title | Cinzel 24 / 600 / 30, tracking 0.06em, sentence case (20/26 under 768 px) | The card is the screen; the viewer's largest heading is 17 px |
+| Story body | Plex Sans 17 / 400 / 28 (16/26 under 768 px), max 62ch | Narrative text read for minutes at a time; 13 px is for panels |
+| Choice label | Plex Sans 15 / 500 / 22 | Between body and story; clearly a button |
+| End heading | Cinzel 32 / 600 / 38, tracking 0.06em (26/32 under 768 px) | The ending is the biggest moment |
+| Disabled reason | Plex Sans 13 / 400 / 18, italic (upright under 768 px), `--text-faint` | The only explanation of a locked choice |
+| Key cap | 28 × 28, Plex Mono 13 / 600, 1 px `--hairline-strong`, 2 px radius; filled `--accent` with `--space` text on hover and focus | The number key of a choice |
+| Delta chip | Plex Mono 11 / 16 / 600, 1 px border in its colour, 2 px radius, sign always shown | A meter's change after a choice |
+| `--crust-1` … `--crust-4` | `#7A2E1A`, `#5A2214`, `#3A1A12`, `#2A0F09` | Names for the four `--world-crust` bands, already in tokens.md as hex values, so CSS can use them |
+| `--act1-surface` | a 6 px strip of `--crust-1`→`--crust-2`→`--crust-3`→`--crust-2`→`--crust-1`, with a 1 px `--mars-rust` lower edge | Act 1, the mine |
+| `--act2-surface` | a 6 px frieze: `--glass-raised` with a 2 px `--c-gold` column every 12 px, 1 px `--c-gold` lower edge | Act 2, the court. It is the Gold Color as data, not the accent |
+| Ending surfaces | dead/broken: 6 px `--crust-4` with a `--crust-3` edge; exposed: 1 px `--sons` rule | Endings |
+
+Tints used in the prototype, all from existing tokens, listed so a developer doesn't have to guess:
+- `--war` at 8% behind the crash banner, and at 50% as the border of a "dead" chip;
+- `--accent` at 8% for row dividers inside panels (half of `--hairline`'s 22%);
+- `--text` at 70% for the stars (as in the viewer);
+- `--glass` with no alpha (`#100F0D`) as the solid background of the drawer, the sheets and the menu, which sit over other panels where a see-through glass would be unreadable;
+- the mobile Continue's fade, from `#100F0D` at 0% to 100%;
+- `--crust-4` at 0–35% for the title screen's horizon fade.
+
+## Self-check
+
+1. **Generic AI template?** No. There are no cards in a grid, no gradient hero and no icon row. One story column carries the screen, and the act surface changes with the plot.
+2. **Hierarchy:** the card title, then the text, then the choices. The side columns use small type. One gold button per state (Continue; New game or Continue on the title).
+3. **Accent:** gold marks only focus, the chosen key cap and the one primary action. Data stays in its own colours.
+4. **Whitespace:** the 62ch measure, 24 px card padding, 8 px between choices. The side panels are dense, as in the viewer.
+5. **Copy:** every string is real game text or plain UI words. Nothing like "Begin your journey".
+6. **Personality:** the viewer's Roman glass over Mars crust, grim in Act 1 and gilded in Act 2.
+7. **States:** first run, loading, waiting, focused, disabled, risky, result, quiet season, several seasons passed, empty chronicle, empty filter, every tab, the drawer, every ending, the menu and its errors, crash, and Act 2.
+
+## Round 1 of the design gate, and what changed
+
+| # | Critic's issue | Change |
+|---|---|---|
+| 1 | Focus skipped the result text | Focus goes to the result's heading; the result is a labelled region |
+| 2 | Targets under 44 px | Every control ≥ 44 px, ≥ 48 px on mobile; checked in the prototype by script |
+| 3 | Global single-key shortcuts (WCAG 2.1.4), Enter hijacked | Scoped to the card, a setting to turn them off, focus return specified |
+| 4 | 768 px top bar wrapped; no season at 375 | Autosave becomes a dot under 1024; the season moves to the brand line under 768 |
+| 5 | No Houses on mobile; Continue below the fold | Sheets carry all four tabs; Continue sticks above the bottom bar |
+| 6 | `--he3` meant He-3, morale and risky at once | Morale in `--ring`, Risky in `--text` |
+| 7 | Act 2 shift too weak, and gold as decoration | A `--c-gold` frieze, the Gold Color as data |
+| 8 | Act 2 World tab still said Lykos | "You are here" follows you; a "Where you've been" list |
+| 9 | Tabs and drawer not shown | Prototype states for Houses, People, Chronicle (both empty states) and the drawer |
+| 10 | Season skips unspecified | Meanwhile groups by season, 4 lines each |
+| 11 | 12 px italic reason | 13/18, upright on mobile |
+| 12 | Token additions incomplete | Mobile end heading, crust names, key cap, delta chip, disabled reason, the tints |
+| 13 | "Not all caps" was wrong for Cinzel | Reasoning corrected; small capitals kept deliberately |
+| 14 | End actions stair-stepped | One left-aligned row, readable replay |
+| 15 | Dots always lit | Dots only for real changes, cleared on open |
+| 16 | Double trigger | Input ignored from the first press until the result shows |
+
+## Out of scope for 4.1–4.6
+
+- Portraits: none until a style is decided; the Color pip and name stand in. No canon art.
+- Sound.
+- Settings beyond reduced motion, which is read from the OS.
+- Act 2 cards beyond the placeholder (Phase 5). The Act 2 surface is designed now, because the Carving cards already exist.
+- Sharing anything online: the project is local-only. "Copy seed" and "Copy replay" only copy to the clipboard.
+
+## Round 2: accepted, with build notes for 4.3–4.5
+
+1. Add a screenshot of the Act 2 World tab when building (the round 2 shot showed the Chronicle tab).
+2. The Chronicle filter label is now "Everywhere", so it fits at 360 px.
+3. Bottom padding under the sticky Continue (added above, under Responsive).
+4. A failed autosave is shown as text, not just a coloured dot (added above).
