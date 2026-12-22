@@ -2,9 +2,16 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CrashBanner, crashRepro } from '../../../src/ui/game/CrashBanner';
-import { EndPlaceholder } from '../../../src/ui/game/EndPlaceholder';
 import { GameMenu } from '../../../src/ui/game/GameMenu';
+import { GameStoreProvider } from '../../../src/ui/game/GameStoreContext';
 import { TopBar } from '../../../src/ui/game/TopBar';
+import { fakeStore } from './fakeStore';
+
+// The menu names the export file; save.ts is another half of ticket 4.5.
+vi.mock('../../../src/store/save', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../src/store/save')>()),
+  exportFileName: () => 'red-rising-seed42-winter738.rrsim.json',
+}));
 
 const setClipboard = (writeText?: (text: string) => Promise<void>) => {
   Object.defineProperty(navigator, 'clipboard', { configurable: true, value: writeText && { writeText } });
@@ -12,18 +19,6 @@ const setClipboard = (writeText?: (text: string) => Promise<void>) => {
 afterEach(() => {
   cleanup();
   setClipboard();
-});
-
-describe('the end placeholder', () => {
-  it('heads each ending, shows the end text, and takes focus', () => {
-    render(<EndPlaceholder status="dead" endText="The Grays reach you before the knife is through the rope." />);
-    const h = screen.getByRole('heading', { name: 'You died.' });
-    expect(document.activeElement).toBe(h);
-    expect(screen.getByText(/The Grays reach you/)).toBeTruthy();
-    cleanup();
-    render(<EndPlaceholder status="won" endText={null} />);
-    expect(screen.getByRole('heading', { name: /^You made it\./ })).toBeTruthy();
-  });
 });
 
 describe('the crash banner', () => {
@@ -57,25 +52,34 @@ describe('the crash banner', () => {
 });
 
 describe('the menu', () => {
+  const menu = () => {
+    const store = fakeStore({ menuOpen: true });
+    render(
+      <GameStoreProvider store={store}>
+        <GameMenu />
+      </GameStoreProvider>,
+    );
+    return store;
+  };
+
   it('is a modal dialog with the number-keys setting and Close; focus starts on its heading', () => {
-    const onNumberKeys = vi.fn();
-    const onClose = vi.fn();
-    render(<GameMenu numberKeys onNumberKeys={onNumberKeys} onClose={onClose} />);
+    const store = menu();
     const dialog = screen.getByRole('dialog', { name: 'Menu' });
     expect(dialog.getAttribute('aria-modal')).toBe('true');
     expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Menu' }));
     fireEvent.click(screen.getByRole('checkbox', { name: /Number keys 1–4 choose/ }));
-    expect(onNumberKeys).toHaveBeenCalledWith(false);
+    expect(store.getState().numberKeys).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
-    expect(onClose).toHaveBeenCalledOnce();
+    expect(store.getState().menuOpen).toBe(false);
   });
 
   it('keeps Tab inside', () => {
-    render(<GameMenu numberKeys onNumberKeys={vi.fn()} onClose={vi.fn()} />);
+    menu();
     const close = screen.getByRole('button', { name: 'Close' });
+    const first = screen.getAllByRole('button')[0];
     close.focus();
     fireEvent.keyDown(close, { key: 'Tab' });
-    expect(document.activeElement).toBe(screen.getByRole('checkbox'));
+    expect(document.activeElement).toBe(first);
     fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Tab', shiftKey: true });
     expect(document.activeElement).toBe(close);
   });

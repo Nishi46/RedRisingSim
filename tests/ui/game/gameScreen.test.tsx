@@ -11,6 +11,12 @@ import { GameStoreProvider } from '../../../src/ui/game/GameStoreContext';
 import { baseGameState } from '../../fixtures/game';
 import { saboteur, tragedyResult } from './views';
 
+// The menu names the export file; save.ts is another half of ticket 4.5.
+vi.mock('../../../src/store/save', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../src/store/save')>()),
+  exportFileName: () => 'red-rising-seed42-winter738.rrsim.json',
+}));
+
 vi.mock('../../../src/sim', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../../src/sim')>();
   const views = await import('./views');
@@ -41,6 +47,16 @@ function fakeStore(over: Partial<GameUiState> = {}): GameStore {
     changedTabs: [],
     menuOpen: false,
     numberKeys: true,
+    slots: [],
+    saveError: null,
+    loadError: null,
+    autosave: null,
+    save: () => true,
+    load: () => true,
+    importSave: () => true,
+    exportSave: () => null,
+    refreshSlots: () => undefined,
+    clearErrors: () => undefined,
     newGame: vi.fn(),
     choose: (i: number) => {
       spies.choose(i);

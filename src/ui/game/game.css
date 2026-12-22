@@ -580,6 +580,216 @@
   color: var(--color-accent);
 }
 
+/* ---- Autosave status (top bar) ---------------------------------------------------------------------------------- */
+
+.game-autosave {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  font: 500 11px/16px var(--font-mono);
+  color: var(--color-text-faint);
+}
+.game-as-dot {
+  display: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-ally);
+}
+.game-app .game-as-failed {
+  min-height: 44px;
+  white-space: nowrap;
+  font: 500 11px/16px var(--font-mono);
+  color: var(--color-war);
+  text-decoration-color: var(--color-war);
+}
+
+/* ---- End screen: your story, this game -------------------------------------------------------------------------- */
+
+.game-storylist {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0 0 0 12px;
+  list-style: none;
+  border-left: 2px solid var(--color-mars-rust);
+  font: italic 400 14px/22px var(--font-sans);
+}
+.game-storylist .eyebrow {
+  font-style: normal;
+}
+.game-gameline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 16px 0 0;
+}
+.game-code {
+  padding: 1px 6px;
+  border: 1px solid var(--color-hairline);
+  border-radius: 2px;
+  background: var(--color-glass-raised);
+  font: 400 12px/18px var(--font-mono);
+}
+a.game-btn {
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+/* ---- Saves: slots, confirms, errors (menu and title) ------------------------------------------------------------ */
+
+.game-slot {
+  display: grid;
+  grid-template-columns: 56px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  margin: 6px 0;
+  padding: 12px;
+  text-align: left;
+  color: var(--color-text);
+  font: 500 13px/20px var(--font-sans);
+  background: var(--color-glass-raised);
+  border: 1px solid var(--color-hairline);
+  border-radius: 2px;
+  transition: border-color 150ms ease-out;
+}
+.game-slot:hover,
+.game-slot[aria-expanded='true'] {
+  border-color: var(--color-hairline-strong);
+}
+.game-slot-list {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.game-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: -6px;
+  padding: 8px 12px;
+  border: 1px solid var(--color-hairline-strong);
+  border-top: 0;
+}
+.game-err {
+  margin: 6px 0;
+  font: 500 12px/18px var(--font-sans);
+  color: var(--color-war);
+}
+.game-err .game-link {
+  min-height: 44px;
+  color: var(--color-war);
+  text-decoration-color: var(--color-war);
+}
+.game-wrap {
+  white-space: normal;
+}
+
+/* ---- Title screen ----------------------------------------------------------------------------------------------- */
+
+.game-title-screen {
+  position: relative;
+  height: 100%;
+  min-height: 100vh;
+  overflow: hidden;
+  color: var(--color-text);
+  background: var(--color-space);
+}
+/* The crust as a low horizon across the bottom third, fading up from --crust-4 (game.md § tints: 0–35%). */
+.game-horizon {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 34%;
+  border-top: 1px solid var(--color-mars-rust);
+  background:
+    linear-gradient(180deg, rgb(42 15 9 / 0) 0%, rgb(42 15 9 / 0.35) 45%, var(--crust-4) 100%),
+    linear-gradient(
+      180deg,
+      var(--crust-1) 0 4px,
+      var(--crust-2) 4px 34px,
+      var(--crust-3) 34px 82px,
+      var(--crust-2) 82px 92px,
+      var(--crust-3) 92px 150px,
+      var(--crust-4) 150px
+    );
+}
+.game-title-panel {
+  position: absolute;
+  bottom: 26%;
+  left: 9vw;
+  width: min(460px, calc(100vw - 32px));
+  max-height: calc(100% - 32px);
+  overflow: auto;
+  padding: 32px 24px 24px;
+}
+.game-title-big {
+  margin: 4px 0 8px;
+  font: 600 32px/38px var(--font-display);
+  letter-spacing: 0.16em;
+}
+.game-title-line {
+  margin: 0 0 20px;
+  font: 400 15px/22px var(--font-sans);
+  color: var(--color-text-muted);
+}
+.game-title-new {
+  min-height: 48px;
+  padding: 0 28px;
+}
+.game-continue-save {
+  justify-content: space-between;
+  width: 100%;
+  min-height: 56px;
+  white-space: normal;
+  text-align: left;
+}
+.game-continue-save .game-small {
+  text-transform: none;
+  letter-spacing: 0;
+}
+.game-title-viewer {
+  margin: 20px 0 0;
+}
+.game-title-viewer .game-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.game-field {
+  display: grid;
+  gap: 4px;
+  margin: 12px 0;
+}
+.game-field label {
+  font: 500 12px/16px var(--font-sans);
+  color: var(--color-text-muted);
+}
+.game-input {
+  min-height: 44px;
+  padding: 0 12px;
+  color: var(--color-text);
+  font: 400 13px/20px var(--font-sans);
+  background: var(--color-glass-raised);
+  border: 1px solid var(--color-hairline);
+  border-radius: 2px;
+}
+.game-input:focus {
+  border-color: var(--color-accent);
+  outline: none;
+  box-shadow: 0 0 0 1px var(--color-accent);
+}
+.game-help {
+  font: 400 11px/16px var(--font-sans);
+  color: var(--color-text-faint);
+}
+
 @keyframes game-rise {
   from {
     opacity: 0;
@@ -662,6 +872,12 @@
   .game-strip-caret {
     margin-left: auto;
   }
+  .game-as-text {
+    display: none;
+  }
+  .game-as-dot {
+    display: inline-block;
+  }
 }
 
 /* ---- under 768: bottom bar, full-screen sheets, sticky Continue ------------------------------------------------- */
@@ -712,8 +928,21 @@
   .game-app input:not([type='checkbox']) {
     min-height: 48px;
   }
-  .game-app .game-link {
+  .game-app .game-link,
+  .game-title-screen button,
+  .game-title-screen input,
+  .game-title-screen .game-link {
     min-height: 48px;
+  }
+  .game-title-panel {
+    right: 16px;
+    bottom: 14%;
+    left: 16px;
+    width: auto;
+    padding: 24px 16px 16px;
+  }
+  .game-title-big {
+    font-size: 26px;
   }
   .game-card-in {
     padding: 16px 16px 0;

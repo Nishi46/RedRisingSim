@@ -4,21 +4,13 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { GameCrash } from '../../store/gameStore';
+import { copyText } from './clipboard';
 
 /** The repro as JSON. The CLI's --choices are 1-based; the store's are 0-based. */
 export function crashRepro(crash: GameCrash, card: string | null): string {
   const replay = crash.choices.map((c) => String(c + 1)).join(',');
   const cli = `npm run simulate -- --interactive --seed ${String(crash.seed)}${replay ? ` --choices ${replay}` : ''}`;
   return JSON.stringify({ seed: crash.seed, choices: crash.choices, card, error: crash.message, cli }, null, 2);
-}
-
-async function copy(text: string): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(text); // missing outside https and localhost, and it can be refused
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 export interface CrashBannerProps {
@@ -55,7 +47,7 @@ export function CrashBanner({ crash, season, card }: CrashBannerProps) {
           type="button"
           className="btn"
           onClick={() => {
-            void copy(repro).then((ok) => {
+            void copyText(repro).then((ok) => {
               setTried({ repro, ok });
             });
           }}

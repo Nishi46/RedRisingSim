@@ -1,0 +1,104 @@
+// @vitest-environment jsdom
+// The end screen (game.md § End screen): the heading and surface per ending, the end text, your story oldest first,
+// this game's seed and replay with Copy, and one row of actions.
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { EndStatus } from '../../../src/sim';
+import { EndScreen, type EndScreenProps } from '../../../src/ui/game/EndScreen';
+
+const setClipboard = (writeText?: (text: string) => Promise<void>) => {
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: writeText && { writeText } });
+};
+afterEach(() => {
+  cleanup();
+  setClipboard();
+});
+
+const props = (over: Partial<EndScreenProps> = {}): EndScreenProps => ({
+  status: 'dead',
+  endText: 'The Grays reach you before the knife is through the rope.',
+  story: [
+    { id: 'we_1', season: 'Autumn 737', text: 'Brigid said yes. The clan danced in the low tunnel.' },
+    { id: 'we_2', season: 'Winter 738', text: 'Brigid was hanged at Lykos.' },
+  ],
+  seed: 42,
+  choices: [0, 0, 2],
+  season: 'Winter 738',
+  viewerHref: '/?seed=42&turn=7',
+  onNewGame: vi.fn(),
+  onPlayAgain: vi.fn(),
+  onTitle: vi.fn(),
+  ...over,
+});
+
+describe('the end screen', () => {
+  it.each<[EndStatus, string, string]>([
+    ['dead', 'You died.', 'dark'],
+    ['broken', 'You broke.', 'dark'],
+    ['exposed', 'You were found out.', 'exposed'],
+    ['quiet', 'You chose a quiet life.', 'act1'],
+    ['won', 'You made it.To be continued.', 'act2'],
+  ])('%s: its heading takes focus, on its surface', (status, heading, surface) => {
+    const { container } = render(<EndScreen {...props({ status })} />);
+    const h = screen.getByRole('heading', { level: 1 });
+    expect(h.textContent).toBe(heading);
+    expect(document.activeElement).toBe(h);
+    expect(container.querySelector('.game-surface')?.getAttribute('data-surface')).toBe(surface);
+  });
+
+  it('shows the end text and your story oldest first', () => {
+    render(<EndScreen {...props()} />);
+    expect(screen.getByText(/The Grays reach you/)).toBeTruthy();
+    const items = screen.getByRole('list', { name: 'Your story' }).querySelectorAll('li');
+    expect([...items].map((li) => li.textContent)).toEqual([
+      'Autumn 737Brigid said yes. The clan danced in the low tunnel.',
+      'Winter 738Brigid was hanged at Lykos.',
+    ]);
+  });
+
+  it('this game: the seed line and the 1-based replay; Copy replay copies the --choices list', async () => {
+    const writeText = vi.fn(() => Promise.resolve());
+    setClipboard(writeText);
+    render(<EndScreen {...props()} />);
+    expect(screen.getByText('Seed 42 · 3 choices · Winter 738')).toBeTruthy();
+    expect(screen.getByText('1 · 1 · 3')).toBeTruthy();
+    const copyReplay = screen.getByRole('button', { name: 'Copy replay' });
+    expect(copyReplay.getAttribute('title')).toContain('npm run simulate -- --interactive --seed 42 --choices 1,1,3');
+    await act(async () => {
+      fireEvent.click(copyReplay);
+      await Promise.resolve();
+    });
+    expect(writeText).toHaveBeenLastCalledWith('1,1,3');
+    expect(screen.getByText('Copied.')).toBeTruthy();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Copy seed' }));
+      await Promise.resolve();
+    });
+    expect(writeText).toHaveBeenLastCalledWith('42');
+  });
+
+  it('offers the text by hand when copying is refused', async () => {
+    setClipboard(() => Promise.reject(new Error('no')));
+    render(<EndScreen {...props({ choices: [0] })} />);
+    expect(screen.getByText('Seed 42 · 1 choice · Winter 738')).toBeTruthy();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Copy replay' }));
+      await Promise.resolve();
+    });
+    expect(screen.getByRole<HTMLTextAreaElement>('textbox').value).toBe('1');
+  });
+
+  it('one row of actions: New game is the only gold button; the viewer link goes to this seed and season', () => {
+    const p = props();
+    const { container } = render(<EndScreen {...p} />);
+    expect(container.querySelectorAll('.btn-primary')).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'New game' }));
+    expect(p.onNewGame).toHaveBeenCalledOnce();
+    expect(screen.getByRole('button', { name: 'New game' }).className).toContain('btn-primary');
+    fireEvent.click(screen.getByRole('button', { name: 'Play seed 42 again' }));
+    expect(p.onPlayAgain).toHaveBeenCalledOnce();
+    expect(screen.getByRole('link', { name: 'Watch this world go on' }).getAttribute('href')).toBe('/?seed=42&turn=7');
+    fireEvent.click(screen.getByRole('button', { name: 'Back to title' }));
+    expect(p.onTitle).toHaveBeenCalledOnce();
+  });
+});

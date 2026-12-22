@@ -1,13 +1,27 @@
 // The game store (ARCHITECTURE.md §10b): the GameState plus UI-only state. A zustand vanilla store, so it is testable
 // without React; the UI reads it with useGame(selector) from src/ui/game/GameStoreContext.tsx.
 //
-// CONTRACT for Phase 4 (tickets 4.2–4.4). The interface is fixed; ticket 4.2 implements createGameStore. Saving,
-// loading, autosave and export/import are ticket 4.5 and are not part of this interface yet.
+// The interface is the contract for Phase 4 (tickets 4.2–4.5). Saves go through `storage` (localStorage in the
+// browser); the 'auto' slot is written after every new game and every choice, and a failed write never stops play.
 //
 // What the screen shows is derived from the state: `result` set → the ResultView; otherwise game.status !== 'playing'
 // → the end screen; otherwise `pending` → the card. `screen` is 'title' until a game starts.
 
 import { createStore, type StoreApi } from 'zustand/vanilla';
+import {
+  exportFileName,
+  parseSave,
+  serializeSave,
+  slotKey,
+  SLOTS,
+  summarize,
+  type LoadError,
+  type SaveError,
+  type SaveFile,
+  type SaveStorage,
+  type SlotId,
+  type SlotSummary,
+} from './save';
 import {
   advance,
   changedTabs,
@@ -83,8 +97,29 @@ export interface GameUiState {
   setChronFilter(filter: ChronFilter): void;
   setMenuOpen(open: boolean): void;
   setNumberKeys(on: boolean): void;
-  /** Back to the title screen (the game is dropped; saving is ticket 4.5). */
+  /** Back to the title screen. The game was autosaved after its last choice. */
   toTitle(): void;
+
+  // ---- Saves (ticket 4.5; game.md § Menu, § Title screen). ----
+  /** The three slots and the autosave, refreshed after every save, load and import. */
+  slots: SlotSummary[];
+  /** The last failed save, shown under Save in the menu; cleared by the next success or by closing the menu. */
+  saveError: SaveError | null;
+  /** The last failed load or import, shown inline where it was tried; cleared likewise. */
+  loadError: LoadError | null;
+  /** The autosave's status for the top bar: 'saved' with its turn, or 'failed'. null before the first. */
+  autosave: { k: 'saved'; turn: number } | { k: 'failed' } | null;
+  /** Saves the game to a slot. Returns false (and sets saveError) on failure. */
+  save(slot: 1 | 2 | 3): boolean;
+  /** Loads a slot (or the autosave) and shows its card or ending. Returns false (and sets loadError) on failure. */
+  load(slot: SlotId): boolean;
+  /** Loads a save file's text (from the file picker). Returns false (and sets loadError) on failure. */
+  importSave(text: string): boolean;
+  /** The current game as a file to download; null on the title screen. */
+  exportSave(): { fileName: string; text: string } | null;
+  /** Re-reads the slots from storage (the title screen calls it on mount). */
+  refreshSlots(): void;
+  clearErrors(): void;
 }
 
 export type GameStore = StoreApi<GameUiState>;
@@ -94,6 +129,10 @@ export interface GameStoreOptions {
   events: EventRegistry;
   /** Who the player starts as; the name from newGame overrides its name. */
   player: PlayerDef;
+  /** Where saves live; defaults to window.localStorage when there is one, else saving reports 'unavailable'. */
+  storage?: SaveStorage;
+  /** The clock for savedAt; tests pass a fixed one. */
+  now?: () => Date;
 }
 
 const errorMessage = (e: unknown): string => (e instanceof Error ? e.message : String(e));
@@ -111,83 +150,206 @@ const FRESH = {
   menuOpen: false,
 } as const satisfies Partial<GameUiState>;
 
+/** localStorage when the browser has a usable one; null in node, and when access throws (some private modes). */
+function defaultStorage(): SaveStorage | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const storage = window.localStorage;
+    storage.getItem(slotKey('auto'));
+    return storage;
+  } catch {
+    return null;
+  }
+}
+
+/** Reads a slot; a storage that can't be read reads as empty. */
+function readSlot(storage: SaveStorage | null, slot: SlotId): string | null {
+  if (storage === null) return null;
+  try {
+    return storage.getItem(slotKey(slot));
+  } catch {
+    return null;
+  }
+}
+
 export function createGameStore(options: GameStoreOptions): GameStore {
   const { content, events, player } = options;
-  return createStore<GameUiState>()((set, get) => ({
-    screen: 'title',
-    game: null,
-    ...FRESH,
-    choices: [],
-    changedTabs: [],
-    numberKeys: true,
+  const storage = options.storage ?? defaultStorage();
+  const now = options.now ?? (() => new Date());
 
-    newGame({ seed, name }) {
-      try {
-        const trimmed = name?.trim() ?? '';
-        const def = trimmed === '' ? player : { ...player, name: trimmed };
-        const game = startGame(newGame({ seed, content, player: def }), events);
-        set({ ...FRESH, choices: [], changedTabs: [], screen: 'game', game, pending: getPending(game, events) });
-      } catch (e) {
-        set({ crash: { message: errorMessage(e), seed, choices: [] } });
+  const readSlots = (): SlotSummary[] => SLOTS.map((slot) => summarize(slot, readSlot(storage, slot)));
+  const fileOf = (game: GameState, choices: number[]): SaveFile => ({
+    version: game.version,
+    savedAt: now().toISOString(),
+    state: game,
+    choices,
+  });
+
+  /** Writes the game to a slot; returns the error instead of throwing. */
+  const write = (slot: SlotId, game: GameState, choices: number[]): SaveError | null => {
+    if (storage === null) return { k: 'unavailable' };
+    try {
+      storage.setItem(slotKey(slot), serializeSave(fileOf(game, choices)));
+      return null;
+    } catch {
+      // setItem throws on quota (QuotaExceededError); Export is the way out, as the error copy says.
+      return { k: 'full' };
+    }
+  };
+
+  return createStore<GameUiState>()((set, get) => {
+    /** The autosave after a new game or a choice: its status goes to the top bar, and play goes on regardless. */
+    const autosave = (game: GameState, choices: number[]): void => {
+      const error = write('auto', game, choices);
+      set({ autosave: error === null ? { k: 'saved', turn: game.turn } : { k: 'failed' }, slots: readSlots() });
+    };
+
+    /** Shows a save's text: its card, or its ending when the game is over. On failure the current game stays. */
+    const open = (text: string | null): boolean => {
+      const parsed = text === null ? null : parseSave(text);
+      if (parsed === null || !parsed.ok) {
+        set({ loadError: parsed?.error ?? { k: 'not-a-save' }, slots: readSlots() });
+        return false;
       }
-    },
-
-    choose(i) {
-      const { busy, game, pending, result, choices } = get();
-      if (busy || game === null || pending === null || result !== null) return;
-      const option = pending.choices[i];
-      if (!option?.enabled) return;
-      set({ busy: true });
+      const { state: game, choices } = parsed.file;
+      let pending: PendingView | null;
       try {
-        const next = advance(game, { choice: i }, events);
-        const shown: ShownResult = {
-          title: pending.title,
-          chosen: option.label,
-          turn: next.lastResult?.turn ?? game.turn,
-          texts: next.lastResult?.texts ?? [],
-          story: storySince(game, next),
-          changes: resultChanges(game, next),
-          meanwhile: meanwhile(game, next),
-          endText: next.status === 'playing' ? null : (next.lastResult?.endText ?? null),
-        };
-        set({
-          game: next,
-          pending: null,
-          result: shown,
-          choices: [...choices, i],
-          changedTabs: changedTabs(game, next),
-          busy: false,
-        });
-      } catch (e) {
-        // The choice that crashed is part of the repro, though it never made it into the game.
-        set({ busy: false, crash: { message: errorMessage(e), seed: game.seed, choices: [...choices, i] } });
+        pending = getPending(game, events);
+      } catch {
+        // The file parsed but the engine can't show it (its card isn't in the content, say).
+        set({ loadError: { k: 'damaged' }, slots: readSlots() });
+        return false;
       }
-    },
+      set({
+        ...FRESH,
+        changedTabs: [],
+        screen: 'game',
+        game,
+        choices: [...choices],
+        pending,
+        saveError: null,
+        loadError: null,
+        slots: readSlots(),
+      });
+      return true;
+    };
 
-    continueOn() {
-      const { game, choices } = get();
-      if (game === null) return;
-      try {
-        set({ result: null, pending: getPending(game, events) });
-      } catch (e) {
-        set({ crash: { message: errorMessage(e), seed: game.seed, choices } });
-      }
-    },
+    return {
+      screen: 'title',
+      game: null,
+      ...FRESH,
+      choices: [],
+      changedTabs: [],
+      numberKeys: true,
 
-    setTab(tab) {
-      set((s) => ({ tab, changedTabs: s.changedTabs.filter((t) => t !== tab) }));
-    },
-    setChronFilter(chronFilter) {
-      set({ chronFilter });
-    },
-    setMenuOpen(menuOpen) {
-      set({ menuOpen });
-    },
-    setNumberKeys(numberKeys) {
-      set({ numberKeys });
-    },
-    toTitle() {
-      set({ ...FRESH, choices: [], changedTabs: [], screen: 'title', game: null });
-    },
-  }));
+      slots: readSlots(),
+      saveError: null,
+      loadError: null,
+      autosave: null,
+      save(slot) {
+        const { game, choices } = get();
+        if (game === null) return false;
+        const error = write(slot, game, choices);
+        set({ saveError: error, slots: readSlots() });
+        return error === null;
+      },
+      load(slot) {
+        return open(readSlot(storage, slot));
+      },
+      importSave(text) {
+        return open(text);
+      },
+      exportSave() {
+        const { game, choices } = get();
+        if (game === null) return null;
+        return { fileName: exportFileName(game), text: serializeSave(fileOf(game, choices)) };
+      },
+      refreshSlots() {
+        set({ slots: readSlots() });
+      },
+      clearErrors() {
+        set({ saveError: null, loadError: null });
+      },
+
+      newGame({ seed, name }) {
+        try {
+          const trimmed = name?.trim() ?? '';
+          const def = trimmed === '' ? player : { ...player, name: trimmed };
+          const game = startGame(newGame({ seed, content, player: def }), events);
+          set({
+            ...FRESH,
+            choices: [],
+            changedTabs: [],
+            screen: 'game',
+            game,
+            pending: getPending(game, events),
+            saveError: null,
+            loadError: null,
+          });
+          autosave(game, []);
+        } catch (e) {
+          set({ crash: { message: errorMessage(e), seed, choices: [] } });
+        }
+      },
+
+      choose(i) {
+        const { busy, game, pending, result, choices } = get();
+        if (busy || game === null || pending === null || result !== null) return;
+        const option = pending.choices[i];
+        if (!option?.enabled) return;
+        set({ busy: true });
+        try {
+          const next = advance(game, { choice: i }, events);
+          const shown: ShownResult = {
+            title: pending.title,
+            chosen: option.label,
+            turn: next.lastResult?.turn ?? game.turn,
+            texts: next.lastResult?.texts ?? [],
+            story: storySince(game, next),
+            changes: resultChanges(game, next),
+            meanwhile: meanwhile(game, next),
+            endText: next.status === 'playing' ? null : (next.lastResult?.endText ?? null),
+          };
+          set({
+            game: next,
+            pending: null,
+            result: shown,
+            choices: [...choices, i],
+            changedTabs: changedTabs(game, next),
+            busy: false,
+          });
+          autosave(next, [...choices, i]);
+        } catch (e) {
+          // The choice that crashed is part of the repro, though it never made it into the game.
+          set({ busy: false, crash: { message: errorMessage(e), seed: game.seed, choices: [...choices, i] } });
+        }
+      },
+
+      continueOn() {
+        const { game, choices } = get();
+        if (game === null) return;
+        try {
+          set({ result: null, pending: getPending(game, events) });
+        } catch (e) {
+          set({ crash: { message: errorMessage(e), seed: game.seed, choices } });
+        }
+      },
+
+      setTab(tab) {
+        set((s) => ({ tab, changedTabs: s.changedTabs.filter((t) => t !== tab) }));
+      },
+      setChronFilter(chronFilter) {
+        set({ chronFilter });
+      },
+      setMenuOpen(menuOpen) {
+        set(menuOpen ? { menuOpen } : { menuOpen, saveError: null, loadError: null });
+      },
+      setNumberKeys(numberKeys) {
+        set({ numberKeys });
+      },
+      toTitle() {
+        set({ ...FRESH, choices: [], changedTabs: [], screen: 'title', game: null });
+      },
+    };
+  });
 }

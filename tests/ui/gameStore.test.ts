@@ -2,12 +2,31 @@ import { describe, expect, it } from 'vitest';
 import { canonContent, lykosRed } from '../../src/content';
 import { events } from '../../src/content/events';
 import { buildRegistry, type EventDef } from '../../src/sim';
+import { SAVE_VERSION } from '../../src/sim';
 import { createGameStore, type GameStore } from '../../src/store/gameStore';
+import { serializeSave, slotKey, type SaveStorage } from '../../src/store/save';
 
 const registry = buildRegistry(events);
 
-const started = (seed = 42, name?: string): GameStore => {
-  const store = createGameStore({ content: canonContent, events: registry, player: lykosRed });
+class MemoryStorage implements SaveStorage {
+  readonly items = new Map<string, string>();
+  full = false;
+  getItem(key: string): string | null {
+    return this.items.get(key) ?? null;
+  }
+  setItem(key: string, value: string): void {
+    if (this.full) throw new DOMException('The quota has been exceeded.', 'QuotaExceededError');
+    this.items.set(key, value);
+  }
+  removeItem(key: string): void {
+    this.items.delete(key);
+  }
+}
+
+const NOW = new Date('2026-12-22T14:02:00.000Z');
+
+const started = (seed = 42, name?: string, storage: SaveStorage = new MemoryStorage()): GameStore => {
+  const store = createGameStore({ content: canonContent, events: registry, player: lykosRed, storage, now: () => NOW });
   store.getState().newGame(name === undefined ? { seed } : { seed, name });
   return store;
 };
@@ -127,5 +146,165 @@ describe('the game store', () => {
     store.getState().setNumberKeys(false);
     store.getState().toTitle();
     expect(store.getState()).toMatchObject({ screen: 'title', game: null, pending: null, numberKeys: false });
+  });
+});
+
+describe('saving and loading', () => {
+  /** Takes the first enabled choice and moves on to the next card, `n` times. */
+  const play = (store: GameStore, n: number) => {
+    for (let k = 0; k < n && store.getState().game?.status === 'playing'; k++) {
+      store.getState().choose(firstEnabled(store));
+      store.getState().continueOn();
+    }
+  };
+
+  it('a slot saved in one store loads in another at the same card, with the same replay log', () => {
+    const storage = new MemoryStorage();
+    const store = started(42, undefined, storage);
+    play(store, 3);
+    const before = store.getState();
+    expect(before.save(2)).toBe(true);
+    expect(before.saveError).toBeNull();
+    expect(store.getState().slots.find((s) => s.slot === 2)?.save).toMatchObject({
+      name: before.game?.player?.name,
+      act: before.game?.act,
+      savedAt: NOW.toISOString(),
+      status: 'playing',
+    });
+
+    const other = createGameStore({ content: canonContent, events: registry, player: lykosRed, storage });
+    expect(other.getState().load(2)).toBe(true);
+    const after = other.getState();
+    expect(after.screen).toBe('game');
+    expect(after.game).toEqual(before.game);
+    expect(after.choices).toEqual(before.choices);
+    expect(after.pending?.title).toBe(before.pending?.title);
+    expect(after.pending?.choices).toEqual(before.pending?.choices);
+    expect(after.result).toBeNull();
+    expect(after.loadError).toBeNull();
+  });
+
+  it('a loaded game that has ended shows its ending', () => {
+    const storage = new MemoryStorage();
+    const store = started(7, undefined, storage);
+    play(store, 200);
+    expect(store.getState().game?.status).not.toBe('playing');
+    store.getState().save(1);
+    const other = createGameStore({ content: canonContent, events: registry, player: lykosRed, storage });
+    other.getState().load(1);
+    expect(other.getState()).toMatchObject({ screen: 'game', pending: null, result: null });
+    expect(other.getState().game?.status).toBe(store.getState().game?.status);
+  });
+
+  it('autosaves after a new game and after every choice', () => {
+    const storage = new MemoryStorage();
+    const store = started(42, undefined, storage);
+    expect(store.getState().autosave).toEqual({ k: 'saved', turn: store.getState().game?.turn });
+    store.getState().choose(firstEnabled(store));
+    const s = store.getState();
+    expect(s.autosave).toEqual({ k: 'saved', turn: s.game?.turn });
+    const auto = JSON.parse(storage.getItem(slotKey('auto')) ?? '{}') as { state: unknown; choices: number[] };
+    expect(auto.state).toEqual(s.game);
+    expect(auto.choices).toEqual(s.choices);
+    expect(s.slots.find((x) => x.slot === 'auto')?.save).not.toBeNull();
+  });
+
+  it('a full storage reports the failure and play goes on', () => {
+    const storage = new MemoryStorage();
+    const store = started(42, undefined, storage);
+    storage.full = true;
+    expect(store.getState().save(1)).toBe(false);
+    expect(store.getState().saveError).toEqual({ k: 'full' });
+    store.getState().choose(firstEnabled(store));
+    expect(store.getState().autosave).toEqual({ k: 'failed' });
+    expect(store.getState().result).not.toBeNull();
+    expect(store.getState().choices).toHaveLength(1);
+    store.getState().continueOn();
+    expect(store.getState().pending).not.toBeNull();
+
+    storage.full = false;
+    expect(store.getState().save(1)).toBe(true);
+    expect(store.getState().saveError).toBeNull();
+  });
+
+  it('with no storage, saving is unavailable', () => {
+    const store = createGameStore({ content: canonContent, events: registry, player: lykosRed });
+    store.getState().newGame({ seed: 42 });
+    expect(store.getState().pending).not.toBeNull();
+    expect(store.getState().autosave).toEqual({ k: 'failed' });
+    expect(store.getState().save(1)).toBe(false);
+    expect(store.getState().saveError).toEqual({ k: 'unavailable' });
+  });
+
+  it('imports and exports save files', () => {
+    const store = started();
+    play(store, 2);
+    const file = store.getState().exportSave();
+    expect(file?.fileName).toMatch(/^red-rising-seed42-[a-z]+\d+\.rrsim\.json$/);
+
+    const other = started(9);
+    expect(other.getState().importSave(file?.text ?? '')).toBe(true);
+    expect(other.getState().game).toEqual(store.getState().game);
+    expect(other.getState().choices).toEqual(store.getState().choices);
+    expect(
+      createGameStore({ content: canonContent, events: registry, player: lykosRed }).getState().exportSave(),
+    ).toBeNull();
+  });
+
+  it('refuses a too-new or broken import and keeps the current game', () => {
+    const store = started();
+    const game = store.getState().game;
+    const tooNew = JSON.stringify({ version: SAVE_VERSION + 2, savedAt: NOW.toISOString(), state: {}, choices: [] });
+    expect(store.getState().importSave(tooNew)).toBe(false);
+    expect(store.getState().loadError).toEqual({ k: 'too-new', version: SAVE_VERSION + 2, supported: SAVE_VERSION });
+    expect(store.getState().game).toBe(game);
+    expect(store.getState().importSave('hello')).toBe(false);
+    expect(store.getState().loadError).toEqual({ k: 'not-a-save' });
+    store.getState().setMenuOpen(true);
+    store.getState().setMenuOpen(false);
+    expect(store.getState().loadError).toBeNull();
+  });
+
+  it('loading an empty slot fails as not a save; a damaged slot reads as damaged', () => {
+    const storage = new MemoryStorage();
+    const store = started(42, undefined, storage);
+    expect(store.getState().load(3)).toBe(false);
+    expect(store.getState().loadError).toEqual({ k: 'not-a-save' });
+    const game = store.getState().game;
+    if (game === null) throw new Error('no game');
+    storage.setItem(
+      slotKey(3),
+      serializeSave({
+        version: SAVE_VERSION,
+        savedAt: NOW.toISOString(),
+        state: { ...game, pending: { event: 'nope' } } as typeof game,
+        choices: [],
+      }),
+    );
+    expect(store.getState().load(3)).toBe(false);
+    expect(store.getState().loadError).toEqual({ k: 'damaged' });
+    expect(store.getState().game).toBe(game);
+  });
+
+  it('lists the slots, empty, unreadable and saved', () => {
+    const storage = new MemoryStorage();
+    storage.setItem(slotKey(3), 'junk');
+    const store = createGameStore({
+      content: canonContent,
+      events: registry,
+      player: lykosRed,
+      storage,
+      now: () => NOW,
+    });
+    store.getState().refreshSlots();
+    expect(store.getState().slots).toEqual([
+      { slot: 1, save: null, unreadable: false },
+      { slot: 2, save: null, unreadable: false },
+      { slot: 3, save: null, unreadable: true },
+      { slot: 'auto', save: null, unreadable: false },
+    ]);
+    store.getState().newGame({ seed: 42 });
+    store.getState().save(1);
+    expect(store.getState().slots.map((s) => s.save !== null)).toEqual([true, false, false, true]);
   });
 });

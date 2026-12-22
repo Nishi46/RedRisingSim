@@ -1,13 +1,14 @@
-// The game screen (game.md § Layout, § Responsive): the top bar, You, the card column and the side tabs. The side tabs
+// The game screen (game.md § Layout, § Responsive): the top bar, You, the card column (the card, its result or the
+// end screen) and the side tabs. The side tabs
 // come in as `side` (the integrator passes SideTabs), shown as the right column, as a drawer under 1280 px, and as a
 // full-screen sheet under 768 px, where a bottom bar (Card · World · People · Chronicle · You) replaces the columns.
 // This file reads the store; the pieces it renders take plain view props and compute no game logic.
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { playerView, seasonLabel, type ChronFilter, type SideTab } from '../../sim';
+import { chronicleView, playerView, seasonLabel, type ChronFilter, type GameState, type SideTab } from '../../sim';
 import '../../viewer/styles/app.css';
 import { CrashBanner } from './CrashBanner';
-import { EndPlaceholder } from './EndPlaceholder';
+import { EndScreen, type StoryLine } from './EndScreen';
 import { CardSkeleton, EventCard, PRESS_MS } from './EventCard';
 import { trapTab } from './focus';
 import './game.css';
@@ -31,7 +32,20 @@ const SIDE_ID = 'game-side';
 const STRIP_ID = 'game-status-strip';
 const TYPING = 'input:not([type=checkbox]), select, textarea';
 
-export function GameScreen({ side }: { side: ReactNode }) {
+/** The player's chronicle, oldest first, for the end screen. */
+function storyOf(game: GameState): StoryLine[] {
+  return chronicleView(game, 'yours')
+    .reverse()
+    .flatMap((s) => s.entries.map((e) => ({ id: e.id, season: s.season, text: e.text })));
+}
+
+export interface GameScreenProps {
+  side: ReactNode;
+  /** The end screen's New game: the title's new-game form. Without it, New game goes back to the title. */
+  onNewGame?: () => void;
+}
+
+export function GameScreen({ side, onNewGame }: GameScreenProps) {
   const game = useGame((s) => s.game);
   const pending = useGame((s) => s.pending);
   const result = useGame((s) => s.result);
@@ -42,6 +56,7 @@ export function GameScreen({ side }: { side: ReactNode }) {
   const changedTabs = useGame((s) => s.changedTabs);
   const menuOpen = useGame((s) => s.menuOpen);
   const numberKeys = useGame((s) => s.numberKeys);
+  const autosave = useGame((s) => s.autosave);
   const store = useGameStore();
   const actions = useMemo(() => {
     const now = () => store.getState();
@@ -61,12 +76,15 @@ export function GameScreen({ side }: { side: ReactNode }) {
       setMenuOpen: (open: boolean) => {
         now().setMenuOpen(open);
       },
-      setNumberKeys: (on: boolean) => {
-        now().setNumberKeys(on);
+      newGame: (input: { seed: number; name?: string }) => {
+        now().newGame(input);
+      },
+      toTitle: () => {
+        now().toTitle();
       },
     };
   }, [store]);
-  const { choose, continueOn, setTab, setChronFilter, setMenuOpen, setNumberKeys } = actions;
+  const { choose, continueOn, setTab, setChronFilter, setMenuOpen, newGame, toTitle } = actions;
 
   const player = useMemo(() => (game?.player ? playerView(game) : null), [game]);
   const season = game ? seasonLabel(game.turn, game.startYear) : null;
@@ -117,10 +135,17 @@ export function GameScreen({ side }: { side: ReactNode }) {
     if (youModal) youRef.current?.querySelector<HTMLElement>('button')?.focus();
   }, [youModal]);
 
-  // Closing the menu, however it closes, returns focus to the Menu button.
+  // Closing the menu, however it closes, returns focus to the Menu button; after a Load or an Import it goes to the
+  // loaded card's title (or its result's, or its ending's) instead.
   const wasOpen = useRef(menuOpen);
+  const loaded = useRef(false);
+  const cardCol = useRef<HTMLElement>(null);
   useEffect(() => {
-    if (wasOpen.current && !menuOpen) menuButton.current?.focus();
+    if (wasOpen.current && !menuOpen) {
+      const title = loaded.current ? cardCol.current?.querySelector<HTMLElement>('h1[tabindex="-1"]') : null;
+      (title ?? menuButton.current)?.focus();
+      loaded.current = false;
+    }
     wasOpen.current = menuOpen;
   }, [menuOpen]);
 
@@ -174,7 +199,22 @@ export function GameScreen({ side }: { side: ReactNode }) {
       />
     );
   else if (game.status !== 'playing')
-    center = <EndPlaceholder status={game.status} endText={game.lastResult?.endText ?? null} />;
+    center = (
+      <EndScreen
+        status={game.status}
+        endText={game.lastResult?.endText ?? null}
+        story={storyOf(game)}
+        seed={game.seed}
+        choices={choices}
+        season={seasonLabel(game.turn, game.startYear)}
+        viewerHref={`/?seed=${String(game.seed)}&turn=${String(game.turn)}`}
+        onNewGame={onNewGame ?? toTitle}
+        onPlayAgain={() => {
+          newGame({ seed: game.seed, name: game.player?.name ?? '' });
+        }}
+        onTitle={toTitle}
+      />
+    );
   else if (pending && season)
     center = (
       <EventCard
@@ -208,6 +248,13 @@ export function GameScreen({ side }: { side: ReactNode }) {
           if (sideOpen) closeSide();
           else openSide(TABS_BUTTON_ID);
         }}
+        autosave={
+          autosave === null || !game
+            ? null
+            : autosave.k === 'failed'
+              ? autosave
+              : { k: 'saved', season: seasonLabel(autosave.turn, game.startYear) }
+        }
       />
       {player && (
         <StatusStrip
@@ -233,6 +280,7 @@ export function GameScreen({ side }: { side: ReactNode }) {
           {player && <PlayerPanel player={player} changes={result?.changes ?? []} />}
         </aside>
         <section
+          ref={cardCol}
           className="game-col game-cardcol"
           aria-label="The card"
           inert={sheets && (sideOpen || youOpen)}
@@ -276,10 +324,8 @@ export function GameScreen({ side }: { side: ReactNode }) {
       </nav>
       {menuOpen && (
         <GameMenu
-          numberKeys={numberKeys}
-          onNumberKeys={setNumberKeys}
-          onClose={() => {
-            setMenuOpen(false);
+          onLoaded={() => {
+            loaded.current = true;
           }}
         />
       )}
