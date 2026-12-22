@@ -746,7 +746,7 @@ const recruit: EventDef[] = [
 // The mirror and the lessons are only reached by the chain: a1.carving keeps them from being drawn on their own.
 const underTheKnife: Effect[] = [
   set('a1.carving'),
-  { k: 'chronicle', text: '{player.name} of Lykos went under the Carver’s knives in Yorkton.' },
+  { k: 'chronicle', text: '{player.name} went under the Carver’s knives in Yorkton.' },
   { k: 'chain', event: 'a1.spine.06_carving_mirror' },
 ];
 
