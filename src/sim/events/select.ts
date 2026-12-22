@@ -74,7 +74,8 @@ export function eligibleOfKind(
   const out: Candidate[] = [];
   for (const id of Object.keys(events).sort()) {
     const def = events[id];
-    if (def?.kind !== kind || skip(def)) continue;
+    // A triggered card (the confrontation) is only ever shown by its trigger (exposure.ts), never drawn.
+    if (def?.kind !== kind || def.trigger !== undefined || skip(def)) continue;
     const cast = eligibleCast(state, def);
     if (cast !== null) out.push({ def, cast });
   }

@@ -3,7 +3,19 @@
 // run in, and returns messages that each start with the event id and say where in the event the problem is.
 // Errors are content that is broken or can never work; warnings are content that is probably a mistake.
 
-import { EVENT_CHOICES_MAX, EVENT_CHOICES_MIN, EVENT_ID_PATTERN, LINT_DC_MAX, LINT_DC_MIN } from '../constants';
+import {
+  EVENT_CHOICES_MAX,
+  EVENT_CHOICES_MIN,
+  EVENT_ID_PATTERN,
+  HOUSE_FLAG,
+  HOUSE_LEADER_TAG,
+  HOUSE_PROCTOR_TAG,
+  HOUSEMATE_TAG,
+  INSTITUTE_HOUSES,
+  INSTITUTE_TAG_PREFIX,
+  LINT_DC_MAX,
+  LINT_DC_MIN,
+} from '../constants';
 import type { FlagValue, GameState } from '../types';
 import { BORN_TAG } from '../world/npcs';
 import type { Condition, Effect, EventDef } from './dsl';
@@ -90,6 +102,18 @@ function effectsOf(def: EventDef): At<Effect>[] {
 
 const show = (v: FlagValue): string => JSON.stringify(v);
 
+/** The choice tag of a Red-instinct choice (ARCHITECTURE.md §9): mercy to a lowColor, mining slang. It must raise exposure. */
+export const RED_INSTINCT_TAG = 'redInstinct';
+
+/** Some effect in the list, roll branches included, matches. */
+function anyEffect(effects: readonly Effect[], match: (e: Effect) => boolean): boolean {
+  return effects.some((e) => match(e) || (e.k === 'roll' && (anyEffect(e.pass, match) || anyEffect(e.fail, match))));
+}
+
+const raisesExposure = (e: Effect): boolean => e.k === 'player' && e.field === 'exposure' && e.d > 0;
+const lowersExposureOrEnds = (e: Effect): boolean =>
+  (e.k === 'player' && e.field === 'exposure' && e.d < 0) || e.k === 'end';
+
 /** Static checks on a set of events. Pass `world` to also check location, faction and tag names. */
 export function lintEvents(defs: readonly EventDef[], world?: LintWorld): LintResult {
   const errors: string[] = [];
@@ -103,10 +127,19 @@ export function lintEvents(defs: readonly EventDef[], world?: LintWorld): LintRe
   const flagValues = new Map<string, FlagValue[]>();
   const flagsRead = new Set<string>();
   const addedTags = new Set<string>();
+  // Acts with an 'enrol' effect somewhere: a 'sort' needs the class enrolled first.
+  const enrolActs = new Set<unknown>();
   for (const def of defs) {
     for (const { node } of effectsOf(def)) {
       if (node.k === 'flag') flagValues.set(node.flag, [...(flagValues.get(node.flag) ?? []), node.v]);
       if (node.k === 'npcTag') addedTags.add(node.tag);
+      if (node.k === 'enrol') enrolActs.add(def.act);
+      if (node.k === 'sort') {
+        // The flag and tags sorting gives (institute.ts): any house, since 'drawn' is decided by the seed.
+        flagValues.set(HOUSE_FLAG, [...(flagValues.get(HOUSE_FLAG) ?? []), ...INSTITUTE_HOUSES]);
+        for (const tag of [HOUSEMATE_TAG, HOUSE_LEADER_TAG, HOUSE_PROCTOR_TAG]) addedTags.add(tag);
+        for (const house of INSTITUTE_HOUSES) addedTags.add(`${INSTITUTE_TAG_PREFIX}${house}`);
+      }
     }
     for (const { node } of conditionsOf(def)) if (node.k === 'flag') flagsRead.add(node.flag);
   }
@@ -149,7 +182,7 @@ export function lintEvents(defs: readonly EventDef[], world?: LintWorld): LintRe
         err(at, `unknown faction '${role.faction}'`);
       }
       if (npcTags) {
-        for (const tag of role.tags ?? []) {
+        for (const tag of [...(role.tags ?? []), ...(role.notTags ?? [])]) {
           if (!npcTags.has(tag)) warn(at, `no NPC has the tag '${tag}', and no event adds it`);
         }
       }
@@ -226,6 +259,11 @@ export function lintEvents(defs: readonly EventDef[], world?: LintWorld): LintRe
         case 'chain':
           if (!ids.has(e.event)) err(where, `chains to unknown event '${e.event}'`);
           break;
+        case 'sort':
+          if (!enrolActs.has(def.act) && !enrolActs.has('any')) {
+            err(where, `sorts the class, but no event of act ${String(def.act)} enrols it ({ k: 'enrol' })`);
+          }
+          break;
         case 'roll':
           if (e.pass.length === 0 && e.fail.length === 0) err(where, 'has no pass and no fail effects');
           if (!Number.isInteger(e.dc) || e.dc < LINT_DC_MIN || e.dc > LINT_DC_MAX) {
@@ -238,6 +276,18 @@ export function lintEvents(defs: readonly EventDef[], world?: LintWorld): LintRe
         default:
           break;
       }
+    }
+
+    def.choices.forEach((ch, i) => {
+      if (ch.tags?.includes(RED_INSTINCT_TAG) === true && !anyEffect(ch.effects, raisesExposure)) {
+        err(
+          `choice ${String(i + 1)}`,
+          `is tagged '${RED_INSTINCT_TAG}' but never raises exposure (needs a player exposure effect with d > 0)`,
+        );
+      }
+    });
+    if (def.trigger === 'confrontation' && !def.choices.some((ch) => anyEffect(ch.effects, lowersExposureOrEnds))) {
+      err('trigger', 'a confrontation card needs a choice that can lower exposure or end the game');
     }
 
     errors.push(...templateProblems(def));

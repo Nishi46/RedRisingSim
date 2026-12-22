@@ -42,12 +42,19 @@ export interface EventDef {
   text: string;
   /** 2..4 */
   choices: ChoiceDef[];
+  /**
+   * Never drawn as an ordinary card. 'confrontation': shown once, as a forced card, when a scene ends with exposure at
+   * CONFRONT_EXPOSURE, instead of ending the game as 'exposed' (src/sim/events/exposure.ts).
+   */
+  trigger?: 'confrontation';
 }
 
 export interface CastRole {
   color?: Color[];
   /** The NPC must have every one of these tags. */
   tags?: string[];
+  /** The NPC must have none of these tags: `notTags: ['housemate']` is someone outside the player's house. */
+  notTags?: string[];
   faction?: FacId;
   sameLocationAsPlayer?: boolean;
   /** Inclusive range of opinionOfPlayer. */
@@ -63,6 +70,8 @@ export interface ChoiceDef {
   effects: Effect[];
   /** Shown after choosing. */
   resultText?: string;
+  /** Content tags the lint checks, e.g. 'redInstinct' (the choice must raise exposure). */
+  tags?: string[];
 }
 
 export type Condition =
@@ -105,7 +114,11 @@ export type Effect =
   | { k: 'chronicle'; text: string; scope?: 'world' | 'player' }
   | { k: 'setAct'; act: 2 | 3 }
   | { k: 'carve'; presentAs: Color }
-  | { k: 'end'; status: EndStatus; text: string };
+  | { k: 'end'; status: EndStatus; text: string }
+  /** Act 2 arrival: the player and the living 542nd class go to the Institute; Ares learns the secret (institute.ts). */
+  | { k: 'enrol' }
+  /** The first trial: sorts the enrolled class into houses, the player into this one ('drawn': the seed's third). */
+  | { k: 'sort'; house: 'mars' | 'minerva' | 'drawn' };
 
 /** What conditions and effects of one card are evaluated against: the card's bound roles. */
 export interface EventContext {

@@ -4,13 +4,13 @@
 // same next state. The rendered result of the choice is kept in state.lastResult (see CardResult).
 
 import { produce } from 'immer';
-import { CARDS_PER_SEASON_MAX, MAX_IDLE_SEASONS } from '../constants';
+import { CARDS_PER_SEASON_MAX, CONFRONT_EXPOSURE, MAX_IDLE_SEASONS } from '../constants';
 import type { GameState, GameStatus, PendingEvent } from '../types';
-import { worldTick } from '../world/tick';
 import { evaluateAll, requirePlayer } from './conditions';
 import { describeCondition } from './describe';
 import type { ChoiceDef, EventContext, EventDef } from './dsl';
 import { applyEffects, newResolution, oddsWord } from './effects';
+import { clearConfronted, confrontationCard, CONFRONTED_FLAG, gameTick, noteSuspicion } from './exposure';
 import { lookupEvent, type EventRegistry } from './registry';
 import { castAndCheck, drawCard, eligibleOfKind, pendingFor, pickWeighted } from './select';
 import { render } from './template';
@@ -62,8 +62,14 @@ export function advance(state: GameState, input: { choice: number }, events: Eve
   }
 
   const out = newResolution();
+  const exposureBefore = requirePlayer(state, 'advance').exposure;
   const resolved = produce(state, (draft) => {
     applyEffects(draft, choice.effects, ctx, out);
+    noteSuspicion(draft, exposureBefore, {
+      refs: Object.values(ctx.cast).sort(),
+      causes: [...draft.chronicle.slice(state.chronicle.length).map((e) => e.id), ...(ctx.causes ?? [])],
+      tags: [`event:${def.id}`],
+    });
     draft.pending = null;
     draft.lastResult = {
       event: def.id,
@@ -81,14 +87,20 @@ export function advance(state: GameState, input: { choice: number }, events: Eve
   // when the scene's last card resolves, so a scene can give the player a last chance (§9).
   if (out.end) return resolved;
   if (out.chain !== null) return drawChain(resolved, events, out.chain, def.id);
-  const ended = endStatus(resolved);
-  if (ended !== null) return { ...resolved, status: ended };
-
-  if (resolved.seasonCards < CARDS_PER_SEASON_MAX) {
-    const second = drawWorldReaction(resolved, events, resolved.seasonCards + 1);
-    if (second !== null) return show(resolved, second, true);
+  const checked = clearConfronted(resolved);
+  const ended = endStatus(checked);
+  // Exposure at the top brings the confrontation once, as a last chance, before it ends the game (ticket 5.1).
+  const confrontation = ended === 'exposed' ? confrontationCard(checked, events) : null;
+  if (confrontation !== null) {
+    return show({ ...checked, flags: { ...checked.flags, [CONFRONTED_FLAG]: true } }, confrontation, false);
   }
-  return drawSeasonOpener(worldTick(resolved), events);
+  if (ended !== null) return { ...checked, status: ended };
+
+  if (checked.seasonCards < CARDS_PER_SEASON_MAX) {
+    const second = drawWorldReaction(checked, events, checked.seasonCards + 1);
+    if (second !== null) return show(checked, second, true);
+  }
+  return drawSeasonOpener(gameTick(checked), events);
 }
 
 /** The waiting card as the UI shows it, or null when there is none. */
@@ -123,11 +135,11 @@ function firstFailing(state: GameState, choice: ChoiceDef, ctx: EventContext): s
   return failed === undefined ? null : describeCondition(state, failed, ctx.cast);
 }
 
-/** health 0 → dead, exposure 100 → exposed, morale 0 → broken; null while the player holds. */
+/** health 0 → dead, exposure CONFRONT_EXPOSURE → exposed, morale 0 → broken; null while the player holds. */
 function endStatus(state: GameState): GameStatus | null {
   const p = requirePlayer(state, 'end-state check');
   if (p.health <= 0) return 'dead';
-  if (p.exposure >= 100) return 'exposed';
+  if (p.exposure >= CONFRONT_EXPOSURE) return 'exposed';
   if (p.morale <= 0) return 'broken';
   return null;
 }
@@ -171,6 +183,6 @@ function drawSeasonOpener(state: GameState, events: EventRegistry): GameState {
           'the content needs an ambient card that is always eligible',
       );
     }
-    s = worldTick(s);
+    s = gameTick(s);
   }
 }

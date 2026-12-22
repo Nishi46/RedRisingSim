@@ -23,6 +23,7 @@ import type { EndStatus, EntityId, GameState, Location, LocId, Npc } from '../ty
 import { clamp } from '../world/helpers';
 import { requirePlayer, resolveLoc } from './conditions';
 import type { Effect, EventContext } from './dsl';
+import { enrol, sortClass } from './institute';
 import { render } from './template';
 
 /** What applying a choice's effects produced, beyond the state itself. */
@@ -144,6 +145,12 @@ function applyOne(draft: GameState, e: Effect, ctx: EventContext, out: Resolutio
     case 'end':
       draft.status = e.status;
       out.end = { status: e.status, text: e.text };
+      return;
+    case 'enrol':
+      enrol(draft, ctx);
+      return;
+    case 'sort':
+      sortClass(draft, e.house, ctx);
       return;
   }
 }

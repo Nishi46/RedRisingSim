@@ -422,6 +422,8 @@ type Effect =
 - At 50+, "Suspicion" world events unlock. At 100, a confrontation event fires as a last chance; failing it means `end: exposed`.
 - Bearing rolls are the main defense; Cunning rolls let you shift suspicion onto others.
 
+**As built (ticket 5.1):** `src/sim/events/exposure.ts`. The game turn ticks the world with `gameTick` (the world tick, then the loose keepers' drift: `EXPOSURE_PER_LOOSE_KEEPER` each below `KEEPER_SAFE_OPINION`, only while passing in Act 2+); the world-only tick never drifts. Crossing `SUSPICION_EXPOSURE` upward (drift or a card) writes a `suspicion` chronicle event; at `CONFRONT_EXPOSURE` the scene's end shows the first eligible `trigger: 'confrontation'` card once (flag `exposure.confronted`, cleared when exposure drops below 100) before ending as `exposed`; dead still comes first. Triggered cards are never drawn normally. Content lint: a `redInstinct`-tagged choice must raise exposure; a confrontation card needs a choice that lowers exposure or ends the game.
+
 ---
 
 ## 10. The Living World Viewer (built first)
@@ -672,7 +674,7 @@ Estimates assume evenings/weekends, solo. Each ticket is roughly one PR.
 | # | Ticket | Done when |
 |---|---|---|
 | 5.1 | Exposure mechanic + `knowsSecret` drift + suspicion world events | Unit tests for exposure sources; 100 triggers confrontation |
-| 5.2 | Institute cohort generation (rivals, allies with house ties) | Deterministic cohort per seed |
+| 5.2 | Institute cohort generation (rivals, allies with house ties) | Deterministic cohort per seed. *As built:* effects `enrol` and `sort` (`src/sim/events/institute.ts`, numbers and the twelve houses in `constants.ts`, Bacchus dropped from the bible's thirteen). Sorting draws from the `institute` stream at turn 0, so a seed sorts its class the same way whatever season the player arrives; canon students go to their canon houses, generated ones fill the player's house to `MIN_HOUSEMATES` and spread at random. Tags `inst-<house>`, `housemate`, `house-leader`, `house-proctor`; flag `a2.house`; a cast role's `notTags` excludes. See CONTENT_GUIDE § The Institute |
 | 5.3 | Act 2 spine (7 beats) | Scripted test reaches placement |
 | 5.4 | Act 2 ambient (~25) | Soak: Act 2 averages 15–25 turns; exposure deaths 10–30% of runs |
 | 5.5 | MVP ending screen + run summary | **Milestone:** full Acts 1–2 run, 30–45 min |

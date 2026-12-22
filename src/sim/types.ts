@@ -224,7 +224,9 @@ export type WorldEventType =
   // viewer (Phase 2)
   | 'intervention'
   // game layer: a line of the player's own story, or a change the player made to the world
-  | 'story';
+  | 'story'
+  // game layer: exposure crossed SUSPICION_EXPOSURE while the player passes (ticket 5.1)
+  | 'suspicion';
 
 /** A number that changed, recorded on the event that changed it. */
 export interface Delta {

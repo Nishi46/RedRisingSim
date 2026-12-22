@@ -366,3 +366,41 @@ describe('lintWorldOf', () => {
     expect(w.npcTags).toEqual([...tags].sort());
   });
 });
+
+describe('lintEvents: the Institute cohort (enrol, sort)', () => {
+  const enrolCard = withEffects([{ k: 'enrol' }], { id: 'a2.spine.01_arrival', act: 2 });
+  const sortCard = withEffects([{ k: 'sort', house: 'drawn' }], { id: 'a2.spine.02_sorting', act: 2 });
+
+  it('flags a sort with no enrol in its act', () => {
+    expect(errorsOf([sortCard])).toEqual([
+      "a2.spine.02_sorting: choice 1 effect 1 (sort): sorts the class, but no event of act 2 enrols it ({ k: 'enrol' })",
+    ]);
+    expect(errorsOf([withEffects([{ k: 'enrol' }], { id: 'a1.test.enrol' }), sortCard])).toHaveLength(1);
+  });
+
+  it('accepts a sort when its act, or any act, enrols the class', () => {
+    expect(lintEvents([enrolCard, sortCard], world)).toEqual({ errors: [], warnings: [] });
+    const anyAct = withEffects([{ k: 'enrol' }], { id: 'any.test.enrol', act: 'any' });
+    expect(errorsOf([anyAct, sortCard])).toEqual([]);
+  });
+
+  it('knows the tags and the house flag sorting gives', () => {
+    const cast = withEffects([], {
+      id: 'a2.spine.03_factions',
+      act: 2,
+      kind: 'spine',
+      conditions: [{ k: 'flag', flag: 'a2.house', op: '==', v: 'pluto' }],
+      cast: {
+        mate: { tags: ['housemate', 'inst-mars'] },
+        rival: { tags: ['house-leader'], notTags: ['housemate'] },
+        proctor: { tags: ['house-proctor'] },
+      },
+    });
+    expect(lintEvents([enrolCard, sortCard, cast], world)).toEqual({ errors: [], warnings: [] });
+    expect(warningsOf([cast], world)).toEqual(
+      expect.arrayContaining([
+        "a2.spine.03_factions: cast role 'rival': no NPC has the tag 'housemate', and no event adds it",
+      ]),
+    );
+  });
+});

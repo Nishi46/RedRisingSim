@@ -25,6 +25,7 @@ export function castCandidates(state: GameState, role: CastRole, taken: Iterable
     if (!npc?.alive || takenSet.has(id)) continue;
     if (role.color && !role.color.includes(npc.color)) continue;
     if (role.tags && !role.tags.every((t) => npc.tags.includes(t))) continue;
+    if (role.notTags?.some((t) => npc.tags.includes(t))) continue;
     if (role.faction !== undefined && npc.faction !== role.faction) continue;
     if (role.sameLocationAsPlayer && npc.location !== player?.location) continue;
     if (role.opinion && (npc.opinionOfPlayer < role.opinion[0] || npc.opinionOfPlayer > role.opinion[1])) continue;

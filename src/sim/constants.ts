@@ -389,3 +389,78 @@ export const DEATH_WORDS: readonly (readonly [match: string, word: string])[] = 
   ['fell in the fighting', 'fell in battle'],
   ['old age', 'old age'],
 ];
+
+// ---- Act 2: the Institute cohort (ticket 5.2, docs/ACT2_STORY.md, effects 'enrol' and 'sort') ----
+/** Where the 542nd class spends its Institute year. */
+export const INSTITUTE_LOCATION = 'loc_institute' as const;
+/** The NPC tag of the player's class, canon heirs and generated Golds alike (content/npcs.ts, content/names.ts). */
+export const COHORT_TAG = '542nd-class';
+/** The NPC tag of Ares (Fitchner): he knows the player's secret from the day the class gathers. */
+export const ARES_TAG = 'ares';
+/** Ares's opinion of the player at enrolment: above the exposure drift's threshold, so he keeps the secret. */
+export const ARES_STARTING_OPINION = 60;
+/**
+ * The Institute's twelve houses. WORLD_BIBLE names thirteen; Bacchus is left out: Mars, Minerva and Pluto are canon
+ * houses of the 542nd, and of the rest Bacchus is the only one outside Rome's twelve Dii Consentes.
+ */
+export const INSTITUTE_HOUSES = [
+  'apollo',
+  'ceres',
+  'diana',
+  'juno',
+  'jupiter',
+  'mars',
+  'mercury',
+  'minerva',
+  'neptune',
+  'pluto',
+  'venus',
+  'vulcan',
+] as const;
+export type InstituteHouse = (typeof INSTITUTE_HOUSES)[number];
+/** The two houses the first trial always offers; the third is drawn per seed from the others. */
+export const SORT_FIXED_HOUSES: readonly InstituteHouse[] = ['mars', 'minerva'];
+/** The house Ares is Proctor of (WORLD_BIBLE: Fitchner is Proctor of Mars). */
+export const ARES_HOUSE: InstituteHouse = 'mars';
+/** Canon students' houses (WORLD_BIBLE §7); every other class member is sorted by the seed. */
+export const CANON_INSTITUTE_HOUSE: Readonly<Record<string, InstituteHouse>> = {
+  npc_cassius: 'mars',
+  npc_julian: 'mars',
+  npc_sevro: 'mars',
+  npc_titus: 'mars',
+  npc_antonia: 'mars',
+  npc_roque: 'mars',
+  npc_tactus: 'mars',
+  npc_virginia: 'minerva',
+  npc_pax: 'minerva',
+  npc_adrius: 'pluto',
+};
+/** Sorting fills the player's house with generated students until it has at least this many living housemates. */
+export const MIN_HOUSEMATES = 4;
+/** Every sorted student and Proctor gets INSTITUTE_TAG_PREFIX + house, e.g. 'inst-mars'. */
+export const INSTITUTE_TAG_PREFIX = 'inst-';
+/** The player's housemates. */
+export const HOUSEMATE_TAG = 'housemate';
+/** Each house's leader: its most ambitious student (ties to the lowest id). */
+export const HOUSE_LEADER_TAG = 'house-leader';
+/** A Proctor of the Institute, and the Proctor of the player's house. */
+export const PROCTOR_TAG = 'proctor';
+export const HOUSE_PROCTOR_TAG = 'house-proctor';
+/** A generated Proctor's age, loyalty and ambition ranges, inclusive. */
+export const PROCTOR_AGE = [40, 60] as const;
+export const PROCTOR_LOYALTY = [40, 80] as const;
+export const PROCTOR_AMBITION = [30, 70] as const;
+/** The flag 'sort' sets to the player's house name. */
+export const HOUSE_FLAG = 'a2.house';
+
+// ---- Exposure (ticket 5.1, ARCHITECTURE.md §9; src/sim/events/exposure.ts) ----
+/** An NPC who knows the player's secret keeps it at this opinion of the player or above; below it they talk. */
+export const KEEPER_SAFE_OPINION = 50;
+/** Exposure each loose keeper adds every season the world ticks while the player is passing (Act 2+). */
+export const EXPOSURE_PER_LOOSE_KEEPER = 1;
+/** Exposure crossing this upward writes a 'suspicion' event, which suspicion cards answer (`happened: suspicion`). */
+export const SUSPICION_EXPOSURE = 50;
+/** Exposure at which the scene's end brings the confrontation card, or ends the game as 'exposed' if there is none. */
+export const CONFRONT_EXPOSURE = 100;
+/** Where a passed confrontation leaves exposure: content sets it with a `player exposure` effect. */
+export const CONFRONT_RESET = 70;

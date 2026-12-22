@@ -37,7 +37,8 @@ Kieran, Narol and the rest of *his* family. Use them only when the card is about
 | `conditions` | All must hold for the card to be eligible. |
 | `title` | The card's heading. May use template variables. |
 | `text` | The card's body. May use template variables. |
-| `choices` | 2 to 4 options. Each is `{ label, requires?, effects, resultText? }`. |
+| `choices` | 2 to 4 options. Each is `{ label, requires?, effects, resultText?, tags? }`. |
+| `trigger` | `'confrontation'`: never drawn as an ordinary card; shown once, forced, when exposure reaches 100. See *Exposure*. |
 
 A choice:
 
@@ -45,6 +46,8 @@ A choice:
 - `requires`: conditions. If one fails, the choice is shown but disabled, with the reason.
 - `effects`: what happens, applied in order.
 - `resultText`: shown after the player picks it.
+- `tags`: content tags the linter checks. `'redInstinct'` marks a choice where the Red shows through (mercy to a
+  lowColor, mining slang, flinching at Gold cruelty); it must raise exposure.
 
 ## How a card is picked
 
@@ -72,6 +75,16 @@ How the season plays out (`src/sim/events/advance.ts`):
   bug). Every act needs ambient cards that can almost always fire.
 - What the player reads after choosing (`resultText`, roll texts, the end text) is in `state.lastResult`.
 
+### Exposure (Act 2+, `src/sim/events/exposure.ts`)
+
+While the player passes (Act 2 or later, Carved), each season every living NPC who `knowsSecret` and has an opinion
+of the player below 50 adds 1 exposure. When exposure crosses 50 upward, from that drift or from a card, the chronicle
+gets a **`suspicion`** event ("Whispers follow … through the Institute."), so suspicion cards can use
+`{ k: 'happened', type: 'suspicion' }`. When a scene ends with exposure at 100, the first eligible card with
+`trigger: 'confrontation'` is shown instead of the ending; its choices decide (drop exposure to `CONFRONT_RESET`, 70,
+or `end: exposed`). It comes once per time exposure reaches 100; if there is none, or it has already come and exposure
+is still 100, the game ends as `exposed`. Health 0 still ends the game as `dead` first.
+
 ## Template variables
 
 `title`, `text`, choice `label` and `resultText`, roll `passText` and `failText`, and the `text` of `chronicle` and
@@ -95,6 +108,7 @@ when the text is shown. A brace that isn't part of a variable is an error. Don't
 |---|---|
 | `color: ['red', 'pink']` | be one of these Colors. |
 | `tags: ['sons-cell']` | have every one of these tags. |
+| `notTags: ['housemate']` | have none of these tags. |
 | `faction: 'fac_augustus'` | belong to this faction. |
 | `sameLocationAsPlayer: true` | be where the player is. |
 | `opinion: [20, 100]` | have an opinion of the player in this range, inclusive. |
@@ -154,6 +168,8 @@ Every effect kind, with an example:
 | `chronicle` | `{ k: 'chronicle', text: '{friend.name} sang at the gallows.', scope: 'world' }` | writes a line to the chronicle. `scope` is `'player'` (default) or `'world'`. |
 | `setAct` | `{ k: 'setAct', act: 2 }` | moves the game to Act 2 or 3. |
 | `carve` | `{ k: 'carve', presentAs: 'gold' }` | the Carving: the player now presents as this Color. |
+| `enrol` | `{ k: 'enrol' }` | Act 2 arrival; see *The Institute*. |
+| `sort` | `{ k: 'sort', house: 'drawn' }` | the first trial sorts the class; see *The Institute*. |
 | `end` | `{ k: 'end', status: 'dead', text: 'The mine takes you.' }` | ends the game: `won`, `dead`, `exposed`, `broken` or `quiet` (the player turns away from the fight and lives out their life: an ending, not a defeat). |
 
 `kill.cause` is the rest of the sentence after the NPC's name, with no name and no capital: `'was crushed in the
@@ -193,6 +209,33 @@ Flags are the story's memory. Name them with the act and what they record, in th
 
 Every flag that is set should be read somewhere, and every flag read should be set somewhere.
 
+## The Institute (Act 2)
+
+Two effects set up the player's class (`src/sim/events/institute.ts`, numbers in `constants.ts`):
+
+- `{ k: 'enrol' }` moves the player and every living NPC tagged `'542nd-class'` (the canon heirs and the twelve
+  generated Golds) to `loc_institute`, and tells Ares (tag `'ares'`, Fitchner) the player's secret at opinion 60. It
+  writes one world line to the chronicle. Applied again it changes nothing (Ares's opinion is set only the first time).
+- `{ k: 'sort', house: 'mars' | 'minerva' | 'drawn' }` sorts the whole living class into the twelve houses and the player
+  into `house`. `'drawn'` is the seed's third house, never Mars or Minerva. Canon students go to their canon houses
+  (Cassius, Julian, Sevro, Titus, Antonia, Roque, Tactus to Mars; Mustang and Pax to Minerva; the Jackal to Pluto);
+  generated ones fill the player's house to at least 4 living housemates and spread over the rest by the seed, the same
+  way whatever season it happens. It sorts once: a second `sort` does nothing. It needs an `enrol` earlier in the act,
+  which the linter checks.
+
+What `sort` leaves behind, for casting and conditions:
+
+| Tag or flag | On |
+|---|---|
+| `inst-mars`, `inst-pluto`, … | every sorted student, and Fitchner (`inst-mars`, always) |
+| `housemate` | the player's living housemates |
+| `house-leader` | each house's leader: a canon heir if it has one, then the most ambitious |
+| `house-proctor` | the Proctor of the player's house: Fitchner in Mars, otherwise a new Gold Proctor (tags `proctor`, `inst-<house>`) |
+| flag `a2.house` | the player's house: `'mars'`, `'minerva'`, … |
+
+So "a housemate" is `{ tags: ['housemate'] }` and "the leader of another house" is
+`{ tags: ['house-leader'], notTags: ['housemate'] }`. To name a house in text, branch on the `a2.house` flag.
+
 ## unique, cooldown, weight, weightMods
 
 - Spine beats: `unique: true`. Gate them with `turn` and the previous beat's flag.
@@ -220,6 +263,9 @@ Errors:
 - a role used in an `opinion`, `npcTag`, `kill` or `reveal` effect or a `cast` condition that isn't in `cast`;
 - a roll with no pass and no fail effects, or a `dc` that isn't a whole number from 2 to 20;
 - a location or faction id the world doesn't have (`loc`, `move`, `rep`, `faction`, `happened.at`, a role's `faction`);
+- a `sort` with no `enrol` in an event of the same act (or `'any'`);
+- a choice tagged `'redInstinct'` with no `player exposure` effect with `d` above 0 (roll branches count);
+- a `trigger: 'confrontation'` card with no choice that can lower exposure or `end` the game;
 - a spine card that needs a flag (`flag` with no op, or `==` a value) that no event ever sets (to that value), so the
   spine can't go on. Only conditions that must hold count: top-level ones and those inside `all`.
 

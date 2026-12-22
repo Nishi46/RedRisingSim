@@ -1,0 +1,106 @@
+// Exposure (ticket 5.1, ARCHITECTURE.md §9). While the player passes (Act 2+, Carved), everyone who knows the secret
+// and doesn't like the player enough talks a little every season; exposure crossing SUSPICION_EXPOSURE writes a
+// 'suspicion' event that suspicion cards answer; at CONFRONT_EXPOSURE the confrontation card comes once as a last
+// chance before the game ends as 'exposed'. The drift runs in the game turn only (gameTick), never in the world-only
+// tick, so world runs (and the golden snapshot) don't change.
+
+import { produce } from 'immer';
+import { emit, findCause } from '../chronicle';
+import {
+  CONFRONT_EXPOSURE,
+  EXPOSURE_PER_LOOSE_KEEPER,
+  KEEPER_SAFE_OPINION,
+  PLAYER_METER_MAX,
+  PLAYER_METER_MIN,
+  SUSPICION_EXPOSURE,
+} from '../constants';
+import type { EntityId, EventId, GameState, NpcId, PendingEvent } from '../types';
+import { clamp, sortedIds } from '../world/helpers';
+import { worldTick } from '../world/tick';
+import type { EventDef } from './dsl';
+import type { EventRegistry } from './registry';
+import { eligibleCast, pendingFor } from './select';
+
+/** Set while the confrontation has been shown and exposure hasn't dropped below CONFRONT_EXPOSURE since. */
+export const CONFRONTED_FLAG = 'exposure.confronted';
+
+/** The player is passing: Act 2 or later, and presenting as a Color other than their own. */
+export function isPassing(state: GameState): boolean {
+  const p = state.player;
+  return p !== null && state.act >= 2 && p.presentedColor !== p.trueColor;
+}
+
+/** Living NPCs who know the secret and think less of the player than KEEPER_SAFE_OPINION, in id order. */
+export function looseKeepers(state: GameState): NpcId[] {
+  return sortedIds(state.npcs).filter((id) => {
+    const npc = state.npcs[id];
+    return npc?.alive === true && npc.knowsSecret && npc.opinionOfPlayer < KEEPER_SAFE_OPINION;
+  });
+}
+
+/** One season's talk: EXPOSURE_PER_LOOSE_KEEPER per loose keeper, while the player passes. */
+export function driftExposure(draft: GameState): void {
+  const p = draft.player;
+  if (p === null || !isPassing(draft)) return;
+  const keepers = looseKeepers(draft);
+  if (keepers.length === 0) return;
+  const before = p.exposure;
+  p.exposure = clamp(before + keepers.length * EXPOSURE_PER_LOOSE_KEEPER, PLAYER_METER_MIN, PLAYER_METER_MAX);
+  const causes = keepers.map((id) => findCause(draft, id, 'story'));
+  noteSuspicion(draft, before, { refs: keepers, causes });
+}
+
+/** The world tick of the game turn: the world's season, then the secret-keepers' drift. */
+export function gameTick(state: GameState): GameState {
+  return produce(worldTick(state), driftExposure);
+}
+
+/**
+ * Writes the 'suspicion' event when exposure has just crossed SUSPICION_EXPOSURE upward from `before` while the
+ * player passes. Its refs are the player's location and `by.refs` (who pushed it); returns its id, or null.
+ */
+export function noteSuspicion(
+  draft: GameState,
+  before: number,
+  by: { refs: EntityId[]; causes: (EventId | null)[]; tags?: string[] },
+): EventId | null {
+  const p = draft.player;
+  if (p === null || !isPassing(draft)) return null;
+  if (!(before < SUSPICION_EXPOSURE && p.exposure >= SUSPICION_EXPOSURE)) return null;
+  const place = draft.world.locations[p.location]?.name ?? p.location;
+  return emit(draft, {
+    type: 'suspicion',
+    scope: 'player',
+    text: `Whispers follow ${p.name} through ${place.replace(/^The /, 'the ')}.`,
+    refs: [p.location, ...by.refs],
+    causes: by.causes,
+    tags: by.tags ?? [],
+  });
+}
+
+/** Exposure has reached CONFRONT_EXPOSURE. */
+export function atConfrontation(state: GameState): boolean {
+  return (state.player?.exposure ?? 0) >= CONFRONT_EXPOSURE;
+}
+
+/** Forgets that the confrontation was shown once exposure is below CONFRONT_EXPOSURE again. */
+export function clearConfronted(state: GameState): GameState {
+  if (atConfrontation(state) || !(CONFRONTED_FLAG in state.flags)) return state;
+  const flags = Object.fromEntries(Object.entries(state.flags).filter(([name]) => name !== CONFRONTED_FLAG));
+  return { ...state, flags };
+}
+
+/**
+ * The confrontation card to show now (the first eligible card with trigger 'confrontation', in id order), or null
+ * when exposure is below CONFRONT_EXPOSURE, none is eligible, or it was already shown at this height.
+ */
+export function confrontationCard(state: GameState, events: EventRegistry): PendingEvent | null {
+  if (!atConfrontation(state) || state.flags[CONFRONTED_FLAG] === true) return null;
+  for (const id of Object.keys(events).sort()) {
+    const def: EventDef | undefined = events[id];
+    if (def?.trigger !== 'confrontation') continue;
+    const cast = eligibleCast(state, def);
+    if (cast !== null) return pendingFor(state, def, cast);
+  }
+  return null;
+}

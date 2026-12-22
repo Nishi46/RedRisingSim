@@ -1,7 +1,7 @@
 // Seeded randomness (ARCHITECTURE.md §5). Nothing in src/sim may use Math.random: every draw comes from a stream
 // derived from (seed, turn, stream name), so adding a roll in one system never shifts another system's numbers.
 
-export type StreamName = 'worldgen' | 'economy' | 'society' | 'factionAI' | 'war' | 'npcs' | 'events';
+export type StreamName = 'worldgen' | 'economy' | 'society' | 'factionAI' | 'war' | 'npcs' | 'events' | 'institute';
 
 export interface Rng {
   /** Float in [0, 1). */

@@ -258,6 +258,7 @@ const TAGS: Record<WorldEventType, readonly [tag: string, tone: string]> = {
   succession: ['succession', 'neutral'],
   intervention: ['hand of fate', 'neutral'],
   story: ['you', 'story'],
+  suspicion: ['suspicion', 'story'],
 };
 
 function entry(e: WorldEvent): ChronEntry {
