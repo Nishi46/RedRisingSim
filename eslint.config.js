@@ -103,4 +103,47 @@ export default tseslint.config(
       'no-restricted-imports': ['error', { patterns: [SIM_DEEP_IMPORT] }],
     },
   },
+
+  // The game layers (ARCHITECTURE.md §10b): ui → store → sim. The store is plain TypeScript, testable without React.
+  {
+    files: ['src/store/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['react', 'react-*', 'react/*', 'react-dom', 'react-dom/*'],
+              message: 'src/store must not depend on React.',
+            },
+            {
+              group: ['**/ui', '**/ui/*', '**/viewer', '**/viewer/*'],
+              message: 'src/store sits under the UI: ui → store → sim.',
+            },
+            THREE_OUTSIDE_SCENE,
+            SIM_DEEP_IMPORT,
+          ],
+        },
+      ],
+    },
+  },
+  // The game UI shares only the viewer's token styles, never its code.
+  {
+    files: ['src/ui/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '(^|/)viewer(/(?!styles/)|$)',
+              message: 'src/ui may import from src/viewer only its shared styles (src/viewer/styles).',
+            },
+            THREE_OUTSIDE_SCENE,
+            SIM_DEEP_IMPORT,
+          ],
+        },
+      ],
+    },
+  },
 );

@@ -1,0 +1,371 @@
+import { produce } from 'immer';
+import { describe, expect, it } from 'vitest';
+import { canonContent, lykosRed } from '../../src/content';
+import { events } from '../../src/content/events';
+import {
+  advance,
+  buildRegistry,
+  changedTabs,
+  chronicleView,
+  getPending,
+  housesView,
+  meanwhile,
+  newGame,
+  peopleView,
+  playerView,
+  resultChanges,
+  startGame,
+  storySince,
+  visibleWorld,
+  type FacId,
+  type GameState,
+  type LocId,
+  type NpcId,
+  type WorldEvent,
+} from '../../src/sim';
+import {
+  MEANWHILE_MAX_LINES,
+  OPINION_COLD_MAX,
+  OPINION_DEVOTED_MIN,
+  OPINION_HOSTILE_MAX,
+  OPINION_WARM_MIN,
+  PLAYER_FAMILY_TAG,
+  POWER_WORDS,
+  REPUTATION_KNOWN_MIN,
+  RIOT_UNREST,
+  UNREST_QUIET_BELOW,
+  UNREST_UNEASY_BELOW,
+} from '../../src/sim/constants';
+import { opinionWord, powerWord, reputationWord, unrestBand } from '../../src/sim/selectors';
+import { gameState } from '../fixtures/game';
+
+/** The fixture game with the family tagged the way content tags the player's family. */
+const fixture = (mutate?: (draft: GameState) => void): GameState =>
+  gameState((d) => {
+    for (const id of ['npc_mara', 'npc_tobin'] as const) d.npcs[id]?.tags.push(PLAYER_FAMILY_TAG);
+    mutate?.(d);
+  });
+
+const must = <T>(v: T | null | undefined, what: string): T => {
+  if (v === null || v === undefined) throw new Error(`fixture has no ${what}`);
+  return v;
+};
+const pl = (s: GameState) => must(s.player, 'player');
+const npc = (s: GameState, id: NpcId) => must(s.npcs[id], id);
+const loc = (s: GameState, id: LocId) => must(s.world.locations[id], id);
+const fac = (s: GameState, id: FacId) => must(s.world.factions[id], id);
+
+let seq = 1000;
+const event = (e: Partial<WorldEvent> & Pick<WorldEvent, 'type' | 'text'>): WorldEvent => ({
+  id: `we_${String(seq++)}`,
+  turn: 0,
+  scope: 'world',
+  refs: [],
+  causes: [],
+  deltas: [],
+  tags: [],
+  ...e,
+});
+
+const registry = buildRegistry(events);
+const seed42 = (): GameState => startGame(newGame({ seed: 42, content: canonContent, player: lykosRed }), registry);
+
+describe('words', () => {
+  it('bands unrest at the cut-offs, with riot from RIOT_UNREST and revolt from an active revolt', () => {
+    const s = fixture();
+    const at = (unrest: number) => unrestBand(s, { ...loc(s, 'loc_lykos'), unrest });
+    expect(at(UNREST_QUIET_BELOW - 1)).toBe('quiet');
+    expect(at(UNREST_QUIET_BELOW)).toBe('uneasy');
+    expect(at(UNREST_UNEASY_BELOW)).toBe('restless');
+    expect(at(RIOT_UNREST - 0.1)).toBe('restless');
+    expect(at(RIOT_UNREST)).toBe('rioting');
+    const revolt = fixture((d) => {
+      d.world.conflicts.push({
+        id: 'cfl_1',
+        kind: 'revolt',
+        attacker: 'fac_sons',
+        defender: 'fac_augustus',
+        target: 'loc_lykos',
+        startedTurn: 0,
+        defenderLossStreak: 0,
+        origin: 'we_1',
+      });
+    });
+    expect(unrestBand(revolt, { ...loc(revolt, 'loc_lykos'), unrest: 0 })).toBe('in revolt');
+  });
+
+  it('words opinions, power and reputation from the constants', () => {
+    expect(opinionWord(OPINION_DEVOTED_MIN)).toBe('devoted');
+    expect(opinionWord(OPINION_DEVOTED_MIN - 1)).toBe('warm');
+    expect(opinionWord(OPINION_WARM_MIN)).toBe('warm');
+    expect(opinionWord(OPINION_WARM_MIN - 1)).toBe('neutral');
+    expect(opinionWord(OPINION_COLD_MAX + 1)).toBe('neutral');
+    expect(opinionWord(OPINION_COLD_MAX)).toBe('cold');
+    expect(opinionWord(OPINION_HOSTILE_MAX)).toBe('hostile');
+    for (const p of POWER_WORDS) expect(powerWord(p.min)).toBe(p.word);
+    expect(powerWord((POWER_WORDS.at(-1)?.min ?? 0) - 1)).toBe('broken');
+    expect(reputationWord(1)).toBe('noticed');
+    expect(reputationWord(REPUTATION_KNOWN_MIN)).toBe('a name');
+    expect(reputationWord(-1)).toBe('watched');
+  });
+});
+
+describe('playerView', () => {
+  it('shows the player, their reputation sorted by size, and no exposure in Act 1', () => {
+    const s = fixture((d) => {
+      pl(d).reputation = { fac_sons: 10, fac_augustus: -25, fac_bellona: 0 };
+    });
+    const v = playerView(s);
+    expect(v.name).toBe('Ash of Lykos');
+    expect(v.location).toEqual({ id: 'loc_lykos', name: 'Lykos' });
+    expect(v.passing).toBe(false);
+    expect(v.exposure).toBeNull();
+    expect(v.reputation.map((r) => [r.faction.id, r.value])).toEqual([
+      ['fac_augustus', -25],
+      ['fac_sons', 10],
+    ]);
+  });
+
+  it('shows exposure from Act 2 and passing after the Carving', () => {
+    const s = fixture((d) => {
+      d.act = 2;
+      pl(d).presentedColor = 'gold';
+      pl(d).exposure = 12;
+    });
+    const v = playerView(s);
+    expect(v.exposure).toBe(12);
+    expect(v.passing).toBe(true);
+    expect(v.affiliation).toBeNull();
+  });
+
+  it("names the player's clan from their family in the canon world", () => {
+    expect(playerView(seed42()).affiliation).toBe('Clan Omicron');
+  });
+});
+
+describe('visibleWorld', () => {
+  it('is exact where the player is and rumour everywhere else, sorted by id', () => {
+    const s = fixture();
+    const w = visibleWorld(s);
+    const lykos = loc(s, 'loc_lykos');
+    expect(w.here.location.id).toBe('loc_lykos');
+    expect(w.here.unrest).toBe(Math.round(lykos.unrest));
+    expect(w.here.garrison).toBe(lykos.garrison);
+    expect(w.here.he3).toEqual({ shipped: 0, quota: 100, short: false });
+    expect(w.been).toEqual([]);
+    expect(w.rumours.map((r) => r.location.id)).toEqual(['loc_luna', 'loc_olympia', 'loc_phobos']);
+    expect(w.rumours[0]).not.toHaveProperty('unrest');
+    expect(w.here.controller).toEqual({
+      id: 'fac_augustus',
+      name: 'House Augustus',
+      mark: { initial: 'A', temperament: 'cunning', kind: 'house' },
+    });
+    expect(w.rumours[0]?.controller.mark.kind).toBe('throne');
+  });
+
+  it('has no He-3 line for a place that mines none', () => {
+    const s = fixture((d) => {
+      pl(d).location = 'loc_olympia';
+    });
+    expect(visibleWorld(s).here.he3).toBeNull();
+  });
+});
+
+describe('housesView', () => {
+  it('lists the throne, then houses, then a rebellion only once the player has dealings with it', () => {
+    const s = fixture((d) => {
+      pl(d).reputation = {};
+    });
+    expect(housesView(s).map((h) => h.faction.id)).toEqual(['fac_sovereign', 'fac_augustus', 'fac_bellona']);
+    const met = housesView(fixture());
+    expect(met.at(-1)).toMatchObject({
+      faction: { id: 'fac_sons' },
+      reputation: 10,
+      reputationWord: reputationWord(10),
+      initial: 'S',
+    });
+    expect(met.find((h) => h.faction.id === 'fac_sovereign')?.holds).toEqual(['Luna', 'Phobos']);
+  });
+
+  it('keeps a fallen house listed, not alive', () => {
+    const s = fixture((d) => {
+      fac(d, 'fac_bellona').alive = false;
+    });
+    expect(housesView(s).find((h) => h.faction.id === 'fac_bellona')).toMatchObject({ alive: false });
+  });
+
+  it('words power and names wars', () => {
+    const s = fixture((d) => {
+      d.world.conflicts.push({
+        id: 'cfl_1',
+        kind: 'war',
+        attacker: 'fac_bellona',
+        defender: 'fac_augustus',
+        target: 'loc_lykos',
+        startedTurn: 0,
+        defenderLossStreak: 0,
+        origin: 'we_1',
+      });
+    });
+    const augustus = housesView(s).find((h) => h.faction.id === 'fac_augustus');
+    expect(augustus?.power).toBe(powerWord(fac(s, 'fac_augustus').power));
+    expect(augustus?.conflicts).toEqual(['at war with House Bellona over Lykos']);
+    expect(augustus?.initial).toBe('A');
+  });
+});
+
+describe('peopleView', () => {
+  it('puts family first, then clan, then people from the story, living before dead', () => {
+    const s = fixture((d) => {
+      npc(d, 'npc_mara').alive = false;
+      npc(d, 'npc_darrow').tags.push('clan');
+      d.chronicle.push(
+        event({ type: 'story', scope: 'player', text: 'Tiberius looked at you.', refs: ['npc_tiberius'] }),
+        event({
+          type: 'npc_death',
+          scope: 'player',
+          text: 'Mara was hanged in the hall.',
+          refs: ['npc_mara'],
+          turn: 3,
+        }),
+        event({ type: 'story', scope: 'player', text: 'Darrow nodded.', refs: ['npc_darrow'] }),
+      );
+    });
+    const rows = peopleView(s);
+    expect(rows.map((r) => [r.npc.name, r.group, r.alive])).toEqual([
+      ['Tobin', 'family', true],
+      ['Mara', 'family', false],
+      ['Darrow', 'clan', true],
+      ['Tiberius au Bellona', 'others', true],
+    ]);
+    expect(rows[1]?.death).toBe('hanged · Winter 737');
+    expect(rows[0]?.word).toBe(opinionWord(-10));
+  });
+
+  it("gives the canon family their roles, and the clan's elder", () => {
+    const rows = peopleView(seed42());
+    const role = (id: string) => rows.find((r) => r.npc.id === id)?.role;
+    expect(role('npc_sorcha')).toBe('your mother');
+    expect(role('npc_tadhg')).toBe('your brother');
+    expect(role('npc_brigid')).toBe('your beloved');
+    expect(role('npc_faolan')).toBe("Clan Omicron's elder");
+    expect(rows.find((r) => r.npc.id === 'npc_darrow')).toBeUndefined();
+  });
+});
+
+describe('chronicleView', () => {
+  const s = fixture((d) => {
+    d.chronicle.push(
+      event({ type: 'riot', text: 'Lykos rioted.', refs: ['loc_lykos'], turn: 0 }),
+      event({ type: 'battle', text: 'A battle at Olympia.', refs: ['loc_olympia'], turn: 1 }),
+      event({ type: 'story', scope: 'player', text: 'You sang.', refs: ['loc_lykos'], turn: 1 }),
+    );
+  });
+
+  it('groups by season, newest first, with the viewer tags', () => {
+    const all = chronicleView(s, 'all');
+    expect(all.map((g) => g.season)).toEqual(['Summer 737', 'Spring 737']);
+    expect(all[0]?.entries.map((e) => [e.tag, e.tone])).toEqual([
+      ['battle', 'war'],
+      ['you', 'story'],
+    ]);
+  });
+
+  it('filters to the player story or their place', () => {
+    expect(chronicleView(s, 'yours').flatMap((g) => g.entries.map((e) => e.text))).toEqual(['You sang.']);
+    expect(chronicleView(s, 'here').flatMap((g) => g.entries.map((e) => e.text))).toEqual([
+      'You sang.',
+      'Lykos rioted.',
+    ]);
+    expect(chronicleView(fixture(), 'all')).toEqual([]);
+  });
+});
+
+describe('between two states', () => {
+  it('storySince takes only the new story lines', () => {
+    const before = fixture((d) => {
+      d.chronicle.push(event({ type: 'story', scope: 'player', text: 'Old.' }));
+    });
+    const after = produce(before, (d) => {
+      d.chronicle.push(
+        event({ type: 'riot', text: 'Riot.', refs: ['loc_lykos'] }),
+        event({ type: 'story', scope: 'player', text: 'New.' }),
+      );
+    });
+    expect(storySince(before, after)).toEqual(['New.']);
+  });
+
+  it('meanwhile groups news from where the player was or is by season, capped per season', () => {
+    const before = fixture();
+    const after = produce(before, (d) => {
+      pl(d).location = 'loc_olympia';
+      const n = MEANWHILE_MAX_LINES + 2;
+      for (let i = 0; i < n; i++) d.chronicle.push(event({ type: 'riot', text: `L${String(i)}`, refs: ['loc_lykos'] }));
+      d.chronicle.push(
+        event({ type: 'battle', text: 'Olympia.', refs: ['loc_olympia'], turn: 1 }),
+        event({ type: 'battle', text: 'Luna.', refs: ['loc_luna'], turn: 1 }),
+        event({ type: 'story', scope: 'player', text: 'Story.', refs: ['loc_olympia'], turn: 1 }),
+      );
+    });
+    const groups = meanwhile(before, after);
+    expect(groups.map((g) => [g.season, g.place, g.entries.length, g.more])).toEqual([
+      ['Spring 737', 'Lykos', MEANWHILE_MAX_LINES, 2],
+      ['Summer 737', 'Olympia', 1, 0],
+    ]);
+  });
+
+  it('resultChanges lists meters, deaths and opinions of known people', () => {
+    const before = fixture();
+    const after = produce(before, (d) => {
+      pl(d).health -= 10;
+      pl(d).exposure = 30;
+      npc(d, 'npc_mara').alive = false;
+      npc(d, 'npc_tobin').opinionOfPlayer = 5;
+      npc(d, 'npc_nero').opinionOfPlayer = 50;
+    });
+    expect(resultChanges(before, after)).toEqual([
+      { k: 'meter', meter: 'health', from: 80, to: 70 },
+      { k: 'death', npc: { id: 'npc_mara', name: 'Mara' } },
+      { k: 'opinion', npc: { id: 'npc_tobin', name: 'Tobin' }, from: -10, to: 5, word: opinionWord(5) },
+    ]);
+  });
+
+  it('changedTabs marks only the tabs that changed', () => {
+    const before = fixture();
+    expect(changedTabs(before, before)).toEqual([]);
+    const after = produce(before, (d) => {
+      loc(d, 'loc_olympia').unrest = RIOT_UNREST;
+      npc(d, 'npc_tobin').opinionOfPlayer = 30;
+      d.chronicle.push(event({ type: 'riot', text: 'Riot.' }));
+    });
+    expect(changedTabs(before, after)).toEqual(['world', 'people', 'chronicle']);
+    const rep = produce(before, (d) => {
+      pl(d).reputation.fac_augustus = 5;
+    });
+    expect(changedTabs(before, rep)).toEqual(['houses']);
+  });
+});
+
+describe('a real game', () => {
+  it('derives a result from a seed 42 choice, and the selectors are pure', () => {
+    const before = seed42();
+    const choice = getPending(before, registry)?.choices.findIndex((c) => c.enabled) ?? 0;
+    const after = advance(before, { choice }, registry);
+    const frozen = JSON.stringify(after);
+    const run = () => ({
+      player: playerView(after),
+      world: visibleWorld(after),
+      houses: housesView(after),
+      people: peopleView(after),
+      chronicle: (['yours', 'here', 'all'] as const).map((f) => chronicleView(after, f)),
+      story: storySince(before, after),
+      meanwhile: meanwhile(before, after),
+      changes: resultChanges(before, after),
+      tabs: changedTabs(before, after),
+    });
+    const first = run();
+    expect(run()).toEqual(first);
+    expect(JSON.stringify(after)).toBe(frozen);
+    expect(first.tabs).toContain('chronicle');
+  });
+});

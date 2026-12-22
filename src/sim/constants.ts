@@ -334,3 +334,58 @@ export const WORLD_EVENT_CHANCE = 0.6;
 export const CARDS_PER_SEASON_MAX = 2;
 /** Seasons the world may run with no eligible card before that is reported as a content bug. */
 export const MAX_IDLE_SEASONS = 40;
+
+// ---- Game UI selectors (src/sim/selectors.ts, ARCHITECTURE.md §10b) ----
+// The words the player sees about the world instead of numbers. Fog of war: only the player's own place is exact.
+/** A place's unrest band: below this 'quiet', then below UNREST_UNEASY_BELOW 'uneasy', then below RIOT_UNREST 'restless'. */
+export const UNREST_QUIET_BELOW = 25;
+export const UNREST_UNEASY_BELOW = 50;
+/** A house's power (0..100) as a rumour word: at or above each cut-off, highest first; below the last, 'broken'. */
+export const POWER_WORDS = [
+  { min: 80, word: 'mighty' },
+  { min: 60, word: 'strong' },
+  { min: 40, word: 'middling' },
+  { min: 20, word: 'weak' },
+] as const;
+/** An NPC's opinion of the player as a word: ≥ devoted, ≥ warm, > cold max (neutral), > hostile max (cold), else hostile. */
+export const OPINION_DEVOTED_MIN = 60;
+export const OPINION_WARM_MIN = 20;
+export const OPINION_COLD_MAX = -20;
+export const OPINION_HOSTILE_MAX = -60;
+/** The player's reputation with a faction as a word. Positive: ≥ trusted, ≥ known, else noticed. Negative: ≤ hunted, ≤ distrusted, else watched. */
+export const REPUTATION_TRUSTED_MIN = 60;
+export const REPUTATION_KNOWN_MIN = 30;
+export const REPUTATION_HUNTED_MAX = -60;
+export const REPUTATION_DISTRUSTED_MAX = -30;
+/** Lines per season in the result's Meanwhile block; the rest are counted as "+N more". */
+export const MEANWHILE_MAX_LINES = 4;
+/** The NPC tag that marks the player's own family (content/npcs.ts); 'family' is Darrow's. */
+export const PLAYER_FAMILY_TAG = 'player-family';
+/** The tag of generated clansfolk at the player's mine. */
+export const CLAN_TAG = 'clan';
+/** Named clans by NPC tag: the player's clan is the one their family belongs to. */
+export const CLANS: Readonly<Record<string, { name: string; place: string }>> = {
+  omicron: { name: 'Clan Omicron', place: 'Omicron' },
+  lambda: { name: 'Clan Lambda', place: 'Lambda' },
+};
+/** A person's role in the People tab, from the first of their tags found here, in this order. {clan} is the player's clan. */
+export const ROLE_BY_TAG: readonly (readonly [tag: string, role: string])[] = [
+  ['parent', 'your mother'],
+  ['sibling', 'your brother'],
+  ['beloved', 'your beloved'],
+  ['elder', "{clan}'s elder"],
+  ['mine-magistrate', "the mine's magistrate"],
+  ['garrison-captain', 'captain of the garrison'],
+  ['administrator', 'a clerk of the mine'],
+  ['garrison', 'of the garrison'],
+  ['sons-leader', 'leads the Sons of Ares'],
+  ['sons-cell', 'of the Sons of Ares'],
+  ['carver', 'a Carver'],
+];
+/** How someone died, for the People tab, from words in their death's chronicle line; the first match wins. */
+export const DEATH_WORDS: readonly (readonly [match: string, word: string])[] = [
+  ['hanged', 'hanged'],
+  ['crushed', 'crushed'],
+  ['fell in the fighting', 'fell in battle'],
+  ['old age', 'old age'],
+];
