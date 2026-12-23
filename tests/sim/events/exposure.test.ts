@@ -11,6 +11,7 @@ import {
   KEEPER_SAFE_OPINION,
   PLAYER_METER_MAX,
   SUSPICION_EXPOSURE,
+  WHISPERS_PER_SEASON,
 } from '../../../src/sim/constants';
 import { advance } from '../../../src/sim/events/advance';
 import type { Effect, EventDef } from '../../../src/sim/events/dsl';
@@ -98,6 +99,17 @@ describe('looseKeepers and driftExposure', () => {
   it('adds EXPOSURE_PER_LOOSE_KEEPER per loose keeper, not for keepers who like the player or know nothing', () => {
     expect(exposureOf(drift(passing(10, bothKnow)))).toBe(10 + EXPOSURE_PER_LOOSE_KEEPER);
     expect(exposureOf(drift(passing(10)))).toBe(10);
+  });
+
+  it('once suspicion has started, the whispers spread: WHISPERS_PER_SEASON more each season at or above the line', () => {
+    expect(exposureOf(drift(passing(SUSPICION_EXPOSURE)))).toBe(SUSPICION_EXPOSURE + WHISPERS_PER_SEASON);
+    expect(exposureOf(drift(passing(SUSPICION_EXPOSURE, bothKnow)))).toBe(
+      SUSPICION_EXPOSURE + EXPOSURE_PER_LOOSE_KEEPER + WHISPERS_PER_SEASON,
+    );
+  });
+
+  it('below the suspicion line there are no whispers to spread', () => {
+    expect(exposureOf(drift(passing(SUSPICION_EXPOSURE - 1)))).toBe(SUSPICION_EXPOSURE - 1);
   });
 
   it('is capped at PLAYER_METER_MAX', () => {
@@ -217,7 +229,9 @@ describe('the confrontation at CONFRONT_EXPOSURE', () => {
     const shown = advance(nearlyExposed, { choice: 0 }, r);
     const passed = advance(shown, { choice: 0 }, r);
     expect(passed.status).toBe('playing');
-    expect(exposureOf(passed)).toBe(CONFRONT_RESET);
+    // Back down to CONFRONT_RESET, then the season turned: that is still above the suspicion line, so the whispers spread.
+    expect(passed.turn).toBe(shown.turn + 1);
+    expect(exposureOf(passed)).toBe(CONFRONT_RESET + WHISPERS_PER_SEASON);
     expect(passed.flags[CONFRONTED_FLAG]).toBeUndefined();
     const again = advance(
       showing(

@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from 'vitest';
 import type { Condition, EventContext, Op } from '../../../src/sim/events/dsl';
+import { ACT_STARTED_FLAG } from '../../../src/sim/constants';
 import { evaluateAll, evaluateCondition, findHappened } from '../../../src/sim/events/conditions';
 import { militaryOf } from '../../../src/sim/world/helpers';
 import type { GameState, LocId } from '../../../src/sim/types';
@@ -217,6 +218,25 @@ describe('turn', () => {
     });
     expect(ev({ k: 'turn', op: '>=', v: 6 })).toBe(false);
     expect(ev({ k: 'turn', op: '>=', v: 6 }, later)).toBe(true);
+  });
+});
+
+describe('actTurn', () => {
+  it('counts seasons since the act began, from the flag setAct records', () => {
+    const intoAct2 = gameState((d) => {
+      d.turn = 13;
+      d.act = 2;
+      d.flags[ACT_STARTED_FLAG] = 10;
+    });
+    expect(ev({ k: 'actTurn', op: '==', v: 3 }, intoAct2)).toBe(true);
+    expect(ev({ k: 'actTurn', op: '>=', v: 4 }, intoAct2)).toBe(false);
+  });
+
+  it('counts from turn 0 when no act has been set (Act 1, or a save from before the flag)', () => {
+    const later = gameState((d) => {
+      d.turn = 5;
+    });
+    expect(ev({ k: 'actTurn', op: '==', v: 5 }, later)).toBe(true);
   });
 });
 

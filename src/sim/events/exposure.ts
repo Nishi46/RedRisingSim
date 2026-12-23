@@ -13,6 +13,7 @@ import {
   PLAYER_METER_MAX,
   PLAYER_METER_MIN,
   SUSPICION_EXPOSURE,
+  WHISPERS_PER_SEASON,
 } from '../constants';
 import type { EntityId, EventId, GameState, NpcId, PendingEvent } from '../types';
 import { clamp, sortedIds } from '../world/helpers';
@@ -43,9 +44,15 @@ export function driftExposure(draft: GameState): void {
   const p = draft.player;
   if (p === null || !isPassing(draft)) return;
   const keepers = looseKeepers(draft);
-  if (keepers.length === 0) return;
   const before = p.exposure;
-  p.exposure = clamp(before + keepers.length * EXPOSURE_PER_LOOSE_KEEPER, PLAYER_METER_MIN, PLAYER_METER_MAX);
+  // Once suspicion has started, the whispers spread on their own until the player brings exposure back under the line.
+  const whispers = before >= SUSPICION_EXPOSURE ? WHISPERS_PER_SEASON : 0;
+  if (keepers.length === 0 && whispers === 0) return;
+  p.exposure = clamp(
+    before + keepers.length * EXPOSURE_PER_LOOSE_KEEPER + whispers,
+    PLAYER_METER_MIN,
+    PLAYER_METER_MAX,
+  );
   const causes = keepers.map((id) => findCause(draft, id, 'story'));
   noteSuspicion(draft, before, { refs: keepers, causes });
 }

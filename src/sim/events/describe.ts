@@ -63,6 +63,8 @@ export function describeCondition(state: GameState, c: Condition, cast: Readonly
       return WORLD_FACTS[c.field][c.v ? 0 : 1];
     case 'turn':
       return `season ${OP_WORDS[c.op]} ${String(c.v)}`;
+    case 'actTurn':
+      return `${OP_WORDS[c.op]} ${String(c.v)} seasons into this act`;
     case 'happened':
       return `a recent ${c.type.replace(/_/g, ' ')}${c.at === undefined ? '' : ` at ${placeName(state, c.at)}`}`;
     case 'cast': {

@@ -78,7 +78,8 @@ How the season plays out (`src/sim/events/advance.ts`):
 ### Exposure (Act 2+, `src/sim/events/exposure.ts`)
 
 While the player passes (Act 2 or later, Carved), each season every living NPC who `knowsSecret` and has an opinion
-of the player below 50 adds 1 exposure. When exposure crosses 50 upward, from that drift or from a card, the chronicle
+of the player below 50 adds `EXPOSURE_PER_LOOSE_KEEPER` (3) exposure, and at 50 or above the whispers add
+`WHISPERS_PER_SEASON` (4) more on their own. When exposure crosses 50 upward, from that drift or from a card, the chronicle
 gets a **`suspicion`** event ("Whispers follow … through the Institute."), so suspicion cards can use
 `{ k: 'happened', type: 'suspicion' }`. When a scene ends with exposure at 100, the first eligible card with
 `trigger: 'confrontation'` is shown instead of the ending; its choices decide (drop exposure to `CONFRONT_RESET`, 70,
@@ -135,6 +136,7 @@ Every condition kind, with an example:
 | `rep` | `{ k: 'rep', fac: 'fac_sons', op: '>', v: 20 }` | the player's reputation with the faction (-100..100) compares true. |
 | `world` | `{ k: 'world', field: 'atWar', v: true }` | `atWar` (any war), `revoltActive` (a revolt at the player's location), `quotaShortfall` (the last quota was missed) or `lieRevealed` (the Sons have broadcast that the surface is habitable) equals `v`. |
 | `turn` | `{ k: 'turn', op: '>=', v: 6 }` | the season number compares true. |
+| `actTurn` | `{ k: 'actTurn', op: '>=', v: 4 }` | the seasons since the current act began compare true (`setAct` records the turn in the flag `act.started`; Act 1 counts from 0). Act 2's spine gates its beats with it, since Act 2 starts at a different season in every run. |
 | `happened` | `{ k: 'happened', type: 'crackdown', at: 'here' }` | an event of that type is in the chronicle from the last `within` seasons (default 1: the world tick that just ran), involving `at` if given. The card cites that event as its cause. |
 | `cast` | `{ k: 'cast', role: 'friend', field: 'opinion', op: '>=', v: 50 }` | the NPC in the role has this `opinion` of the player, is `alive`, or `knowsSecret`. |
 | `all` / `any` | `{ k: 'any', of: [c1, c2] }` | all / at least one of `of` hold. |

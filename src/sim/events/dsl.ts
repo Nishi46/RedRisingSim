@@ -85,6 +85,8 @@ export type Condition =
   /** lieRevealed: the Sons have broadcast that the surface is habitable (world.lieRevealed). */
   | { k: 'world'; field: WorldFact; v: boolean }
   | { k: 'turn'; op: Op; v: number }
+  /** Seasons since the current act began (turn minus the ACT_STARTED_FLAG the 'setAct' effect sets; Act 1 from 0). */
+  | { k: 'actTurn'; op: Op; v: number }
   /**
    * An event of this type is in the chronicle from the last `within` seasons (default HAPPENED_WITHIN, which reaches
    * the world tick that just ran), involving `at` if given. How world-reaction cards respond to the world.
@@ -112,6 +114,7 @@ export type Effect =
   /** The next card in the same scene. */
   | { k: 'chain'; event: string }
   | { k: 'chronicle'; text: string; scope?: 'world' | 'player' }
+  /** Also records the turn the act began in the flag ACT_STARTED_FLAG, for 'actTurn' conditions. */
   | { k: 'setAct'; act: 2 | 3 }
   | { k: 'carve'; presentAs: Color }
   | { k: 'end'; status: EndStatus; text: string }

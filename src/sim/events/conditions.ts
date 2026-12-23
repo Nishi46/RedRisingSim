@@ -2,7 +2,7 @@
 // weight modifiers. An unknown faction or location, or an unbound optional role, makes a condition false rather than
 // throwing, so content can name things that may not exist in every run.
 
-import { HAPPENED_WITHIN } from '../constants';
+import { ACT_STARTED_FLAG, HAPPENED_WITHIN } from '../constants';
 import type { EventId, FlagValue, GameState, LocId, Player } from '../types';
 import { militaryOf } from '../world/helpers';
 import type { Condition, EventContext, Op, WorldFact } from './dsl';
@@ -64,6 +64,8 @@ export function evaluateCondition(state: GameState, c: Condition, ctx: EventCont
       return worldFact(state, c.field) === c.v;
     case 'turn':
       return compare(state.turn, c.op, c.v);
+    case 'actTurn':
+      return compare(seasonsIntoAct(state), c.op, c.v);
     case 'happened':
       return findHappened(state, c) !== null;
     case 'cast': {
@@ -80,6 +82,12 @@ export function evaluateCondition(state: GameState, c: Condition, ctx: EventCont
     case 'not':
       return !evaluateCondition(state, c.c, ctx);
   }
+}
+
+/** Seasons since the current act began: turn minus the ACT_STARTED_FLAG ('setAct' sets it), or the turn in Act 1. */
+export function seasonsIntoAct(state: Pick<GameState, 'turn' | 'flags'>): number {
+  const started = state.flags[ACT_STARTED_FLAG];
+  return state.turn - (typeof started === 'number' ? started : 0);
 }
 
 /** The latest chronicle event that satisfies a `happened` condition, or null: a card can cite it as a cause. */

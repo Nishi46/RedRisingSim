@@ -4,6 +4,7 @@
 
 import { emit } from '../chronicle';
 import {
+  ACT_STARTED_FLAG,
   LOC_METER_MAX,
   LOC_METER_MIN,
   ODDS_LIKELY_MIN,
@@ -137,6 +138,7 @@ function applyOne(draft: GameState, e: Effect, ctx: EventContext, out: Resolutio
       });
       return;
     case 'setAct':
+      if (draft.act !== e.act) draft.flags[ACT_STARTED_FLAG] = draft.turn;
       draft.act = e.act;
       return;
     case 'carve':

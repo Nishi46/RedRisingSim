@@ -4,6 +4,7 @@
 import { produce } from 'immer';
 import { describe, expect, it } from 'vitest';
 import {
+  ACT_STARTED_FLAG,
   LOC_METER_MAX,
   LOC_METER_MIN,
   ODDS_LIKELY_MIN,
@@ -289,6 +290,21 @@ describe('chain, setAct, end', () => {
 
   it('setAct sets the act', () => {
     expect(run(s, [{ k: 'setAct', act: 2 }]).next.act).toBe(2);
+  });
+
+  it('setAct records the turn the act began; setting the same act again keeps it', () => {
+    const at12 = produce(s, (d) => {
+      d.turn = 12;
+    });
+    const next = run(at12, [{ k: 'setAct', act: 2 }]).next;
+    expect(next.flags[ACT_STARTED_FLAG]).toBe(12);
+    const again = run(
+      produce(next, (d) => {
+        d.turn = 15;
+      }),
+      [{ k: 'setAct', act: 2 }],
+    ).next;
+    expect(again.flags[ACT_STARTED_FLAG]).toBe(12);
   });
 
   it('end sets the status and records the ending', () => {

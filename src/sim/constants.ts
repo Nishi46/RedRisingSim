@@ -312,6 +312,11 @@ export const ROLL_DIE_SIDES = 10;
 export const ODDS_LIKELY_MIN = 0.7;
 /** ... 'risky' at this or better, 'desperate' below it. */
 export const ODDS_RISKY_MIN = 0.4;
+/**
+ * The flag the 'setAct' effect sets to the turn the new act began; the 'actTurn' condition counts seasons from it. A
+ * flag rather than a GameState field, so saves keep their shape. Missing (Act 1, which starts at turn 0) counts as 0.
+ */
+export const ACT_STARTED_FLAG = 'act.started';
 /** How many seasons back a `happened` condition looks by default: 1 reaches the world tick that just ran. */
 export const HAPPENED_WITHIN = 1;
 
@@ -457,9 +462,11 @@ export const HOUSE_FLAG = 'a2.house';
 /** An NPC who knows the player's secret keeps it at this opinion of the player or above; below it they talk. */
 export const KEEPER_SAFE_OPINION = 50;
 /** Exposure each loose keeper adds every season the world ticks while the player is passing (Act 2+). */
-export const EXPOSURE_PER_LOOSE_KEEPER = 1;
+export const EXPOSURE_PER_LOOSE_KEEPER = 3;
 /** Exposure crossing this upward writes a 'suspicion' event, which suspicion cards answer (`happened: suspicion`). */
 export const SUSPICION_EXPOSURE = 50;
+/** Exposure the whispers add by themselves each season the player is at or above SUSPICION_EXPOSURE. */
+export const WHISPERS_PER_SEASON = 4;
 /** Exposure at which the scene's end brings the confrontation card, or ends the game as 'exposed' if there is none. */
 export const CONFRONT_EXPOSURE = 100;
 /** Where a passed confrontation leaves exposure: content sets it with a `player exposure` effect. */
