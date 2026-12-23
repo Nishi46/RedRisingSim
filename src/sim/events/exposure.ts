@@ -10,6 +10,7 @@ import {
   CONFRONT_EXPOSURE,
   EXPOSURE_PER_LOOSE_KEEPER,
   KEEPER_SAFE_OPINION,
+  PASSING_STRAIN_PER_SEASON,
   PLAYER_METER_MAX,
   PLAYER_METER_MIN,
   SUSPICION_EXPOSURE,
@@ -47,9 +48,9 @@ export function driftExposure(draft: GameState): void {
   const before = p.exposure;
   // Once suspicion has started, the whispers spread on their own until the player brings exposure back under the line.
   const whispers = before >= SUSPICION_EXPOSURE ? WHISPERS_PER_SEASON : 0;
-  if (keepers.length === 0 && whispers === 0) return;
+  // Every season of lying costs a little: a habit slips, a word comes out wrong. Cards have to win it back.
   p.exposure = clamp(
-    before + keepers.length * EXPOSURE_PER_LOOSE_KEEPER + whispers,
+    before + keepers.length * EXPOSURE_PER_LOOSE_KEEPER + whispers + PASSING_STRAIN_PER_SEASON,
     PLAYER_METER_MIN,
     PLAYER_METER_MAX,
   );

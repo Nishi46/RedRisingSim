@@ -467,6 +467,8 @@ export const EXPOSURE_PER_LOOSE_KEEPER = 3;
 export const SUSPICION_EXPOSURE = 50;
 /** Exposure the whispers add by themselves each season the player is at or above SUSPICION_EXPOSURE. */
 export const WHISPERS_PER_SEASON = 4;
+/** Exposure every season of passing as a Gold costs by itself (Act 2+), whoever knows. */
+export const PASSING_STRAIN_PER_SEASON = 3;
 /** Exposure at which the scene's end brings the confrontation card, or ends the game as 'exposed' if there is none. */
 export const CONFRONT_EXPOSURE = 100;
 /** Where a passed confrontation leaves exposure: content sets it with a `player exposure` effect. */

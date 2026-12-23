@@ -79,7 +79,8 @@ How the season plays out (`src/sim/events/advance.ts`):
 
 While the player passes (Act 2 or later, Carved), each season every living NPC who `knowsSecret` and has an opinion
 of the player below 50 adds `EXPOSURE_PER_LOOSE_KEEPER` (3) exposure, and at 50 or above the whispers add
-`WHISPERS_PER_SEASON` (4) more on their own. When exposure crosses 50 upward, from that drift or from a card, the chronicle
+`WHISPERS_PER_SEASON` (4) more on their own. Every season of passing also costs `PASSING_STRAIN_PER_SEASON` (3),
+whoever knows, so cards that lower exposure (Bearing rolls, Cunning blame) are the player's way back down. When exposure crosses 50 upward, from that drift or from a card, the chronicle
 gets a **`suspicion`** event ("Whispers follow … through the Institute."), so suspicion cards can use
 `{ k: 'happened', type: 'suspicion' }`. When a scene ends with exposure at 100, the first eligible card with
 `trigger: 'confrontation'` is shown instead of the ending; its choices decide (drop exposure to `CONFRONT_RESET`, 70,

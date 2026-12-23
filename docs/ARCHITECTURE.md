@@ -422,6 +422,8 @@ type Effect =
 - At 50+, "Suspicion" world events unlock. At 100, a confrontation event fires as a last chance; failing it means `end: exposed`.
 - Bearing rolls are the main defense; Cunning rolls let you shift suspicion onto others.
 
+**Tuned (tickets 5.3–5.4):** each loose keeper adds 3 a season, not 1; at 50+ the whispers add `WHISPERS_PER_SEASON` (4) a season; and every season of passing costs `PASSING_STRAIN_PER_SEASON` (3), so exposure climbs in every run and the cards must win it back. A 300-seed soak: Act 2 averages 15 cards, exposure ends 13–16% of runs.
+
 **As built (ticket 5.1):** `src/sim/events/exposure.ts`. The game turn ticks the world with `gameTick` (the world tick, then the loose keepers' drift: `EXPOSURE_PER_LOOSE_KEEPER` each below `KEEPER_SAFE_OPINION`, only while passing in Act 2+); the world-only tick never drifts. Crossing `SUSPICION_EXPOSURE` upward (drift or a card) writes a `suspicion` chronicle event; at `CONFRONT_EXPOSURE` the scene's end shows the first eligible `trigger: 'confrontation'` card once (flag `exposure.confronted`, cleared when exposure drops below 100) before ending as `exposed`; dead still comes first. Triggered cards are never drawn normally. Content lint: a `redInstinct`-tagged choice must raise exposure; a confrontation card needs a choice that lowers exposure or ends the game.
 
 ---

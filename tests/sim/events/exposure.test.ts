@@ -11,6 +11,7 @@ import {
   KEEPER_SAFE_OPINION,
   PLAYER_METER_MAX,
   SUSPICION_EXPOSURE,
+  PASSING_STRAIN_PER_SEASON,
   WHISPERS_PER_SEASON,
 } from '../../../src/sim/constants';
 import { advance } from '../../../src/sim/events/advance';
@@ -97,19 +98,25 @@ describe('looseKeepers and driftExposure', () => {
   });
 
   it('adds EXPOSURE_PER_LOOSE_KEEPER per loose keeper, not for keepers who like the player or know nothing', () => {
-    expect(exposureOf(drift(passing(10, bothKnow)))).toBe(10 + EXPOSURE_PER_LOOSE_KEEPER);
-    expect(exposureOf(drift(passing(10)))).toBe(10);
+    expect(exposureOf(drift(passing(10, bothKnow)))).toBe(10 + EXPOSURE_PER_LOOSE_KEEPER + PASSING_STRAIN_PER_SEASON);
+    expect(exposureOf(drift(passing(10)))).toBe(10 + PASSING_STRAIN_PER_SEASON);
   });
 
   it('once suspicion has started, the whispers spread: WHISPERS_PER_SEASON more each season at or above the line', () => {
-    expect(exposureOf(drift(passing(SUSPICION_EXPOSURE)))).toBe(SUSPICION_EXPOSURE + WHISPERS_PER_SEASON);
+    expect(exposureOf(drift(passing(SUSPICION_EXPOSURE)))).toBe(
+      SUSPICION_EXPOSURE + WHISPERS_PER_SEASON + PASSING_STRAIN_PER_SEASON,
+    );
     expect(exposureOf(drift(passing(SUSPICION_EXPOSURE, bothKnow)))).toBe(
-      SUSPICION_EXPOSURE + EXPOSURE_PER_LOOSE_KEEPER + WHISPERS_PER_SEASON,
+      SUSPICION_EXPOSURE + EXPOSURE_PER_LOOSE_KEEPER + WHISPERS_PER_SEASON + PASSING_STRAIN_PER_SEASON,
     );
   });
 
-  it('below the suspicion line there are no whispers to spread', () => {
-    expect(exposureOf(drift(passing(SUSPICION_EXPOSURE - 1)))).toBe(SUSPICION_EXPOSURE - 1);
+  it('below the suspicion line there are no whispers to spread, only the strain of passing', () => {
+    expect(exposureOf(drift(passing(SUSPICION_EXPOSURE - 1)))).toBe(SUSPICION_EXPOSURE - 1 + PASSING_STRAIN_PER_SEASON);
+  });
+
+  it('every season passing as a Gold costs PASSING_STRAIN_PER_SEASON, with nobody talking', () => {
+    expect(exposureOf(drift(passing(10)))).toBe(10 + PASSING_STRAIN_PER_SEASON);
   });
 
   it('is capped at PLAYER_METER_MAX', () => {
@@ -139,7 +146,7 @@ describe('looseKeepers and driftExposure', () => {
     const s = passing(10, bothKnow);
     const ticked = gameTick(s);
     expect(ticked.turn).toBe(s.turn + 1);
-    expect(exposureOf(ticked)).toBe(10 + EXPOSURE_PER_LOOSE_KEEPER);
+    expect(exposureOf(ticked)).toBe(10 + EXPOSURE_PER_LOOSE_KEEPER + PASSING_STRAIN_PER_SEASON);
     expect(exposureOf(worldTick(s))).toBe(10);
   });
 
@@ -147,7 +154,7 @@ describe('looseKeepers and driftExposure', () => {
     const s = showing(passing(10, bothKnow), filler);
     const next = advance(s, { choice: 0 }, reg(filler));
     expect(next.turn).toBe(s.turn + 1);
-    expect(exposureOf(next)).toBe(10 + EXPOSURE_PER_LOOSE_KEEPER);
+    expect(exposureOf(next)).toBe(10 + EXPOSURE_PER_LOOSE_KEEPER + PASSING_STRAIN_PER_SEASON);
   });
 });
 
@@ -187,7 +194,7 @@ describe('suspicion events', () => {
 
   it('fires only on the crossing, not while exposure stays above', () => {
     expect(suspicions(drift(passing(SUSPICION_EXPOSURE, bothKnow)))).toHaveLength(0);
-    expect(suspicions(drift(passing(SUSPICION_EXPOSURE - 2)))).toHaveLength(0);
+    expect(suspicions(drift(passing(SUSPICION_EXPOSURE - PASSING_STRAIN_PER_SEASON - 1)))).toHaveLength(0);
     const twice = drift(drift(passing(SUSPICION_EXPOSURE - 1, bothKnow)));
     expect(suspicions(twice)).toHaveLength(1);
   });
@@ -231,7 +238,7 @@ describe('the confrontation at CONFRONT_EXPOSURE', () => {
     expect(passed.status).toBe('playing');
     // Back down to CONFRONT_RESET, then the season turned: that is still above the suspicion line, so the whispers spread.
     expect(passed.turn).toBe(shown.turn + 1);
-    expect(exposureOf(passed)).toBe(CONFRONT_RESET + WHISPERS_PER_SEASON);
+    expect(exposureOf(passed)).toBe(CONFRONT_RESET + WHISPERS_PER_SEASON + PASSING_STRAIN_PER_SEASON);
     expect(passed.flags[CONFRONTED_FLAG]).toBeUndefined();
     const again = advance(
       showing(
