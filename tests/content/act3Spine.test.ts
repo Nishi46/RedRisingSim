@@ -179,7 +179,7 @@ describe('the Act 3 spine, played', () => {
     expect(state.act).toBe(3);
     expect(state.status).not.toBe('playing');
     expect(state.lastResult?.event).toMatch(/^a3\.spine\.07_strike/);
-    expect(['rising', 'gold', 'fallen']).toContain(state.flags[ENDING_FLAG]);
+    expect(['rising', 'gold', 'fallen', 'knifed']).toContain(state.flags[ENDING_FLAG]);
     expect(state.flags[PATRON_FLAG]).toBeDefined();
   });
 
@@ -767,7 +767,7 @@ describe('beat 7: the Strike', () => {
     expect(survived.flags[ENDING_FLAG]).toBe('gold');
     const killed = choose(produce(s, stats(0)), /Sons’ knife/);
     expect(killed.status).toBe('dead');
-    expect(killed.flags[ENDING_FLAG]).toBe('fallen');
+    expect(killed.flags[ENDING_FLAG]).toBe('knifed');
   });
 });
 

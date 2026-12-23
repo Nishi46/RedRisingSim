@@ -7,10 +7,11 @@ import type { Change, ChronEntry, MeanwhileGroup } from '../../sim';
 import type { ShownResult } from '../../store/gameStore';
 import { useFocusOn } from './focus';
 import { numberWord } from './format';
+import { trustWord } from './PlayerPanel';
 import { actSurface, Surface } from './Surface';
 import { CARD_FOCUS, useCardKeys } from './useCardKeys';
 
-const METER_LABEL = { health: 'Health', morale: 'Morale', exposure: 'Exposure' } as const;
+const METER_LABEL = { health: 'Health', morale: 'Morale', exposure: 'Exposure', command: 'Command' } as const;
 
 export interface ResultViewProps {
   result: ShownResult;
@@ -94,6 +95,13 @@ function ChangeChip({ change }: { change: Change }) {
     return (
       <li className="game-chip" data-dead="">
         <s>{change.npc.name}</s> · dead
+      </li>
+    );
+  }
+  if (change.k === 'trust') {
+    return (
+      <li className="game-chip">
+        The Sons {trustWord(change.from)} → {trustWord(change.to)}
       </li>
     );
   }

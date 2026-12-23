@@ -206,6 +206,15 @@
   font: italic 400 11px/16px var(--font-sans);
   color: var(--color-text-faint);
 }
+/* The Sons' trust in Act 3 (game.md § Act 3 addendum): it feeds the Strike's odds, so body-sized, not a footnote. */
+.game-trust {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  font: 400 13px/18px var(--font-sans);
+  color: var(--color-text-muted);
+}
 .game-meter {
   display: grid;
   grid-template-columns: 64px 36px 1fr auto;
@@ -292,6 +301,16 @@
 .game-surface[data-surface='act2'] {
   background: var(--act2-surface);
   border-bottom-color: var(--color-c-gold);
+}
+.game-surface[data-surface='act3'] {
+  height: 8px;
+  background: var(--act2-surface);
+  border-top: 2px solid var(--color-c-gold);
+  border-bottom-color: var(--color-c-gold);
+}
+/* The Rising: the mine's crust again, edged in the Sons' red (game.md § Act 3 addendum). */
+.game-surface[data-surface='rising'] {
+  border-bottom-color: var(--color-sons);
 }
 .game-surface[data-surface='dark'] {
   background: var(--crust-4);
@@ -930,6 +949,10 @@ a.game-btn {
     flex-wrap: nowrap;
     gap: 10px;
     white-space: nowrap;
+  }
+  /* Under 768 px the strip keeps Health and Morale; Command is in the full panel (game.md § Act 3 addendum). */
+  .game-strip-wide {
+    display: none;
   }
   .game-cols {
     max-width: none;

@@ -21,6 +21,11 @@ const act1Summary: RunSummary = {
   exposure: null,
   keepers: [],
   lost: [],
+  patron: null,
+  ending: null,
+  command: null,
+  sonsTrust: null,
+  sonsGone: false,
 };
 
 const act2Summary = (placement: RunSummary['placement']): RunSummary => ({
@@ -37,6 +42,11 @@ const act2Summary = (placement: RunSummary['placement']): RunSummary => ({
     { npc: { id: 'npc_cassius', name: 'Cassius au Bellona' }, alive: false, kept: false },
   ],
   lost: [],
+  patron: null,
+  ending: null,
+  command: null,
+  sonsTrust: null,
+  sonsGone: false,
 });
 
 const props = (over: Partial<EndScreenProps> = {}): EndScreenProps => ({
@@ -161,5 +171,64 @@ describe('the end screen', () => {
     expect(run.textContent).not.toContain('Institute');
     expect(run.textContent).not.toContain('of 100');
     expect(run.textContent).not.toContain('secret');
+  });
+
+  const act3Summary = (over: Partial<RunSummary>): RunSummary => ({
+    ...act2Summary({ kind: 'house', fac: 'fac_augustus', name: 'House Augustus' }),
+    acts: [
+      { act: 1, place: 'Lykos', seasons: 11 },
+      { act: 2, place: 'the Institute', seasons: 10 },
+      { act: 3, place: 'the Court', seasons: 12 },
+    ],
+    patron: { kind: 'house', fac: 'fac_augustus', name: 'House Augustus' },
+    command: 64,
+    sonsTrust: 3,
+    ...over,
+  });
+
+  it('Act 3 endings: the Rising, kept your power, and died striking (6.5)', () => {
+    const { container, rerender } = render(
+      <EndScreen {...props({ status: 'won', summary: act3Summary({ ending: 'rising' }) })} />,
+    );
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('You rose.');
+    expect(container.querySelector('[data-surface]')?.getAttribute('data-surface')).toBe('rising');
+    rerender(<EndScreen {...props({ status: 'won', summary: act3Summary({ ending: 'gold' }) })} />);
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('You kept your power.');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('with House Augustus');
+    expect(container.querySelector('[data-surface]')?.getAttribute('data-surface')).toBe('act3');
+    rerender(<EndScreen {...props({ status: 'dead', summary: act3Summary({ ending: 'fallen' }) })} />);
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('The Strike failed');
+  });
+
+  it('the Rising struck alone, with the Sons given up on you, does not say the Sons have their Gold', () => {
+    render(<EndScreen {...props({ status: 'won', summary: act3Summary({ ending: 'rising', sonsTrust: 0 }) })} />);
+    const h = screen.getByRole('heading', { level: 1 }).textContent;
+    expect(h).toContain('You rose.');
+    expect(h).toContain('you lit them alone');
+    expect(h).not.toContain('the Sons have their Gold');
+  });
+
+  it('the Sons knife: its own heading, and the Strike row says you chose not to strike (6.5 review)', () => {
+    render(<EndScreen {...props({ status: 'dead', summary: act3Summary({ ending: 'knifed', sonsTrust: 0 }) })} />);
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('The Sons’ knife found you.');
+    const run = screen.getByRole('region', { name: 'Your run' });
+    expect(run.textContent).toContain('you chose not to strike');
+  });
+
+  it('the Rising with the Sons destroyed is struck alone too; the Sons row says they are gone', () => {
+    render(<EndScreen {...props({ status: 'won', summary: act3Summary({ ending: 'rising', sonsGone: true }) })} />);
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('you lit them alone');
+    expect(screen.getByRole('region', { name: 'Your run' }).textContent).toContain('were gone');
+  });
+
+  it('your run in Act 3: Act III, whom you served, the Strike, command and the Sons', () => {
+    render(<EndScreen {...props({ status: 'won', summary: act3Summary({ ending: 'rising' }) })} />);
+    const run = screen.getByRole('region', { name: 'Your run' });
+    expect(run.textContent).toContain('Act III');
+    expect(run.textContent).toContain('The Court · 12 seasons');
+    expect(run.textContent).toContain('House Augustus');
+    expect(run.textContent).toContain('struck, and won');
+    expect(run.textContent).toContain('64 of 100');
+    expect(run.textContent).toContain('trusted you fully');
   });
 });

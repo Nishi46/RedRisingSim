@@ -1,4 +1,12 @@
-import { CONFRONT_EXPOSURE, CONFRONT_RESET, KEEPER_SAFE_OPINION, PATRON_FLAG } from '../../../sim/constants';
+import {
+  CONFRONT_EXPOSURE,
+  CONFRONT_RESET,
+  ENDING_FLAG,
+  KEEPER_SAFE_OPINION,
+  PATRON_FLAG,
+  TRUST_FLAG,
+  TRUST_MAX,
+} from '../../../sim/constants';
 import type { CastRole, ChoiceDef, Condition, Effect, EventDef, FacRef } from '../../../sim/events/dsl';
 import type { FacId, FlagValue, LocId } from '../../../sim/types';
 
@@ -36,15 +44,14 @@ import type { FacId, FlagValue, LocId } from '../../../sim/types';
 // Sons' trust is a ladder, not a meter: the flag TRUST_FLAG holds a rung 0..TRUST_MAX, set at the Oath and moved by
 // 'bump' effects (`RUNG.down` for orders that hurt lowColors, `RUNG.up` for ones that serve the Sons).
 // Flags: a3.beat1..a3.beat7, a3.patron (PATRON_FLAG), a3.sons_trust (TRUST_FLAG), a3.keeper_saved (the keeper's one
-// rescue at the confrontation), a3.ending (ENDING_FLAG: 'rising', 'gold' or 'fallen'). NPC tags added: 'a3-patron',
+// rescue at the confrontation), a3.ending (ENDING_FLAG: 'rising', 'gold', 'fallen', or 'knifed' for the Sons' knife). NPC tags added: 'a3-patron',
 // 'a3-lieutenant', 'a3-rival', 'a3-friend'.
 
 // ---------------------------------------------------------------------------------------------------------------
 /** The flag naming the player's patron (see the header); the engine reads it for the FacRef 'patron'. */
 export { PATRON_FLAG };
 /** The Sons' trust ladder (see the header). */
-export const TRUST_FLAG = 'a3.sons_trust';
-export const TRUST_MAX = 3;
+export { TRUST_FLAG, TRUST_MAX };
 /** The rung each opening starts on: a Gold's servant is half-trusted, Ares's own agent fully. */
 export const TRUST_START = { gold: 2, sons: 3 } as const;
 
@@ -1516,8 +1523,8 @@ const confrontCards: EventDef[] = [
 // per combination (3 × 3 × 2), each with its dc worked out here.
 
 /** a3.ending: what Act 3 came to. 'fallen' is a Strike (or the Sons' knife) that failed. */
-export const ENDING_FLAG = 'a3.ending';
-export type Ending = 'rising' | 'gold' | 'fallen';
+export { ENDING_FLAG };
+export type Ending = 'rising' | 'gold' | 'fallen' | 'knifed';
 
 export const STRIKE = {
   base: 15,
@@ -1717,7 +1724,7 @@ const knifeChoice = (cmd: CommandBand): ChoiceDef => ({
         },
       ],
       fail: [
-        ending('fallen'),
+        ending('knifed'),
         story('{player.name} was killed in the night by the Sons of Ares.', 'world'),
         {
           k: 'end',

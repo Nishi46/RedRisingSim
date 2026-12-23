@@ -20,6 +20,7 @@ import {
   STAT_MIN,
 } from '../../../src/sim/constants';
 import type { Effect, EventContext } from '../../../src/sim/events/dsl';
+import { actStartedFlag } from '../../../src/sim/constants';
 import { applyEffects, newResolution, oddsWord, rollChance, type Resolution } from '../../../src/sim/events/effects';
 import type { GameState, LocId, Player, WorldEvent } from '../../../src/sim/types';
 import { worldTick } from '../../../src/sim/world/tick';
@@ -306,6 +307,20 @@ describe('chain, setAct, end', () => {
         { k: 'chain', event: 'a1.second' },
       ]).out.chain,
     ).toBe('a1.second');
+  });
+
+  it('setAct also records each act start under its own flag, so a later act does not overwrite it (6.5)', () => {
+    const at12 = produce(s, (d) => {
+      d.turn = 12;
+    });
+    const in2 = run(at12, [{ k: 'setAct', act: 2 }]).next;
+    const at25 = produce(in2, (d) => {
+      d.turn = 25;
+    });
+    const in3 = run(at25, [{ k: 'setAct', act: 3 }]).next;
+    expect(in3.flags[actStartedFlag(2)]).toBe(12);
+    expect(in3.flags[actStartedFlag(3)]).toBe(25);
+    expect(in3.flags[ACT_STARTED_FLAG]).toBe(25);
   });
 
   it('setAct sets the act', () => {

@@ -4,6 +4,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { EndStatus, Placement, RunSummary } from '../../sim';
+import { patronName, SONS_TRUSTED } from './PlayerPanel';
 import { copyText } from './clipboard';
 import { useFocusOn } from './focus';
 import { paragraphs } from './format';
@@ -29,6 +30,46 @@ function wonHeading(placement: Placement | null): { heading: string; sub?: strin
       return { heading: 'You made it out.', sub: 'The Sons pulled you back from the Institute.' };
   }
 }
+
+/** The Strike's endings (game.md § Act 3 addendum), from runSummary's ending; null when the Strike never came. */
+function act3End(status: EndStatus, s: RunSummary): { heading: string; sub?: string; surface: SurfaceKind } | null {
+  if (s.ending === 'knifed' && status === 'dead')
+    return { heading: 'You died.', sub: 'The Sons’ knife found you.', surface: 'dark' };
+  if (s.ending === 'rising' && status === 'won')
+    return {
+      heading: 'You rose.',
+      // At rung 0, or with the Sons destroyed, the player struck without them (the Strike's 'alone' band).
+      sub:
+        s.sonsTrust === 0 || s.sonsGone
+          ? 'The mines are burning, and you lit them alone.'
+          : 'The mines are burning, and the Sons have their Gold.',
+      surface: 'rising',
+    };
+  if (s.ending === 'gold' && status === 'won') {
+    const where =
+      s.patron?.kind === 'house'
+        ? `with ${s.patron.name}`
+        : s.patron?.kind === 'fleet'
+          ? 'in the Sovereign’s fleet'
+          : 'still among the Golds';
+    return {
+      heading: 'You kept your power.',
+      sub: `Peerless Scarred, ${where}. A Red no one will ever know.`,
+      surface: 'act3',
+    };
+  }
+  if (s.ending === 'fallen' && status === 'dead')
+    return { heading: 'You died.', sub: 'The Strike failed.', surface: 'dark' };
+  return null;
+}
+
+const STRIKE_WORDS = {
+  rising: 'struck, and won',
+  fallen: 'struck, and failed',
+  gold: 'you chose not to strike',
+  knifed: 'you chose not to strike',
+};
+const ROMAN = ['I', 'II', 'III'] as const;
 
 const seasons = (n: number): string => `${String(n)} ${n === 1 ? 'season' : 'seasons'}`;
 
@@ -60,7 +101,9 @@ export interface EndScreenProps {
 
 export function EndScreen(p: EndScreenProps) {
   const heading = useRef<HTMLHeadingElement>(null);
-  const end = p.status === 'won' ? { ...ENDINGS.won, ...wonHeading(p.summary.placement) } : ENDINGS[p.status];
+  const end =
+    act3End(p.status, p.summary) ??
+    (p.status === 'won' ? { ...ENDINGS.won, ...wonHeading(p.summary.placement) } : ENDINGS[p.status]);
   useFocusOn(heading, p.status);
   const replay = p.choices.map((c) => String(c + 1));
   const cli = `npm run simulate -- --interactive --seed ${String(p.seed)} --choices ${replay.join(',')}`;
@@ -193,10 +236,11 @@ function YourRun({ summary: s }: { summary: RunSummary }) {
       <dl className="game-run">
         {s.acts.map((a) => (
           <div key={a.act} className="game-run-row">
-            <dt>Act {a.act === 1 ? 'I' : 'II'}</dt>
+            <dt>Act {ROMAN[a.act - 1] ?? String(a.act)}</dt>
             <dd>
               {a.place.charAt(0).toUpperCase() + a.place.slice(1)} ·{' '}
               <span className="game-num">{seasons(a.seasons)}</span>
+              {a.act === 3 && s.patron && ` · served ${patronName(s.patron)}`}
             </dd>
           </div>
         ))}
@@ -206,10 +250,28 @@ function YourRun({ summary: s }: { summary: RunSummary }) {
             <dd>House {s.house}</dd>
           </div>
         )}
+        {s.ending !== null && (
+          <div className="game-run-row">
+            <dt>The Strike</dt>
+            <dd>{STRIKE_WORDS[s.ending]}</dd>
+          </div>
+        )}
+        {s.command !== null && (
+          <div className="game-run-row">
+            <dt>Command at the end</dt>
+            <dd className="game-num">{s.command} of 100</dd>
+          </div>
+        )}
         {s.exposure !== null && (
           <div className="game-run-row">
             <dt>Exposure at the end</dt>
             <dd className="game-num">{s.exposure} of 100</dd>
+          </div>
+        )}
+        {(s.sonsGone || s.sonsTrust !== null) && (
+          <div className="game-run-row">
+            <dt>The Sons</dt>
+            <dd>{s.sonsGone ? 'were gone' : (SONS_TRUSTED[s.sonsTrust ?? 0] ?? SONS_TRUSTED[0])}</dd>
           </div>
         )}
         {s.keepers.length > 0 && (

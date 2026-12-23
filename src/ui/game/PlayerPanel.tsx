@@ -14,6 +14,17 @@ const STAT_MAX = 10;
 
 const colorName = (c: Color) => c.charAt(0).toUpperCase() + c.slice(1);
 
+/** The Sons' trust ladder in words (game.md § Act 3 addendum), rung 0..3; the past tense is for the end screen. */
+export const SONS_TRUST = ['have given up on you', 'doubt you', 'trust you', 'trust you fully'] as const;
+export const SONS_TRUSTED = ['had given up on you', 'doubted you', 'trusted you', 'trusted you fully'] as const;
+
+export const trustWord = (rung: number): string => SONS_TRUST[rung] ?? SONS_TRUST[0];
+
+/** "House Augustus", "the Sovereign’s fleet", "the Sons of Ares": whom the player serves in Act 3. */
+export function patronName(p: NonNullable<PlayerView['patron']>): string {
+  return p.kind === 'house' ? p.name : p.kind === 'fleet' ? 'the Sovereign’s fleet' : 'the Sons of Ares';
+}
+
 export function Pip({ color, small = false }: { color: Color; small?: boolean }) {
   return (
     <span
@@ -26,8 +37,10 @@ export function Pip({ color, small = false }: { color: Color; small?: boolean })
 }
 
 /** Each meter's change in this result, from the result's chips: it shows until the next card. */
-export function meterDeltas(changes: readonly Change[]): Partial<Record<'health' | 'morale' | 'exposure', number>> {
-  const out: Partial<Record<'health' | 'morale' | 'exposure', number>> = {};
+type MeterName = 'health' | 'morale' | 'exposure' | 'command';
+
+export function meterDeltas(changes: readonly Change[]): Partial<Record<MeterName, number>> {
+  const out: Partial<Record<MeterName, number>> = {};
   for (const c of changes) if (c.k === 'meter' && c.to !== c.from) out[c.meter] = c.to - c.from;
   return out;
 }
@@ -88,7 +101,10 @@ export function PlayerPanel({ player, changes }: PlayerPanelProps) {
           {player.affiliation && <span className="text-text-faint"> · {player.affiliation}</span>}
         </div>
       )}
-      <div className="game-small mt-1 text-text-muted">at {player.location.name}</div>
+      <div className="game-small mt-1 text-text-muted">
+        at {player.location.name}
+        {player.patron && ` · serving ${patronName(player.patron)}`}
+      </div>
 
       <h3 className="section-title">Body and spirit</h3>
       <Meter label="Health" value={player.health} tone="--color-text" delta={d.health} />
@@ -98,6 +114,18 @@ export function PlayerPanel({ player, changes }: PlayerPanelProps) {
           <Meter label="Exposure" value={player.exposure} tone="--color-sons" delta={d.exposure} />
           <div className="game-secret game-meter-note">how close the world is to finding you out</div>
         </>
+      )}
+      {player.command !== null && (
+        <>
+          <Meter label="Command" value={player.command} tone="--color-c-gold" delta={d.command} />
+          <div className="game-secret game-meter-note">forces loyal to you, not to your patron</div>
+        </>
+      )}
+      {(player.sonsGone || player.sonsTrust !== null) && (
+        <div className="game-trust">
+          <span className="game-pip" data-small="" style={{ background: 'var(--color-sons)' }} aria-hidden="true" />
+          {player.sonsGone ? 'The Sons are gone' : `The Sons ${trustWord(player.sonsTrust ?? 0)}`}
+        </div>
       )}
 
       <h3 className="section-title">What you are</h3>
@@ -151,6 +179,11 @@ export function StatusStrip({ player, open, onToggle }: { player: PlayerView; op
       <span>
         Morale <span className="game-num">{player.morale}</span>
       </span>
+      {player.command !== null && (
+        <span className="game-strip-wide">
+          Command <span className="game-num">{player.command}</span>
+        </span>
+      )}
       <span className="game-strip-caret text-text-faint" aria-hidden="true">
         {open ? '▴' : '▾'}
       </span>

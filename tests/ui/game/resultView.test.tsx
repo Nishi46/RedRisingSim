@@ -52,6 +52,19 @@ describe('the result', () => {
     expect(chips[1]?.querySelector('s')?.textContent).toBe('Brigid');
   });
 
+  it('Act 3 chips: command as a meter, and the Sons trust ladder in words (6.5)', () => {
+    setup(
+      tragedyResult({
+        changes: [
+          { k: 'meter', meter: 'command', from: 38, to: 44 },
+          { k: 'trust', from: 2, to: 1 },
+        ],
+      }),
+    );
+    const chips = within(screen.getByRole('list', { name: 'What changed' })).getAllByRole('listitem');
+    expect(chips.map((c) => c.textContent)).toEqual(['Command 38 → 44', 'The Sons trust you → doubt you']);
+  });
+
   it('shows your story, then Meanwhile in one place, tag first', () => {
     setup();
     expect(screen.getByText(/The Sons of Ares marked who gave the order/)).toBeTruthy();

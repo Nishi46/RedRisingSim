@@ -317,6 +317,8 @@ export const ODDS_RISKY_MIN = 0.4;
  * flag rather than a GameState field, so saves keep their shape. Missing (Act 1, which starts at turn 0) counts as 0.
  */
 export const ACT_STARTED_FLAG = 'act.started';
+/** Each act's own start, so a later act doesn't overwrite an earlier one's (ticket 6.5): 'act.started.2'. */
+export const actStartedFlag = (act: number): string => `${ACT_STARTED_FLAG}.${String(act)}`;
 /** How many seasons back a `happened` condition looks by default: 1 reaches the world tick that just ran. */
 export const HAPPENED_WITHIN = 1;
 
@@ -458,7 +460,7 @@ export const PROCTOR_AMBITION = [30, 70] as const;
 /** The flag 'sort' sets to the player's house name. */
 export const HOUSE_FLAG = 'a2.house';
 /** Where each act is played, for the end screen's run summary. */
-export const ACT_PLACES = { 1: 'Lykos', 2: 'the Institute' } as const;
+export const ACT_PLACES = { 1: 'Lykos', 2: 'the Institute', 3: 'the Court' } as const;
 
 // ---- Exposure (ticket 5.1, ARCHITECTURE.md §9; src/sim/events/exposure.ts) ----
 /** An NPC who knows the player's secret keeps it at this opinion of the player or above; below it they talk. */
@@ -486,3 +488,8 @@ export const CONFRONT_RESET = 70;
  * Ares took the player back. A card's FacRef 'patron' reads it; 'sons', unset or an unknown id resolve to nobody.
  */
 export const PATRON_FLAG = 'a3.patron';
+/** Act 3's Sons' trust ladder, a rung 0..TRUST_MAX (ticket 6.2). */
+export const TRUST_FLAG = 'a3.sons_trust';
+export const TRUST_MAX = 3;
+/** How Act 3 ended at the Strike: 'rising', 'gold', 'fallen' (the Strike failed) or 'knifed' (the Sons' knife). */
+export const ENDING_FLAG = 'a3.ending';

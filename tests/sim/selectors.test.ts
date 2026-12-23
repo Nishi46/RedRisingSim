@@ -26,7 +26,11 @@ import {
 } from '../../src/sim';
 import {
   ACT_STARTED_FLAG,
+  actStartedFlag,
+  ENDING_FLAG,
   HOUSE_FLAG,
+  PATRON_FLAG,
+  TRUST_FLAG,
   MEANWHILE_MAX_LINES,
   OPINION_COLD_MAX,
   OPINION_DEVOTED_MIN,
@@ -333,6 +337,16 @@ describe('between two states', () => {
     ]);
   });
 
+  it('resultChanges shows command from Act 3, read as 0 while unset (6.5)', () => {
+    const before = fixture((d) => {
+      d.act = 3;
+    });
+    const after = produce(before, (d) => {
+      pl(d).command = 12;
+    });
+    expect(resultChanges(before, after)).toEqual([{ k: 'meter', meter: 'command', from: 0, to: 12 }]);
+  });
+
   it('changedTabs marks only the tabs that changed', () => {
     const before = fixture();
     expect(changedTabs(before, before)).toEqual([]);
@@ -461,5 +475,104 @@ describe('visibleWorld: where you have been (ticket 5.6)', () => {
 
   it('a game that never left has nowhere it has been', () => {
     expect(visibleWorld(fixture()).been).toEqual([]);
+  });
+});
+
+describe('Act 3 in the views (ticket 6.5)', () => {
+  const court = (mutate?: (d: GameState) => void) =>
+    fixture((d) => {
+      d.act = 3;
+      d.turn = 40;
+      d.flags[ACT_STARTED_FLAG] = 27;
+      d.flags[actStartedFlag(2)] = 12;
+      d.flags[actStartedFlag(3)] = 27;
+      d.flags[HOUSE_FLAG] = 'mars';
+      d.flags['a2.placed'] = 'fac_augustus';
+      d.flags[PATRON_FLAG] = 'fac_augustus';
+      d.flags[TRUST_FLAG] = 2;
+      pl(d).presentedColor = 'gold';
+      pl(d).exposure = 58;
+      pl(d).command = 64;
+      mutate?.(d);
+    });
+
+  it('the You panel gets command, the patron and the Sons trust word in Act 3 only', () => {
+    const v = playerView(court());
+    expect(v.command).toBe(64);
+    expect(v.patron).toEqual({ kind: 'house', fac: 'fac_augustus', name: 'House Augustus' });
+    expect(v.sonsTrust).toBe(2);
+    const before = playerView(fixture());
+    expect([before.command, before.patron, before.sonsTrust]).toEqual([null, null, null]);
+  });
+
+  it('names the fleet and the Sons as patrons, and an unset command reads 0', () => {
+    expect(playerView(court((d) => (d.flags[PATRON_FLAG] = 'fac_sovereign'))).patron).toEqual({ kind: 'fleet' });
+    expect(playerView(court((d) => (d.flags[PATRON_FLAG] = 'sons'))).patron).toEqual({ kind: 'sons' });
+    expect(playerView(court((d) => delete pl(d).command)).command).toBe(0);
+  });
+
+  it('runSummary counts each act from its own start and adds the Court, the Strike, command and the Sons', () => {
+    const s = runSummary(
+      court((d) => {
+        d.status = 'won';
+        d.flags[ENDING_FLAG] = 'rising';
+      }),
+    );
+    expect(s.acts).toEqual([
+      { act: 1, place: 'Lykos', seasons: 12 },
+      { act: 2, place: 'the Institute', seasons: 15 },
+      { act: 3, place: 'the Court', seasons: 13 },
+    ]);
+    expect(s.patron).toEqual({ kind: 'house', fac: 'fac_augustus', name: 'House Augustus' });
+    expect(s.ending).toBe('rising');
+    expect(s.command).toBe(64);
+    expect(s.sonsTrust).toBe(2);
+  });
+
+  it('a game that never reached Act 3 has none of it; an older save without act.started.2 still counts Act 2', () => {
+    const old = fixture((d) => {
+      d.act = 2;
+      d.turn = 27;
+      d.flags[ACT_STARTED_FLAG] = 12;
+    });
+    const s = runSummary(old);
+    expect(s.acts.map((a) => a.seasons)).toEqual([12, 15]);
+    expect([s.patron, s.ending, s.command, s.sonsTrust]).toEqual([null, null, null, null]);
+  });
+
+  it('the knife: an ending of its own (6.5 review)', () => {
+    expect(runSummary(court((d) => (d.flags[ENDING_FLAG] = 'knifed'))).ending).toBe('knifed');
+  });
+
+  it('the Sons destroyed: sonsGone, in the panel and the summary', () => {
+    const gone = court((d) => {
+      must(d.world.factions.fac_sons, 'sons').alive = false;
+    });
+    expect(playerView(gone).sonsGone).toBe(true);
+    expect(runSummary(gone).sonsGone).toBe(true);
+    expect(playerView(court()).sonsGone).toBe(false);
+    expect(playerView(fixture()).sonsGone).toBe(false);
+  });
+
+  it('resultChanges reports a move on the Sons trust ladder, not its first setting at the Oath', () => {
+    const before = court();
+    const after = produce(before, (d) => {
+      d.flags[TRUST_FLAG] = 1;
+    });
+    expect(resultChanges(before, after)).toEqual([{ k: 'trust', from: 2, to: 1 }]);
+    const unsworn = court((d) => {
+      d.flags = Object.fromEntries(Object.entries(d.flags).filter(([k]) => k !== TRUST_FLAG));
+    });
+    expect(resultChanges(unsworn, before)).toEqual([]);
+  });
+
+  it('no trust chip once the Sons are gone', () => {
+    const before = court((d) => {
+      must(d.world.factions.fac_sons, 'sons').alive = false;
+    });
+    const after = produce(before, (d) => {
+      d.flags[TRUST_FLAG] = 1;
+    });
+    expect(resultChanges(before, after)).toEqual([]);
   });
 });

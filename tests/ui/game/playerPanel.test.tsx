@@ -66,6 +66,47 @@ describe('You (PlayerPanel)', () => {
     expect(screen.getByRole('img', { name: 'Exposure 4 of 100' })).toBeTruthy();
     expect(screen.getByText('at Yorkton')).toBeTruthy();
   });
+
+  it('Act 3: whom you serve, the command meter and the Sons trust in words (6.5)', () => {
+    render(
+      <PlayerPanel
+        player={doran({
+          act: 3,
+          presentedColor: 'gold',
+          passing: true,
+          exposure: 61,
+          command: 38,
+          patron: { kind: 'house', fac: 'fac_augustus', name: 'House Augustus' },
+          sonsTrust: 2,
+          location: { id: 'loc_agea', name: 'Agea' },
+        })}
+        changes={[]}
+      />,
+    );
+    expect(screen.getByText(/serving House Augustus/)).toBeTruthy();
+    expect(screen.getByRole('img', { name: 'Command 38 of 100' })).toBeTruthy();
+    expect(screen.getByText(/forces loyal to you, not to your patron/)).toBeTruthy();
+    expect(screen.getByText('The Sons trust you')).toBeTruthy();
+  });
+
+  it('Act 3 patrons: the fleet and the Sons; the trust words for each rung', () => {
+    const { rerender } = render(
+      <PlayerPanel player={doran({ act: 3, command: 0, patron: { kind: 'fleet' }, sonsTrust: 0 })} changes={[]} />,
+    );
+    expect(screen.getByText(/serving the Sovereign’s fleet/)).toBeTruthy();
+    expect(screen.getByText('The Sons have given up on you')).toBeTruthy();
+    rerender(
+      <PlayerPanel player={doran({ act: 3, command: 0, patron: { kind: 'sons' }, sonsTrust: 3 })} changes={[]} />,
+    );
+    expect(screen.getByText(/serving the Sons of Ares/)).toBeTruthy();
+    expect(screen.getByText('The Sons trust you fully')).toBeTruthy();
+  });
+
+  it('before Act 3 there is no command meter and no Sons line', () => {
+    render(<PlayerPanel player={doran()} changes={[]} />);
+    expect(screen.queryByRole('img', { name: /Command/ })).toBeNull();
+    expect(screen.queryByText(/^The Sons (trust|doubt|have)/)).toBeNull();
+  });
 });
 
 describe('the status strip', () => {
@@ -76,5 +117,18 @@ describe('the status strip', () => {
     expect(strip.getAttribute('aria-expanded')).toBe('false');
     fireEvent.click(strip);
     expect(onToggle).toHaveBeenCalledOnce();
+  });
+
+  it('the Sons destroyed: says so instead of a trust word (6.5 review)', () => {
+    render(<PlayerPanel player={doran({ act: 3, command: 10, sonsTrust: 3, sonsGone: true })} changes={[]} />);
+    expect(screen.getByText('The Sons are gone')).toBeTruthy();
+    expect(screen.queryByText('The Sons trust you fully')).toBeNull();
+  });
+
+  it('Act 3 before the Oath: Command shows from 0; no patron and no Sons line yet', () => {
+    render(<PlayerPanel player={doran({ act: 3, command: 0 })} changes={[]} />);
+    expect(screen.getByRole('img', { name: 'Command 0 of 100' })).toBeTruthy();
+    expect(screen.queryByText(/serving/)).toBeNull();
+    expect(screen.queryByText(/^The Sons (trust|doubt|have|are)/)).toBeNull();
   });
 });

@@ -8,6 +8,10 @@
 import {
   ACT_PLACES,
   ACT_STARTED_FLAG,
+  actStartedFlag,
+  ENDING_FLAG,
+  PATRON_FLAG,
+  TRUST_FLAG,
   CLAN_TAG,
   CLANS,
   DEATH_WORDS,
@@ -102,6 +106,14 @@ export interface PlayerView {
   morale: number;
   /** Shown only from Act 2 (null in Act 1). */
   exposure: number | null;
+  /** Act 3's command meter, 0..100; null before Act 3. */
+  command: number | null;
+  /** Whom the player serves in Act 3 (the flag PATRON_FLAG); null before the Oath. */
+  patron: Patron | null;
+  /** The Sons' trust ladder in Act 3, 0..TRUST_MAX; null before the Oath. */
+  sonsTrust: number | null;
+  /** In Act 3, the Sons of Ares have been destroyed: there is no ladder to stand on. */
+  sonsGone: boolean;
   stats: Record<StatKey, number>;
   /** Only factions with a nonzero reputation, sorted by |value| descending, then id. */
   reputation: ReputationRow[];
@@ -193,9 +205,11 @@ export interface MeanwhileGroup {
 
 /** A change chip under a result: a meter, or a known person's fate. */
 export type Change =
-  | { k: 'meter'; meter: 'health' | 'morale' | 'exposure'; from: number; to: number }
+  | { k: 'meter'; meter: 'health' | 'morale' | 'exposure' | 'command'; from: number; to: number }
   | { k: 'death'; npc: NamedRef<NpcId> }
-  | { k: 'opinion'; npc: NamedRef<NpcId>; from: number; to: number; word: OpinionWord };
+  | { k: 'opinion'; npc: NamedRef<NpcId>; from: number; to: number; word: OpinionWord }
+  /** A move on Act 3's Sons' trust ladder (TRUST_FLAG), rung to rung. */
+  | { k: 'trust'; from: number; to: number };
 
 // ---- words ----
 
@@ -339,6 +353,10 @@ export function playerView(state: GameState): PlayerView {
     health: p.health,
     morale: p.morale,
     exposure: state.act >= 2 ? p.exposure : null,
+    command: state.act >= 3 ? (p.command ?? 0) : null,
+    patron: patronOf(state),
+    sonsTrust: sonsTrustOf(state),
+    sonsGone: sonsGoneIn(state),
     stats: { ...p.stats },
     reputation,
   };
@@ -586,16 +604,28 @@ export function meanwhile(before: GameState, after: GameState): MeanwhileGroup[]
 }
 
 /**
- * Meter changes (exposure only from Act 2), then known people who died, then opinion changes of known people (the
+ * Meter changes (exposure from Act 2, command from Act 3), a move on the Sons' trust ladder, then known people who died, then opinion changes of known people (the
  * people as known after), each in People order.
  */
 export function resultChanges(before: GameState, after: GameState): Change[] {
   const a = requirePlayer(before, 'resultChanges');
   const b = requirePlayer(after, 'resultChanges');
   const changes: Change[] = [];
-  const meters = after.act >= 2 ? (['health', 'morale', 'exposure'] as const) : (['health', 'morale'] as const);
-  for (const meter of meters)
-    if (a[meter] !== b[meter]) changes.push({ k: 'meter', meter, from: a[meter], to: b[meter] });
+  const meters =
+    after.act >= 3
+      ? (['health', 'morale', 'exposure', 'command'] as const)
+      : after.act >= 2
+        ? (['health', 'morale', 'exposure'] as const)
+        : (['health', 'morale'] as const);
+  for (const meter of meters) {
+    const from = a[meter] ?? 0;
+    const to = b[meter] ?? 0;
+    if (from !== to) changes.push({ k: 'meter', meter, from, to });
+  }
+  const trustFrom = before.flags[TRUST_FLAG];
+  const trustTo = after.flags[TRUST_FLAG];
+  if (typeof trustFrom === 'number' && typeof trustTo === 'number' && trustFrom !== trustTo && !sonsGoneIn(after))
+    changes.push({ k: 'trust', from: trustFrom, to: trustTo });
   const people = peopleView(after);
   for (const row of people) {
     if (!row.alive && before.npcs[row.npc.id]?.alive === true) changes.push({ k: 'death', npc: row.npc });
@@ -637,6 +667,35 @@ export function changedTabs(before: GameState, after: GameState): SideTab[] {
 // The run summary (the end screen, ticket 5.5)
 
 export type Placement = { kind: 'house'; fac: FacId; name: string } | { kind: 'sons' } | { kind: 'fleet' };
+/** Whom the player serves in Act 3: the fleet is the Sovereign's (PATRON_FLAG 'fac_sovereign'). */
+export type Patron = Placement;
+
+/** The Act 3 patron from PATRON_FLAG, or null before the Oath. */
+function patronOf(state: GameState): Patron | null {
+  if (state.act < 3) return null;
+  const v = state.flags[PATRON_FLAG];
+  if (v === 'sons') return { kind: 'sons' };
+  if (v === 'fac_sovereign') return { kind: 'fleet' };
+  if (typeof v !== 'string' || !state.world.factions[v as FacId]) return null;
+  return { kind: 'house', fac: v as FacId, name: facRef(state, v as FacId).name };
+}
+
+function sonsGoneIn(state: GameState): boolean {
+  return state.act >= 3 && state.world.factions.fac_sons?.alive === false;
+}
+
+function sonsTrustOf(state: GameState): number | null {
+  const v = state.flags[TRUST_FLAG];
+  return state.act >= 3 && typeof v === 'number' ? v : null;
+}
+
+/** The turn an act began: its own flag, else (older saves) the shared ACT_STARTED_FLAG if it is the current act. */
+function actStart(state: GameState, act: number): number | null {
+  const own = state.flags[actStartedFlag(act)];
+  if (typeof own === 'number') return own;
+  const shared = state.flags[ACT_STARTED_FLAG];
+  return state.act === act && typeof shared === 'number' ? shared : null;
+}
 
 export interface RunSummary {
   /** Each act reached, with where it was played and how many seasons it lasted. */
@@ -647,6 +706,16 @@ export interface RunSummary {
   placement: Placement | null;
   /** Exposure at the end, from Act 2 on; null in Act 1. */
   exposure: number | null;
+  /** Whom the player served in Act 3, or null if they never swore. */
+  patron: Patron | null;
+  /** How the Strike went (ENDING_FLAG): 'rising', 'gold', 'fallen', 'knifed', or null if it never came. */
+  ending: 'rising' | 'gold' | 'fallen' | 'knifed' | null;
+  /** Command at the end, from Act 3 on; null before. */
+  command: number | null;
+  /** The Sons' trust at the end, from Act 3 on; null before. */
+  sonsTrust: number | null;
+  /** The Sons of Ares were destroyed by the end of Act 3. */
+  sonsGone: boolean;
   /** Everyone who knew the player was born Red: the living first, then by id. `kept` means alive and fond enough. */
   keepers: { npc: NamedRef<NpcId>; alive: boolean; kept: boolean }[];
   /** The known people who died during the game (the People tab's dead). */
@@ -654,18 +723,20 @@ export interface RunSummary {
 }
 
 const PLACED_FLAG = 'a2.placed';
+const ENDINGS = ['rising', 'gold', 'fallen', 'knifed'] as const;
+
+function endingOf(state: GameState): RunSummary['ending'] {
+  const v = state.flags[ENDING_FLAG];
+  return ENDINGS.find((e) => e === v) ?? null;
+}
 
 export function runSummary(state: GameState): RunSummary {
   const p = requirePlayer(state, 'runSummary');
-  const started = state.flags[ACT_STARTED_FLAG];
-  const act2From = state.act >= 2 && typeof started === 'number' ? started : null;
-  const acts =
-    act2From === null
-      ? [{ act: 1, place: ACT_PLACES[1], seasons: state.turn }]
-      : [
-          { act: 1, place: ACT_PLACES[1], seasons: act2From },
-          { act: 2, place: ACT_PLACES[2], seasons: state.turn - act2From },
-        ];
+  const act2From = state.act >= 2 ? actStart(state, 2) : null;
+  const act3From = state.act >= 3 ? actStart(state, 3) : null;
+  const acts: RunSummary['acts'] = [{ act: 1, place: ACT_PLACES[1], seasons: act2From ?? state.turn }];
+  if (act2From !== null) acts.push({ act: 2, place: ACT_PLACES[2], seasons: (act3From ?? state.turn) - act2From });
+  if (act3From !== null) acts.push({ act: 3, place: ACT_PLACES[3], seasons: state.turn - act3From });
   const house = state.flags[HOUSE_FLAG];
   const placed = state.flags[PLACED_FLAG];
   let placement: Placement | null = null;
@@ -690,5 +761,10 @@ export function runSummary(state: GameState): RunSummary {
     exposure: state.act >= 2 ? p.exposure : null,
     keepers,
     lost: peopleView(state).filter((r) => !r.alive),
+    patron: patronOf(state),
+    ending: endingOf(state),
+    command: state.act >= 3 ? (p.command ?? 0) : null,
+    sonsTrust: sonsTrustOf(state),
+    sonsGone: sonsGoneIn(state),
   };
 }
