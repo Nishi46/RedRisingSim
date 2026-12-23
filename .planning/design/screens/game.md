@@ -264,6 +264,9 @@ These go into `tokens.md` under a new "Game" section, and into `ui/theme/tokens.
 | `--act1-surface` | a 6 px strip of `--crust-1`→`--crust-2`→`--crust-3`→`--crust-2`→`--crust-1`, with a 1 px `--mars-rust` lower edge | Act 1, the mine |
 | `--act2-surface` | a 6 px frieze: `--glass-raised` with a 2 px `--c-gold` column every 12 px, 1 px `--c-gold` lower edge | Act 2, the court. It is the Gold Color as data, not the accent |
 | Ending surfaces | dead/broken: 6 px `--crust-4` with a `--crust-3` edge; exposed: 1 px `--sons` rule | Endings |
+| `--act3-surface` (6.5) | 8 px: a 2 px `--c-gold` top rule (the lintel) over the `--act2-surface` frieze, with its 1 px `--c-gold` lower edge | Act 3, the court proper; and the kept-your-power ending |
+| `--rising-surface` (6.5) | the 6 px `--act1-surface` crust with a 1 px `--sons` lower edge instead of `--mars-rust` | The Rising ending: the mine, risen |
+| Trust line (6.5) | Plex Sans 13 / 400 / 18, `--text-muted`, after a 6 px `--sons` diamond pip | The Sons' trust in the You panel; it feeds the Strike's odds, so it reads as data, not a footnote |
 
 Tints used in the prototype, all from existing tokens, listed so a developer doesn't have to guess:
 - `--war` at 8% behind the crash banner, and at 50% as the border of a "dead" chip;
@@ -318,3 +321,70 @@ Tints used in the prototype, all from existing tokens, listed so a developer doe
 2. The Chronicle filter label is now "Everywhere", so it fits at 360 px.
 3. Bottom padding under the sticky Continue (added above, under Responsive).
 4. A failed autosave is shown as text, not just a coloured dot (added above).
+
+## Act 3 addendum (ticket 6.5)
+
+Act 3 (`docs/ACT3_STORY.md`) is the court and command: the player serves a patron, builds forces of their own and ends
+on the Strike. The screen keeps its layout; five things change. No new colours; the new surfaces and the trust line's
+style are in [Token additions](#token-additions-for-approval). Prototype states: **Game: Act 3 card**, **End: the
+Rising**, **End: kept your power**, **End: died striking**, **End: the Sons' knife**.
+
+### You panel
+- **Where you are** gains the patron, as text: "at Agea · serving House Augustus", "serving the Sovereign's fleet",
+  "serving the Sons of Ares". No standard glyph here: the patron's glyph is already in Known to. Read from `a3.patron`.
+- **Command** joins the meters in Act 3, after Exposure: label, Plex Mono number, a 6 px bar in `--c-gold` (your
+  strength as a Gold, the Gold Color as data like the Act 2 frieze; not `--accent`, which stays for what you can press),
+  and the delta chip like the others. Under it, in the meter-note style (11/16 italic, `--text-faint`): "forces loyal to
+  you, not to your patron".
+- **The Sons' trust** is one line under the meters in the trust-line style (a `--sons` pip, then Plex Sans 13/18
+  `--text-muted`): "The Sons trust you fully" (rung 3), "trust you" (2), "doubt you" (1), "have given up on you" (0).
+  Words, not a number: it is a relationship, and the Strike's odds depend on it. If the Sons of Ares have been destroyed
+  the line reads "The Sons are gone".
+- **Before the Oath** (Act 3's first season): Command shows from 0, since it is a meter of the act; the patron and the
+  trust line are hidden until the Oath sets them.
+- **Status strip** (768–1023) adds `Command 38` after Morale. Under 768 px the strip keeps Health and Morale only; the
+  full panel (the You button) has the rest, and the result's chips (below) show every change.
+
+### The card
+- `--act3-surface`: the Act 2 frieze under a gold lintel. Act 2 was the Institute's halls; Act 3 is the court proper.
+  The difference is small on purpose (the player is still among Golds); "ACT III" in the top bar carries the rest.
+
+### The result's chips
+Two new chips in What changed, in the existing chip style:
+- **Command 38 → 44**, as a meter;
+- **The Sons trust you → doubt you**, when the trust rung moves (not when the Oath first sets it).
+
+### End screen
+New rows in the table above, read from `a3.ending` (`rising`, `gold`, `fallen`, `knifed`):
+
+| Ending | Heading | Surface |
+|---|---|---|
+| won, the Rising (`rising`) | You rose. *The mines are burning, and the Sons have their Gold.* Struck alone (trust 0, or the Sons destroyed): *The mines are burning, and you lit them alone.* | `--rising-surface` |
+| won, kept your power (`gold`) | You kept your power. *Peerless Scarred, with House X. A Red no one will ever know.* (fleet: *in the Sovereign's fleet*; Sons: *still among the Golds*) | `--act3-surface` |
+| dead, the Strike failed (`fallen`) | You died. *The Strike failed.* | Dead's surface |
+| dead, the Sons' knife (`knifed`) | You died. *The Sons' knife found you.* | Dead's surface |
+| exposed in Act 3 | You were found out. (unchanged) | `--sons` rule |
+
+A win that ended Act 2 (a save from before Act 3 existed) keeps its Act 2 heading.
+
+**Your run** keeps its built labels ("Sorted into", "Knew your secret") and, for a game that reached Act 3, shows all
+three acts: Act I, Act II, and Act III ("The Court · 12 seasons · served House Augustus"). Then **The Strike** ("struck,
+and won" / "struck, and failed" / "you chose not to strike", which covers the knife; left out if the game ended before
+it), **Command at the end** ("64 of 100") and **The Sons** in the past tense: "had given up on you", "doubted you",
+"trusted you", "trusted you fully", or "were gone". Each act's seasons are counted from that act's own start (the
+engine now records when each act began).
+
+### Accessibility
+- Command's bar is `role="img"` with "Command 38 of 100", like the others; its chip says "Command up 6".
+- The trust line and the trust chip are text, read in order; their meaning is in the words, not the colour.
+- The new surfaces are decoration (`aria-hidden`), as before.
+
+### Build notes (round 1, optional)
+- "A Red no one will ever know" sits oddly beside a keeper who "might talk", or after surviving the Sons' knife. A
+  variant is left for a later writing pass.
+
+### Act 3 review: accepted in round 2
+Round 1 asked for six changes (the knife's own ending, the Rising struck alone, Command and trust chips, the states
+before the Oath and with the Sons gone, the trust line's style, and the doc and prototype matching); all are above. Two
+build notes from round 2 are done: the Command note uses the meter-note style, and no trust chip shows once the Sons
+are gone.

@@ -58,6 +58,9 @@
         --sans: 'IBM Plex Sans', system-ui, sans-serif;
         --mono: 'IBM Plex Mono', ui-monospace, monospace;
         /* Game additions (game.md, "Token additions") */
+        --act2-surface: repeating-linear-gradient(90deg, var(--glass-raised) 0 10px, var(--c-gold) 10px 12px);
+        /* Act 3 (6.5): the --act2-surface frieze, plus the lintel and edges in .act3 / .rising .surface below. */
+        --act3-surface: var(--act2-surface);
         --act1-surface: linear-gradient(
           90deg,
           var(--crust-1),
@@ -423,8 +426,56 @@
       }
       .act2 .surface {
         height: 6px;
-        background: repeating-linear-gradient(90deg, var(--glass-raised) 0 10px, var(--c-gold) 10px 12px);
+        background: var(--act2-surface);
         border-bottom: 1px solid var(--c-gold);
+      }
+      /* --act3-surface (6.5): the frieze under a 2 px gold lintel, 8 px in all. */
+      .act3 .surface {
+        height: 8px;
+        background: var(--act3-surface);
+        border-top: 2px solid var(--c-gold);
+      }
+      /* The Sons' trust line (6.5): data, not a footnote. */
+      .trust .pip {
+        width: 6px;
+        height: 6px;
+        margin: 0;
+      }
+      .trust {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-top: 8px;
+        font: 400 13px/18px var(--sans);
+        color: var(--text-muted);
+      }
+      /* --rising-surface (6.5): the mine's crust again, edged in the Sons' red. */
+      .rising .surface {
+        height: 6px;
+        background: var(--act1-surface);
+        border-bottom: 1px solid var(--sons);
+      }
+      .run {
+        margin: 0;
+        display: grid;
+        grid-template-columns: max-content 1fr;
+        gap: 4px 16px;
+        font-size: 13px;
+        line-height: 18px;
+      }
+      .run dt {
+        color: var(--text-muted);
+      }
+      .run dd {
+        margin: 0;
+      }
+      @media (max-width: 767px) {
+        .run {
+          grid-template-columns: 1fr;
+        }
+        .run dd {
+          margin-bottom: 6px;
+        }
       }
       .dead .surface {
         background: var(--crust-4);
@@ -1078,6 +1129,9 @@
           gap: 10px;
           white-space: nowrap;
         }
+        .strip-wide {
+          display: none;
+        }
         .strip .faint {
           margin-left: auto;
         }
@@ -1207,7 +1261,11 @@
         <option value="act2">Game: Act 2 surface (Lessons)</option>
         <option value="end-dead">End: you died</option>
         <option value="end-quiet">End: a quiet life</option>
-        <option value="end-won">End: you made it (to be continued)</option>
+        <option value="act3">Game: Act 3 card, command meter, the Sons' trust</option>
+        <option value="end-rising">End: the Rising (Act 3 won, struck)</option>
+        <option value="end-gold">End: kept your power (Act 3 won, stayed)</option>
+        <option value="end-fallen">End: died striking (Act 3)</option>
+        <option value="end-knifed">End: the Sons' knife (Act 3)</option>
       </select>
       <span>Resize the window for 1440 / 1024 / 768 / 375. Keys 1–4, Enter, Esc work in the card states.</span>
     </div>
@@ -1225,6 +1283,7 @@
         tragedy: { main: 'Winter 738 PCE · Act I · Lykos', roman: 'DCCXXXVIII' },
         summer: { main: 'Summer 737 PCE · Act I · Lykos', roman: 'DCCXXXVII' },
         act2: { main: 'Spring 740 PCE · Act II · Yorkton', roman: 'DCCXL' },
+        act3: { main: 'Autumn 742 PCE · Act III · Agea', roman: 'DCCXLII' },
       };
 
       const cards = {
@@ -1249,6 +1308,17 @@
             { label: 'Stand still and watch' },
           ],
         },
+        price: {
+          when: 'Autumn 742',
+          title: 'The price',
+          text: 'Nero au Augustus wants the strike at Lykos ended, and he wants it ended by you. Six names, six ropes, and the clan watching from the gallery where you once watched Brigid. Your lieutenant waits for the order. So does the Sons’ man in the crowd.',
+          choices: [
+            { label: 'Give the order, and watch', odds: null },
+            { label: 'Refuse him, and stand on your rank', odds: 'risky' },
+            { label: 'Hang straw men and smuggle the six out', odds: 'desperate' },
+            { label: 'Cut the ropes yourself', odds: null },
+          ],
+        },
         lessons: {
           when: 'Spring 740',
           title: 'Lessons',
@@ -1262,7 +1332,19 @@
 
       const you = (o = {}) => {
         const p = Object.assign(
-          { health: 60, morale: 78, dm: null, color: 'red', loc: 'Lykos', act2: false, exposure: 0 },
+          {
+            health: 60,
+            morale: 78,
+            dm: null,
+            color: 'red',
+            loc: 'Lykos',
+            act2: false,
+            exposure: 0,
+            act3: false,
+            command: 0,
+            patron: '',
+            trust: '',
+          },
           o,
         );
         const meter = (label, v, color, d) => `
@@ -1279,11 +1361,13 @@
           <h2 class="h2">You</h2>
           <p class="name">Doran of Lykos</p>
           ${badge}
-          <div class="small muted" style="margin-top:4px">at ${p.loc}</div>
+          <div class="small muted" style="margin-top:4px">at ${p.loc}${p.patron ? ` · serving ${p.patron}` : ''}</div>
           <h3 class="h3">Body and spirit</h3>
           ${meter('Health', p.health, 'var(--text)', null)}
           ${meter('Morale', p.morale, 'var(--ring)', p.dm)}
           ${p.act2 ? meter('Exposure', p.exposure, 'var(--sons)', null) + '<div class="secret" style="margin:-2px 0 0 72px">how close the world is to finding you out</div>' : ''}
+          ${p.act3 ? meter('Command', p.command, 'var(--c-gold)', 6) + '<div class="secret" style="margin:-2px 0 0 72px">forces loyal to you, not to your patron</div>' : ''}
+          ${p.trust ? `<div class="trust"><span class="pip small" style="background:var(--sons)"></span>The Sons ${p.trust}</div>` : ''}
           <h3 class="h3">What you are</h3>
           ${stat('Might', 5, 'Might: strength and nerve in a fight or a hard shift')}
           ${stat('Cunning', 4, 'Cunning: seeing the trap, and setting one')}
@@ -1615,6 +1699,95 @@
           line: 'Seed 42 · 13 choices · Autumn 739',
           replay: '1,1,1,1,1,1,1,1,3,1,1,3,3',
         },
+        rising: {
+          cls: 'rising',
+          h: 'You rose.',
+          sub: 'The mines are burning, and the Sons have their Gold.',
+          text: 'Your soldiers turned their pulse fists on the men beside them, and the gates of Agea opened from the inside. By dawn Lykos had heard. Somewhere in the deep tunnels a clan is singing the forbidden song, and this time no one is hanged for it.',
+          run: [
+            ['Act I', 'Lykos · 11 seasons'],
+            ['Act II', 'the Institute · 10 seasons'],
+            ['Sorted into', 'House Mars'],
+            ['Act III', 'the Court · 12 seasons · served House Augustus'],
+            ['The Strike', 'struck, and won'],
+            ['Command at the end', '64 of 100'],
+            ['Exposure at the end', '58 of 100'],
+            ['The Sons', 'trusted you fully'],
+            ['Knew your secret', 'Fitchner au Barca, kept it · Sevro au Barca, kept it'],
+            ['Lost', 'Brigid, hanged · Mara, in the siege'],
+          ],
+          story: [
+            ['Winter 738', 'Brigid was hanged at Lykos. The Sons of Ares marked who gave the order.'],
+            ['Spring 742', 'You swore to House Augustus at Agea.'],
+            ['Autumn 742', 'You smuggled six strikers out of Lykos under the rope.'],
+            ['Summer 744', 'The Strike: Agea’s gates opened from the inside.'],
+          ],
+          line: 'Seed 42 · 49 choices · Summer 744',
+          replay: '1,1,1,1,1,1,1,1,3,1,1,1,1,1,1,1,1,2,1,3',
+        },
+        gold: {
+          cls: 'act2 act3',
+          h: 'You kept your power.',
+          sub: 'Peerless Scarred, with House Augustus. A Red no one will ever know.',
+          text: 'The Sons’ man waited in the crowd for a signal that never came. You have a ship, a seat at Nero’s table and a name the Golds say with respect. On long nights you still hum a song from the mines, very quietly, so no one hears.',
+          run: [
+            ['Act I', 'Lykos · 11 seasons'],
+            ['Act II', 'the Institute · 10 seasons'],
+            ['Sorted into', 'House Mars'],
+            ['Act III', 'the Court · 12 seasons · served House Augustus'],
+            ['The Strike', 'you chose not to strike'],
+            ['Command at the end', '41 of 100'],
+            ['Exposure at the end', '72 of 100'],
+            ['The Sons', 'had given up on you'],
+            ['Knew your secret', 'Fitchner au Barca, might talk'],
+            ['Lost', 'Brigid, hanged'],
+          ],
+          story: [
+            ['Spring 742', 'You swore to House Augustus at Agea.'],
+            ['Autumn 742', 'You gave the order at Lykos, and watched.'],
+            ['Summer 744', 'You did not strike.'],
+          ],
+          line: 'Seed 42 · 47 choices · Summer 744',
+          replay: '1,1,1,1,1,1,1,1,3,1,1,1,1,1,1,1,1,1,1,1',
+        },
+        fallen: {
+          cls: 'dead',
+          h: 'You died.',
+          sub: 'The Strike failed.',
+          text: 'Half your lancers followed you; the other half had been bought. The gates held. They hanged you in your Gold, so no one at Lykos would know whose son you were.',
+          run: [
+            ['Act I', 'Lykos · 11 seasons'],
+            ['Act II', 'the Institute · 10 seasons'],
+            ['Sorted into', 'House Mars'],
+            ['Act III', 'the Court · 12 seasons · served House Augustus'],
+            ['The Strike', 'struck, and failed'],
+            ['Command at the end', '22 of 100'],
+            ['Exposure at the end', '66 of 100'],
+            ['The Sons', 'trusted you'],
+          ],
+          story: [['Summer 744', 'The Strike: the gates of Agea held.']],
+          line: 'Seed 42 · 48 choices · Summer 744',
+          replay: '1,1,1,1,1,1,1,1,3,1,1,1,1,1,1,1,1,2,1,1',
+        },
+        knifed: {
+          cls: 'dead',
+          h: 'You died.',
+          sub: 'The Sons’ knife found you.',
+          text: 'They come for you in the night, Reds with your old accent. The last thing you hear is a word in the mine tongue: traitor. It is the first time in years anyone has called you by what you were.',
+          run: [
+            ['Act I', 'Lykos · 11 seasons'],
+            ['Act II', 'the Institute · 10 seasons'],
+            ['Sorted into', 'House Mars'],
+            ['Act III', 'the Court · 12 seasons · served House Augustus'],
+            ['The Strike', 'you chose not to strike'],
+            ['Command at the end', '18 of 100'],
+            ['Exposure at the end', '49 of 100'],
+            ['The Sons', 'had given up on you'],
+          ],
+          story: [['Summer 744', 'You were killed in the night by the Sons of Ares.']],
+          line: 'Seed 42 · 47 choices · Summer 744',
+          replay: '1,1,1,1,1,1,1,1,3,1,1,1,1,1,1,1,1,1,1,2',
+        },
         won: {
           cls: 'act2',
           h: 'You made it.',
@@ -1638,6 +1811,7 @@
             <div class="eyebrow" aria-hidden="true">Finis</div>
             <h1 class="end-h" id="eh" tabindex="-1">${e.h}${e.sub ? `<span style="display:block;font-size:17px;line-height:24px;color:var(--text-muted);letter-spacing:.1em">${e.sub}</span>` : ''}</h1>
             <p class="story">${e.text}</p>
+            ${e.run ? `<h2 class="h3">Your run</h2><dl class="run">${e.run.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>` : ''}
             <h2 class="h3">Your story</h2>
             <ol class="storylist">${e.story.map(([s, t]) => `<li><span class="eyebrow">${s}</span>${t}</li>`).join('')}</ol>
             <h2 class="h3">This game</h2>
@@ -1681,7 +1855,7 @@
             <div class="readout" aria-live="polite"><div class="main">${season.main}</div><div class="roman" aria-hidden="true">${season.roman}</div></div>
             <div class="top-right"><span class="autosave" title="Autosaved · ${season.main.split(' PCE')[0]}" aria-label="Autosaved · ${season.main.split(' PCE')[0]}"><span class="as-dot" aria-hidden="true"></span><span class="as-text" aria-hidden="true">autosaved · ${season.main.split(' PCE')[0]}</span></span><button class="btn ghost tabs-btn" id="tabsbtn">Tabs <span class="dot" style="display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--accent)"></span></button><button class="btn ghost" id="openmenu">☰ Menu</button></div>
           </header>
-          <div class="strip glass" id="strip" role="button" tabindex="0" aria-label="Show your full panel"><span class="pip" style="background:var(--c-${act2 ? 'gold' : 'red'})"></span><b style="font-weight:600">Doran of Lykos</b><span>Health <span class="num">${youOpts?.health ?? 60}</span></span><span>Morale <span class="num">${youOpts?.morale ?? 78}</span></span><span class="faint">▾</span></div>
+          <div class="strip glass" id="strip" role="button" tabindex="0" aria-label="Show your full panel"><span class="pip" style="background:var(--c-${act2 ? 'gold' : 'red'})"></span><b style="font-weight:600">Doran of Lykos</b><span>Health <span class="num">${youOpts?.health ?? 60}</span></span><span>Morale <span class="num">${youOpts?.morale ?? 78}</span></span>${youOpts?.act3 ? `<span class="strip-wide">Command <span class="num">${youOpts.command}</span></span>` : ''}<span class="faint">▾</span></div>
           <main class="cols">
             <aside class="col glass you ${mobilePane === 'you' ? 'open' : ''}" aria-label="You">${you(youOpts)}</aside>
             <section class="col cardcol" aria-label="The card" ${mobilePane === 'card' || innerWidth >= 768 ? '' : 'hidden'}>${center}</section>
@@ -1807,6 +1981,98 @@
               center: endView('quiet'),
               youOpts: { health: 58, morale: 52 },
               sideOpts: { brigidDead: true },
+            }),
+          act3: () =>
+            shell({
+              season: seasons.act3,
+              center: cardView(cards.price),
+              youOpts: {
+                health: 70,
+                morale: 54,
+                act2: true,
+                act3: true,
+                loc: 'Agea',
+                exposure: 61,
+                command: 38,
+                patron: 'House Augustus',
+                trust: 'trust you',
+              },
+              act2: true,
+              cls: 'act3',
+              sideOpts: { act2: true, brigidDead: true },
+            }),
+          'end-rising': () =>
+            shell({
+              season: { main: 'Summer 744 PCE · Act III · Agea', roman: 'DCCXLIV' },
+              center: endView('rising'),
+              youOpts: {
+                health: 52,
+                morale: 80,
+                act2: true,
+                act3: true,
+                loc: 'Agea',
+                exposure: 58,
+                command: 64,
+                patron: 'House Augustus',
+                trust: 'trust you fully',
+              },
+              sideOpts: { act2: true, brigidDead: true },
+              cls: 'rising',
+            }),
+          'end-gold': () =>
+            shell({
+              season: { main: 'Summer 744 PCE · Act III · Agea', roman: 'DCCXLIV' },
+              center: endView('gold'),
+              youOpts: {
+                health: 81,
+                morale: 40,
+                act2: true,
+                act3: true,
+                loc: 'Agea',
+                exposure: 72,
+                command: 41,
+                patron: 'House Augustus',
+                trust: 'have given up on you',
+              },
+              act2: true,
+              cls: 'act3',
+              sideOpts: { act2: true, brigidDead: true },
+            }),
+          'end-knifed': () =>
+            shell({
+              season: { main: 'Summer 744 PCE · Act III · Agea', roman: 'DCCXLIV' },
+              center: endView('knifed'),
+              youOpts: {
+                health: 0,
+                morale: 22,
+                act2: true,
+                act3: true,
+                loc: 'Agea',
+                exposure: 49,
+                command: 18,
+                patron: 'House Augustus',
+                trust: 'have given up on you',
+              },
+              sideOpts: { act2: true, brigidDead: true },
+              cls: 'dead',
+            }),
+          'end-fallen': () =>
+            shell({
+              season: { main: 'Summer 744 PCE · Act III · Agea', roman: 'DCCXLIV' },
+              center: endView('fallen'),
+              youOpts: {
+                health: 0,
+                morale: 30,
+                act2: true,
+                act3: true,
+                loc: 'Agea',
+                exposure: 66,
+                command: 22,
+                patron: 'House Augustus',
+                trust: 'trust you',
+              },
+              sideOpts: { act2: true, brigidDead: true },
+              cls: 'dead',
             }),
           'end-won': () =>
             shell({
