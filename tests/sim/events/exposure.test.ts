@@ -5,6 +5,7 @@
 import { produce } from 'immer';
 import { describe, expect, it } from 'vitest';
 import {
+  INSTITUTE_HEAL_PER_SEASON,
   CONFRONT_EXPOSURE,
   CONFRONT_RESET,
   EXPOSURE_PER_LOOSE_KEEPER,
@@ -16,7 +17,13 @@ import {
 } from '../../../src/sim/constants';
 import { advance } from '../../../src/sim/events/advance';
 import type { Effect, EventDef } from '../../../src/sim/events/dsl';
-import { CONFRONTED_FLAG, driftExposure, gameTick, looseKeepers } from '../../../src/sim/events/exposure';
+import {
+  CONFRONTED_FLAG,
+  driftExposure,
+  gameTick,
+  healAtInstitute,
+  looseKeepers,
+} from '../../../src/sim/events/exposure';
 import { lintEvents, RED_INSTINCT_TAG } from '../../../src/sim/events/lint';
 import { buildRegistry } from '../../../src/sim/events/registry';
 import type { GameState, NpcId } from '../../../src/sim/types';
@@ -328,5 +335,30 @@ describe('content lint: Red instinct and confrontation cards', () => {
     expect(errorsOf(toothless)).toEqual([
       expect.stringMatching(/a2\.test\.confront: trigger: .*lower exposure or end/),
     ]);
+  });
+});
+
+describe('healing at the Institute (ticket 5.6)', () => {
+  const hurt = (health: number, act: 1 | 2 = 2) =>
+    produce(passing(0), (d) => {
+      d.act = act;
+      if (d.player) d.player.health = health;
+    });
+  const heal = (s: GameState) => produce(s, healAtInstitute);
+
+  it('Gold medicine gives back INSTITUTE_HEAL_PER_SEASON health each season in Act 2', () => {
+    expect(heal(hurt(40)).player?.health).toBe(40 + INSTITUTE_HEAL_PER_SEASON);
+  });
+
+  it('never above PLAYER_METER_MAX', () => {
+    expect(heal(hurt(PLAYER_METER_MAX - 1)).player?.health).toBe(PLAYER_METER_MAX);
+  });
+
+  it('nothing in Act 1: the mines have no Gold medicine', () => {
+    expect(heal(hurt(40, 1)).player?.health).toBe(40);
+  });
+
+  it('gameTick heals as well as drifting', () => {
+    expect(gameTick(hurt(40)).player?.health).toBe(40 + INSTITUTE_HEAL_PER_SEASON);
   });
 });

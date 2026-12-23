@@ -39,7 +39,7 @@ export const BEAT_FROM = {
 } as const;
 
 /** The reputation with a great house at which it offers the player patronage. */
-export const PLACEMENT_REP = 20;
+export const PLACEMENT_REP = 15;
 
 // Small builders
 

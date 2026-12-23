@@ -8,6 +8,7 @@ import { produce } from 'immer';
 import { emit, findCause } from '../chronicle';
 import {
   CONFRONT_EXPOSURE,
+  INSTITUTE_HEAL_PER_SEASON,
   EXPOSURE_PER_LOOSE_KEEPER,
   KEEPER_SAFE_OPINION,
   PASSING_STRAIN_PER_SEASON,
@@ -58,9 +59,19 @@ export function driftExposure(draft: GameState): void {
   noteSuspicion(draft, before, { refs: keepers, causes });
 }
 
-/** The world tick of the game turn: the world's season, then the secret-keepers' drift. */
+/** Act 2's Gold medicine: the Proctors patch students up, so health comes back a little each season. */
+export function healAtInstitute(draft: GameState): void {
+  const p = draft.player;
+  if (p === null || draft.act < 2) return;
+  p.health = clamp(p.health + INSTITUTE_HEAL_PER_SEASON, PLAYER_METER_MIN, PLAYER_METER_MAX);
+}
+
+/** The world tick of the game turn: the world's season, then the secret-keepers' drift and Act 2's healing. */
 export function gameTick(state: GameState): GameState {
-  return produce(worldTick(state), driftExposure);
+  return produce(worldTick(state), (d) => {
+    driftExposure(d);
+    healAtInstitute(d);
+  });
 }
 
 /**
