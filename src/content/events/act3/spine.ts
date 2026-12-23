@@ -72,7 +72,10 @@ const fromSeason = (v: number): Condition => ({ k: 'actTurn', op: '>=', v });
 const morale = (d: number): Effect => ({ k: 'player', field: 'morale', d });
 const health = (d: number): Effect => ({ k: 'player', field: 'health', d });
 const exposure = (d: number): Effect => ({ k: 'player', field: 'exposure', d });
-const command = (d: number): Effect => ({ k: 'player', field: 'command', d });
+/** Act 3 balance (ticket 6.6): command gains as written are scaled by this, so forces built up reach the Strike's
+ * better odds; losses are not scaled. */
+export const COMMAND_GAIN = 2;
+const command = (d: number): Effect => ({ k: 'player', field: 'command', d: d > 0 ? Math.round(d * COMMAND_GAIN) : d });
 const opinion = (role: string, d: number): Effect => ({ k: 'opinion', role, d });
 const tag = (role: string, t: string): Effect => ({ k: 'npcTag', role, tag: t });
 const force = (fac: FacRef, field: 'reserve' | 'power' | 'wealth', d: number): Effect => ({
@@ -112,7 +115,7 @@ const OATH_BASE = { act: 3, kind: 'spine', unique: true, title: 'The oath' } as 
  * Exposure the oath takes off: the Institute's whispers stay at the Institute, and a sworn Peerless with a patron is
  * harder to question than a student.
  */
-export const OATH_FRESH_START = 10;
+export const OATH_FRESH_START = 25;
 
 /** What every oath does: Act 3 (if the Placement hasn't already), the patron, the ladder's first rung, the move. */
 const sworn = (patron: string, trust: number, to: LocId, extra: Effect[]): Effect[] => [
@@ -1420,6 +1423,9 @@ discoveryCards.push({
 
 const confrontReset = exposure(CONFRONT_RESET - CONFRONT_EXPOSURE);
 const exposedEnd = (text: string): Effect => ({ k: 'end', status: 'exposed', text });
+/** The Act 3 confrontation's rolls (ticket 6.6): a Peerless of rank has more to stand on than a student. */
+export const CONFRONT_DC = 10;
+
 const CONFRONT_BASE = {
   act: 3,
   kind: 'spine',
@@ -1438,7 +1444,7 @@ const confrontRolls: ChoiceDef[] = [
       {
         k: 'roll',
         stat: 'bearing',
-        dc: 12,
+        dc: CONFRONT_DC,
         pass: [confrontReset, story('{player.name} was accused before the court, and stared the accusers down.')],
         fail: [
           exposedEnd(
@@ -1458,7 +1464,7 @@ const confrontRolls: ChoiceDef[] = [
       {
         k: 'roll',
         stat: 'cunning',
-        dc: 12,
+        dc: CONFRONT_DC,
         pass: [confrontReset, story('{player.name} was accused before the court, and turned it on the accuser.')],
         fail: [
           exposedEnd(

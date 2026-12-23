@@ -119,6 +119,13 @@ describe('looseKeepers and driftExposure', () => {
     );
   });
 
+  it('the whispers belong to the Institute: in Act 3, above the line, only the strain and loose keepers count (6.6)', () => {
+    const court = passing(SUSPICION_EXPOSURE, (d) => {
+      d.act = 3;
+    });
+    expect(exposureOf(drift(court))).toBe(SUSPICION_EXPOSURE + PASSING_STRAIN_ACT3);
+  });
+
   it('below the suspicion line there are no whispers to spread, only the strain of passing', () => {
     expect(exposureOf(drift(passing(SUSPICION_EXPOSURE - 1)))).toBe(SUSPICION_EXPOSURE - 1 + PASSING_STRAIN_PER_SEASON);
   });

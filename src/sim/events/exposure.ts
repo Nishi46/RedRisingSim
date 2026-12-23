@@ -49,7 +49,8 @@ export function driftExposure(draft: GameState): void {
   const keepers = looseKeepers(draft);
   const before = p.exposure;
   // Once suspicion has started, the whispers spread on their own until the player brings exposure back under the line.
-  const whispers = before >= SUSPICION_EXPOSURE ? WHISPERS_PER_SEASON : 0;
+  // The whispers are the Institute's rumour mill (Act 2); at court a named Peerless is questioned less (ticket 6.6).
+  const whispers = before >= SUSPICION_EXPOSURE && draft.act < 3 ? WHISPERS_PER_SEASON : 0;
   // Every season of lying costs a little: a habit slips, a word comes out wrong. Cards have to win it back. A Gold of
   // rank (Act 3) is questioned less, so the strain drops.
   const strain = draft.act >= 3 ? PASSING_STRAIN_ACT3 : PASSING_STRAIN_PER_SEASON;

@@ -32,7 +32,10 @@ const set = (f: string): Effect => ({ k: 'flag', flag: f, v: true });
 const health = (d: number): Effect => ({ k: 'player', field: 'health', d });
 const morale = (d: number): Effect => ({ k: 'player', field: 'morale', d });
 const exposure = (d: number): Effect => ({ k: 'player', field: 'exposure', d });
-const command = (d: number): Effect => ({ k: 'player', field: 'command', d });
+/** Act 3 balance (ticket 6.6): command gains as written are scaled by this, so forces built up reach the Strike's
+ * better odds; losses are not scaled. */
+export const COMMAND_GAIN = 2;
+const command = (d: number): Effect => ({ k: 'player', field: 'command', d: d > 0 ? Math.round(d * COMMAND_GAIN) : d });
 const opinion = (role: string, d: number): Effect => ({ k: 'opinion', role, d });
 const rep = (fac: 'fac_sons' | 'fac_sovereign' | 'fac_rim', d: number): Effect => ({ k: 'rep', fac, d });
 const force = (fac: FacRef, field: 'reserve' | 'power' | 'wealth', d: number): Effect => ({
