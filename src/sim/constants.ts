@@ -488,6 +488,8 @@ export const CONFRONT_RESET = 70;
  * Ares took the player back. A card's FacRef 'patron' reads it; 'sons', unset or an unknown id resolve to nobody.
  */
 export const PATRON_FLAG = 'a3.patron';
+/** How many memories of the player one NPC keeps; past this the oldest is forgotten (ticket 7.1). */
+export const MEMORY_MAX_PER_NPC = 6;
 /** Act 3's Sons' trust ladder, a rung 0..TRUST_MAX (ticket 6.2). */
 export const TRUST_FLAG = 'a3.sons_trust';
 export const TRUST_MAX = 3;

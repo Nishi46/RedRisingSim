@@ -27,6 +27,7 @@ import { cardTag, changeGarrison, endWars, forceFaction, startWar } from './comm
 import { requirePlayer, resolveLoc } from './conditions';
 import type { Effect, EventContext } from './dsl';
 import { enrol, sortClass } from './institute';
+import { remember } from './memory';
 import { render } from './template';
 import { travel } from './travel';
 
@@ -107,6 +108,11 @@ function applyOne(draft: GameState, e: Effect, ctx: EventContext, out: Resolutio
     case 'npcTag': {
       const npc = castNpc(draft, ctx, e.role);
       if (npc && !npc.tags.includes(e.tag)) npc.tags.push(e.tag);
+      return;
+    }
+    case 'remember': {
+      const npc = castNpc(draft, ctx, e.role);
+      if (npc) remember(npc, e.kind, draft.turn, ctx.event, e.note);
       return;
     }
     case 'reveal': {

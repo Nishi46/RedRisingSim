@@ -495,3 +495,44 @@ describe('lintEvents: Act 3 orders (atWar, force, garrison, war)', () => {
     ]);
   });
 });
+
+describe('NPC memory (ticket 7.1)', () => {
+  const friend = { cast: { friend: {} } };
+  const saves = (note: string) =>
+    withEffects([{ k: 'remember', role: 'friend', kind: 'saved', note }], { ...friend, id: 'a1.test.saves' });
+
+  it('a remember effect needs a declared role', () => {
+    const def = withEffects([{ k: 'remember', role: 'friend', kind: 'saved', note: 'you saved her' }]);
+    expect(errorsOf([def])).toEqual([
+      "a1.test.card: choice 1 effect 1 (remember): role 'friend' is not declared in cast",
+    ]);
+  });
+
+  it('the note is second person, lowercase, with no template and no full stop', () => {
+    expect(errorsOf([saves('you pulled her from the cave-in')])).toEqual([]);
+    for (const bad of ['', 'You pulled her out', 'she was pulled out', 'you saved {friend.name}', 'you saved her.']) {
+      expect(errorsOf([saves(bad)]), bad).toHaveLength(1);
+    }
+  });
+
+  it('warns when a card waits on a memory no event ever makes', () => {
+    const waits = event({
+      id: 'a2.test.waits',
+      act: 2,
+      cast: { ghost: { remembers: ['betrayed'] } },
+      conditions: [{ k: 'remembers', role: 'ghost', kinds: ['owed'] }],
+    });
+    expect(warningsOf([waits])).toEqual([
+      "a2.test.waits: cast role 'ghost': remembers 'betrayed', but no event makes anyone remember that",
+      "a2.test.waits: condition 1 (remembers): remembers 'owed', but no event makes anyone remember that",
+    ]);
+    const made = withEffects(
+      [
+        { k: 'remember', role: 'friend', kind: 'betrayed', note: 'you sold him out' },
+        { k: 'remember', role: 'friend', kind: 'owed', note: 'you paid his debt' },
+      ],
+      friend,
+    );
+    expect(warningsOf([waits, made])).toEqual([]);
+  });
+});

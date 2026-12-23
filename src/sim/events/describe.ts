@@ -74,6 +74,8 @@ export function describeCondition(state: GameState, c: Condition, cast: Readonly
       if (c.field === 'alive') return truth(c.op, c.v) ? `${name} alive` : `${name} dead`;
       return truth(c.op, c.v) ? `${name} to know your secret` : `${name} not to know your secret`;
     }
+    case 'remembers':
+      return `${roleName(state, cast, c.role)} to remember what you did`;
     case 'atWar':
       return `${facRefName(state, c.fac)} at war`;
     case 'all':

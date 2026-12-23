@@ -130,6 +130,21 @@ export interface Npc {
   knowsSecret: boolean;
   /** e.g. 'family', 'sons-cell', 'secret-member', '542nd-class'. */
   tags: string[];
+  /** What this NPC remembers the player did, oldest first (ticket 7.1); game layer only. Unset means nothing. */
+  memories?: Memory[];
+}
+
+/** The kinds of thing an NPC remembers of the player. */
+export type MemoryKind = 'saved' | 'betrayed' | 'spared' | 'wronged' | 'owed' | 'witnessed';
+
+/** One thing an NPC remembers: what kind, when, from which card, and a note in the player's words. */
+export interface Memory {
+  kind: MemoryKind;
+  turn: number;
+  /** The EventDef id of the card that made the memory. */
+  event: string;
+  /** Second person, past tense, no sentence case or full stop: "you pulled her from the cave-in". */
+  note: string;
 }
 
 // ---- Content definitions: what src/content provides to newGame({ seed, content }). ----
@@ -137,7 +152,7 @@ export interface Npc {
 export type FactionDef = Omit<Faction, 'alive'>;
 
 /** Runtime-only fields (alive, opinionOfPlayer, knowsSecret) are filled in by worldgen. */
-export type NpcDef = Omit<Npc, 'alive' | 'opinionOfPlayer' | 'knowsSecret'>;
+export type NpcDef = Omit<Npc, 'alive' | 'opinionOfPlayer' | 'knowsSecret' | 'memories'>;
 
 /** One entry per unordered faction pair; relations are symmetric, -100..100. */
 export interface RelationDef {

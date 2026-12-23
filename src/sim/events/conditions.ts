@@ -7,6 +7,7 @@ import type { EventId, FlagValue, GameState, LocId, Player } from '../types';
 import { militaryOf } from '../world/helpers';
 import { atWar } from './command';
 import type { Condition, EventContext, Op, WorldFact } from './dsl';
+import { remembersAny } from './memory';
 
 /** The player, or a clear error: events only run in game mode. */
 export function requirePlayer(state: Pick<GameState, 'player'>, what: string): Player {
@@ -75,6 +76,11 @@ export function evaluateCondition(state: GameState, c: Condition, ctx: EventCont
       if (!npc) return false;
       const value = c.field === 'opinion' ? npc.opinionOfPlayer : npc[c.field];
       return compare(value, c.op, c.v);
+    }
+    case 'remembers': {
+      const id = ctx.cast[c.role];
+      const npc = id === undefined ? undefined : state.npcs[id];
+      return npc !== undefined && remembersAny(npc, c.kinds);
     }
     case 'atWar':
       return atWar(state, c.fac);

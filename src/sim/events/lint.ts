@@ -116,6 +116,9 @@ const lowersExposureOrEnds = (e: Effect): boolean =>
   (e.k === 'player' && e.field === 'exposure' && e.d < 0) || e.k === 'end';
 
 /** Static checks on a set of events. Pass `world` to also check location, faction and tag names. */
+/** A memory note: second person, lowercase, plain text, no closing full stop ("you pulled her from the cave-in"). */
+const MEMORY_NOTE = /^you [^{}]*[^.{}\s]$/;
+
 export function lintEvents(defs: readonly EventDef[], world?: LintWorld): LintResult {
   const errors: string[] = [];
   const warnings: string[] = [];
@@ -129,6 +132,8 @@ export function lintEvents(defs: readonly EventDef[], world?: LintWorld): LintRe
   // The engine reads the patron flag itself, for the FacRef 'patron' (command.ts).
   const flagsRead = new Set<string>([PATRON_FLAG]);
   const addedTags = new Set<string>();
+  // Memory kinds some event makes an NPC remember (ticket 7.1).
+  const remembered = new Set<string>();
   // Acts with an 'enrol' effect somewhere: a 'sort' needs the class enrolled first.
   const enrolActs = new Set<unknown>();
   for (const def of defs) {
@@ -140,6 +145,7 @@ export function lintEvents(defs: readonly EventDef[], world?: LintWorld): LintRe
         flagValues.set(node.flag, [...(flagValues.get(node.flag) ?? []), ...reach]);
       }
       if (node.k === 'npcTag') addedTags.add(node.tag);
+      if (node.k === 'remember') remembered.add(node.kind);
       if (node.k === 'enrol') enrolActs.add(def.act);
       if (node.k === 'sort') {
         // The flag and tags sorting gives (institute.ts): any house, since 'drawn' is decided by the seed.
@@ -188,6 +194,9 @@ export function lintEvents(defs: readonly EventDef[], world?: LintWorld): LintRe
       if (factions && role.faction !== undefined && !factions.has(role.faction)) {
         err(at, `unknown faction '${role.faction}'`);
       }
+      for (const kind of role.remembers ?? []) {
+        if (!remembered.has(kind)) warn(at, `remembers '${kind}', but no event makes anyone remember that`);
+      }
       if (npcTags) {
         for (const tag of [...(role.tags ?? []), ...(role.notTags ?? [])]) {
           if (!npcTags.has(tag)) warn(at, `no NPC has the tag '${tag}', and no event adds it`);
@@ -232,6 +241,12 @@ export function lintEvents(defs: readonly EventDef[], world?: LintWorld): LintRe
         case 'atWar':
           checkFacRef(where, c.fac);
           break;
+        case 'remembers':
+          checkRole(where, c.role);
+          for (const kind of c.kinds) {
+            if (!remembered.has(kind)) warn(where, `remembers '${kind}', but no event makes anyone remember that`);
+          }
+          break;
         case 'flag': {
           const set = flagValues.get(c.flag);
           const needed = c.op === undefined || c.op === '==';
@@ -264,6 +279,12 @@ export function lintEvents(defs: readonly EventDef[], world?: LintWorld): LintRe
         case 'kill':
         case 'reveal':
           checkRole(where, e.role);
+          break;
+        case 'remember':
+          checkRole(where, e.role);
+          if (!MEMORY_NOTE.test(e.note)) {
+            err(where, `note ${show(e.note)} must start 'you ', in lowercase, with no {template} and no full stop`);
+          }
           break;
         case 'loc':
           checkLoc(where, e.loc);

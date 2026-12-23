@@ -7,6 +7,7 @@
 import { rngFor } from '../rng';
 import type { GameState, NpcId } from '../types';
 import type { CastRole, EventDef } from './dsl';
+import { remembersAny } from './memory';
 
 function needsPlayer(role: CastRole): boolean {
   return role.sameLocationAsPlayer === true || role.opinion !== undefined;
@@ -29,6 +30,7 @@ export function castCandidates(state: GameState, role: CastRole, taken: Iterable
     if (role.faction !== undefined && npc.faction !== role.faction) continue;
     if (role.sameLocationAsPlayer && npc.location !== player?.location) continue;
     if (role.opinion && (npc.opinionOfPlayer < role.opinion[0] || npc.opinionOfPlayer > role.opinion[1])) continue;
+    if (role.remembers && !remembersAny(npc, role.remembers)) continue;
     out.push(id);
   }
   return out;

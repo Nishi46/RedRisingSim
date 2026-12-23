@@ -9,6 +9,7 @@ import type {
   FacId,
   FlagValue,
   LocId,
+  MemoryKind,
   NpcId,
   PlayerMeter,
   StatKey,
@@ -66,6 +67,8 @@ export interface CastRole {
   sameLocationAsPlayer?: boolean;
   /** Inclusive range of opinionOfPlayer. */
   opinion?: [min: number, max: number];
+  /** The NPC remembers at least one of these of the player (ticket 7.1). */
+  remembers?: MemoryKind[];
   /** If no NPC matches, the event is still eligible and the role stays unbound. */
   optional?: boolean;
 }
@@ -100,6 +103,8 @@ export type Condition =
    */
   | { k: 'happened'; type: WorldEventType; at?: LocId | 'here'; within?: number }
   | { k: 'cast'; role: string; field: 'opinion' | 'alive' | 'knowsSecret'; op: Op; v: number | boolean }
+  /** The cast NPC remembers at least one of these kinds of the player. False if the role is unbound. */
+  | { k: 'remembers'; role: string; kinds: MemoryKind[] }
   /** Whether a faction is fighting any war (not revolts) right now. False if it resolves to nobody. */
   | { k: 'atWar'; fac: FacRef }
   | { k: 'all' | 'any'; of: Condition[] }
@@ -117,6 +122,11 @@ export type Effect =
   | { k: 'npcTag'; role: string; tag: string }
   /** `cause` finishes the sentence after the NPC's name: 'was crushed in the cave-in' → "Mara was crushed in the cave-in." */
   | { k: 'kill'; role: string; cause: string }
+  /**
+   * The cast NPC will remember this (ticket 7.1): a Memory of `kind` with this card and season. The same card and kind
+   * again replaces the old one; past MEMORY_MAX_PER_NPC the oldest is forgotten. `note` is second person, past tense.
+   */
+  | { k: 'remember'; role: string; kind: MemoryKind; note: string }
   /** The NPC learns the player's secret. */
   | { k: 'reveal'; role: string }
   | { k: 'move'; to: LocId }
