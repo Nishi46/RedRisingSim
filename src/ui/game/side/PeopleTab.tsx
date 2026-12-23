@@ -1,9 +1,10 @@
 // The People tab (Gens; game.md § Side tabs): family, then the clan, then everyone else a card has cast. Each living
 // person's opinion of you is a word, its number and a short diverging bar; the dead stay on the list, struck through,
-// with how and when.
+// with how and when. Under a person, what they remember you did (game.md § NPC memory addendum): the newest memory as a
+// sentence, the older ones behind a disclosure; the dead keep theirs in the past tense, not struck through.
 
-import { useMemo } from 'react';
-import { peopleView, playerView, type PersonRow } from '../../../sim';
+import { useId, useMemo, useState } from 'react';
+import { peopleView, playerView, type PersonMemory, type PersonRow } from '../../../sim';
 import { useGame } from '../GameStoreContext';
 import { Eyebrow, Pip, ROW, SectionTitle, signed } from './parts';
 
@@ -27,6 +28,57 @@ function OpinionBar({ opinion, word }: { opinion: number; word: string }) {
   );
 }
 
+function MemoryText({ m }: { m: PersonMemory }) {
+  return (
+    <>
+      {m.note} · <span className="whitespace-nowrap">{m.season}</span>
+    </>
+  );
+}
+
+/** The newest memory as "Remembers you … · Season", and "and N more" opening the older ones, newest first. */
+function Memories({ name, memories, dead }: { name: string; memories: readonly PersonMemory[]; dead: boolean }) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  const [newest, ...older] = memories;
+  if (!newest) return null;
+  return (
+    <div className={`col-span-2 -mt-1 ml-[17px] text-xs font-normal ${dead ? 'text-text-faint' : 'text-text-muted'}`}>
+      {dead ? 'Remembered' : 'Remembers'} <MemoryText m={newest} />
+      {older.length > 0 && (
+        <>
+          <div>
+            <button
+              type="button"
+              className="game-memory-more"
+              aria-expanded={open}
+              aria-controls={id}
+              aria-label={`and ${String(older.length)} more memories of ${name}`}
+              onClick={() => {
+                setOpen((o) => !o);
+              }}
+            >
+              and {older.length} more
+              <span aria-hidden="true" className="ml-1">
+                {open ? '▴' : '▾'}
+              </span>
+            </button>
+          </div>
+          {open && (
+            <ul id={id} aria-label={`Older memories of ${name}`} className="m-0 list-none p-0">
+              {older.map((m, i) => (
+                <li key={i} className="mt-1">
+                  <MemoryText m={m} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
 function Person({ p }: { p: PersonRow }) {
   if (!p.alive) {
     return (
@@ -36,6 +88,7 @@ function Person({ p }: { p: PersonRow }) {
           <s className="text-text-muted">{p.npc.name}</s> <span className="text-xs">· {p.role}</span>
         </span>
         <span className="text-right text-xs">dead{p.death ? ` · ${p.death}` : ''}</span>
+        <Memories name={p.npc.name} memories={p.memories} dead />
       </li>
     );
   }
@@ -51,6 +104,7 @@ function Person({ p }: { p: PersonRow }) {
         </span>
         <OpinionBar opinion={p.opinion} word={p.word} />
       </span>
+      <Memories name={p.npc.name} memories={p.memories} dead={false} />
     </li>
   );
 }

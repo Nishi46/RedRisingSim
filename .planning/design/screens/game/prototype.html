@@ -881,6 +881,51 @@
       .person-dead s {
         color: var(--text-muted);
       }
+      /* NPC memory (7.3): the newest memory under a person's row, and a disclosure for the rest. */
+      .mem {
+        grid-column: 1 / -1;
+        margin: -4px 0 0 17px;
+        font: 400 12px/16px var(--sans);
+        color: var(--text-muted);
+      }
+      .person-dead .mem {
+        color: var(--text-faint);
+      }
+      .mem .when {
+        white-space: nowrap;
+      }
+      .mem ul {
+        margin: 2px 0 0;
+        padding: 0;
+        list-style: none;
+      }
+      .mem li {
+        margin-top: 4px;
+      }
+      .memmore {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        margin: 0 0 0 -8px;
+        padding: 0 8px;
+        border: 0;
+        background: none;
+        font: 500 12px/16px var(--sans);
+        color: var(--text-muted);
+        cursor: pointer;
+      }
+      .memmore:hover {
+        color: var(--text);
+      }
+      .memmore:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: -2px;
+      }
+      @media (max-width: 767px) {
+        .memmore {
+          min-height: 48px;
+        }
+      }
       .seg {
         display: inline-flex;
         border: 1px solid var(--hairline);
@@ -1266,6 +1311,9 @@
         <option value="end-gold">End: kept your power (Act 3 won, stayed)</option>
         <option value="end-fallen">End: died striking (Act 3)</option>
         <option value="end-knifed">End: the Sons' knife (Act 3)</option>
+        <option value="mem-people">Tabs: People with memories (one, several, a long note, the dead, none)</option>
+        <option value="mem-people-open">Tabs: People with memories, one opened</option>
+        <option value="mem-result">Game: result, someone will remember</option>
       </select>
       <span>Resize the window for 1440 / 1024 / 768 / 375. Keys 1–4, Enter, Esc work in the card states.</span>
     </div>
@@ -1471,25 +1519,55 @@
           .join('')}
         <div class="row" style="grid-template-columns:1fr"><span><span class="std sons">S</span><b style="font-weight:600">The Sons of Ares</b></span><span class="small muted" style="padding-left:28px">a rising, not a house · your standing <span class="num">+16</span> noticed</span></div>`;
 
-      const person = (name, role, op, dead) => {
+      const memLine = (name, dead, mems = []) => {
+        if (!mems.length) return '';
+        const [[note, when], ...older] = mems;
+        const open = memOpen === name;
+        const more = older.length
+          ? `<div><button class="memmore" data-mem="${name}" aria-expanded="${open}" aria-controls="mem-${name}" aria-label="and ${older.length} more memories of ${name}">and ${older.length} more ${open ? '▴' : '▾'}</button></div>` +
+            (open
+              ? `<ul id="mem-${name}" aria-label="Older memories of ${name}">${older.map(([n, w]) => `<li>${n} · <span class="when">${w}</span></li>`).join('')}</ul>`
+              : '')
+          : '';
+        return `<div class="mem">${dead ? 'Remembered' : 'Remembers'} ${note} · <span class="when">${when}</span>${more}</div>`;
+      };
+      const person = (name, role, op, dead, mems) => {
         const word = op >= 60 ? 'devoted' : op >= 20 ? 'warm' : op > -20 ? 'neutral' : op > -60 ? 'cold' : 'hostile';
         const w = Math.abs(op) / 2;
         return dead
-          ? `<div class="row person-dead"><span><span class="pip" style="background:var(--c-red);opacity:.5"></span><s>${name}</s> <span class="small">· ${role}</span></span><span class="small">dead · ${dead}</span></div>`
+          ? `<div class="row person-dead"><span><span class="pip" style="background:var(--c-red);opacity:.5"></span><s>${name}</s> <span class="small">· ${role}</span></span><span class="small">dead · ${dead}</span>${memLine(name, true, mems)}</div>`
           : `<div class="row"><span><span class="pip" style="background:var(--c-red)"></span>${name} <span class="small muted">· ${role}</span></span>
-            <span class="op"><span class="small"><span class="num">${op > 0 ? '+' : ''}${op}</span> ${word}</span><span class="opbar" role="img" aria-label="${word}"><i style="width:${w}%;${op < 0 ? `left:${50 - w}%;background:var(--war)` : ''}"></i></span></span></div>`;
+            <span class="op"><span class="small"><span class="num">${op > 0 ? '+' : ''}${op}</span> ${word}</span><span class="opbar" role="img" aria-label="${word}"><i style="width:${w}%;${op < 0 ? `left:${50 - w}%;background:var(--war)` : ''}"></i></span></span>${memLine(name, false, mems)}</div>`;
       };
-      const sidePeople = (brigidDead) => `
+      const memories = {
+        Sorcha: [['you took the morning shift so she could see Brigid buried', 'Winter 738']],
+        Tadhg: [
+          ['you took the blame for his short count', 'Autumn 738'],
+          ['you pulled him from the cave-in at the low tunnel', 'Spring 738'],
+          ['you lied to the Grays about where he was on Laurel day', 'Spring 737'],
+        ],
+        Brigid: [['you married her in the low tunnel, with the whole clan dancing', 'Autumn 737']],
+        Rua: [
+          [
+            'you hid her in your bunk for three nights while the Grays searched every hab in Omicron, and never asked what she had done',
+            'Winter 738',
+          ],
+        ],
+      };
+      const sidePeople = (brigidDead, withMem) => {
+        const m = (n) => (withMem ? memories[n] : undefined);
+        return `
         <div class="eyebrow" aria-hidden="true">Gens</div>
         <h3 class="h3" style="margin-top:0">Family</h3>
-        ${person('Sorcha', 'your mother', 70)}
-        ${person('Tadhg', 'your brother, a helldiver', 55)}
-        ${brigidDead ? person('Brigid', 'your wife', 0, 'hanged · Winter 738') : person('Brigid', 'your wife', 70)}
+        ${person('Sorcha', 'your mother', 70, undefined, m('Sorcha'))}
+        ${person('Tadhg', 'your brother, a helldiver', 55, undefined, m('Tadhg'))}
+        ${brigidDead ? person('Brigid', 'your wife', 0, 'hanged · Winter 738', m('Brigid')) : person('Brigid', 'your wife', 70, undefined, m('Brigid'))}
         <h3 class="h3">Clan Omicron</h3>
         ${person('Faolan', 'the clan’s elder', 20)}
-        ${person('Rua', 'clan, hid in your bunk', 25)}
+        ${person('Rua', 'clan, hid in your bunk', 25, undefined, m('Rua'))}
         <h3 class="h3">Others</h3>
         ${person('Narol', 'from Lambda, talks too much', 20)}`;
+      };
 
       const chronEntries = [
         [
@@ -1560,7 +1638,7 @@
             : tab === 'houses'
               ? sideHouses()
               : tab === 'people'
-                ? sidePeople(opts.brigidDead)
+                ? sidePeople(opts.brigidDead, opts.memories)
                 : sideChron(opts.emptyChron, opts.onlyYours);
         return `<div class="tablist" role="tablist" aria-label="Where you stand">${tabs
           .map(
@@ -1628,6 +1706,26 @@
             <p class="chosen">You chose: Get Narol home before a Gray hears</p>
             <p class="story" id="rbody">Narol leans on you the whole way, mumbling. At the door he is suddenly sober for a breath.</p>
             <div class="chips" aria-label="What changed"><span class="chip">Narol <span class="num">0 → 20</span> warm</span></div>
+            <div class="eyebrow" aria-hidden="true">Interea</div>
+            <h2 class="h3" style="margin-top:2px">Meanwhile in Lykos</h2>
+            <p class="faint" style="margin:0">A quiet season in Lykos.</p>
+            <div class="actions sticky"><button class="btn primary" id="cont">Continue <span aria-hidden="true">⏎</span></button></div>
+          </div>
+        </article>`;
+
+      const resultMemory = () => `
+        <article class="card glass" role="region" aria-labelledby="rt" aria-describedby="rbody">
+          <div class="surface" aria-hidden="true"></div>
+          <div class="card-in">
+            <div class="eyebrow" aria-hidden="true">Quod fecisti · Autumn 738</div>
+            <h1 class="card-title" id="rt" tabindex="-1">Short count</h1>
+            <p class="chosen">You chose: Say the missing weight was yours</p>
+            <p class="story" id="rbody">The gamma foreman looks from you to Tadhg and back, and writes your name. Tadhg says nothing on the long climb home. At the door he puts his hand on the back of your neck, the way your father used to.</p>
+            <div class="chips" aria-label="What changed">
+              <span class="chip">Health <span class="num">65 → 57</span></span>
+              <span class="chip">Tadhg <span class="num">40 → 55</span> warm</span>
+              <span class="chip">Tadhg will remember that.</span>
+            </div>
             <div class="eyebrow" aria-hidden="true">Interea</div>
             <h2 class="h3" style="margin-top:2px">Meanwhile in Lykos</h2>
             <p class="faint" style="margin:0">A quiet season in Lykos.</p>
@@ -1898,6 +1996,7 @@
         </div>`;
 
       let sideOpen = false;
+      let memOpen = null;
       let lastState = '';
       let numKeys = true;
       let busy = false;
@@ -1953,6 +2052,25 @@
               sideOpts: { brigidDead: true, changed: ['world', 'chronicle'] },
             }),
           'tab-chronicle': () => shell({ season: seasons.tragedy, center: cardView(cards.tragedy) }),
+          'mem-people': () =>
+            shell({
+              season: seasons.tragedy,
+              center: cardView(cards.tragedy),
+              sideOpts: { brigidDead: true, memories: true },
+            }),
+          'mem-people-open': () =>
+            shell({
+              season: seasons.tragedy,
+              center: cardView(cards.tragedy),
+              sideOpts: { brigidDead: true, memories: true },
+            }),
+          'mem-result': () =>
+            shell({
+              season: { main: 'Autumn 738 PCE · Act I · Lykos', roman: 'DCCXXXVIII' },
+              center: resultMemory(),
+              youOpts: { health: 57, morale: 60 },
+              sideOpts: { memories: true, changed: ['people', 'chronicle'] },
+            }),
           'chron-filtered-empty': () =>
             shell({ season: seasons.tragedy, center: cardView(cards.tragedy), sideOpts: { onlyYours: true } }),
           'drawer-open': () => shell({ season: seasons.tragedy, center: cardView(cards.tragedy) }),
@@ -2086,11 +2204,14 @@
         const preset = {
           'tab-houses': ['houses', 'yours'],
           'tab-people': ['people', 'yours'],
+          'mem-people': ['people', 'yours'],
+          'mem-people-open': ['people', 'yours'],
           'tab-chronicle': ['chronicle', 'all'],
           'chron-filtered-empty': ['chronicle', 'lykos'],
         }[st];
         if (preset && st !== lastState) [tab, chronFilter] = preset;
         if (st === 'drawer-open' && st !== lastState) sideOpen = true;
+        if (st !== lastState) memOpen = st === 'mem-people-open' ? 'Tadhg' : null;
         lastState = st;
         root.innerHTML = map[st]();
         const pane = innerWidth < 768 ? mobilePane : null;
@@ -2111,6 +2232,12 @@
           tab = t.dataset.tab;
           render();
           $(`#tab-${tab}`)?.focus();
+          return;
+        }
+        if (t.dataset.mem) {
+          memOpen = memOpen === t.dataset.mem ? null : t.dataset.mem;
+          render();
+          $(`[data-mem="${t.dataset.mem}"]`)?.focus();
           return;
         }
         if (t.dataset.chron) {

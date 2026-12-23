@@ -6,6 +6,7 @@ import type {
   HouseRow,
   LocId,
   NpcId,
+  PersonMemory,
   PersonRow,
   RumourRow,
   VisibleWorld,
@@ -130,6 +131,7 @@ const person = (
   death,
   opinion,
   word,
+  memories: [],
 });
 
 export const people: PersonRow[] = [
@@ -139,6 +141,34 @@ export const people: PersonRow[] = [
   person('npc_0004', 'Faolan', 'the clan’s elder', 'clan', 20, 'warm'),
   person('npc_0005', 'Narol', 'from Lambda, talks too much', 'others', -25, 'cold'),
 ];
+
+const memory = (season: string, note: string, kind: PersonMemory['kind'] = 'saved', turn = 0): PersonMemory => ({
+  kind,
+  turn,
+  season,
+  note,
+});
+
+/** NPC memory (ticket 7.3): one, several, a long note, and a memory of someone dead; Faolan remembers nothing. */
+export const rememberingPeople: PersonRow[] = people.map((p) => {
+  const memories: Record<string, PersonMemory[]> = {
+    npc_0001: [memory('Winter 738', 'you took the morning shift so she could see Brigid buried', 'owed')],
+    npc_0002: [
+      memory('Autumn 738', 'you took the blame for his short count', 'saved'),
+      memory('Spring 738', 'you pulled him from the cave-in at the low tunnel', 'saved'),
+      memory('Spring 737', 'you lied to the Grays about where he was on Laurel day', 'spared'),
+    ],
+    npc_0003: [memory('Autumn 737', 'you married her in the low tunnel, with the whole clan dancing', 'witnessed')],
+    npc_0005: [
+      memory(
+        'Winter 738',
+        'you hid him in your bunk for three nights while the Grays searched every hab in Omicron, and never asked what he had done',
+        'owed',
+      ),
+    ],
+  };
+  return { ...p, memories: memories[p.npc.id] ?? [] };
+});
 
 export const chronicle: ChronSeason[] = [
   {

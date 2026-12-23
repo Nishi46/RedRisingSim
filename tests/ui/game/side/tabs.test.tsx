@@ -7,7 +7,7 @@ import { ChronicleTabView, EMPTY_COPY, FILTERED_EMPTY_COPY } from '../../../../s
 import { HousesTabView } from '../../../../src/ui/game/side/HousesTab';
 import { PeopleTabView } from '../../../../src/ui/game/side/PeopleTab';
 import { WorldTabView } from '../../../../src/ui/game/side/WorldTab';
-import { chronicle, houses, lykosWorld, people, yorktonWorld } from './fixtures';
+import { chronicle, houses, lykosWorld, people, rememberingPeople, yorktonWorld } from './fixtures';
 
 afterEach(cleanup);
 
@@ -128,6 +128,54 @@ describe('People (Gens)', () => {
     expect(row?.textContent).toContain('dead · hanged · Winter 738');
     expect(row?.className).toContain('text-text-faint');
     expect(within(row as HTMLElement).queryByRole('img')).toBeNull();
+  });
+
+  it('shows nothing about memory for someone who remembers nothing (7.3)', () => {
+    render(<PeopleTabView people={rememberingPeople} clan="Clan Omicron" />);
+    const faolan = screen.getByText('Faolan').closest('li');
+    expect(faolan?.textContent).not.toMatch(/Remember/);
+  });
+
+  it('shows the newest memory under the person as a sentence, with its season (7.3)', () => {
+    render(<PeopleTabView people={rememberingPeople} clan="Clan Omicron" />);
+    const sorcha = screen.getByText('Sorcha').closest('li') as HTMLElement;
+    expect(sorcha.textContent).toContain(
+      'Remembers you took the morning shift so she could see Brigid buried · Winter 738',
+    );
+    expect(within(sorcha).queryByRole('button')).toBeNull();
+    const narol = screen.getByText('Narol').closest('li');
+    expect(narol?.textContent).toContain('never asked what he had done · Winter 738');
+  });
+
+  it('counts the older memories behind a disclosure button (7.3)', () => {
+    render(<PeopleTabView people={rememberingPeople} clan="Clan Omicron" />);
+    const tadhg = screen.getByText('Tadhg').closest('li') as HTMLElement;
+    expect(tadhg.textContent).toContain('Remembers you took the blame for his short count · Autumn 738');
+    const more = within(tadhg).getByRole('button', { name: 'and 2 more memories of Tadhg' });
+    expect(more.getAttribute('aria-expanded')).toBe('false');
+    expect(tadhg.textContent).not.toContain('cave-in');
+    fireEvent.click(more);
+    expect(more.getAttribute('aria-expanded')).toBe('true');
+    const older = within(tadhg).getByRole('list', { name: 'Older memories of Tadhg' });
+    expect(more.getAttribute('aria-controls')).toBe(older.id);
+    expect(
+      within(older)
+        .getAllByRole('listitem')
+        .map((li) => li.textContent),
+    ).toEqual([
+      'you pulled him from the cave-in at the low tunnel · Spring 738',
+      'you lied to the Grays about where he was on Laurel day · Spring 737',
+    ]);
+    fireEvent.click(more);
+    expect(within(tadhg).queryByRole('list')).toBeNull();
+  });
+
+  it('the dead keep their memory in the past tense, not struck through (7.3)', () => {
+    render(<PeopleTabView people={rememberingPeople} clan="Clan Omicron" />);
+    const brigid = screen.getByText('Brigid').closest('li') as HTMLElement;
+    const line = within(brigid).getByText(/^Remembered you married her/);
+    expect(line.closest('s')).toBeNull();
+    expect(brigid.textContent).toContain('dead · hanged · Winter 738');
   });
 
   it('has an empty state', () => {

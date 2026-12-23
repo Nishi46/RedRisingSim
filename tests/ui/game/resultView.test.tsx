@@ -65,6 +65,25 @@ describe('the result', () => {
     expect(chips.map((c) => c.textContent)).toEqual(['Command 38 → 44', 'The Sons trust you → doubt you']);
   });
 
+  it('a memory is a plain chip, with no kind word: "Mara will remember that." (7.3)', () => {
+    setup(
+      tragedyResult({
+        changes: [
+          { k: 'opinion', npc: { id: 'npc_0002', name: 'Tadhg' }, from: 40, to: 55, word: 'warm' },
+          {
+            k: 'memory',
+            npc: { id: 'npc_0002', name: 'Tadhg' },
+            kind: 'betrayed',
+            note: 'you took the blame for his short count',
+          },
+        ],
+      }),
+    );
+    const chips = within(screen.getByRole('list', { name: 'What changed' })).getAllByRole('listitem');
+    expect(chips.map((c) => c.textContent)).toEqual(['Tadhg 40 → 55 warm', 'Tadhg will remember that.']);
+    expect(chips[1]?.textContent).not.toMatch(/betray/);
+  });
+
   it('shows your story, then Meanwhile in one place, tag first', () => {
     setup();
     expect(screen.getByText(/The Sons of Ares marked who gave the order/)).toBeTruthy();

@@ -21,6 +21,7 @@ import {
   type FacId,
   type GameState,
   type LocId,
+  type Memory,
   type NpcId,
   type WorldEvent,
 } from '../../src/sim';
@@ -574,5 +575,79 @@ describe('Act 3 in the views (ticket 6.5)', () => {
       d.flags[TRUST_FLAG] = 1;
     });
     expect(resultChanges(before, after)).toEqual([]);
+  });
+});
+
+describe('NPC memory in the views (ticket 7.3)', () => {
+  const mem = (kind: Memory['kind'], turn: number, note: string, ev = 'ev_test'): Memory => ({
+    kind,
+    turn,
+    event: ev,
+    note,
+  });
+
+  it('peopleView gives each known person their memories, newest first, with the season', () => {
+    const s = fixture((d) => {
+      npc(d, 'npc_mara').memories = [
+        mem('saved', 1, 'you pulled her from the cave-in', 'ev_a'),
+        mem('owed', 3, 'you shared your ration with her', 'ev_b'),
+      ];
+    });
+    const rows = peopleView(s);
+    expect(rows.find((r) => r.npc.id === 'npc_mara')?.memories).toEqual([
+      { kind: 'owed', turn: 3, season: 'Winter 737', note: 'you shared your ration with her' },
+      { kind: 'saved', turn: 1, season: 'Summer 737', note: 'you pulled her from the cave-in' },
+    ]);
+    expect(rows.find((r) => r.npc.id === 'npc_tobin')?.memories).toEqual([]);
+  });
+
+  it('the dead keep their memories', () => {
+    const s = fixture((d) => {
+      npc(d, 'npc_mara').alive = false;
+      npc(d, 'npc_mara').memories = [mem('spared', 0, 'you let her go')];
+    });
+    expect(
+      peopleView(s)
+        .find((r) => r.npc.id === 'npc_mara')
+        ?.memories.map((m) => m.note),
+    ).toEqual(['you let her go']);
+  });
+
+  it('resultChanges reports a memory made or replaced on a known person, after opinions', () => {
+    const before = fixture((d) => {
+      npc(d, 'npc_tobin').memories = [mem('wronged', 0, 'you sold his count', 'ev_old')];
+    });
+    const after = produce(before, (d) => {
+      npc(d, 'npc_tobin').opinionOfPlayer = 5;
+      npc(d, 'npc_tobin').memories = [mem('wronged', 2, 'you sold his count again', 'ev_old')];
+      npc(d, 'npc_mara').memories = [mem('saved', 2, 'you pulled her from the cave-in')];
+    });
+    expect(resultChanges(before, after)).toEqual([
+      { k: 'opinion', npc: { id: 'npc_tobin', name: 'Tobin' }, from: -10, to: 5, word: opinionWord(5) },
+      { k: 'memory', npc: { id: 'npc_mara', name: 'Mara' }, kind: 'saved', note: 'you pulled her from the cave-in' },
+      { k: 'memory', npc: { id: 'npc_tobin', name: 'Tobin' }, kind: 'wronged', note: 'you sold his count again' },
+    ]);
+  });
+
+  it('resultChanges shows one chip per person (the newest), none for strangers or for someone who died', () => {
+    const before = fixture();
+    const after = produce(before, (d) => {
+      npc(d, 'npc_mara').memories = [mem('owed', 2, 'first', 'ev_a'), mem('witnessed', 2, 'second', 'ev_b')];
+      npc(d, 'npc_tobin').alive = false;
+      npc(d, 'npc_tobin').memories = [mem('saved', 2, 'too late')];
+      npc(d, 'npc_nero').memories = [mem('wronged', 2, 'a stranger')];
+    });
+    const memories = resultChanges(before, after).filter((c) => c.k === 'memory');
+    expect(memories).toEqual([
+      { k: 'memory', npc: { id: 'npc_mara', name: 'Mara' }, kind: 'witnessed', note: 'second' },
+    ]);
+  });
+
+  it('changedTabs marks People when a known person remembers something new', () => {
+    const before = fixture();
+    const after = produce(before, (d) => {
+      npc(d, 'npc_mara').memories = [mem('saved', 0, 'you pulled her from the cave-in')];
+    });
+    expect(changedTabs(before, after)).toEqual(['people']);
   });
 });

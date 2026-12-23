@@ -98,6 +98,10 @@ function ChangeChip({ change }: { change: Change }) {
       </li>
     );
   }
+  if (change.k === 'memory') {
+    // The kind stays the engine's: the note and the result text already say what happened (game.md § NPC memory).
+    return <li className="game-chip">{change.npc.name} will remember that.</li>;
+  }
   if (change.k === 'trust') {
     return (
       <li className="game-chip">

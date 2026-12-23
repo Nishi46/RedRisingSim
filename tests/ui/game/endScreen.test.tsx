@@ -231,4 +231,17 @@ describe('the end screen', () => {
     expect(run.textContent).toContain('64 of 100');
     expect(run.textContent).toContain('trusted you fully');
   });
+
+  it('kept your power: no one will ever know, unless a keeper might talk or the Sons came with the knife', () => {
+    const h = () => screen.getByRole('heading', { level: 1 }).textContent;
+    const safe = act3Summary({ ending: 'gold', keepers: [] });
+    const { rerender } = render(<EndScreen {...props({ status: 'won', summary: safe })} />);
+    expect(h()).toContain('A Red no one will ever know.');
+    rerender(<EndScreen {...props({ status: 'won', summary: act3Summary({ ending: 'gold' }) })} />);
+    expect(h()).toContain('A Red someone may yet name.');
+    rerender(
+      <EndScreen {...props({ status: 'won', summary: act3Summary({ ending: 'gold', keepers: [], sonsTrust: 0 }) })} />,
+    );
+    expect(h()).toContain('The Sons have named you traitor.');
+  });
 });

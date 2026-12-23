@@ -360,7 +360,7 @@ New rows in the table above, read from `a3.ending` (`rising`, `gold`, `fallen`, 
 | Ending | Heading | Surface |
 |---|---|---|
 | won, the Rising (`rising`) | You rose. *The mines are burning, and the Sons have their Gold.* Struck alone (trust 0, or the Sons destroyed): *The mines are burning, and you lit them alone.* | `--rising-surface` |
-| won, kept your power (`gold`) | You kept your power. *Peerless Scarred, with House X. A Red no one will ever know.* (fleet: *in the Sovereign's fleet*; Sons: *still among the Golds*) | `--act3-surface` |
+| won, kept your power (`gold`) | You kept your power. *Peerless Scarred, with House X. A Red no one will ever know.* (fleet: *in the Sovereign's fleet*; Sons: *still among the Golds*). The last sentence becomes *A Red someone may yet name.* when a living keeper might talk, and *The Sons have named you traitor.* after surviving their knife | `--act3-surface` |
 | dead, the Strike failed (`fallen`) | You died. *The Strike failed.* | Dead's surface |
 | dead, the Sons' knife (`knifed`) | You died. *The Sons' knife found you.* | Dead's surface |
 | exposed in Act 3 | You were found out. (unchanged) | `--sons` rule |
@@ -379,12 +379,78 @@ engine now records when each act began).
 - The trust line and the trust chip are text, read in order; their meaning is in the words, not the colour.
 - The new surfaces are decoration (`aria-hidden`), as before.
 
-### Build notes (round 1, optional)
-- "A Red no one will ever know" sits oddly beside a keeper who "might talk", or after surviving the Sons' knife. A
-  variant is left for a later writing pass.
 
 ### Act 3 review: accepted in round 2
 Round 1 asked for six changes (the knife's own ending, the Rising struck alone, Command and trust chips, the states
 before the Oath and with the Sons gone, the trust line's style, and the doc and prototype matching); all are above. Two
 build notes from round 2 are done: the Command note uses the meter-note style, and no trust chip shows once the Sons
 are gone.
+
+## NPC memory addendum (ticket 7.3)
+
+People now remember what you did to them (`Npc.memories`, ARCHITECTURE.md § NPC memory): each memory is a kind
+(`saved`, `betrayed`, `spared`, `wronged`, `owed`, `witnessed`), a season and a note in your own words ("you pulled her
+from the cave-in"). Cards read them later, so a choice in Act 1 can come back in Act 3. The player sees them in two
+places: under the person in the People tab, and as a chip in the result that made one. No new colours and no new type
+styles; everything below uses the existing ones. Prototype states: **Tabs: People with memories**, **Tabs: People with
+memories, one opened**, **Game: result, someone will remember**.
+
+### People tab
+Under a known person's row, on its own line spanning the row, their most recent memory:
+
+```
+Tadhg · your brother, a helldiver                       +55 warm  ━━━━
+  Remembers you took the blame for his short count · Autumn 738
+  and 2 more ▾
+```
+
+- **The line** reads as a sentence: "Remembers" + the note + " · " + the season. The note is written as the end of that
+  sentence (second person, lower case, no full stop), so there is no colon and no label. Small / labels style (Plex Sans
+  12/16), weight 400, `--text-muted`, with the season in the same style after a middle dot (as the dead's "hanged ·
+  Winter 738"). It's indented 17 px, so it starts under the name, not under the pip. Long notes wrap; they are never
+  cut, at any width.
+- **More than one memory:** a disclosure button under the line, "and 2 more" with a ▾ (▴ when open), Small / labels 12/16
+  500 in `--text-muted`, turning `--text` on hover. It's a real `<button>` with `aria-expanded` and `aria-controls`, at
+  least 44 px tall (48 under 768 px) by padding, taking its own space (no negative block margins, so its hit area and
+  focus ring never overlap the memory lines), so it meets the touch rule; it's left-aligned, the width of its text plus
+  padding. Opened, it lists the older memories under the newest, newest first, each "you … · Season", in the same
+  style. Closed by default; it stays open while the tab stays mounted. I chose a disclosure over a tooltip because a
+  tooltip can't be read on touch and is easy to miss with a screen reader; the count is visible text, so nothing is
+  hidden behind hover.
+- **No memories:** no line at all. A row never says "remembers nothing": most people remember nothing, and a line on
+  every row would bury the ones that matter.
+- **The dead keep their line**, in the dead row's `--text-faint`, with the verb in the past: "Remembered you pulled
+  her from the cave-in · Spring 737". It is **not** struck through. The strike already says one thing on that row (this
+  person is dead, beside the word "dead"); striking the memory would read as "this didn't happen" or "this no longer
+  counts", and what you did to someone isn't undone by their death. The past tense says they're gone without hiding the
+  words. Their disclosure works the same way.
+- **Order of the row:** name and role, opinion (or "dead · how · when"), then the memory line, then "and N more". The
+  opinion stays on the first line so the list still scans by feeling.
+
+### Result: the memory chip
+When a choice makes a living known person remember something (a new memory, or the same card and kind again), What
+changed gets one chip per person, after the opinion chips, in the existing chip style (hairline border, `--glass-raised`,
+no colour):
+
+- **"Mara will remember that."** Always that sentence, for every kind and for a replaced memory, with the name in
+  `--text` and the rest in the chip's colour (it is a chip of text, like the trust chip).
+- **The kind is not shown.** The kinds are the engine's categories for cards to test (`remembers: ['betrayed']`), not
+  words for the player. The note already says what happened, in the player's words, and the result text above the
+  chips has just told it. A label like "betrayed" or "witnessed" would add a verdict the story didn't make ("owed" and
+  "witnessed" also read as jargon). So no colour and no kind word: there is no signal that colour could be the only
+  carrier of.
+- **The note isn't in the chip**, which stays short so the chip row wraps cleanly at 375 px. The note is one tap away in
+  the People tab, whose tab dot lights (People's dot now also covers a new memory).
+- **Nobody new, no chip:** if the person died in the same choice (the death chip says enough) or isn't someone the
+  People tab lists, no memory chip. Two memories for one person in one choice make one chip.
+
+### Accessibility
+- The memory line is plain text inside the person's list item, so a screen reader reads it with the row.
+- "and 2 more" is a button named "and 2 more memories of Tadhg" (`aria-label`, starting with the visible text, so a
+  list of buttons says whose memories they are), with `aria-expanded`; its list of older memories is `aria-controls`'d
+  and has `aria-label="Older memories of Tadhg"`.
+- The chip is text ("Mara will remember that."), read in order with the other chips.
+
+### Responsive
+- 1440 and 1024 (drawer) and 768 (drawer): as above at the side column's width (360 px), the line wraps under the name.
+- 375 (sheet): the same, full width; the long note wraps to three or four lines and the button is 48 px tall.

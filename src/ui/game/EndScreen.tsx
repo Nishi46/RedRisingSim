@@ -52,9 +52,16 @@ function act3End(status: EndStatus, s: RunSummary): { heading: string; sub?: str
         : s.patron?.kind === 'fleet'
           ? 'in the Sovereign’s fleet'
           : 'still among the Golds';
+    // At trust 0 keeping your power is the Sons' knife, survived; a living keeper who might talk can still name you.
+    const secret =
+      s.sonsTrust === 0
+        ? 'The Sons have named you traitor.'
+        : s.keepers.some((k) => k.alive && !k.kept)
+          ? 'A Red someone may yet name.'
+          : 'A Red no one will ever know.';
     return {
       heading: 'You kept your power.',
-      sub: `Peerless Scarred, ${where}. A Red no one will ever know.`,
+      sub: `Peerless Scarred, ${where}. ${secret}`,
       surface: 'act3',
     };
   }

@@ -42,6 +42,8 @@ import type {
   GameState,
   LocId,
   Location,
+  Memory,
+  MemoryKind,
   Npc,
   NpcId,
   Player,
@@ -175,6 +177,18 @@ export interface PersonRow {
   death: string | null;
   opinion: number;
   word: OpinionWord;
+  /** What they remember you did (ticket 7.3), newest first; kept for the dead. Empty when nothing. */
+  memories: PersonMemory[];
+}
+
+/** One memory as the player sees it: the note in their own words and the season it was made. */
+export interface PersonMemory {
+  kind: MemoryKind;
+  turn: number;
+  /** "Winter 738". */
+  season: string;
+  /** "you pulled her from the cave-in": lower case, no full stop. */
+  note: string;
 }
 
 export interface ChronEntry {
@@ -209,7 +223,9 @@ export type Change =
   | { k: 'death'; npc: NamedRef<NpcId> }
   | { k: 'opinion'; npc: NamedRef<NpcId>; from: number; to: number; word: OpinionWord }
   /** A move on Act 3's Sons' trust ladder (TRUST_FLAG), rung to rung. */
-  | { k: 'trust'; from: number; to: number };
+  | { k: 'trust'; from: number; to: number }
+  /** A living known person remembers something new (made or replaced, ticket 7.3): the newest of the choice. */
+  | { k: 'memory'; npc: NamedRef<NpcId>; kind: MemoryKind; note: string };
 
 // ---- words ----
 
@@ -524,6 +540,9 @@ export function peopleView(state: GameState): PersonRow[] {
       death: npc.alive ? null : deathOf(state, npc),
       opinion: npc.opinionOfPlayer,
       word: opinionWord(npc.opinionOfPlayer),
+      memories: (npc.memories ?? [])
+        .map((m) => ({ kind: m.kind, turn: m.turn, season: seasonLabel(m.turn, state.startYear), note: m.note }))
+        .reverse(),
     });
   }
   return rows.sort(
@@ -604,8 +623,9 @@ export function meanwhile(before: GameState, after: GameState): MeanwhileGroup[]
 }
 
 /**
- * Meter changes (exposure from Act 2, command from Act 3), a move on the Sons' trust ladder, then known people who died, then opinion changes of known people (the
- * people as known after), each in People order.
+ * Meter changes (exposure from Act 2, command from Act 3), a move on the Sons' trust ladder, then known people who
+ * died, then opinion changes of known people (the people as known after), then the living known people who remember
+ * something new (one each, the newest), each in People order.
  */
 export function resultChanges(before: GameState, after: GameState): Change[] {
   const a = requirePlayer(before, 'resultChanges');
@@ -635,7 +655,18 @@ export function resultChanges(before: GameState, after: GameState): Change[] {
     if (was !== undefined && was !== row.opinion)
       changes.push({ k: 'opinion', npc: row.npc, from: was, to: row.opinion, word: row.word });
   }
+  for (const row of people) {
+    const made = newMemories(before.npcs[row.npc.id], after.npcs[row.npc.id]);
+    const newest = made[made.length - 1];
+    if (row.alive && newest) changes.push({ k: 'memory', npc: row.npc, kind: newest.kind, note: newest.note });
+  }
   return changes;
+}
+
+/** The memories in `after` that `before` did not hold as they are (made, or replaced by the same card and kind). */
+function newMemories(before: Npc | undefined, after: Npc | undefined): Memory[] {
+  const old = new Set((before?.memories ?? []).map((m) => JSON.stringify(m)));
+  return (after?.memories ?? []).filter((m) => !old.has(JSON.stringify(m)));
 }
 
 const SIDE_TABS: readonly SideTab[] = ['world', 'houses', 'people', 'chronicle'];
@@ -645,8 +676,8 @@ const same = (x: unknown, y: unknown): boolean => JSON.stringify(x) === JSON.str
 /**
  * Which side tabs changed in a way the player would notice, in tab order: World when where they are moved or changed
  * (its band or numbers) or any rumour's band or holder changed; Houses when a house's power word, wars or reputation
- * changed (or a house appeared or fell); People when a known person's opinion or life changed (or someone new became
- * known); Chronicle when anything new was written.
+ * changed (or a house appeared or fell); People when a known person's opinion, life or memories changed (or someone
+ * new became known); Chronicle when anything new was written.
  */
 export function changedTabs(before: GameState, after: GameState): SideTab[] {
   const changed = new Set<SideTab>();
@@ -656,7 +687,11 @@ export function changedTabs(before: GameState, after: GameState): SideTab[] {
   if (!same(housesView(before), housesView(after))) changed.add('houses');
   const pa = new Map(peopleView(before).map((r) => [r.npc.id, r]));
   const pb = peopleView(after);
-  if (pb.some((r) => pa.get(r.npc.id)?.opinion !== r.opinion || pa.get(r.npc.id)?.alive !== r.alive)) {
+  const moved = (r: PersonRow): boolean => {
+    const was = pa.get(r.npc.id);
+    return was?.opinion !== r.opinion || was.alive !== r.alive || !same(was.memories, r.memories);
+  };
+  if (pb.some(moved)) {
     changed.add('people');
   }
   if (after.chronicle.length > before.chronicle.length) changed.add('chronicle');
