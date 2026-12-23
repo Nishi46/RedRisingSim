@@ -5,6 +5,7 @@
 import { ACT_STARTED_FLAG, HAPPENED_WITHIN } from '../constants';
 import type { EventId, FlagValue, GameState, LocId, Player } from '../types';
 import { militaryOf } from '../world/helpers';
+import { atWar } from './command';
 import type { Condition, EventContext, Op, WorldFact } from './dsl';
 
 /** The player, or a clear error: events only run in game mode. */
@@ -40,7 +41,7 @@ export function evaluateCondition(state: GameState, c: Condition, ctx: EventCont
     case 'stat':
       return compare(requirePlayer(state, "condition 'stat'").stats[c.stat], c.op, c.v);
     case 'player':
-      return compare(requirePlayer(state, "condition 'player'")[c.field], c.op, c.v);
+      return compare(requirePlayer(state, "condition 'player'")[c.field] ?? 0, c.op, c.v);
     case 'flag': {
       const value = state.flags[c.flag];
       if (c.op === undefined) return value !== undefined;
@@ -75,6 +76,8 @@ export function evaluateCondition(state: GameState, c: Condition, ctx: EventCont
       const value = c.field === 'opinion' ? npc.opinionOfPlayer : npc[c.field];
       return compare(value, c.op, c.v);
     }
+    case 'atWar':
+      return atWar(state, c.fac);
     case 'all':
       return c.of.every((sub) => evaluateCondition(state, sub, ctx));
     case 'any':

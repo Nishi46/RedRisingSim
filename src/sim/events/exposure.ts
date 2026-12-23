@@ -11,6 +11,7 @@ import {
   INSTITUTE_HEAL_PER_SEASON,
   EXPOSURE_PER_LOOSE_KEEPER,
   KEEPER_SAFE_OPINION,
+  PASSING_STRAIN_ACT3,
   PASSING_STRAIN_PER_SEASON,
   PLAYER_METER_MAX,
   PLAYER_METER_MIN,
@@ -49,9 +50,11 @@ export function driftExposure(draft: GameState): void {
   const before = p.exposure;
   // Once suspicion has started, the whispers spread on their own until the player brings exposure back under the line.
   const whispers = before >= SUSPICION_EXPOSURE ? WHISPERS_PER_SEASON : 0;
-  // Every season of lying costs a little: a habit slips, a word comes out wrong. Cards have to win it back.
+  // Every season of lying costs a little: a habit slips, a word comes out wrong. Cards have to win it back. A Gold of
+  // rank (Act 3) is questioned less, so the strain drops.
+  const strain = draft.act >= 3 ? PASSING_STRAIN_ACT3 : PASSING_STRAIN_PER_SEASON;
   p.exposure = clamp(
-    before + keepers.length * EXPOSURE_PER_LOOSE_KEEPER + whispers + PASSING_STRAIN_PER_SEASON,
+    before + keepers.length * EXPOSURE_PER_LOOSE_KEEPER + whispers + strain,
     PLAYER_METER_MIN,
     PLAYER_METER_MAX,
   );
@@ -59,7 +62,7 @@ export function driftExposure(draft: GameState): void {
   noteSuspicion(draft, before, { refs: keepers, causes });
 }
 
-/** Act 2's Gold medicine: the Proctors patch students up, so health comes back a little each season. */
+/** Gold medicine from Act 2 on: the Proctors patch students up, and in Act 3 rank brings its own doctors. */
 export function healAtInstitute(draft: GameState): void {
   const p = draft.player;
   if (p === null || draft.act < 2) return;

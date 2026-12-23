@@ -21,6 +21,13 @@ export type EventKind = 'spine' | 'world' | 'ambient';
 
 export type WorldFact = 'atWar' | 'revoltActive' | 'quotaShortfall' | 'lieRevealed';
 
+/**
+ * A faction named by a card (Act 3, ticket 6.1). 'patron' is the house in the flag PATRON_FLAG ('a3.patron'; for the
+ * fleet opening, the throne). 'patronEnemy' is the patron's opponent in its oldest war (lowest conflict id), or nobody.
+ * An effect or condition whose faction resolves to nobody, or to a fallen faction, does nothing / is false.
+ */
+export type FacRef = FacId | 'patron' | 'patronEnemy';
+
 export interface EventDef {
   /** e.g. 'a1.mine.cave_in' */
   id: string;
@@ -93,6 +100,8 @@ export type Condition =
    */
   | { k: 'happened'; type: WorldEventType; at?: LocId | 'here'; within?: number }
   | { k: 'cast'; role: string; field: 'opinion' | 'alive' | 'knowsSecret'; op: Op; v: number | boolean }
+  /** Whether a faction is fighting any war (not revolts) right now. False if it resolves to nobody. */
+  | { k: 'atWar'; fac: FacRef }
   | { k: 'all' | 'any'; of: Condition[] }
   | { k: 'not'; c: Condition };
 
@@ -100,6 +109,8 @@ export type Effect =
   | { k: 'stat'; stat: StatKey; d: number }
   | { k: 'player'; field: PlayerMeter; d: number }
   | { k: 'flag'; flag: string; v: FlagValue }
+  /** Adds d to a numeric flag (unset counts as 0), clamped to min..max: a ladder such as Act 3's Sons' trust. */
+  | { k: 'bump'; flag: string; d: number; min: number; max: number }
   | { k: 'loc'; loc: LocId | 'here'; field: 'unrest' | 'oppression' | 'resentment'; d: number }
   | { k: 'rep'; fac: FacId; d: number }
   | { k: 'opinion'; role: string; d: number }
@@ -121,7 +132,19 @@ export type Effect =
   /** Act 2 arrival: the player and the living 542nd class go to the Institute; Ares learns the secret (institute.ts). */
   | { k: 'enrol' }
   /** The first trial: sorts the enrolled class into houses, the player into this one ('drawn': the seed's third). */
-  | { k: 'sort'; house: 'mars' | 'minerva' | 'drawn' };
+  | { k: 'sort'; house: 'mars' | 'minerva' | 'drawn' }
+  // ---- Act 3: orders that land in the live world (ticket 6.1). Each emits a chronicle event caused by the card. ----
+  /** A faction's reserve, power or wealth, clamped to its range. */
+  | { k: 'force'; fac: FacRef; field: 'reserve' | 'power' | 'wealth'; d: number }
+  /** A place's garrison, clamped at 0. */
+  | { k: 'garrison'; loc: LocId | 'here'; d: number }
+  /**
+   * Start a war: attacker against defender over target. 'contested' is the defender's held place with the lowest
+   * garrison (ties by id). Does nothing if either side resolves to nobody or they are already at war with each other.
+   */
+  | { k: 'war'; op: 'start'; attacker: FacRef; defender: FacRef; target: LocId | 'contested' }
+  /** End every war between the two (a truce). Does nothing if there is none. */
+  | { k: 'war'; op: 'end'; between: [FacRef, FacRef] };
 
 /** What conditions and effects of one card are evaluated against: the card's bound roles. */
 export interface EventContext {

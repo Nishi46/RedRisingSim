@@ -471,9 +471,18 @@ export const SUSPICION_EXPOSURE = 50;
 export const WHISPERS_PER_SEASON = 4;
 /** Exposure every season of passing as a Gold costs by itself (Act 2+), whoever knows. */
 export const PASSING_STRAIN_PER_SEASON = 3;
-/** Health the Institute's Gold medicine gives back each season in Act 2 (Act 1's mines have none). */
+/** Act 3's passing strain: a Gold of rank is questioned less, so each season costs less than at the Institute. */
+export const PASSING_STRAIN_ACT3 = 2;
+/** Health Gold medicine gives back each season from Act 2 on (Act 1's mines have none); rank keeps it in Act 3. */
 export const INSTITUTE_HEAL_PER_SEASON = 2;
 /** Exposure at which the scene's end brings the confrontation card, or ends the game as 'exposed' if there is none. */
 export const CONFRONT_EXPOSURE = 100;
 /** Where a passed confrontation leaves exposure: content sets it with a `player exposure` effect. */
 export const CONFRONT_RESET = 70;
+
+// ---- Act 3: the court and command (ticket 6.1; src/sim/events/command.ts) ----
+/**
+ * The flag holding the player's patron in Act 3: a faction id ('fac_sovereign' for the fleet opening), or 'sons' when
+ * Ares took the player back. A card's FacRef 'patron' reads it; 'sons', unset or an unknown id resolve to nobody.
+ */
+export const PATRON_FLAG = 'a3.patron';

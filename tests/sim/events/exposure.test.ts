@@ -12,6 +12,7 @@ import {
   KEEPER_SAFE_OPINION,
   PLAYER_METER_MAX,
   SUSPICION_EXPOSURE,
+  PASSING_STRAIN_ACT3,
   PASSING_STRAIN_PER_SEASON,
   WHISPERS_PER_SEASON,
 } from '../../../src/sim/constants';
@@ -124,6 +125,16 @@ describe('looseKeepers and driftExposure', () => {
 
   it('every season passing as a Gold costs PASSING_STRAIN_PER_SEASON, with nobody talking', () => {
     expect(exposureOf(drift(passing(10)))).toBe(10 + PASSING_STRAIN_PER_SEASON);
+  });
+
+  it('in Act 3 the strain drops to PASSING_STRAIN_ACT3: a Gold of rank is questioned less (ticket 6.1)', () => {
+    const act3 = (mutate?: (d: GameState) => void) =>
+      passing(10, (d) => {
+        d.act = 3;
+        mutate?.(d);
+      });
+    expect(exposureOf(drift(act3()))).toBe(10 + PASSING_STRAIN_ACT3);
+    expect(exposureOf(drift(act3(bothKnow)))).toBe(10 + EXPOSURE_PER_LOOSE_KEEPER + PASSING_STRAIN_ACT3);
   });
 
   it('is capped at PLAYER_METER_MAX', () => {
@@ -339,7 +350,7 @@ describe('content lint: Red instinct and confrontation cards', () => {
 });
 
 describe('healing at the Institute (ticket 5.6)', () => {
-  const hurt = (health: number, act: 1 | 2 = 2) =>
+  const hurt = (health: number, act: 1 | 2 | 3 = 2) =>
     produce(passing(0), (d) => {
       d.act = act;
       if (d.player) d.player.health = health;
@@ -352,6 +363,10 @@ describe('healing at the Institute (ticket 5.6)', () => {
 
   it('never above PLAYER_METER_MAX', () => {
     expect(heal(hurt(PLAYER_METER_MAX - 1)).player?.health).toBe(PLAYER_METER_MAX);
+  });
+
+  it('in Act 3 too: rank brings its own doctors', () => {
+    expect(heal(hurt(40, 3)).player?.health).toBe(40 + INSTITUTE_HEAL_PER_SEASON);
   });
 
   it('nothing in Act 1: the mines have no Gold medicine', () => {

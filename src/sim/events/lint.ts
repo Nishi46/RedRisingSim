@@ -15,10 +15,11 @@ import {
   INSTITUTE_TAG_PREFIX,
   LINT_DC_MAX,
   LINT_DC_MIN,
+  PATRON_FLAG,
 } from '../constants';
 import type { FlagValue, GameState } from '../types';
 import { BORN_TAG } from '../world/npcs';
-import type { Condition, Effect, EventDef } from './dsl';
+import type { Condition, Effect, EventDef, FacRef } from './dsl';
 import { templateProblems } from './template';
 
 /** What the events will run against. Without `npcTags`, cast tags aren't checked. */
@@ -125,13 +126,19 @@ export function lintEvents(defs: readonly EventDef[], world?: LintWorld): LintRe
 
   // Flags across all content: who sets which values, who reads them.
   const flagValues = new Map<string, FlagValue[]>();
-  const flagsRead = new Set<string>();
+  // The engine reads the patron flag itself, for the FacRef 'patron' (command.ts).
+  const flagsRead = new Set<string>([PATRON_FLAG]);
   const addedTags = new Set<string>();
   // Acts with an 'enrol' effect somewhere: a 'sort' needs the class enrolled first.
   const enrolActs = new Set<unknown>();
   for (const def of defs) {
     for (const { node } of effectsOf(def)) {
       if (node.k === 'flag') flagValues.set(node.flag, [...(flagValues.get(node.flag) ?? []), node.v]);
+      if (node.k === 'bump') {
+        // Every whole number a bump can reach (as written: min..max).
+        const reach = Array.from({ length: Math.max(0, node.max - node.min + 1) }, (_, i) => node.min + i);
+        flagValues.set(node.flag, [...(flagValues.get(node.flag) ?? []), ...reach]);
+      }
       if (node.k === 'npcTag') addedTags.add(node.tag);
       if (node.k === 'enrol') enrolActs.add(def.act);
       if (node.k === 'sort') {
@@ -198,6 +205,14 @@ export function lintEvents(defs: readonly EventDef[], world?: LintWorld): LintRe
     const checkFac = (where: string, fac: string): void => {
       if (factions && !factions.has(fac)) err(where, `unknown faction '${fac}'`);
     };
+    // 'patron' and 'patronEnemy' resolve against the patron flag, which only Act 3 sets.
+    const checkFacRef = (where: string, ref: FacRef): void => {
+      if (ref === 'patron' || ref === 'patronEnemy') {
+        if (def.act !== 3) warn(where, `'${ref}' is an Act 3 faction, but this event is act ${String(def.act)}`);
+        return;
+      }
+      checkFac(where, ref);
+    };
 
     for (const { where, node: c, required } of conditionsOf(def)) {
       switch (c.k) {
@@ -213,6 +228,9 @@ export function lintEvents(defs: readonly EventDef[], world?: LintWorld): LintRe
         case 'faction':
         case 'rep':
           checkFac(where, c.fac);
+          break;
+        case 'atWar':
+          checkFacRef(where, c.fac);
           break;
         case 'flag': {
           const set = flagValues.get(c.flag);
@@ -270,8 +288,32 @@ export function lintEvents(defs: readonly EventDef[], world?: LintWorld): LintRe
             err(where, `dc ${String(e.dc)} must be a whole number in ${String(LINT_DC_MIN)}..${String(LINT_DC_MAX)}`);
           }
           break;
+        case 'bump':
+          if (!flagsRead.has(e.flag)) warn(where, `bumps flag '${e.flag}', which no event ever reads`);
+          if (e.min > e.max) err(where, `bumps flag '${e.flag}' with min ${String(e.min)} above max ${String(e.max)}`);
+          break;
         case 'flag':
           if (!flagsRead.has(e.flag)) warn(where, `sets flag '${e.flag}', which no event ever reads`);
+          if (factions && e.flag === PATRON_FLAG && e.v !== 'sons' && !factions.has(String(e.v))) {
+            warn(where, `sets '${PATRON_FLAG}' to ${show(e.v)}, which is not a known faction or 'sons'`);
+          }
+          break;
+        case 'force':
+          checkFacRef(where, e.fac);
+          break;
+        case 'garrison':
+          checkLoc(where, e.loc);
+          break;
+        case 'war':
+          if (e.op === 'start') {
+            if (e.attacker === e.defender) err(where, `starts a war of '${e.attacker}' against itself`);
+            checkFacRef(where, e.attacker);
+            checkFacRef(where, e.defender);
+            if (e.target !== 'contested') checkLoc(where, e.target);
+          } else {
+            checkFacRef(where, e.between[0]);
+            checkFacRef(where, e.between[1]);
+          }
           break;
         default:
           break;

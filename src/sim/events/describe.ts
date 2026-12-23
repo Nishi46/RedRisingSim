@@ -1,6 +1,7 @@
 // Plain-words descriptions of conditions, for the reason a choice is disabled ("Needs might at least 6").
 
 import type { GameState, NpcId } from '../types';
+import { facRefName } from './command';
 import type { Condition, Op } from './dsl';
 
 const OP_WORDS: Record<Op, string> = {
@@ -73,6 +74,8 @@ export function describeCondition(state: GameState, c: Condition, cast: Readonly
       if (c.field === 'alive') return truth(c.op, c.v) ? `${name} alive` : `${name} dead`;
       return truth(c.op, c.v) ? `${name} to know your secret` : `${name} not to know your secret`;
     }
+    case 'atWar':
+      return `${facRefName(state, c.fac)} at war`;
     case 'all':
       return c.of.map((sub) => describeCondition(state, sub, cast)).join(' and ');
     case 'any':

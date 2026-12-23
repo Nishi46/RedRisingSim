@@ -426,6 +426,8 @@ type Effect =
 
 **As built (ticket 5.1):** `src/sim/events/exposure.ts`. The game turn ticks the world with `gameTick` (the world tick, then the loose keepers' drift: `EXPOSURE_PER_LOOSE_KEEPER` each below `KEEPER_SAFE_OPINION`, only while passing in Act 2+); the world-only tick never drifts. Crossing `SUSPICION_EXPOSURE` upward (drift or a card) writes a `suspicion` chronicle event; at `CONFRONT_EXPOSURE` the scene's end shows the first eligible `trigger: 'confrontation'` card once (flag `exposure.confronted`, cleared when exposure drops below 100) before ending as `exposed`; dead still comes first. Triggered cards are never drawn normally. Content lint: a `redInstinct`-tagged choice must raise exposure; a confrontation card needs a choice that lowers exposure or ends the game.
 
+**Act 3 orders (ticket 6.1):** `src/sim/events/command.ts`. Cards name a faction as a `FacRef`: an id, `'patron'` (the flag `a3.patron`, `PATRON_FLAG`) or `'patronEnemy'` (the patron's opponent in its oldest war); missing or fallen resolves to nobody, and the effect does nothing. The effects `force` (a faction's reserve, power or wealth), `garrison` and `war` (start: a `war_declared` event and an ordinary conflict the world tick fights; end: a `peace` event per war, as the war system makes peace) write chronicle events caused by the card, so world causality runs through the player's orders. The condition `atWar` asks whether a faction is in any war. The player's `command` meter (0..100) is optional on `Player` and reads as 0 while unset. In Act 3 the passing strain is `PASSING_STRAIN_ACT3` (2), and Gold medicine keeps healing. None of this runs in the world-only tick, so the golden snapshot is unchanged.
+
 ---
 
 ## 10. The Living World Viewer (built first)

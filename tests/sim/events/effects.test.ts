@@ -519,3 +519,19 @@ describe('world-only mode (no player)', () => {
     expect(next.flags.x).toBe(1);
   });
 });
+
+describe('bump', () => {
+  it('adds to a numeric flag, an unset flag counting as 0, clamped to min..max', () => {
+    const once = run(s, [{ k: 'bump', flag: 'a3.trust', d: 2, min: 0, max: 3 }]).next;
+    expect(once.flags['a3.trust']).toBe(2);
+    expect(run(once, [{ k: 'bump', flag: 'a3.trust', d: 5, min: 0, max: 3 }]).next.flags['a3.trust']).toBe(3);
+    expect(run(once, [{ k: 'bump', flag: 'a3.trust', d: -9, min: 0, max: 3 }]).next.flags['a3.trust']).toBe(0);
+  });
+
+  it('a flag holding something that is not a number is a content error', () => {
+    const odd = produce(s, (d) => {
+      d.flags['a3.trust'] = 'high';
+    });
+    expect(() => run(odd, [{ k: 'bump', flag: 'a3.trust', d: 1, min: 0, max: 3 }])).toThrow(/a3\.trust/);
+  });
+});

@@ -358,7 +358,8 @@ export const STAT_KEYS = ['might', 'cunning', 'bearing', 'lore'] as const;
 export type StatKey = (typeof STAT_KEYS)[number];
 
 /** The meters that end the game at 0 (health, morale) or at 100 (exposure). */
-export type PlayerMeter = 'health' | 'morale' | 'exposure';
+/** 'command' (Act 3): forces loyal to the player personally, 0..100; read as 0 while unset (Player.command). */
+export type PlayerMeter = 'health' | 'morale' | 'exposure' | 'command';
 
 /** How a game ended. 'quiet' is the player turning away from the fight to live out their life: an ending, not a defeat. */
 export type EndStatus = 'dead' | 'exposed' | 'broken' | 'quiet' | 'won';
@@ -388,6 +389,8 @@ export interface Player {
    * Optional so saves from before ticket 5.6 load unchanged: missing means nowhere yet.
    */
   left?: LeftPlace[];
+  /** Act 3's command meter, 0..100. Optional so older saves load; missing means 0 (ticket 6.1). */
+  command?: number;
 }
 
 /** A place as the player left it: a copy of the location and that season's He-3 ledger. */

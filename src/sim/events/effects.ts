@@ -22,6 +22,7 @@ import {
 import { rngFor } from '../rng';
 import type { EndStatus, EntityId, GameState, Location, LocId, Npc } from '../types';
 import { clamp } from '../world/helpers';
+import { cardTag, changeGarrison, endWars, forceFaction, startWar } from './command';
 import { requirePlayer, resolveLoc } from './conditions';
 import type { Effect, EventContext } from './dsl';
 import { enrol, sortClass } from './institute';
@@ -65,9 +66,6 @@ function applyList(draft: GameState, effects: readonly Effect[], ctx: EventConte
   });
 }
 
-/** Tags every chronicle entry an event writes with the card it came from. */
-const cardTag = (ctx: EventContext): string => `event:${ctx.event}`;
-
 function applyOne(draft: GameState, e: Effect, ctx: EventContext, out: Resolution, path: string): void {
   switch (e.k) {
     case 'stat': {
@@ -77,12 +75,19 @@ function applyOne(draft: GameState, e: Effect, ctx: EventContext, out: Resolutio
     }
     case 'player': {
       const p = requirePlayer(draft, "effect 'player'");
-      p[e.field] = clamp(p[e.field] + e.d, PLAYER_METER_MIN, PLAYER_METER_MAX);
+      p[e.field] = clamp((p[e.field] ?? 0) + e.d, PLAYER_METER_MIN, PLAYER_METER_MAX);
       return;
     }
     case 'flag':
       draft.flags[e.flag] = e.v;
       return;
+    case 'bump': {
+      const now = draft.flags[e.flag] ?? 0;
+      if (typeof now !== 'number')
+        throw new Error(`event ${ctx.event}: effect 'bump' needs flag '${e.flag}' to be a number, not ${String(now)}`);
+      draft.flags[e.flag] = clamp(now + e.d, e.min, e.max);
+      return;
+    }
     case 'loc':
       changeLocation(draft, e, ctx);
       return;
@@ -154,6 +159,16 @@ function applyOne(draft: GameState, e: Effect, ctx: EventContext, out: Resolutio
       return;
     case 'sort':
       sortClass(draft, e.house, ctx);
+      return;
+    case 'force':
+      forceFaction(draft, e.fac, e.field, e.d, ctx);
+      return;
+    case 'garrison':
+      changeGarrison(draft, resolveLoc(draft, e.loc, "effect 'garrison' here"), e.d, ctx);
+      return;
+    case 'war':
+      if (e.op === 'start') startWar(draft, e.attacker, e.defender, e.target, ctx);
+      else endWars(draft, e.between, ctx);
       return;
   }
 }

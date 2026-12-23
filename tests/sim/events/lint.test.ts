@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LINT_DC_MAX, LINT_DC_MIN } from '../../../src/sim/constants';
+import { LINT_DC_MAX, LINT_DC_MIN, PATRON_FLAG } from '../../../src/sim/constants';
 import type { Condition, Effect, EventDef } from '../../../src/sim/events/dsl';
 import { lintEvents, lintWorldOf, type LintWorld } from '../../../src/sim/events/lint';
 import { BORN_TAG } from '../../../src/sim/world/npcs';
@@ -50,6 +50,24 @@ describe('lintEvents: a clean event', () => {
     const setter = withEffects([{ k: 'flag', flag: 'a1.beat1', v: true }], { id: 'a1.spine.01' });
     const reader = event({ id: 'a1.spine.02', kind: 'spine', conditions: [{ k: 'flag', flag: 'a1.beat1' }] });
     expect(lintEvents([setter, reader], world)).toEqual({ errors: [], warnings: [] });
+  });
+
+  it('a bump sets every rung from min to max, so a spine can need any of them', () => {
+    const bumper = withEffects([{ k: 'bump', flag: 'a3.trust', d: 1, min: 0, max: 3 }], { id: 'a3.spine.01' });
+    const reader = event({
+      id: 'a3.spine.02',
+      act: 3,
+      kind: 'spine',
+      conditions: [{ k: 'flag', flag: 'a3.trust', op: '==', v: 2 }],
+    });
+    expect(errorsOf([bumper, reader], world)).toEqual([]);
+  });
+
+  it('a bump with min above max is an error', () => {
+    const bad = withEffects([{ k: 'bump', flag: 'a3.trust', d: 1, min: 3, max: 0 }]);
+    expect(errorsOf([bad, event({ id: 'a1.test.reader', conditions: [{ k: 'flag', flag: 'a3.trust' }] })])).toEqual([
+      expect.stringMatching(/min 3 above max 0/),
+    ]);
   });
 });
 
@@ -402,5 +420,78 @@ describe('lintEvents: the Institute cohort (enrol, sort)', () => {
         "a2.spine.03_factions: cast role 'rival': no NPC has the tag 'housemate', and no event adds it",
       ]),
     );
+  });
+});
+
+describe('lintEvents: Act 3 orders (atWar, force, garrison, war)', () => {
+  const act3 = (effects: Effect[], over: Partial<EventDef> = {}): EventDef =>
+    withEffects(effects, { id: 'a3.test.order', act: 3, ...over });
+
+  it('flags unknown factions and locations in the new condition and effects', () => {
+    const def = act3(
+      [
+        { k: 'force', fac: 'fac_nobody', field: 'power', d: 5 },
+        { k: 'garrison', loc: 'loc_mars', d: -5 },
+        { k: 'war', op: 'start', attacker: 'fac_ghosts', defender: 'fac_nobody', target: 'loc_venus' },
+        { k: 'war', op: 'end', between: ['fac_augustus', 'fac_ghosts'] },
+      ],
+      { conditions: [{ k: 'atWar', fac: 'fac_ghosts' }] },
+    );
+    expect(errorsOf([def], world)).toEqual([
+      expect.stringMatching(/condition 1 \(atWar\): .*faction 'fac_ghosts'/),
+      expect.stringMatching(/choice 1 effect 1 \(force\): .*faction 'fac_nobody'/),
+      expect.stringMatching(/choice 1 effect 2 \(garrison\): .*location 'loc_mars'/),
+      expect.stringMatching(/choice 1 effect 3 \(war\): .*faction 'fac_ghosts'/),
+      expect.stringMatching(/choice 1 effect 3 \(war\): .*faction 'fac_nobody'/),
+      expect.stringMatching(/choice 1 effect 3 \(war\): .*location 'loc_venus'/),
+      expect.stringMatching(/choice 1 effect 4 \(war\): .*faction 'fac_ghosts'/),
+    ]);
+  });
+
+  it("accepts known ids, 'patron', 'patronEnemy', 'here' and 'contested' in Act 3", () => {
+    const def = act3(
+      [
+        { k: 'force', fac: 'patron', field: 'reserve', d: 5 },
+        { k: 'force', fac: 'fac_sons', field: 'wealth', d: -5 },
+        { k: 'garrison', loc: 'here', d: 5 },
+        { k: 'garrison', loc: 'loc_agea', d: 5 },
+        { k: 'war', op: 'start', attacker: 'patron', defender: 'patronEnemy', target: 'contested' },
+        { k: 'war', op: 'start', attacker: 'fac_augustus', defender: 'fac_sons', target: 'loc_lykos' },
+        { k: 'war', op: 'end', between: ['patron', 'patronEnemy'] },
+      ],
+      { conditions: [{ k: 'atWar', fac: 'patronEnemy' }] },
+    );
+    expect(lintEvents([def], world)).toEqual({ errors: [], warnings: [] });
+  });
+
+  it('flags a war started by a side against itself, ids or refs alike', () => {
+    const def = act3([
+      { k: 'war', op: 'start', attacker: 'fac_augustus', defender: 'fac_augustus', target: 'contested' },
+      { k: 'war', op: 'start', attacker: 'patron', defender: 'patron', target: 'contested' },
+    ]);
+    expect(errorsOf([def])).toEqual([
+      expect.stringMatching(/choice 1 effect 1 \(war\): .*against itself/),
+      expect.stringMatching(/choice 1 effect 2 \(war\): .*against itself/),
+    ]);
+  });
+
+  it("warns about 'patron' or 'patronEnemy' outside Act 3", () => {
+    const def = withEffects([{ k: 'force', fac: 'patron', field: 'power', d: 5 }], {
+      act: 2,
+      conditions: [{ k: 'atWar', fac: 'patronEnemy' }],
+    });
+    expect(warningsOf([def])).toEqual([
+      expect.stringMatching(/condition 1 \(atWar\): .*'patronEnemy'.*Act 3/),
+      expect.stringMatching(/choice 1 effect 1 \(force\): .*'patron'.*Act 3/),
+    ]);
+    expect(warningsOf([{ ...def, act: 'any' }])).toHaveLength(2);
+  });
+
+  it('counts the patron flag as read by the engine, and warns when it names an unknown faction', () => {
+    const sets = (v: string) => act3([{ k: 'flag', flag: PATRON_FLAG, v }], { id: `a3.test.${v}` });
+    expect(lintEvents([sets('fac_augustus'), sets('sons')], world)).toEqual({ errors: [], warnings: [] });
+    expect(warningsOf([sets('fac_ghosts')], world)).toEqual([
+      expect.stringMatching(/choice 1 effect 1 \(flag\): .*"fac_ghosts".*not a known faction/),
+    ]);
   });
 });
