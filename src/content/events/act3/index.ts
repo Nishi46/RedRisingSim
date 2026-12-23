@@ -1,6 +1,7 @@
 import type { EventDef } from '../../../sim/events/dsl';
+import { act3Ambient } from './ambient';
 import { act3Spine } from './spine';
 
-// Act 3, the Court (docs/ACT3_STORY.md): the spine's beats 1–4 with their three openings, and a placeholder end until
-// beats 5–7 are written (spine.ts).
-export const act3Events: readonly EventDef[] = [...act3Spine];
+// Act 3, the Court (docs/ACT3_STORY.md): the spine's seven beats from the Oath (three openings) to the Strike, with
+// the Act 3 confrontation (spine.ts), and the ambient pool (ambient.ts).
+export const act3Events: readonly EventDef[] = [...act3Spine, ...act3Ambient];

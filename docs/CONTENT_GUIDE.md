@@ -287,12 +287,26 @@ Act 2's Placement sets `a2.placed` (a great house's FacId, `'fleet'` or `'sons'`
 |---|---|
 | flag `a3.patron` | Who the player serves: the house's FacId, `'fac_sovereign'` for the fleet (or a house that fell before the oath), `'sons'` for the Sons. The FacRef `'patron'` reads it; `'sons'` is no faction, so Sons cards name their factions outright. |
 | flag `a3.sons_trust` | The Sons' trust, a ladder of rungs 0..3 set at the oath (2 serving a Gold, 3 serving Ares). |
-| flags `a3.beat1`..`a3.beat4` | The spine's progress, as in Acts 1 and 2. |
+| flags `a3.beat1`..`a3.beat7` | The spine's progress, as in Acts 1 and 2: oath, first command, court, war, the price, discovery, the Strike. |
+| flag `a3.keeper_saved` | Set when a keeper (an `a2-keeper`, Ares or the Act 2 friend who knows the secret and likes you) has saved you at the Act 3 confrontation; they can do it once. |
+| flag `a3.ending` | How Act 3 ended, set by the Strike just before its `end`: `'rising'` (the Strike worked, `won`), `'gold'` (you kept your power, `won`, or survived the Sons' knife), `'fallen'` (the Strike or the knife failed, `dead`). An `exposed` end leaves it unset. |
 | `a3-patron`, `a3-lieutenant`, `a3-rival`, `a3-friend` | Who swore you in, your first lieutenant, and your rival and friend at court. |
+
+The Act 3 confrontation (`a3.spine.confront_*`, `trigger: 'confrontation'`) works like Act 2's: exposure 100 brings it
+once instead of the end; passing leaves exposure at `CONFRONT_RESET`. Act 2's confrontation is `act: 2`, so it is
+never eligible in Act 3. The Strike (`a3.spine.07_strike_*`) is one card per command band × trust band × world, each
+with its own dc (`STRIKE` and `strikeDc` in spine.ts), because the DSL has no arithmetic.
 
 Choices move the ladder with `bump`: `RUNG.down` (orders that hurt the lowColors, or betray Ares) and `RUNG.up` in
 spine.ts are `{ k: 'bump', flag: 'a3.sons_trust', d: -1 / 1, min: 0, max: 3 }`. A choice that needs the Sons' trust reads the rung: `{ k: 'flag', flag:
 'a3.sons_trust', op: '>=', v: 2 }`.
+
+Act 3's ambient pool (`src/content/events/act3/ambient.ts`) exports the same two rungs as `TRUST_DOWN` / `TRUST_UP`. Its
+cards wait for `a3.beat1` (command cards also for `a3.beat2`), keep using Act 2's keeper tag `a2-keeper` for anyone who
+learns the secret, and offer a way to lower exposure on every card. A card that needs a person and should still come
+when that person is dead has a fallback version, lettered `_a` / `_b`: the `_b` card casts the `_a` role as `optional`
+and adds `{ k: 'not', c: { k: 'cast', role, field: 'alive', op: '==', v: true } }`, which holds only when nobody fills
+it.
 
 ## unique, cooldown, weight, weightMods
 
