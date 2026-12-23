@@ -105,7 +105,8 @@ function Here({ here }: { here: HereView }) {
       <Stat label="Garrison">{Math.round(here.garrison)}</Stat>
       {here.he3 && (
         <Stat label="He-3 this season">
-          {oneDecimal(here.he3.shipped)} / {oneDecimal(here.he3.quota)} {here.he3.short && <Tag tone="he3">short</Tag>}
+          {oneDecimal(here.he3.shipped)} / {oneDecimal(here.he3.quota)} {here.he3.short && <Tag tone="he3">short</Tag>}{' '}
+          {here.he3.route && <Tag tone="he3">{here.he3.route === 'cut' ? 'road cut' : 'long way'}</Tag>}
         </Stat>
       )}
     </section>

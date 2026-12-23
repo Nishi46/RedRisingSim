@@ -171,6 +171,24 @@ describe('visibleWorld', () => {
     expect(w.rumours[0]?.controller.mark.kind).toBe('throne');
   });
 
+  it('says when the road to Phobos is cut or long, where the player is (trade routes)', () => {
+    const cut = fixture((d) => {
+      d.world.routes = {
+        loc_lykos: {
+          path: ['loc_lykos', 'loc_olympia', 'loc_phobos'],
+          status: 'cut',
+          since: 0,
+          blocked: ['loc_olympia'],
+        },
+      };
+    });
+    expect(visibleWorld(cut).here.he3).toEqual({ shipped: 0, quota: 100, short: false, route: 'cut' });
+    const open = fixture((d) => {
+      d.world.routes = { loc_lykos: { path: ['loc_lykos', 'loc_phobos'], status: 'open', since: 0, blocked: [] } };
+    });
+    expect(visibleWorld(open).here.he3).not.toHaveProperty('route');
+  });
+
   it('has no He-3 line for a place that mines none', () => {
     const s = fixture((d) => {
       pl(d).location = 'loc_olympia';
@@ -219,6 +237,25 @@ describe('housesView', () => {
     expect(augustus?.power).toBe(powerWord(fac(s, 'fac_augustus').power));
     expect(augustus?.conflicts).toEqual(['at war with House Bellona over Lykos']);
     expect(augustus?.initial).toBe('A');
+  });
+
+  it('names the places a campaign has already taken', () => {
+    const s = fixture((d) => {
+      d.world.conflicts.push({
+        id: 'cfl_1',
+        kind: 'war',
+        attacker: 'fac_bellona',
+        defender: 'fac_augustus',
+        target: 'loc_lykos',
+        startedTurn: 0,
+        defenderLossStreak: 0,
+        origin: 'we_1',
+        campaign: { taken: ['loc_phobos', 'loc_luna'], since: 0, advance: 'we_2' },
+      });
+    });
+    expect(housesView(s).find((h) => h.faction.id === 'fac_bellona')?.conflicts).toEqual([
+      'at war with House Augustus over Lykos, having taken Phobos and Luna',
+    ]);
   });
 });
 

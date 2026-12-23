@@ -10,6 +10,9 @@ import {
   BATTLE_ROLL_MAX,
   BATTLE_ROLL_MIN,
   BATTLE_UNREST,
+  CAMPAIGN_MAX_STEPS,
+  CAMPAIGN_MILITARY_RATIO,
+  CAMPAIGN_RESERVE_MIN,
   CAPTURE_STREAK,
   COMMIT_FRACTION,
   FALL_MILITARY,
@@ -25,7 +28,18 @@ import {
   WINNER_LOSS_RATE,
 } from '../constants';
 import { rngFor } from '../rng';
-import type { Color, Conflict, ConflictId, Delta, EventId, FacId, Faction, GameState, Temperament } from '../types';
+import type {
+  Color,
+  Conflict,
+  ConflictId,
+  Delta,
+  EventId,
+  FacId,
+  Faction,
+  GameState,
+  Location,
+  Temperament,
+} from '../types';
 import { fallHouse } from './fall';
 import {
   adjustRelation,
@@ -38,6 +52,8 @@ import {
   militaryOf,
   npcsAt,
 } from './helpers';
+import { neighbours } from './lanes';
+import { supplyFactor } from './supply';
 
 export function battleStrength(committed: number, temperament: Temperament, roll: number): number {
   return committed * (1 + TEMPERAMENT_BATTLE_BONUS[temperament]) * roll;
@@ -106,13 +122,11 @@ function resolveConflict(draft: GameState, conflict: Conflict): boolean {
   const attackerCommitted = revolt ? cellsBefore : COMMIT_FRACTION * attacker.reserve;
   const defenderCommitted = target.garrison + (distraction ? 0 : COMMIT_FRACTION * defender.reserve);
 
-  // 3. Strength.
+  // 3. Strength. A war army far from its own land fights short of supply; a rising is fought where its cells live.
   const rng = rngFor(draft, 'war', conflict.id);
-  const attackerStrength = battleStrength(
-    attackerCommitted,
-    attacker.temperament,
-    rng.range(BATTLE_ROLL_MIN, BATTLE_ROLL_MAX),
-  );
+  const supply = revolt ? 1 : supplyFactor(world, attacker.id, target.id);
+  const attackerStrength =
+    supply * battleStrength(attackerCommitted, attacker.temperament, rng.range(BATTLE_ROLL_MIN, BATTLE_ROLL_MAX));
   const defenderStrength = battleStrength(
     defenderCommitted,
     defender.temperament,
@@ -165,12 +179,13 @@ function resolveConflict(draft: GameState, conflict: Conflict): boolean {
     type: 'battle',
     text,
     refs: [attacker.id, defender.id, target.id],
-    causes: [conflict.origin, findCause(draft, target.id, 'battle'), distraction?.origin],
+    causes: [conflict.origin, conflict.campaign?.advance, findCause(draft, target.id, 'battle'), distraction?.origin],
     deltas,
     tags: [
       conflict.kind,
       attackerWon ? 'attacker_won' : 'defender_won',
       ...(distraction ? ['defender_distracted'] : []),
+      ...(supply < 1 ? ['overstretched'] : []),
     ],
   });
 
@@ -190,13 +205,13 @@ function resolveConflict(draft: GameState, conflict: Conflict): boolean {
   // 7. Streak and capture.
   conflict.defenderLossStreak = attackerWon ? conflict.defenderLossStreak + 1 : 0;
   if (conflict.defenderLossStreak >= CAPTURE_STREAK) {
-    capture(draft, conflict, attacker, battleId, attackerCommitted - attackerLoss);
-    return true;
+    const changeId = capture(draft, conflict, attacker, battleId, attackerCommitted - attackerLoss);
+    return !(conflict.kind === 'war' && marchOn(draft, conflict, attacker, defender, changeId));
   }
 
   // 8. War weariness (revolts burn out the same way, and leave the town spent: unrest falls, the surviving cells
   //    scatter, but resentment remains, so the town can rise again later, just not at once).
-  if (draft.turn - conflict.startedTurn > WAR_WEARINESS) {
+  if (draft.turn - (conflict.campaign?.since ?? conflict.startedTurn) > WAR_WEARINESS) {
     const spent: Delta[] = [];
     if (revolt) {
       const unrest = target.unrest;
@@ -216,7 +231,7 @@ function resolveConflict(draft: GameState, conflict: Conflict): boolean {
         ? `The rising at ${target.name} burned itself out.`
         : `Exhausted, ${midSentence(attacker.name)} made peace with ${midSentence(defender.name)} over ${target.name}.`,
       refs: [attacker.id, defender.id, target.id],
-      causes: [conflict.origin],
+      causes: [conflict.origin, conflict.campaign?.advance],
       deltas: spent,
     });
     return true;
@@ -231,7 +246,13 @@ function otherWar(conflicts: readonly Conflict[], self: Conflict, faction: FacId
   );
 }
 
-function capture(draft: GameState, conflict: Conflict, attacker: Faction, battleId: EventId, survivors: number): void {
+function capture(
+  draft: GameState,
+  conflict: Conflict,
+  attacker: Faction,
+  battleId: EventId,
+  survivors: number,
+): EventId {
   const world = draft.world;
   const target = getLocation(world, conflict.target);
   const defender = getFaction(world, conflict.defender);
@@ -249,13 +270,55 @@ function capture(draft: GameState, conflict: Conflict, attacker: Faction, battle
   }
   target.controller = attacker.id;
   target.garrison = garrison;
-  emit(draft, {
+  return emit(draft, {
     type: 'control_change',
     text: `${attacker.name} seized ${target.name} from ${midSentence(defender.name)}.`,
     refs: [attacker.id, defender.id, target.id],
     causes: [battleId, conflict.origin],
     deltas,
   });
+}
+
+/**
+ * A war that has just taken its target marches on, as the same conflict, to the defender's weakest place one lane from
+ * it (ties by id; not one another conflict is fighting over), if the attacker still has the reserve and the edge for it
+ * and the campaign is under its cap. Returns true if it marched on; false ends the war, as a capture always did.
+ */
+function marchOn(
+  draft: GameState,
+  conflict: Conflict,
+  attacker: Faction,
+  defender: Faction,
+  changeId: EventId,
+): boolean {
+  const world = draft.world;
+  const taken = [...(conflict.campaign?.taken ?? []), conflict.target];
+  if (taken.length > CAMPAIGN_MAX_STEPS) return false;
+  if (attacker.reserve < CAMPAIGN_RESERVE_MIN) return false;
+  if (militaryOf(world, attacker.id) < CAMPAIGN_MILITARY_RATIO * Math.max(1, militaryOf(world, defender.id))) {
+    return false;
+  }
+  const contested = new Set(world.conflicts.map((c) => c.target));
+  let next: Location | undefined;
+  for (const id of neighbours(world, conflict.target)) {
+    const l = getLocation(world, id);
+    if (l.controller !== defender.id || contested.has(id)) continue;
+    if (!next || l.garrison < next.garrison) next = l;
+  }
+  if (!next) return false;
+
+  const from = getLocation(world, conflict.target);
+  const advance = emit(draft, {
+    type: 'campaign_advance',
+    text: `${attacker.name} marched on from ${from.name} against ${possessive(midSentence(defender.name))} ${next.name}.`,
+    refs: [attacker.id, defender.id, from.id, next.id],
+    causes: [changeId, conflict.origin],
+    tags: [`step_${String(taken.length)}`],
+  });
+  conflict.target = next.id;
+  conflict.defenderLossStreak = 0;
+  conflict.campaign = { taken, since: draft.turn, advance };
+  return true;
 }
 
 /** 9. Houses with no land and almost no army fall. The throne and the Sons never fall this way. */

@@ -4,6 +4,7 @@
 import { OPINION_MAX, OPINION_MIN, SAVE_VERSION, STAT_MAX, STAT_MIN } from './constants';
 import { drawNewName } from './names';
 import { rngFor, type Rng } from './rng';
+import { normaliseLanes } from './world/lanes';
 import {
   STAT_KEYS,
   TRAITS,
@@ -76,6 +77,7 @@ export function newGame({ seed, content, player }: NewGameInput): GameState {
       factions,
       relations,
       conflicts: [],
+      lanes: normaliseLanes(content.lanes ?? []),
       disruption: {},
       sonsCells: { ...content.sonsCells },
       lieRevealed: false,

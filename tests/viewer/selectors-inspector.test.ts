@@ -43,6 +43,25 @@ describe('describeEntity', () => {
     expect(stat(d, 'Population')).toBe('905k');
     expect(stat(d, 'Sons cells')).toBe('3.0');
     expect(stat(d, 'He-3 output')).toBe('100');
+    expect(stat(d, 'Ships')).toBeUndefined();
+  });
+
+  it('shows a mine’s He-3 road once routes are kept', () => {
+    const routed = fixtureState((d) => {
+      d.world.routes = {
+        loc_lykos: {
+          path: ['loc_lykos', 'loc_olympia', 'loc_phobos'],
+          status: 'cut',
+          since: 17,
+          blocked: ['loc_olympia'],
+        },
+      };
+    });
+    expect(stat(describeEntity(routed, 'loc_lykos'), 'Ships')).toBe('via Olympia · cut since Summer 741');
+    const open = fixtureState((d) => {
+      d.world.routes = { loc_lykos: { path: ['loc_lykos', 'loc_phobos'], status: 'open', since: 0, blocked: [] } };
+    });
+    expect(stat(describeEntity(open, 'loc_lykos'), 'Ships')).toBe('direct · open');
   });
 
   it('describes an npc', () => {
@@ -227,6 +246,7 @@ describe('explainDecision', () => {
     ['scheme', 'fac_augustus', 'Scheme against House Augustus'],
     ['petition', 'fac_sovereign', 'Petition The Sovereign for favour'],
     ['crackdown', 'loc_olympia', 'Crack down on Olympia'],
+    ['blockade', 'fac_augustus', "Blockade House Augustus's He-3"],
     ['raiseQuota', null, 'Raise the He-3 quota'],
     ['arbitrate', 'fac_augustus', "Arbitrate House Augustus's feud"],
     ['punishHouse', 'fac_augustus', 'Punish House Augustus'],

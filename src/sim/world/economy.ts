@@ -13,6 +13,7 @@ import {
   QUOTA_PATIENCE,
   QUOTA_RELIEF,
   QUOTA_TOLERANCE,
+  ROUTE_TOLL_SHARE,
   SEASONS_PER_YEAR,
   SHIPPING_HUB,
   SOVEREIGN_TITHE,
@@ -22,6 +23,7 @@ import {
 } from '../constants';
 import type { EventId, FacId, GameState, Location, World } from '../types';
 import { clamp, clampMeter, getLocation, livingFactions, militaryOf, sortedIds } from './helpers';
+import { passThrough, routeShare, updateRoutes } from './routes';
 
 /** The faction that demands the quota and collects the tithe. */
 export const SOVEREIGN_ID: FacId = 'fac_sovereign';
@@ -57,23 +59,48 @@ export function economyTick(draft: GameState): void {
   const output = mines.map((loc) => ({ loc, produced: locationOutput(loc) }));
   const produced = output.reduce((sum, o) => sum + o.produced, 0);
 
-  // 2. Shipping through the hub, then 9. disruption decays.
+  // 2. Trade routes: each mine's He-3 travels the lanes to the hub (a mine with no lane path ships as before), then
+  //    the hub's disruption cuts every shipment, then 9. disruption decays.
+  const plans = updateRoutes(
+    draft,
+    mines.map((l) => l.id),
+  );
+  const routed = mines.some((l) => plans[l.id]);
   const disruption = clamp(world.disruption[SHIPPING_HUB] ?? 0, 0, 1);
-  const shipped = produced * (1 - disruption);
+  const shipments = output.map(({ loc, produced: p }) => {
+    const plan = plans[loc.id];
+    const arrived = p * (plan ? routeShare(plan.status) : 1);
+    return {
+      loc,
+      arrived,
+      shipped: arrived * (1 - disruption),
+      via: plan && plan.status !== 'cut' ? passThrough(plan.path) : [],
+    };
+  });
+  const arrivedTotal = shipments.reduce((sum, s) => sum + s.arrived, 0);
+  const shipped = shipments.reduce((sum, s) => sum + s.shipped, 0);
   decayDisruption(world);
 
   // 3. Shortfall.
   const shortfall = Math.max(0, quota - shipped);
 
-  // 4. Income: the tithe to the Sovereign, the rest to producing controllers by share of production; plus base income.
-  const value = shipped * WEALTH_PER_HE3;
-  const tithe = sovereign ? value * SOVEREIGN_TITHE : 0;
-  if (sovereign) sovereign.wealth += tithe;
-  if (produced > 0) {
-    for (const { loc, produced: p } of output) {
-      const controller = world.factions[loc.controller];
-      if (controller?.alive) controller.wealth += (value - tithe) * (p / produced);
+  // 4. Income: the tithe to the Sovereign; each place a shipment passed through takes a toll out of the mine holder's
+  //    part, and the mine's controller keeps the rest; plus base income.
+  let tolls = 0;
+  for (const { loc, shipped: s, via } of shipments) {
+    const value = s * WEALTH_PER_HE3;
+    const tithe = sovereign ? value * SOVEREIGN_TITHE : 0;
+    if (sovereign) sovereign.wealth += tithe;
+    let kept = value - tithe;
+    for (const place of via) {
+      const holder = world.factions[getLocation(world, place).controller];
+      const toll = value * ROUTE_TOLL_SHARE;
+      kept -= toll;
+      tolls += toll;
+      if (holder?.alive) holder.wealth += toll;
     }
+    const controller = world.factions[loc.controller];
+    if (controller?.alive) controller.wealth += kept;
   }
   for (const f of livingFactions(world)) {
     if (f.kind === 'rebellion') continue;
@@ -123,7 +150,13 @@ export function economyTick(draft: GameState): void {
   }
 
   // 7. Ledger for this season, judged against the quota in force at the start of the season.
-  world.ledger = { quota, produced, shipped, shortfall };
+  world.ledger = {
+    quota,
+    produced,
+    shipped,
+    shortfall,
+    ...(routed ? { lostOnRoute: produced - arrivedTotal, tolls } : {}),
+  };
 
   // 8. The yearly reckoning, after the shortfall check: the new quota applies from next season. The Sovereign asks for
   //    more only in a year her demand was met, and gives way only after QUOTA_PATIENCE bad years: pressure builds, then breaks.

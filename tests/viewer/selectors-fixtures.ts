@@ -52,11 +52,11 @@ export function chronicleState(): GameState {
 
 let cached: GameState[] | undefined;
 
-/** Seed 42, 60 seasons of the canon world: history[t].turn === t. Long enough for two revolts. */
+/** Seed 42, 80 seasons of the canon world: history[t].turn === t. Long enough for two revolts (turns 63 and 79). */
 export function canonHistory(): readonly GameState[] {
   if (!cached) {
     const out: GameState[] = [newGame({ seed: 42, content: canonContent })];
-    for (let t = 0; t < 60; t++) out.push(advanceWorld(out[out.length - 1] as GameState));
+    for (let t = 0; t < 80; t++) out.push(advanceWorld(out[out.length - 1] as GameState));
     cached = out;
   }
   return cached;

@@ -146,6 +146,19 @@ export interface EntityDescription {
   stats: Stat[];
 }
 
+const ROUTE_WORDS = { open: 'open', detour: 'the long way', cut: 'cut' } as const;
+
+/** A mine's He-3 road to Phobos (trade routes, ticket 8.2): "via Yorkton, Agea · cut since Spring 741". */
+function routeStat(state: GameState, l: Location): Stat[] {
+  const r = state.world.routes?.[l.id];
+  if (!r) return [];
+  const via = r.path.slice(1, -1).map((id) => nameOf(state, id));
+  const where = via.length > 0 ? `via ${via.join(', ')}` : 'direct';
+  const status =
+    r.status === 'open' ? 'open' : `${ROUTE_WORDS[r.status]} since ${seasonLabel(r.since, state.startYear)}`;
+  return [{ label: 'Ships', value: `${where} · ${status}` }];
+}
+
 /** What an entity is, as readable stats. Unknown id → null. */
 export function describeEntity(state: GameState, id: string): EntityDescription | null {
   const f = lookupFaction(state, id);
@@ -185,6 +198,7 @@ export function describeEntity(state: GameState, id: string): EntityDescription 
         { label: 'Population', value: formatPopulation(populationOf(l)) },
         { label: 'Sons cells', value: (state.world.sonsCells[l.id] ?? 0).toFixed(1) },
         { label: 'He-3 output', value: whole(l.he3Output) },
+        ...routeStat(state, l),
       ],
     };
   }
@@ -383,6 +397,7 @@ const INPUT_LABELS: Record<string, string> = {
   sonsCells: 'Sons cells',
   allyAtWar: 'Ally at war',
   he3: 'He-3',
+  he3Output: 'He-3 output',
   repeated: 'Same as last season',
 };
 
@@ -417,6 +432,10 @@ export function describeAction(state: GameState, opt: ScoredOption, event?: Worl
       return `Petition ${target} for favour`;
     case 'crackdown':
       return `Crack down on ${target}`;
+    case 'blockade': {
+      const loc = otherRef('loc_', []);
+      return loc ? `Close ${nameOf(state, loc)} to ${target}'s He-3` : `Blockade ${target}'s He-3`;
+    }
     case 'raiseQuota':
       return 'Raise the He-3 quota';
     case 'arbitrate': {

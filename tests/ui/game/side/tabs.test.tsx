@@ -26,6 +26,16 @@ describe('World (Orbis)', () => {
     expect(here.textContent).toMatch(/Oppression\s*66/);
     expect(here.textContent).toMatch(/Garrison\s*15/);
     expect(here.textContent).toMatch(/He-3 this season\s*86\.5 \/ 100\s*short/);
+    expect(here.textContent).not.toContain('road cut');
+  });
+
+  it('tags the He-3 line when the road to Phobos is cut', () => {
+    const he3 = { shipped: 34, quota: 100, short: true, route: 'cut' as const };
+    render(
+      <WorldTabView world={{ ...lykosWorld, here: { ...lykosWorld.here, he3 } }} act={1} startYear={START_YEAR} />,
+    );
+    const here = screen.getByRole('region', { name: 'Lykos, where you are' });
+    expect(here.textContent).toMatch(/He-3 this season\s*34 \/ 100\s*short\s*road cut/);
   });
 
   it('draws unrest on the heat bar with the riot and revolt ticks', () => {

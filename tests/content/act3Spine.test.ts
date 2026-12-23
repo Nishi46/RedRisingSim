@@ -163,6 +163,13 @@ const patron =
     d.flags[PATRON_FLAG] = v;
     d.flags[TRUST_FLAG] = trust;
   };
+/** The patron, with every war it is fighting ended (the seed 42 history may have it at war by then). */
+const atPeace =
+  (fac: string) =>
+  (d: GameState): void => {
+    patron(fac)(d);
+    d.world.conflicts = d.world.conflicts.filter((c) => c.attacker !== fac && c.defender !== fac);
+  };
 /** Takes the first enabled choice whose label matches. */
 const choose = (s: GameState, re: RegExp): GameState => {
   const i = getPending(s, reg)?.choices.findIndex((c) => c.enabled && re.test(c.label)) ?? -1;
@@ -239,10 +246,15 @@ describe('beat 1: three openings', () => {
     const key = fac.replace('fac_', '');
     const s = redrawn(1, (d) => {
       placed(fac)(d);
-      // Whoever leads the house now, alive (the world may have killed the canon head by this season).
+      // Whoever leads the house now, alive (the world may have killed the canon head by this season), and so is every
+      // grown Gold of it who could speak for it (the seed 42 history can leave only students and kin standing).
       const leader = d.world.factions[fac]?.leader;
       const n = leader ? d.npcs[leader] : undefined;
       if (n) n.alive = true;
+      for (const g of Object.values(d.npcs)) {
+        const speaks = !['542nd-class', 'kin', 'born'].some((t) => g.tags.includes(t));
+        if (g.faction === fac && g.color === 'gold' && speaks) g.alive = true;
+      }
     });
     expect(s.pending?.event).toBe(`a3.spine.01_oath_${letter}1_${key}_lord`);
     const lord = s.pending?.cast.lord;
@@ -436,7 +448,7 @@ describe('beat 4: a war you are sent to', () => {
     ['fac_julii', 'julii'],
     ['fac_sovereign', 'sovereign'],
   ])('a patron at peace (%s) starts a war of its own', (fac, key) => {
-    expect(redraw(4, patron(fac))).toBe(`a3.spine.04_war_c_start_${key}`);
+    expect(redraw(4, atPeace(fac))).toBe(`a3.spine.04_war_c_start_${key}`);
   });
 
   it('the Sons set two houses at war; a fallen patron leaves a quiet front', () => {
@@ -461,7 +473,7 @@ describe('beat 4: a war you are sent to', () => {
   });
 
   it('beat 4 sets its flag and the act goes on', () => {
-    const s = redrawn(4, patron('fac_augustus'));
+    const s = redrawn(4, atPeace('fac_augustus'));
     const after = choose(s, /^Counsel raids/);
     expect(after.flags['a3.beat4']).toBe(true);
     expect(after.status).toBe('playing');
@@ -506,7 +518,12 @@ describe('beat 5: the price', () => {
   });
 
   it('obeying a house costs morale and a rung, wins its favour, and moves Lykos', () => {
-    const s = redrawn(5, patron('fac_augustus', 2));
+    // Lykos starts calm, so the order's rise isn't hidden by a history that already pinned it at the cap.
+    const s = redrawn(5, (d) => {
+      patron('fac_augustus', 2)(d);
+      const l = d.world.locations.loc_lykos;
+      if (l) l.oppression = 40;
+    });
     const after = choose(s, /^Sign the order/);
     expect(after.flags[TRUST_FLAG]).toBe(1);
     expect(after.flags['a3.beat5']).toBe(true);

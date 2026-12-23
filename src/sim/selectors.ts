@@ -130,7 +130,8 @@ export interface HereView {
   oppression: number;
   garrison: number;
   /** This season's He-3 for a mining place: the Society's ledger, as the mine hears it; null elsewhere. */
-  he3: { shipped: number; quota: number; short: boolean } | null;
+  /** `route` is set only where the player is, and only when the road to Phobos is not open (trade routes, ticket 8.2). */
+  he3: { shipped: number; quota: number; short: boolean; route?: 'detour' | 'cut' } | null;
 }
 
 export interface RumourRow {
@@ -285,6 +286,9 @@ const TAGS: Record<WorldEventType, readonly [tag: string, tone: string]> = {
   control_change: ['land', 'war'],
   peace: ['peace', 'ally'],
   house_fall: ['fallen', 'war'],
+  campaign_advance: ['campaign', 'war'],
+  route_cut: ['route cut', 'he3'],
+  route_restored: ['route open', 'he3'],
   npc_death: ['death', 'neutral'],
   birth: ['birth', 'neutral'],
   succession: ['succession', 'neutral'],
@@ -380,7 +384,8 @@ export function playerView(state: GameState): PlayerView {
 
 // ---- World (fog of war) ----
 
-function hereView(state: GameState, loc: Location, ledger: SeasonLedger = state.world.ledger): HereView {
+function hereView(state: GameState, loc: Location, ledger: SeasonLedger = state.world.ledger, live = false): HereView {
+  const route = live ? state.world.routes?.[loc.id]?.status : undefined;
   return {
     location: { id: loc.id, name: loc.name },
     controller: controllerRef(state, loc.controller),
@@ -390,7 +395,12 @@ function hereView(state: GameState, loc: Location, ledger: SeasonLedger = state.
     garrison: Math.round(loc.garrison),
     he3:
       loc.he3Output > 0
-        ? { shipped: round1(ledger.shipped), quota: round1(ledger.quota), short: ledger.shortfall > 0 }
+        ? {
+            shipped: round1(ledger.shipped),
+            quota: round1(ledger.quota),
+            short: ledger.shortfall > 0,
+            ...(route === 'detour' || route === 'cut' ? { route } : {}),
+          }
         : null,
   };
 }
@@ -422,7 +432,7 @@ export function visibleWorld(state: GameState): VisibleWorld {
     .filter((l) => l.place.id !== p.location)
     .map((l) => ({ ...hereView(state, l.place, l.ledger), asOfTurn: l.turn }))
     .reverse();
-  return { here: hereView(state, here), been, rumours };
+  return { here: hereView(state, here, state.world.ledger, true), been, rumours };
 }
 
 // ---- Houses ----
@@ -437,12 +447,20 @@ function initialOf(name: string): string {
     .toUpperCase();
 }
 
+/** "A", "A and B", "A, B and C". */
+const listed = (names: string[]): string =>
+  names.length <= 1 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1] ?? ''}`;
+
 function conflictsOf(state: GameState, f: Faction): string[] {
   return state.world.conflicts.flatMap((c) => {
     if (c.attacker !== f.id && c.defender !== f.id) return [];
     const other = facRef(state, c.attacker === f.id ? c.defender : c.attacker).name;
     const target = locRef(state, c.target).name;
-    if (c.kind === 'war') return [`at war with ${other} over ${target}`];
+    if (c.kind === 'war') {
+      const taken = (c.campaign?.taken ?? []).map((id) => locRef(state, id).name);
+      const tail = taken.length > 0 ? `, having taken ${listed(taken)}` : '';
+      return [`at war with ${other} over ${target}${tail}`];
+    }
     return [c.attacker === f.id ? `in revolt at ${target}` : `facing revolt at ${target}`];
   });
 }

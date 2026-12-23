@@ -17,6 +17,10 @@ import {
   ARBITRATE_RELATION_GAIN,
   ATTACK_MILITARY_RATIO,
   ATTACK_RELATION_MAX,
+  BLOCKADE_RELATION_COST,
+  BLOCKADE_RELATION_MAX,
+  BLOCKADE_SEASONS,
+  BLOCKADE_SOVEREIGN_COST,
   CRACKDOWN_OPPRESSION,
   CRACKDOWN_UNREST,
   CRACKDOWN_UNREST_MIN,
@@ -77,6 +81,8 @@ import {
   setRelation,
   sortedIds,
 } from './helpers';
+import { blockadesOf, cutRoute, passThrough, planRoute } from './routes';
+import { supplyLanes } from './supply';
 
 /** One scored option, with everything needed to explain and execute it. */
 export interface FactionOption extends ScoredOption {
@@ -127,6 +133,24 @@ export function driftRelations(world: World): void {
 // ---- Candidates ----
 
 /**
+ * Where an attack marches (Phase 6): the place with the fewest lanes of supply line beyond the first (unreachable
+ * last), then the weakest garrison, then the lowest id. Within one lane, or with no lanes at all, that is simply the
+ * weakest garrison, as before lanes existed.
+ */
+function nearestWeakest(world: World, f: FacId, locs: Location[]): Location | undefined {
+  let best: Location | undefined;
+  let bestExtra = Infinity;
+  for (const l of locs) {
+    const extra = Math.max(0, supplyLanes(world, f, l.id) - 1);
+    if (!best || extra < bestExtra || (extra === bestExtra && l.garrison < best.garrison)) {
+      best = l;
+      bestExtra = extra;
+    }
+  }
+  return best;
+}
+
+/**
  * attack: hostile enough, strong enough, not already at war (both bars are lower for a house's own lost land); pulled in by a strong ally at war with them. The target
  * may be a peer or the Sons of Ares, whose seized land a house or the throne will march to retake: a grudge at court
  * fades, but nobody forgives a rising.
@@ -151,7 +175,7 @@ function attackCandidate(world: World, f: Faction, t: Faction, military: number)
   );
   const hostility = clamp((ATTACK_RELATION_MAX - rel) / (100 + ATTACK_RELATION_MAX), 0, 1);
   const advantage = clamp((ratio - ATTACK_MILITARY_RATIO) / ATTACK_MILITARY_RATIO, 0, 1);
-  const weakest = maxBy(claim ? lost : targetLocs, (l) => -l.garrison);
+  const weakest = nearestWeakest(world, f.id, claim ? lost : targetLocs);
   return {
     action: 'attack',
     target: t.id,
@@ -170,6 +194,35 @@ function attackCandidate(world: World, f: Faction, t: Faction, military: number)
     ...(weakest ? { location: weakest.id } : {}),
     ...(ally ? { other: ally.id } : {}),
   };
+}
+
+/**
+ * blockade (houses only): a place this house holds on a rival house's He-3 route, where closing it would cut the route
+ * outright (no way round), against a rival it hates enough. The first such place on the first such mine, by id.
+ */
+function blockadeCandidate(world: World, f: Faction, t: Faction): Candidate | null {
+  const rel = relation(world, f.id, t.id);
+  if (f.kind !== 'house' || t.kind !== 'house' || rel > BLOCKADE_RELATION_MAX) return null;
+  for (const mine of controlledLocations(world, t.id).filter((l) => l.he3Output > 0)) {
+    const plan = planRoute(world, mine.id);
+    if (!plan || plan.status === 'cut') continue;
+    const choke = passThrough(plan.path).find(
+      (p) =>
+        getLocation(world, p).controller === f.id &&
+        !blockadesOf(world).some((b) => b.by === f.id && b.against === t.id && b.at === p) &&
+        planRoute(world, mine.id, p)?.status === 'cut',
+    );
+    if (!choke) continue;
+    const hostility = clamp((BLOCKADE_RELATION_MAX - rel) / (100 + BLOCKADE_RELATION_MAX), 0, 1);
+    return {
+      action: 'blockade',
+      target: t.id,
+      location: choke,
+      base: UTILITY.blockadeBase + UTILITY.blockadeHostility * hostility,
+      inputs: { relation: r2(rel), he3Output: r2(mine.he3Output) },
+    };
+  }
+  return null;
 }
 
 function houseCandidates(world: World, f: Faction): Candidate[] {
@@ -222,6 +275,9 @@ function houseCandidates(world: World, f: Faction): Candidate[] {
 
     const attack = attackCandidate(world, f, t, military);
     if (attack) out.push(attack);
+
+    const blockade = blockadeCandidate(world, f, t);
+    if (blockade) out.push(blockade);
   }
 
   // retake: land the Sons of Ares have seized is a target like any rival's.
@@ -583,6 +639,40 @@ export function executeOption(draft: GameState, factionId: FacId, opt: FactionOp
         origin: id,
       });
       return id;
+    }
+
+    case 'blockade': {
+      const t = targetFaction();
+      const at = loc();
+      const sov = sovereignOf(world);
+      const deltas = [
+        relationDelta(world, f.id, t.id, BLOCKADE_RELATION_COST),
+        ...(sov ? [relationDelta(world, f.id, sov.id, BLOCKADE_SOVEREIGN_COST)] : []),
+      ];
+      const quarrel = pairCauses(draft, f.id, t.id, QUARREL);
+      let first: EventId | null = null;
+      for (const mine of controlledLocations(world, t.id).filter((l) => l.he3Output > 0)) {
+        const now = planRoute(world, mine.id);
+        const plan = planRoute(world, mine.id, at.id);
+        if (!now || now.status === 'cut' || plan?.status !== 'cut') continue;
+        const id = cutRoute(draft, mine.id, plan, {
+          text: `${f.name} closed ${at.name} to ${t.name}'s He-3: the road from ${mine.name} is cut.`,
+          refs: [f.id, t.id, at.id],
+          causes: quarrel,
+          tags: ['blockade'],
+          ...(first ? {} : { deltas }),
+        });
+        first ??= id;
+      }
+      if (!first) return null;
+      (world.blockades ??= []).push({
+        by: f.id,
+        against: t.id,
+        at: at.id,
+        until: draft.turn + 1 + BLOCKADE_SEASONS,
+        event: first,
+      });
+      return first;
     }
 
     case 'petition': {

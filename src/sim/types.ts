@@ -197,6 +197,15 @@ export interface WorldContent {
   fillers: FillerSpec[];
   /** Starting Sons of Ares cell strength per location. */
   sonsCells: Partial<Record<LocId, number>>;
+  /** The lanes between places: war campaigns march along them, He-3 ships along them (Phase 6). Left out: none. */
+  lanes?: Lane[];
+}
+
+/** A way between two places, both directions: Mars's surface roads, the orbit lift to Phobos, the deep lanes. */
+export interface Lane {
+  a: LocId;
+  b: LocId;
+  kind: 'surface' | 'orbit' | 'deep';
 }
 
 // ---- Runtime state ----
@@ -232,6 +241,11 @@ export type WorldEventType =
   | 'control_change'
   | 'peace'
   | 'house_fall'
+  // war campaigns (Phase 6): a war that took its target marches on along a lane to the defender's next place
+  | 'campaign_advance'
+  // trade routes (Phase 6): a He-3 route from a mine to the hub is cut, or runs again
+  | 'route_cut'
+  | 'route_restored'
   // npcs
   | 'npc_death'
   | 'birth'
@@ -279,6 +293,11 @@ export interface Conflict {
   defenderLossStreak: number;
   /** The war_declared or revolt event that started it. */
   origin: EventId;
+  /**
+   * Set once a war has taken its first target and marched on (Phase 6, ticket 8.1): the places it has taken in order,
+   * the turn of the last advance (war weariness counts from it) and that campaign_advance event. Unset in older saves.
+   */
+  campaign?: { taken: LocId[]; since: number; advance: EventId };
 }
 
 export type FactionAction =
@@ -288,6 +307,8 @@ export type FactionAction =
   | 'attack'
   | 'petition'
   | 'crackdown'
+  // a house closes a place it holds to a rival's He-3 (Phase 6, ticket 8.2)
+  | 'blockade'
   // the Sovereign
   | 'raiseQuota'
   | 'arbitrate'
@@ -325,6 +346,38 @@ export interface SeasonLedger {
   produced: number;
   shipped: number;
   shortfall: number;
+  /**
+   * Trade routes (Phase 6): He-3 lost on the roads this season (detours and cut routes, before the hub's disruption)
+   * and the tolls paid to the houses it passed through. Unset when no mine has a lane route to the hub.
+   */
+  lostOnRoute?: number;
+  tolls?: number;
+}
+
+/** How a mine's He-3 reaches the hub this season (ARCHITECTURE.md §7.1, trade routes). */
+export type RouteStatus = 'open' | 'detour' | 'cut';
+
+/** A mine's He-3 route to the shipping hub (world.routes). */
+export interface RouteState {
+  /** The places in order, mine first and hub last: the way taken (the usual way when cut). */
+  path: LocId[];
+  status: RouteStatus;
+  /** The turn the route took this status. */
+  since: number;
+  /** Places on the usual way that are blocked now, sorted by id ([] when open). */
+  blocked: LocId[];
+  /** The route_cut event of the cut in force, while status is 'cut'. */
+  cutEvent?: EventId;
+}
+
+/** A house's blockade: `at` (a place it holds) is closed to `against`'s He-3 until turn `until` (exclusive). */
+export interface Blockade {
+  by: FacId;
+  against: FacId;
+  at: LocId;
+  until: number;
+  /** The route_cut the blockade wrote. */
+  event: EventId;
 }
 
 export interface World {
@@ -339,8 +392,14 @@ export interface World {
   conflicts: Conflict[];
   /** 0..1 per location: how much shipping through it is disrupted (war, sabotage). Decays each season. */
   disruption: Partial<Record<LocId, number>>;
+  /** The lanes between places, sorted by (a, b) with a < b; unset in saves from before Phase 6 (read via lanesOf). */
+  lanes?: Lane[];
   /** Sons of Ares cell strength per location, compared against the garrison for revolts. */
   sonsCells: Partial<Record<LocId, number>>;
+  /** Each mine's He-3 route to the hub, by mine id; unset until the first economy tick of a world with lanes. */
+  routes?: Partial<Record<LocId, RouteState>>;
+  /** Blockades in force, in the order they were made; unset in saves from before Phase 6. */
+  blockades?: Blockade[];
   lieRevealed: boolean;
   ledger: SeasonLedger;
   /** Each faction's latest decision. */

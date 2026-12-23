@@ -6,7 +6,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { canonContent } from '../../src/content';
 import { advanceWorld, newGame, runWorld } from '../../src/sim';
-import { SUCCESSION_MIN_AGE } from '../../src/sim/constants';
+import { SHIPPING_HUB, SUCCESSION_MIN_AGE } from '../../src/sim/constants';
 import type { EventId, FacId, GameState, NpcId, WorldEvent, WorldEventType } from '../../src/sim';
 
 const seedArb = fc.integer({ min: 0, max: 2 ** 31 - 1 });
@@ -130,6 +130,13 @@ describe('world properties (fast-check)', () => {
           for (const [id, d] of entries(world.disruption)) {
             expect(d, `disruption.${id}`).toBeGreaterThanOrEqual(0);
             expect(d, `disruption.${id}`).toBeLessThanOrEqual(1);
+          }
+          // Trade routes: each runs from its mine to the hub, and only a cut route is short of its usual way.
+          expect(world.ledger.shipped).toBeLessThanOrEqual(world.ledger.produced + 1e-9);
+          for (const [id, r] of entries(world.routes ?? {})) {
+            expect(r.path[0], `routes.${id}`).toBe(id);
+            expect(r.path.at(-1), `routes.${id}`).toBe(SHIPPING_HUB);
+            expect(r.blocked.length === 0, `routes.${id}.blocked`).toBe(r.status === 'open');
           }
         }),
         { numRuns: NUM_RUNS },

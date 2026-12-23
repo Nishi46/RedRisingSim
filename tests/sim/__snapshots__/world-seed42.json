@@ -329,6 +329,48 @@
       }
     },
     "conflicts": [],
+    "lanes": [
+      {
+        "a": "loc_agea",
+        "b": "loc_olympia",
+        "kind": "surface"
+      },
+      {
+        "a": "loc_agea",
+        "b": "loc_phobos",
+        "kind": "orbit"
+      },
+      {
+        "a": "loc_agea",
+        "b": "loc_yorkton",
+        "kind": "surface"
+      },
+      {
+        "a": "loc_earth",
+        "b": "loc_luna",
+        "kind": "deep"
+      },
+      {
+        "a": "loc_institute",
+        "b": "loc_olympia",
+        "kind": "surface"
+      },
+      {
+        "a": "loc_luna",
+        "b": "loc_phobos",
+        "kind": "deep"
+      },
+      {
+        "a": "loc_lykos",
+        "b": "loc_yorkton",
+        "kind": "surface"
+      },
+      {
+        "a": "loc_phobos",
+        "b": "loc_rim",
+        "kind": "deep"
+      }
+    ],
     "disruption": {},
     "sonsCells": {
       "loc_lykos": 3,

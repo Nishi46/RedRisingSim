@@ -28,10 +28,15 @@ const TRACKED: WorldEventType[] = [
   'war_declared',
   'battle',
   'control_change',
+  'campaign_advance',
   'house_fall',
   'succession',
   'lie_revealed',
   'peace',
+  'quota_shortfall',
+  'quota_lowered',
+  'route_cut',
+  'route_restored',
 ];
 
 interface Run {
@@ -93,6 +98,7 @@ for (let seed = from; seed < from + seeds; seed++) {
   const counts: Record<string, number> = {};
   for (const t of TRACKED) counts[t] = 0;
   for (const e of end.chronicle) if (e.type in counts) counts[e.type] = (counts[e.type] ?? 0) + 1;
+  counts.blockade = end.chronicle.filter((e) => e.type === 'route_cut' && e.tags.includes('blockade')).length;
   runs.push({
     seed,
     counts,
@@ -120,7 +126,7 @@ console.log(
 );
 if (runs.length > 0) {
   console.log('Per run:');
-  for (const t of TRACKED) {
+  for (const t of [...TRACKED, 'blockade']) {
     const xs = runs.map((r) => r.counts[t] ?? 0);
     console.log(`  ${t.padEnd(15)} ${dist(xs).padEnd(36)} at least once in ${pct(xs.filter((x) => x > 0).length)}`);
   }

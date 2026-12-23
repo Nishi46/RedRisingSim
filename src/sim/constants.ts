@@ -45,6 +45,20 @@ export const SHIPPING_HUB = 'loc_phobos' as const;
 
 /** Disruption below this is dropped after decay. */
 export const DISRUPTION_MIN = 0.01;
+// Trade routes (Phase 6, ticket 8.2): each mine ships along the lanes to SHIPPING_HUB.
+/** Share of a mine's He-3 lost when its usual way is blocked and it ships the long way round. */
+export const ROUTE_DETOUR_LOSS = 0.2;
+/** Share of a mine's He-3 that still gets through when its route is cut: smuggled out on Red backs and Gray bribes. */
+export const ROUTE_SMUGGLE_SHARE = 0.4;
+/** Each place a shipment passes through (not the mine, not the hub) pays its holder this share of the He-3 value, out of the mine holder's part. */
+export const ROUTE_TOLL_SHARE = 0.05;
+/** A blockade closes the place for this many seasons of shipping. */
+export const BLOCKADE_SEASONS = 4;
+/** blockade is considered against a house only at or below this relation. */
+export const BLOCKADE_RELATION_MAX = -30;
+/** Relation lost with the house blockaded, and with the Sovereign, whose He-3 it is in the end. */
+export const BLOCKADE_RELATION_COST = -10;
+export const BLOCKADE_SOVEREIGN_COST = -8;
 
 // ---- Society (§7.2) ----
 /**
@@ -96,7 +110,7 @@ export const TEMPERAMENT_WEIGHTS: Record<Temperament, Partial<Record<FactionActi
   martial: { attack: 1.4, invest: 1.2, crackdown: 1.2, scheme: 0.7, petition: 0.8 },
   mercantile: { invest: 1.3, ally: 1.3, petition: 1.2, attack: 0.6, scheme: 0.9 },
   pious: { petition: 1.3, invest: 1.1, crackdown: 1.1, scheme: 0.6, attack: 0.8 },
-  cunning: { scheme: 1.4, ally: 1.2, invest: 1.0, attack: 0.9 },
+  cunning: { scheme: 1.4, ally: 1.2, invest: 1.0, attack: 0.9, blockade: 1.3 },
 };
 /** attack is only considered below this relation and above this military ratio (own ÷ target's). */
 export const ATTACK_RELATION_MAX = -50;
@@ -196,6 +210,9 @@ export const UTILITY = {
   grantBase: 0.3,
   grantFavour: 0.3,
   grantBirthright: 0.2,
+  /** blockade = blockadeBase + blockadeHostility × how far below BLOCKADE_RELATION_MAX the relation is. */
+  blockadeBase: 0.2,
+  blockadeHostility: 0.4,
   /** sendKnights = knights × min(1, cells / knightsCellScale). */
   knights: 0.7,
   knightsCellScale: 20,
@@ -234,6 +251,20 @@ export const BATTLE_NPC_DEATH = 0.035;
 export const WAR_WEARINESS = 8;
 /** Shipping disruption added at the target per battle there. */
 export const BATTLE_DISRUPTION = 0.2;
+
+// ---- Campaigns and supply (§7.4, Phase 6, ticket 8.1) ----
+/** After taking its target, a war marches on only if the attacker still has this much in reserve (what marches)... */
+export const CAMPAIGN_RESERVE_MIN = 20;
+/** ...and its military is at least this many times the defender's (the same bar as declaring a war). */
+export const CAMPAIGN_MILITARY_RATIO = 1.2;
+/** A campaign marches on at most this many times, so one war takes at most CAMPAIGN_MAX_STEPS + 1 places. */
+export const CAMPAIGN_MAX_STEPS = 2;
+/**
+ * An attacker fighting more than one lane from its nearest held place loses this fraction of its battle strength per
+ * extra lane (Lykos from Olympia, three lanes: −20%), down to SUPPLY_FLOOR; an unreachable target fights at the floor.
+ */
+export const SUPPLY_PENALTY_PER_LANE = 0.1;
+export const SUPPLY_FLOOR = 0.6;
 
 /** Unrest lost when a rising burns itself out: the town is spent, though its resentment remains. */
 export const REVOLT_EXHAUSTION = 40;

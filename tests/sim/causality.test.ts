@@ -120,4 +120,39 @@ describe('canonical cause chains (§7.6)', () => {
     expect(war.causes).toContain(succession.id);
     expect(directCauses(state, war, 'succession')).toHaveLength(1);
   });
+
+  it('campaign (Phase 6): battle at Yorkton ← campaign_advance ← control_change of Lykos ← battle ← war_declared', () => {
+    const s0 = fixtureState((d) => {
+      // Augustus holds Lykos and Yorkton beyond it; Bellona, next door at Olympia, hates it and is far stronger.
+      const lykos = getLocation(d.world, 'loc_lykos');
+      d.world.locations.loc_yorkton = {
+        ...lykos,
+        id: 'loc_yorkton',
+        name: 'Yorkton',
+        garrison: 5,
+        homeOf: 'fac_augustus',
+      };
+      d.world.lanes = [
+        { a: 'loc_lykos', b: 'loc_olympia', kind: 'surface' },
+        { a: 'loc_lykos', b: 'loc_yorkton', kind: 'surface' },
+      ];
+      setRelation(d.world, 'fac_bellona', 'fac_augustus', -100);
+      const bellona = getFaction(d.world, 'fac_bellona');
+      bellona.reserve = 600;
+      bellona.wealth = 0;
+      bellona.temperament = 'martial';
+    });
+    const { state, event: battle } = runUntil(s0, 30, (s) =>
+      s.chronicle.find((e) => e.type === 'battle' && e.refs.includes('loc_yorkton') && e.refs.includes('fac_bellona')),
+    );
+    const [advance] = directCauses(state, battle, 'campaign_advance');
+    expect(advance?.refs).toEqual(expect.arrayContaining(['fac_bellona', 'fac_augustus', 'loc_lykos', 'loc_yorkton']));
+    if (!advance) return;
+    const [change] = directCauses(state, advance, 'control_change');
+    expect(change?.refs).toContain('loc_lykos');
+    if (!change) return;
+    const [won] = directCauses(state, change, 'battle');
+    expect(won?.refs).toContain('loc_lykos');
+    expect(directCauses(state, change, 'war_declared')).toHaveLength(1);
+  });
 });

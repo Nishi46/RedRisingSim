@@ -266,6 +266,23 @@ every 4 turns:
   if missed QUOTA_PATIENCE years running: quota *= (1 − QUOTA_RELIEF)   // `quota_lowered`: she gives way late, and by a lot
 ```
 
+**Trade routes (Phase 6, ticket 8.2, as built in `src/sim/world/routes.ts`).** He-3 no longer reaches the hub by magic. Each mining place ships along its shortest lane path to `SHIPPING_HUB` (`world.lanes`, `src/sim/world/lanes.ts`; content in `src/content/lanes.ts`; canon Lykos → Yorkton → Agea → Phobos). A place *between* the mine and the hub is *blocked* for the mine's holder while a conflict (war or revolt) targets it, while the Sons hold it, while its holder is at war with the mine's holder, or while its holder keeps a blockade there against the mine's holder. The mine itself and the hub are never blocked (a fight at the mine already costs output through unrest; the hub has its own `disruption`).
+```
+open    (nothing blocked)                    share = 1
+detour  (shortest path avoiding blocked)     share = 1 − ROUTE_DETOUR_LOSS (0.2)
+cut     (no way round)                       share = ROUTE_SMUGGLE_SHARE (0.4)    // smuggled out
+shipped(mine) = output(mine) × share × (1 − disruption[hub])                       // the hub's disruption on top
+value(mine)   = shipped(mine) × WEALTH_PER_HE3
+Sovereign    += value × SOVEREIGN_TITHE
+each place passed through (not mine, not hub; none when cut): its holder += value × ROUTE_TOLL_SHARE (0.05)
+mine holder  += value − tithe − tolls
+```
+State: `world.routes[mine] = { path, status, since, blocked, cutEvent? }`, set on the first economy tick (so the generated world is unchanged); `world.blockades = [{ by, against, at, until, event }]`. Both are optional, so old saves load. A mine with no lane path to the hub at all (a world without lanes, as in the test fixture and old saves) ships exactly as before and gets no route. The ledger gains `lostOnRoute` (He-3 lost to detours and cuts, before the hub) and `tolls` when any mine has a route.
+
+Events: a route going from open or detour to cut writes `route_cut`, caused by what closed each blocked place (the conflict's `war_declared`/`revolt` origin and the latest `battle` there, the `revolt`/`control_change` that gave the Sons the place, the origin of the war between holder and shipper, or the blockade's own event); refs are the mine, its holder, the blocked places, their holders and the attackers. A cut route that opens again (open or detour) writes `route_restored`, caused by the `route_cut` it ends (plus a `peace` or `control_change` at the reopened places this or last season). open ↔ detour writes nothing.
+
+**`blockade`** (faction action, houses only, against houses only): a house that holds a place on a rival house's route, where closing it would cut the route outright (no detour), with relation ≤ `BLOCKADE_RELATION_MAX` (−30), not already blockading that rival there. Utility `blockadeBase (0.2) + blockadeHostility (0.4) × (BLOCKADE_RELATION_MAX − relation) / (100 + BLOCKADE_RELATION_MAX)`; cunning ×1.3. It closes the place to that rival's He-3 at once: the decision's event is the `route_cut` itself (tagged `blockade`, caused by the pair's recent quarrels, with the relation deltas), for `BLOCKADE_SEASONS` (4) seasons of shipping (`until = turn + 1 + BLOCKADE_SEASONS`), at relation `BLOCKADE_RELATION_COST` (−10) with the rival and `BLOCKADE_SOVEREIGN_COST` (−8) with the Sovereign. It lapses early if the house loses the place or either house falls. In the canon start Augustus holds the whole road, so routes and blockades only come into play once another house or the Sons take Yorkton or Agea, or a war is fought there.
+
 ### 7.2 Society
 ```
 unrest     += K_QUOTA × quotaPressure + K_ATROCITY × atrocities − K_SUPPRESS × oppression
@@ -288,6 +305,7 @@ Each house picks one action per season: `argmax(utility × temperamentWeight × 
 | `attack` | relation < −50, military ratio > 1.2, reserve ≥ `MARCH_RESERVE_MIN` (garrisons don't march) | starts a Conflict over the target's weakest location; the Sons' seized land can be attacked too |
 | `petition` | power low, Sovereign relation high | power +, Sovereign relation + |
 | `crackdown` | controls a location with high unrest | oppression + (which resentment follows), unrest − now |
+| `blockade` | holds the only way on a hated rival house's He-3 route (§7.1) | the route is cut for `BLOCKADE_SEASONS`; relation − with the rival and the Sovereign |
 
 The Sovereign uses the same machinery with different actions (`raiseQuota`, `arbitrate`, `punishHouse`). The Sons of Ares have `recruit`, `sabotage` and `riot`, and their strength grows with total resentment.
 
@@ -307,6 +325,9 @@ a faction with no locations and military < FALL_MILITARY → alive = false (chro
 - **Birthright.** Each location remembers who held it at the start (`homeOf`). A house attacks for its own lost land over lesser grudges (`CLAIM_RELATION_MAX`) and at worse odds (`CLAIM_MILITARY_RATIO`). Land the Sons hold can be attacked whatever the relation.
 - **Land grants.** The Sovereign can give land that isn't her birthright to the landless house she favours most (`grantLand`; a `control_change` tagged `grant`), returning its birthright first. Without claims and grants, a house that lost its only seat could never recover, and the map froze.
 - **Falls.** A house falls when it is landless and broken, or when its leader dies with no Gold heir of age (§7.5). Either way its land escheats to the throne (`control_change` caused by the `house_fall`) and its conflicts end.
+
+- **Campaigns (Phase 6, ticket 8.1).** A war is no longer one fight for one place. When a war (never a revolt) takes its target and the attacker still has the strength for it (reserve ≥ `CAMPAIGN_RESERVE_MIN` = 20 after the capture, and military ≥ `CAMPAIGN_MILITARY_RATIO` = 1.2 × the defender's), the same conflict marches on to the defender's weakest place one lane from the captured one (ties by id; never a place another conflict is fighting over): a `campaign_advance` caused by the `control_change` (refs: both factions, both places), with the loss streak reset. The conflict remembers it in `Conflict.campaign` (optional, so older saves load): the places taken in order, the turn of the last advance, and that event. Battles at the new target and the peace that ends the campaign cite the `campaign_advance`, and war weariness counts from the last advance, not the declaration (`WAR_WEARINESS` is "seasons without a capture"). A war marches on at most `CAMPAIGN_MAX_STEPS` = 2 times, so it takes at most three places. When the attacker is spent, the defender has no free land next door, or the cap is reached, the war ends with the capture, as a capture always did (no `peace` event). A capture by a campaign still escheats, frees and reinforces as before.
+- **Supply (8.1).** An army fighting far from its own land is short of supply: the attacker's battle strength is × (1 − `SUPPLY_PENALTY_PER_LANE` × extra lanes), floored at `SUPPLY_FLOOR`, where extra lanes = lanes from its nearest held place to the target − 1 (`supplyLanes`/`supplyFactor` in `src/sim/world/supply.ts`; 0.1 and 0.6, so Lykos attacked from Olympia, three lanes, is −20%). A target no lane path reaches fights at the floor. A landless attacker, a revolt, and a world with no lanes (saves from before Phase 6) have no penalty. A battle fought at a penalty is tagged `overstretched`. Faction AI's choice of *where* to attack prefers the place with the fewest extra lanes (unreachable last), then the weakest garrison, then the lowest id; within one lane that is the old weakest-garrison rule. Whether to attack is unchanged.
 
 ### 7.5 NPCs
 - Age +1 every 4 turns. Death chance per year rises after 65 (Golds live long). War and revolt deaths are separate.

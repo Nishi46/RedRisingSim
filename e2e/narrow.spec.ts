@@ -70,8 +70,8 @@ for (const size of SIZES) {
       if (small) expect(await smallTargets(page)).toEqual([]);
     };
     await page.setViewportSize(size);
-    // In season 60 the Sons' standard covers Augustus' at Mars below 1280 px, so the click below can't land.
-    await page.goto('/?seed=42&turn=40&stop=mars');
+    // From season 24 to 40 (and in 60) another standard covers Augustus' at Mars at 1024 px, so the click below can't land.
+    await page.goto('/?seed=42&turn=12&stop=mars');
     await expect(scene(page)).toHaveAttribute('data-at', 'mars', { timeout: 45_000 });
     const cell = await scene(page).boundingBox();
     expect(cell?.width).toBeGreaterThan(size.width * 0.9);

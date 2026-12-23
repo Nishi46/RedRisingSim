@@ -1,5 +1,6 @@
 import type { WorldContent } from '../sim/types';
 import { factions } from './factions';
+import { lanes } from './lanes';
 import { locations } from './locations';
 import { fillers, names } from './names';
 import { npcs } from './npcs';
@@ -18,4 +19,5 @@ export const canonContent: WorldContent = {
   fillers,
   // WORLD_BIBLE.md §4: Sons cells in Lykos and Yorkton (sim tuning).
   sonsCells: { loc_lykos: 3, loc_yorkton: 4 },
+  lanes,
 };
