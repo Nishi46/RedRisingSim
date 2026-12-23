@@ -4,7 +4,8 @@ This guide is for whoever writes event cards. An event is a typed object, an `Ev
 `src/sim/events/dsl.ts` are the schema, so the compiler catches a misspelt field or an unknown kind. When this guide and
 the code disagree, the code wins: fix the guide.
 
-Events live in `src/content/events/`: Act 1 cards in `act1/`, Act 2 in `act2/`, Act 3 in `act3/`, world reactions in `world/` (ARCHITECTURE.md §3). Each
+Events live in `src/content/events/`: Act 1 cards in `act1/`, Act 2 in `act2/`, Act 3 in `act3/` (each with a
+`memory.ts` of callback cards), world reactions in `world/` (ARCHITECTURE.md §3). Each
 folder exports a list, and `src/content/events/index.ts` joins them into `events`. Run `npm run lint:content` after
 every change.
 
@@ -114,6 +115,7 @@ when the text is shown. A brace that isn't part of a variable is an error. Don't
 | `faction: 'fac_augustus'` | belong to this faction. |
 | `sameLocationAsPlayer: true` | be where the player is. |
 | `opinion: [20, 100]` | have an opinion of the player in this range, inclusive. |
+| `remembers: ['saved', 'owed']` | remember at least one of these kinds of thing the player did (see *Memory*). |
 | `optional: true` | (not a filter) If nobody matches, the card is still eligible and the role stays unbound. |
 
 Each NPC plays at most one role on a card. Casting is seeded, so the same state always gives the same cast. If a required
@@ -140,6 +142,7 @@ Every condition kind, with an example:
 | `actTurn` | `{ k: 'actTurn', op: '>=', v: 4 }` | the seasons since the current act began compare true (`setAct` records the turn in the flag `act.started`; Act 1 counts from 0). Act 2's spine gates its beats with it, since Act 2 starts at a different season in every run. |
 | `happened` | `{ k: 'happened', type: 'crackdown', at: 'here' }` | an event of that type is in the chronicle from the last `within` seasons (default 1: the world tick that just ran), involving `at` if given. The card cites that event as its cause. |
 | `cast` | `{ k: 'cast', role: 'friend', field: 'opinion', op: '>=', v: 50 }` | the NPC in the role has this `opinion` of the player, is `alive`, or `knowsSecret`. |
+| `remembers` | `{ k: 'remembers', role: 'friend', kinds: ['betrayed'] }` | the NPC in the role remembers at least one of these kinds (see *Memory*). False if the role is unbound. |
 | `atWar` | `{ k: 'atWar', fac: 'patron' }` | the faction is attacker or defender in any war (not a revolt). `fac` is a faction id, `'patron'` or `'patronEnemy'` (see *Act 3: orders*). False for nobody. |
 | `all` / `any` | `{ k: 'any', of: [c1, c2] }` | all / at least one of `of` hold. |
 | `not` | `{ k: 'not', c: { k: 'flag', flag: 'a1.sons_refused' } }` | `c` doesn't hold. |
@@ -166,6 +169,7 @@ Every effect kind, with an example:
 | `opinion` | `{ k: 'opinion', role: 'friend', d: -20 }` | changes the role's opinion of the player, kept in -100..100. |
 | `npcTag` | `{ k: 'npcTag', role: 'friend', tag: 'owes-player' }` | gives the role's NPC a tag. |
 | `kill` | `{ k: 'kill', role: 'friend', cause: 'was crushed in the cave-in' }` | the NPC dies, and the chronicle says so. |
+| `remember` | `{ k: 'remember', role: 'friend', kind: 'saved', note: 'you dug out the collapsed seam for them' }` | the NPC will remember this; see *Memory*. |
 | `reveal` | `{ k: 'reveal', role: 'rival' }` | the NPC learns the player's secret (`knowsSecret`). |
 | `move` | `{ k: 'move', to: 'loc_yorkton' }` | moves the player. |
 | `roll` | see *Rolls* | a dice roll with pass and fail effects. |
@@ -182,6 +186,46 @@ Every effect kind, with an example:
 
 `kill.cause` is the rest of the sentence after the NPC's name, with no name and no capital: `'was crushed in the
 cave-in'` gives "Kieran was crushed in the cave-in." A final full stop is added if missing.
+
+## Memory (`src/sim/events/memory.ts`, tickets 7.1–7.2)
+
+An NPC can remember what the player did to them, so a choice in Act 1 can come back in Acts 2 and 3. A memory is a
+kind and a note, written by the `remember` effect on a cast role. Each NPC keeps the last 6 (`MEMORY_MAX_PER_NPC`); the
+same card and kind again replaces the old one. Memories only change which cards can be drawn; the world never reads
+them.
+
+| Kind | When the player… | Example note |
+|---|---|---|
+| `saved` | pulled them out of danger: a cave-in, a pitviper, a Gray's attention | `you got them home from the still before a Gray heard` |
+| `betrayed` | gave them up: to the Grays, a Proctor, a clerk | `you gave their name to the Grays at the lift` |
+| `spared` | had power over them and let them go: a thief, a deserter, a beaten enemy | `you took their castle by night without a death` |
+| `wronged` | hurt them without quite betraying them: blame, a beating, abandonment | `you turned a Proctor’s questions onto them` |
+| `owed` | did them a kindness they owe you for | `you carried the soup pot at their wedding feast` |
+| `witnessed` | did something they saw, which says who you really are | `you sang the forbidden song under the gallows` |
+
+**The note** is the end of the sentence "{Name} remembers …", which the People tab shows: second person, past tense,
+starting `you `, lowercase, plain text (no `{template}`), no closing full stop. The content lint enforces the form.
+Since a role can be cast to anyone, never use *he*, *she*, *him* or *her* in a note unless the role can only be one
+known NPC; write *them*, or word around it.
+
+**Where to put one:** on the choice (or the roll branch) where it happens, on a role the card already casts. A failed
+rescue isn't `saved`; a choice that only costs the player isn't `owed` unless the NPC gains.
+
+**A callback card** pays a memory off. Put it in the act's `memory.ts` (`a2.memory.*`), cast its person with
+`remembers` (with `color` or `tags` if the scene needs a Red, a Gray or a classmate), and make it `unique`. Then:
+
+- Respect where people are. A Red of Lykos can't walk into the Institute or the court: they reach the player through a
+  work gang, a Sons cipher, a letter, a petition, a prisoner on the gallows. Classmates and Grays of the command can come
+  in person.
+- Give the choices weight: opinion, exposure, health, command, the Sons' trust, `reveal` (a betrayed person who learns
+  the secret and still hates you is a loose keeper, who costs exposure every season), a death, or a new `remember`,
+  so the story keeps a thread.
+- In Act 2 and 3 follow the act's rules: wait for `a2.beat1` / `a3.beat1`, tag the Red showing through `redInstinct`,
+  tag anyone who learns the secret `a2-keeper`, and offer a choice that lowers exposure.
+- Text refers to the person as `{role.name}` / `{role.firstName}` or neutrally, never by a guessed pronoun.
+
+The lint warns when a card's `remembers` asks for a kind that no card ever makes. `tests/content/memory.test.ts` checks
+that every kind a callback reads is made somewhere, and plays a callback per act.
 
 ## Act 3: orders (`src/sim/events/command.ts`)
 
@@ -332,7 +376,9 @@ Errors:
 - fewer than 2 or more than 4 choices; a `weight` of 0 or less; a `weightMods.mul` below 0; a `cooldown` below 0;
 - a `chain` to an id no event has;
 - every template mistake (unknown variable or field, a role not in `cast`, an optional role in text, a lone brace);
-- a role used in an `opinion`, `npcTag`, `kill` or `reveal` effect or a `cast` condition that isn't in `cast`;
+- a role used in an `opinion`, `npcTag`, `kill`, `remember` or `reveal` effect or a `cast` or `remembers` condition
+  that isn't in `cast`;
+- a `remember` note that doesn't start `you ` in lowercase, has a `{template}`, or ends in a full stop;
 - a roll with no pass and no fail effects, or a `dc` that isn't a whole number from 2 to 20;
 - a location or faction id the world doesn't have (`loc`, `move`, `rep`, `faction`, `happened.at`, a role's `faction`,
   `atWar`, `force`, `garrison`, `war`);
@@ -347,6 +393,7 @@ Warnings:
 
 - a flag set but never read, or read but never set;
 - a cast tag that no NPC has and no `npcTag` effect adds;
+- a `remembers` (cast filter or condition) asking for a memory kind no event makes anyone remember;
 - an `act` that isn't 1, 2, 3 or `'any'`;
 - `'patron'` or `'patronEnemy'` in an event whose act isn't 3;
 - a `flag` effect that sets `a3.patron` to something other than a known faction id or `'sons'`.

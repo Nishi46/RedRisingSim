@@ -132,6 +132,7 @@ const pitviper: EventDef = {
           pass: [
             { k: 'player', field: 'morale', d: 6 },
             { k: 'opinion', role: 'mate', d: 15 },
+            { k: 'remember', role: 'mate', kind: 'saved', note: 'you cut a pitviper in half before it could strike' },
           ],
           fail: [
             { k: 'player', field: 'health', d: -8 },
@@ -164,6 +165,7 @@ const pitviper: EventDef = {
       effects: [
         { k: 'player', field: 'morale', d: -4 },
         { k: 'opinion', role: 'mate', d: -5 },
+        { k: 'remember', role: 'mate', kind: 'wronged', note: 'you ran and left them alone with a pitviper' },
       ],
       resultText:
         'By the time you come back with a lamp and two diggers, the snake is gone. So is your nerve, a little.',
@@ -207,6 +209,7 @@ const stolenCart: EventDef = {
       effects: [
         { k: 'player', field: 'morale', d: -5 },
         { k: 'opinion', role: 'thief', d: 15 },
+        { k: 'remember', role: 'thief', kind: 'spared', note: 'you let them keep the cart they stole from your crew' },
       ],
       resultText: '{thief.firstName} meets your eye and nods. Your crew eats thin this week.',
     },
@@ -217,6 +220,7 @@ const stolenCart: EventDef = {
         { k: 'rep', fac: 'fac_sons', d: -2 },
         { k: 'opinion', role: 'thief', d: -25 },
         { k: 'loc', loc: 'here', field: 'resentment', d: 1 },
+        { k: 'remember', role: 'thief', kind: 'betrayed', note: 'you reported their stolen cart to the Copper clerk' },
       ],
       resultText: 'The clerk docks the other clan. Nobody in the tunnels thanks you for bringing a Copper into it.',
     },
@@ -355,6 +359,7 @@ const sorchaCough: EventDef = {
         { k: 'player', field: 'health', d: -3 },
         { k: 'player', field: 'morale', d: 4 },
         { k: 'opinion', role: 'mother', d: 10 },
+        { k: 'remember', role: 'mother', kind: 'owed', note: 'you went hungry to buy medicine for that wet cough' },
       ],
       resultText: 'The medicine is bitter and weak, but she sleeps. You go hungry and do not mind.',
     },
@@ -466,6 +471,7 @@ const clanWedding: EventDef = {
         { k: 'player', field: 'morale', d: 4 },
         { k: 'player', field: 'health', d: 4 },
         { k: 'opinion', role: 'groom', d: 10 },
+        { k: 'remember', role: 'groom', kind: 'owed', note: 'you carried the soup pot at their wedding feast' },
       ],
       resultText:
         '{groom.firstName} tells everyone who carried the soup pot, and the cook makes sure you eat your fill.',
@@ -498,6 +504,7 @@ const clanBirth: EventDef = {
         { k: 'player', field: 'health', d: -3 },
         { k: 'player', field: 'morale', d: 6 },
         { k: 'opinion', role: 'mother', d: 15 },
+        { k: 'remember', role: 'mother', kind: 'owed', note: 'you gave part of your ration for their newborn' },
       ],
       resultText: '{mother.firstName} cries a little and lets you hold the child.',
     },
@@ -690,6 +697,12 @@ const rationAudit: EventDef = {
         { k: 'player', field: 'morale', d: -2 },
         { k: 'rep', fac: 'fac_augustus', d: 2 },
         { k: 'opinion', role: 'clerk', d: 10 },
+        {
+          k: 'remember',
+          role: 'clerk',
+          kind: 'witnessed',
+          note: 'you slipped them black-market goods at the ration audit',
+        },
       ],
       resultText: '{clerk.firstName} pockets it and miscounts on purpose. You hate how easy it was.',
     },
@@ -714,6 +727,12 @@ const almostKind: EventDef = {
         { k: 'rep', fac: 'fac_augustus', d: 2 },
         { k: 'opinion', role: 'guard', d: 15 },
         { k: 'flag', flag: 'a1.amb.gray_friend', v: true },
+        {
+          k: 'remember',
+          role: 'guard',
+          kind: 'witnessed',
+          note: 'you thanked them by name for a canteen of water in the mines',
+        },
       ],
       resultText: '{guard.firstName} shrugs and says to remember who was decent. You will.',
     },
@@ -907,6 +926,12 @@ const missingMiner: EventDef = {
             { k: 'rep', fac: 'fac_sons', d: 3 },
             { k: 'opinion', role: 'friend', d: 15 },
             { k: 'player', field: 'morale', d: 3 },
+            {
+              k: 'remember',
+              role: 'friend',
+              kind: 'owed',
+              note: 'you searched the dead shafts for their missing cousin',
+            },
           ],
           fail: [
             { k: 'player', field: 'health', d: -6 },
@@ -994,6 +1019,7 @@ const narolDrunk: EventDef = {
       effects: [
         { k: 'rep', fac: 'fac_sons', d: 3 },
         { k: 'opinion', role: 'talker', d: 10 },
+        { k: 'remember', role: 'talker', kind: 'saved', note: 'you got them home from the still before a Gray heard' },
       ],
       resultText:
         '{talker.firstName} leans on you the whole way, mumbling. At the door he is suddenly sober for a breath.',
@@ -1031,6 +1057,7 @@ const narolDrunk: EventDef = {
         { k: 'rep', fac: 'fac_sons', d: -10 },
         { k: 'opinion', role: 'talker', d: -30 },
         { k: 'player', field: 'morale', d: -6 },
+        { k: 'remember', role: 'talker', kind: 'betrayed', note: 'you told the Grays what they said in drink' },
       ],
       resultText: 'They pull him in for a night and let him go bloody. He does not look at you again.',
     },

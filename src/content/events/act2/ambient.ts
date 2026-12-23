@@ -255,13 +255,23 @@ const stolenRation: EventDef = {
     },
     {
       label: 'Report the theft to a Proctor',
-      effects: [opinion('thief', -20), { k: 'rep', fac: 'fac_sovereign', d: 2 }, morale(-2)],
+      effects: [
+        opinion('thief', -20),
+        { k: 'rep', fac: 'fac_sovereign', d: 2 },
+        morale(-2),
+        { k: 'remember', role: 'thief', kind: 'betrayed', note: 'you reported their stolen ration to a Proctor' },
+      ],
       resultText: '{thief.firstName} goes without for three days. The class learns you are not to be robbed.',
     },
     {
       label: 'Let it go: you have eaten worse, and less',
       tags: ['redInstinct'],
-      effects: [exposure(5), health(-4), opinion('thief', 15)],
+      effects: [
+        exposure(5),
+        health(-4),
+        opinion('thief', 15),
+        { k: 'remember', role: 'thief', kind: 'spared', note: 'you let them keep the ration they stole from you' },
+      ],
       resultText:
         'You say it aloud before you can stop yourself: "I have eaten worse." {thief.firstName} looks at you strangely.',
     },
@@ -642,7 +652,10 @@ const debt: EventDef = {
           k: 'roll',
           stat: 'cunning',
           dc: 9,
-          pass: [opinion('creditor', 15)],
+          pass: [
+            opinion('creditor', 15),
+            { k: 'remember', role: 'creditor', kind: 'owed', note: 'you lied to a Proctor to cover their debt' },
+          ],
           fail: [opinion('creditor', 5), exposure(5)],
           passText: 'The Proctor believes you. {creditor.firstName} squeezes your arm as you leave.',
           failText: 'The Proctor does not believe you, and starts asking where you were on other nights.',
@@ -1157,6 +1170,7 @@ const proctorQuestion: EventDef = {
     {
       label: 'Steer the questions toward {scapegoat.name}',
       effects: [
+        { k: 'remember', role: 'scapegoat', kind: 'wronged', note: 'you turned a Proctor’s questions onto them' },
         {
           k: 'roll',
           stat: 'cunning',
@@ -1248,6 +1262,7 @@ const otherHouseRumour: EventDef = {
     {
       label: 'Let it be known the rumour means {scapegoat.name}',
       effects: [
+        { k: 'remember', role: 'scapegoat', kind: 'wronged', note: 'you let the rumour about you fall on them' },
         {
           k: 'roll',
           stat: 'cunning',

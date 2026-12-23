@@ -135,7 +135,13 @@ const deserter: EventDef = {
     {
       label: 'Let {deserter.firstName} slip away tonight, with your own boots',
       tags: ['redInstinct'],
-      effects: [exposure(8), morale(8), opinion('deserter', 25), command(-2)],
+      effects: [
+        exposure(8),
+        morale(8),
+        opinion('deserter', 25),
+        command(-2),
+        { k: 'remember', role: 'deserter', kind: 'spared', note: 'you let them run in the night, in your own boots' },
+      ],
       resultText:
         'You know what it is to run from a place that eats people. The gate guard saw you walk barefoot back to ' +
         'your tent, and has been wondering why ever since.',
@@ -183,13 +189,29 @@ const mutiny: EventDef = {
     },
     {
       label: 'Pay them out of your own purse',
-      effects: [command(6), morale(-2), opinion('ringleader', 10)],
+      effects: [
+        command(6),
+        morale(-2),
+        opinion('ringleader', 10),
+        { k: 'remember', role: 'ringleader', kind: 'owed', note: 'you paid their back wages out of your own purse' },
+      ],
       resultText: 'You sell a ring and a good blade. The men get paid. You get to keep their loyalty, for now.',
     },
     {
       label: 'Sit down at their fire and talk the way they talk',
       tags: ['redInstinct'],
-      effects: [exposure(7), command(10), morale(5), opinion('ringleader', 20)],
+      effects: [
+        exposure(7),
+        command(10),
+        morale(5),
+        opinion('ringleader', 20),
+        {
+          k: 'remember',
+          role: 'ringleader',
+          kind: 'witnessed',
+          note: 'you sat at their fire and cursed the Golds like a lowColor',
+        },
+      ],
       resultText:
         'You curse the pay, the food and the Golds who sent them here, and they laugh. A Gold who talks like that ' +
         'is a story that travels.',
@@ -211,7 +233,14 @@ const familyChoices = (role: string): EventDef['choices'] => [
   {
     label: 'Go yourself, hooded, into the low quarter',
     tags: ['redInstinct'],
-    effects: [exposure(8), morale(10), opinion(role, 30), command(4), TRUST_UP],
+    effects: [
+      exposure(8),
+      morale(10),
+      opinion(role, 30),
+      command(4),
+      TRUST_UP,
+      { k: 'remember', role, kind: 'owed', note: 'you carried their sick family through the fever yourself' },
+    ],
     resultText:
       'You carry the sick in your own arms and pay the Yellow from your own purse. Someone in that quarter saw your ' +
       'eyes under the hood, and will tell the story for years.',
@@ -1294,6 +1323,12 @@ const rivalDossier: EventDef = {
     {
       label: 'Feed {rival.firstName} a better suspect: {scapegoat.name}',
       effects: [
+        {
+          k: 'remember',
+          role: 'scapegoat',
+          kind: 'wronged',
+          note: 'you fed a rival’s file their name instead of yours',
+        },
         {
           k: 'roll',
           stat: 'cunning',

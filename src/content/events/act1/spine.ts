@@ -8,6 +8,8 @@ import type { FlagValue } from '../../../sim/types';
 // - beat 3, 5, 6: the Sons role falls to any Red of a Sons cell when the canon one (Narol, Dancer) is dead;
 // - beat 4: the victim is Brigid if married, otherwise Tadhg; the other one if that one is dead; a clansfolk friend if
 //   both are. Never Sorcha. The world picks the setting: a rising, a riot, a missed quota, or else a cave-in.
+// Memories (ticket 7.2): a reported contact remembers it ('betrayed'); at the tragedy the family member left standing
+// remembers the song or the digging ('witnessed'). The callbacks are in memory.ts of each act.
 // Flags: a1.beat1..a1.beat4, a1.knows_laurel, a1.married, a1.knows_song, a1.whispers_ignored, a1.sons_contact,
 // a1.informed, a1.cut_down, a1.joined, a1.sons_refused, a1.carving.
 
@@ -257,6 +259,7 @@ const report: ChoiceDef = {
     { k: 'rep', fac: 'fac_sons', d: -20 },
     { k: 'opinion', role: 'contact', d: -40 },
     morale(-10),
+    { k: 'remember', role: 'contact', kind: 'betrayed', note: 'you gave their name to the Grays at the lift' },
   ],
   resultText:
     'The Gray at the lift writes down the name and gives you a ration chit for your trouble. ' +
@@ -371,18 +374,28 @@ const VICTIMS: readonly Victim[] = [
   },
 ];
 
+/**
+ * What the family member left standing remembers of the day (ticket 7.2): a 'witnessed' memory on the victim card's
+ * 'other' role. The clan victim's card has no one left to remember, so it gets nothing.
+ */
+type Witness = (note: string) => Effect[];
+const witnessedBy =
+  (role: string): Witness =>
+  (note) => [{ k: 'remember', role, kind: 'witnessed', note }];
+const noWitness: Witness = () => [];
+
 interface Setting {
   key: string;
   title: string;
   /** Text before the victim's sentence. */
   text: string;
   conditions: Condition[];
-  choices: ChoiceDef[];
+  choices: (witness: Witness) => ChoiceDef[];
 }
 
 const tragedyDone = set('a1.beat4');
 
-function gallowsChoices(hangman: string): ChoiceDef[] {
+function gallowsChoices(hangman: string, witness: Witness): ChoiceDef[] {
   const hanged: Effect = { k: 'kill', role: 'victim', cause: `was hanged by ${hangman} in the common hall` };
   return [
     {
@@ -401,6 +414,7 @@ function gallowsChoices(hangman: string): ChoiceDef[] {
             '{victim.name} was hanged at {here.name}. {player.name} sang the forbidden song under the gallows, ' +
             'and the crowd took it up.',
         },
+        ...witness('you sang the forbidden song under the gallows'),
       ],
       resultText:
         'Your voice cracks on the first line. By the third, the hall is singing with you, hundreds of voices ' +
@@ -488,7 +502,7 @@ const SETTINGS: readonly Setting[] = [
       'The rising is broken. The Grays go door to door with a list, and the list needs a face. A gallows goes up ' +
       'in the common hall, and they bring a prisoner from Omicron.',
     conditions: [rising],
-    choices: gallowsChoices('the Grays'),
+    choices: (w) => gallowsChoices('the Grays', w),
   },
   {
     key: 'hanging',
@@ -497,7 +511,7 @@ const SETTINGS: readonly Setting[] = [
       'After the riot the garrison captain wants the clans to remember who owns them. A gallows goes up in the ' +
       'common hall, and the Grays bring a prisoner from Omicron.',
     conditions: [riot, not(rising)],
-    choices: gallowsChoices('the Grays'),
+    choices: (w) => gallowsChoices('the Grays', w),
   },
   {
     key: 'quota',
@@ -506,7 +520,7 @@ const SETTINGS: readonly Setting[] = [
       'The quota fell short again, and the magistrate needs a culprit before the Golds ask why. The Grays walk ' +
       'the Omicron tunnels at shift change and pick one name. They call it sabotage. Everyone knows it is a lesson.',
     conditions: [shortfall, not(riot), not(rising)],
-    choices: gallowsChoices('the magistrate’s order'),
+    choices: (w) => gallowsChoices('the magistrate’s order', w),
   },
   {
     key: 'cave_in',
@@ -515,7 +529,7 @@ const SETTINGS: readonly Setting[] = [
       'The alarm comes from the deep seam: a cave-in at the face. The crew was pushed past the safe depth to ' +
       'make the quarter’s numbers. By the time you get there the dust is settling over one of the crew.',
     conditions: [not(shortfall), not(riot), not(rising)],
-    choices: [
+    choices: (witness) => [
       {
         label: 'Dig with your bare hands',
         effects: [
@@ -531,6 +545,7 @@ const SETTINGS: readonly Setting[] = [
           },
           { k: 'kill', role: 'victim', cause: 'was crushed in a cave-in in the deep seam' },
           { k: 'chronicle', text: '{player.name} dug for {victim.name} in the deep seam at {here.name}.' },
+          ...witness('you dug into the fallen seam with your bare hands'),
         ],
       },
       {
@@ -573,7 +588,7 @@ const tragedy: EventDef[] = SETTINGS.flatMap((s) =>
     conditions: [...tragedyGate, ...s.conditions, ...v.when],
     title: s.title,
     text: `${s.text} It is ${v.who}`,
-    choices: s.choices,
+    choices: s.choices(v.key === 'clan' ? noWitness : witnessedBy('other')),
   })),
 );
 

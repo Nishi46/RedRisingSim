@@ -290,6 +290,7 @@ const factionChoices: ChoiceDef[] = [
       opinion('friend', 15),
       opinion('rival', -20),
       story('{player.name} sided with {friend.name} against {rival.name} in the house.'),
+      { k: 'remember', role: 'friend', kind: 'owed', note: 'you backed them when the house split' },
       {
         k: 'roll',
         stat: 'bearing',
@@ -530,7 +531,12 @@ const betrayal: EventDef[] = [
       },
       {
         label: 'Protect them: take their watch, their risks, their blame',
-        effects: [betrayed, opinion('friend', 25), health(-10)],
+        effects: [
+          betrayed,
+          opinion('friend', 25),
+          health(-10),
+          { k: 'remember', role: 'friend', kind: 'owed', note: 'you took their watch, their risks and their blame' },
+        ],
         resultText:
           'You make yourself their shield for a month, and it costs you. {friend.firstName} never asks again.',
       },
@@ -677,7 +683,17 @@ const siegeChoices = (enemy: boolean): ChoiceDef[] => [
         pass: [
           rep('fac_augustus', SIEGE_REP),
           rep('fac_telemanus', SIEGE_REP),
-          ...(enemy ? [opinion('enemy', 15)] : []),
+          ...(enemy
+            ? [
+                opinion('enemy', 15),
+                {
+                  k: 'remember',
+                  role: 'enemy',
+                  kind: 'spared',
+                  note: 'you took their castle by night without a death',
+                } satisfies Effect,
+              ]
+            : []),
         ],
         fail: [health(-15), morale(-5)],
         passText:
