@@ -619,6 +619,29 @@
 .game-storylist .eyebrow {
   font-style: normal;
 }
+.game-run {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  font: 400 14px/22px var(--font-sans);
+}
+.game-run-row {
+  display: grid;
+  grid-template-columns: minmax(9rem, auto) 1fr;
+  gap: 12px;
+}
+.game-run-row dt {
+  color: var(--color-text-muted);
+}
+.game-run-row dd {
+  margin: 0;
+}
+@media (max-width: 767px) {
+  .game-run-row {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}
 .game-gameline {
   display: flex;
   flex-wrap: wrap;

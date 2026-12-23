@@ -457,6 +457,8 @@ export const PROCTOR_LOYALTY = [40, 80] as const;
 export const PROCTOR_AMBITION = [30, 70] as const;
 /** The flag 'sort' sets to the player's house name. */
 export const HOUSE_FLAG = 'a2.house';
+/** Where each act is played, for the end screen's run summary. */
+export const ACT_PLACES = { 1: 'Lykos', 2: 'the Institute' } as const;
 
 // ---- Exposure (ticket 5.1, ARCHITECTURE.md §9; src/sim/events/exposure.ts) ----
 /** An NPC who knows the player's secret keeps it at this opinion of the player or above; below it they talk. */

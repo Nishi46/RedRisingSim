@@ -3,7 +3,7 @@
 // this game's seed and replay with Copy, and one row of actions.
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { EndStatus } from '../../../src/sim';
+import type { EndStatus, RunSummary } from '../../../src/sim';
 import { EndScreen, type EndScreenProps } from '../../../src/ui/game/EndScreen';
 
 const setClipboard = (writeText?: (text: string) => Promise<void>) => {
@@ -14,7 +14,33 @@ afterEach(() => {
   setClipboard();
 });
 
+const act1Summary: RunSummary = {
+  acts: [{ act: 1, place: 'Lykos', seasons: 9 }],
+  house: null,
+  placement: null,
+  exposure: null,
+  keepers: [],
+  lost: [],
+};
+
+const act2Summary = (placement: RunSummary['placement']): RunSummary => ({
+  acts: [
+    { act: 1, place: 'Lykos', seasons: 12 },
+    { act: 2, place: 'the Institute', seasons: 15 },
+  ],
+  house: 'Mars',
+  placement,
+  exposure: 64,
+  keepers: [
+    { npc: { id: 'npc_fitchner', name: 'Fitchner au Barca' }, alive: true, kept: true },
+    { npc: { id: 'npc_titus', name: 'Titus' }, alive: true, kept: false },
+    { npc: { id: 'npc_cassius', name: 'Cassius au Bellona' }, alive: false, kept: false },
+  ],
+  lost: [],
+});
+
 const props = (over: Partial<EndScreenProps> = {}): EndScreenProps => ({
+  summary: act1Summary,
   status: 'dead',
   endText: 'The Grays reach you before the knife is through the rope.',
   story: [
@@ -37,7 +63,7 @@ describe('the end screen', () => {
     ['broken', 'You broke.', 'dark'],
     ['exposed', 'You were found out.', 'exposed'],
     ['quiet', 'You chose a quiet life.', 'act1'],
-    ['won', 'You made it.To be continued.', 'act2'],
+    ['won', 'You made it.', 'act2'],
   ])('%s: its heading takes focus, on its surface', (status, heading, surface) => {
     const { container } = render(<EndScreen {...props({ status })} />);
     const h = screen.getByRole('heading', { level: 1 });
@@ -100,5 +126,40 @@ describe('the end screen', () => {
     expect(screen.getByRole('link', { name: 'Watch this world go on' }).getAttribute('href')).toBe('/?seed=42&turn=7');
     fireEvent.click(screen.getByRole('button', { name: 'Back to title' }));
     expect(p.onTitle).toHaveBeenCalledOnce();
+  });
+
+  it.each<[RunSummary['placement'], string]>([
+    [
+      { kind: 'house', fac: 'fac_augustus', name: 'House Augustus' },
+      'You were placed.Peerless Scarred, with House Augustus.',
+    ],
+    [{ kind: 'fleet' }, 'You were placed.Peerless Scarred, in the Sovereign’s fleet.'],
+    [{ kind: 'sons' }, 'You made it out.The Sons pulled you back from the Institute.'],
+  ])('won: the heading names the placement (%o)', (placement, heading) => {
+    render(<EndScreen {...props({ status: 'won', summary: act2Summary(placement) })} />);
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(heading);
+  });
+
+  it('your run: each act and its seasons, the house, the exposure, and who knew the secret', () => {
+    render(<EndScreen {...props({ status: 'exposed', summary: act2Summary(null) })} />);
+    const run = screen.getByRole('region', { name: 'Your run' });
+    expect(run.textContent).toContain('Lykos');
+    expect(run.textContent).toContain('12 seasons');
+    expect(run.textContent).toContain('The Institute');
+    expect(run.textContent).toContain('15 seasons');
+    expect(run.textContent).toContain('House Mars');
+    expect(run.textContent).toContain('64 of 100');
+    expect(run.textContent).toContain('Fitchner au Barca, kept it');
+    expect(run.textContent).toContain('Titus, might talk');
+    expect(run.textContent).toContain('Cassius au Bellona, dead');
+  });
+
+  it('your run in Act 1: only Lykos, no house, exposure or secret-keepers', () => {
+    render(<EndScreen {...props()} />);
+    const run = screen.getByRole('region', { name: 'Your run' });
+    expect(run.textContent).toContain('9 seasons');
+    expect(run.textContent).not.toContain('Institute');
+    expect(run.textContent).not.toContain('of 100');
+    expect(run.textContent).not.toContain('secret');
   });
 });

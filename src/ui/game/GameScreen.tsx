@@ -5,7 +5,15 @@
 // This file reads the store; the pieces it renders take plain view props and compute no game logic.
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { chronicleView, playerView, seasonLabel, type ChronFilter, type GameState, type SideTab } from '../../sim';
+import {
+  chronicleView,
+  playerView,
+  runSummary,
+  seasonLabel,
+  type ChronFilter,
+  type GameState,
+  type SideTab,
+} from '../../sim';
 import '../../viewer/styles/app.css';
 import { CrashBanner } from './CrashBanner';
 import { EndScreen, type StoryLine } from './EndScreen';
@@ -202,6 +210,7 @@ export function GameScreen({ side, onNewGame }: GameScreenProps) {
     center = (
       <EndScreen
         status={game.status}
+        summary={runSummary(game)}
         endText={game.lastResult?.endText ?? null}
         story={storyOf(game)}
         seed={game.seed}

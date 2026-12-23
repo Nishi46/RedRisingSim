@@ -6,9 +6,13 @@
 // together with every component that reads it.
 
 import {
+  ACT_PLACES,
+  ACT_STARTED_FLAG,
   CLAN_TAG,
   CLANS,
   DEATH_WORDS,
+  HOUSE_FLAG,
+  KEEPER_SAFE_OPINION,
   MEANWHILE_MAX_LINES,
   OPINION_COLD_MAX,
   OPINION_DEVOTED_MIN,
@@ -625,4 +629,64 @@ export function changedTabs(before: GameState, after: GameState): SideTab[] {
   }
   if (after.chronicle.length > before.chronicle.length) changed.add('chronicle');
   return SIDE_TABS.filter((t) => changed.has(t));
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// The run summary (the end screen, ticket 5.5)
+
+export type Placement = { kind: 'house'; fac: FacId; name: string } | { kind: 'sons' } | { kind: 'fleet' };
+
+export interface RunSummary {
+  /** Each act reached, with where it was played and how many seasons it lasted. */
+  acts: { act: number; place: string; seasons: number }[];
+  /** The Institute house the first trial sorted the player into ("Mars"), or null before the sorting. */
+  house: string | null;
+  /** Where Act 2's Placement sent the player, or null if it never came. */
+  placement: Placement | null;
+  /** Exposure at the end, from Act 2 on; null in Act 1. */
+  exposure: number | null;
+  /** Everyone who knew the player was born Red: the living first, then by id. `kept` means alive and fond enough. */
+  keepers: { npc: NamedRef<NpcId>; alive: boolean; kept: boolean }[];
+  /** The known people who died during the game (the People tab's dead). */
+  lost: PersonRow[];
+}
+
+const PLACED_FLAG = 'a2.placed';
+
+export function runSummary(state: GameState): RunSummary {
+  const p = requirePlayer(state, 'runSummary');
+  const started = state.flags[ACT_STARTED_FLAG];
+  const act2From = state.act >= 2 && typeof started === 'number' ? started : null;
+  const acts =
+    act2From === null
+      ? [{ act: 1, place: ACT_PLACES[1], seasons: state.turn }]
+      : [
+          { act: 1, place: ACT_PLACES[1], seasons: act2From },
+          { act: 2, place: ACT_PLACES[2], seasons: state.turn - act2From },
+        ];
+  const house = state.flags[HOUSE_FLAG];
+  const placed = state.flags[PLACED_FLAG];
+  let placement: Placement | null = null;
+  if (placed === 'sons' || placed === 'fleet') placement = { kind: placed };
+  else if (typeof placed === 'string') {
+    const fac = placed as FacId;
+    placement = { kind: 'house', fac, name: state.world.factions[fac]?.name ?? fac };
+  }
+  const keepers = sortedIds(state.npcs)
+    .map((id) => state.npcs[id])
+    .filter((n): n is Npc => n?.knowsSecret === true)
+    .map((n) => ({
+      npc: named(n.id, n.name),
+      alive: n.alive,
+      kept: n.alive && n.opinionOfPlayer >= KEEPER_SAFE_OPINION,
+    }))
+    .sort((a, b) => Number(b.alive) - Number(a.alive));
+  return {
+    acts,
+    house: typeof house === 'string' && house.length > 0 ? house.charAt(0).toUpperCase() + house.slice(1) : null,
+    placement,
+    exposure: state.act >= 2 ? p.exposure : null,
+    keepers,
+    lost: peopleView(state).filter((r) => !r.alive),
+  };
 }

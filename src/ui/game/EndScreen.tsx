@@ -3,7 +3,7 @@
 // CLI's --choices takes it), and one left-aligned row of actions with New game the only gold button.
 
 import { useEffect, useRef, useState } from 'react';
-import type { EndStatus } from '../../sim';
+import type { EndStatus, Placement, RunSummary } from '../../sim';
 import { copyText } from './clipboard';
 import { useFocusOn } from './focus';
 import { paragraphs } from './format';
@@ -14,8 +14,23 @@ const ENDINGS: Record<EndStatus, { heading: string; sub?: string; surface: Surfa
   broken: { heading: 'You broke.', surface: 'dark' },
   exposed: { heading: 'You were found out.', surface: 'exposed' },
   quiet: { heading: 'You chose a quiet life.', surface: 'act1' },
-  won: { heading: 'You made it.', sub: 'To be continued.', surface: 'act2' },
+  won: { heading: 'You made it.', surface: 'act2' },
 };
+
+/** A win's heading names where Placement sent the player (Act 2's end). */
+function wonHeading(placement: Placement | null): { heading: string; sub?: string } {
+  if (placement === null) return { heading: 'You made it.' };
+  switch (placement.kind) {
+    case 'house':
+      return { heading: 'You were placed.', sub: `Peerless Scarred, with ${placement.name}.` };
+    case 'fleet':
+      return { heading: 'You were placed.', sub: 'Peerless Scarred, in the Sovereign’s fleet.' };
+    case 'sons':
+      return { heading: 'You made it out.', sub: 'The Sons pulled you back from the Institute.' };
+  }
+}
+
+const seasons = (n: number): string => `${String(n)} ${n === 1 ? 'season' : 'seasons'}`;
 
 export interface StoryLine {
   id: string;
@@ -26,6 +41,8 @@ export interface StoryLine {
 
 export interface EndScreenProps {
   status: EndStatus;
+  /** What the run came to: its acts, house, placement, exposure and secret-keepers (runSummary). */
+  summary: RunSummary;
   endText: string | null;
   /** The player's chronicle, oldest first. */
   story: StoryLine[];
@@ -43,7 +60,7 @@ export interface EndScreenProps {
 
 export function EndScreen(p: EndScreenProps) {
   const heading = useRef<HTMLHeadingElement>(null);
-  const end = ENDINGS[p.status];
+  const end = p.status === 'won' ? { ...ENDINGS.won, ...wonHeading(p.summary.placement) } : ENDINGS[p.status];
   useFocusOn(heading, p.status);
   const replay = p.choices.map((c) => String(c + 1));
   const cli = `npm run simulate -- --interactive --seed ${String(p.seed)} --choices ${replay.join(',')}`;
@@ -80,6 +97,7 @@ export function EndScreen(p: EndScreenProps) {
             </ol>
           </>
         )}
+        <YourRun summary={p.summary} />
         <h2 className="section-title">This game</h2>
         <p className="game-gameline">
           <span className="game-num">
@@ -160,5 +178,53 @@ function CopyButton({ label, text, title }: { label: string; text: string; title
         </label>
       )}
     </>
+  );
+}
+
+/** The run summary: each act and how long it lasted, then the Institute's facts once Act 2 was reached. */
+function YourRun({ summary: s }: { summary: RunSummary }) {
+  const keeperWord = (k: RunSummary['keepers'][number]): string =>
+    !k.alive ? 'dead' : k.kept ? 'kept it' : 'might talk';
+  return (
+    <section aria-labelledby="game-end-run">
+      <h2 className="section-title" id="game-end-run">
+        Your run
+      </h2>
+      <dl className="game-run">
+        {s.acts.map((a) => (
+          <div key={a.act} className="game-run-row">
+            <dt>Act {a.act === 1 ? 'I' : 'II'}</dt>
+            <dd>
+              {a.place.charAt(0).toUpperCase() + a.place.slice(1)} ·{' '}
+              <span className="game-num">{seasons(a.seasons)}</span>
+            </dd>
+          </div>
+        ))}
+        {s.house !== null && (
+          <div className="game-run-row">
+            <dt>Sorted into</dt>
+            <dd>House {s.house}</dd>
+          </div>
+        )}
+        {s.exposure !== null && (
+          <div className="game-run-row">
+            <dt>Exposure at the end</dt>
+            <dd className="game-num">{s.exposure} of 100</dd>
+          </div>
+        )}
+        {s.keepers.length > 0 && (
+          <div className="game-run-row">
+            <dt>Knew your secret</dt>
+            <dd>{s.keepers.map((k) => `${k.npc.name}, ${keeperWord(k)}`).join(' · ')}</dd>
+          </div>
+        )}
+        {s.lost.length > 0 && (
+          <div className="game-run-row">
+            <dt>Lost</dt>
+            <dd>{s.lost.map((r) => r.npc.name).join(' · ')}</dd>
+          </div>
+        )}
+      </dl>
+    </section>
   );
 }

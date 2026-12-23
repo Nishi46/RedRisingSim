@@ -180,11 +180,14 @@ in Cinzel 32, written out in full, and the surface changes with the ending:
 | broken | You broke. | Same as dead |
 | exposed | You were found out. | `--sons` rule |
 | quiet | You chose a quiet life. | Crust strip, unchanged |
-| won (Act 2 placeholder) | You made it. *To be continued.* | The Gold frieze (the court surface) |
+| won, placed with a house | You were placed. *Peerless Scarred, with House X.* | The Gold frieze (the court surface) |
+| won, the Sovereign's fleet | You were placed. *Peerless Scarred, in the Sovereign's fleet.* | The Gold frieze |
+| won, the Sons pull you out | You made it out. *The Sons pulled you back from the Institute.* | The Gold frieze |
 
 Below the heading:
 - the end text in Story body;
 - **Your story:** the player chronicle, oldest first, as a short column;
+- **Your run** (ticket 5.5, `runSummary`): each act with where it was played and its seasons; from Act 2, the house you were sorted into, exposure at the end ("64 of 100"), who knew your secret ("Fitchner au Barca, kept it · Titus, might talk"), and the known people you lost. A label/value list; below 768 px each label sits above its value;
 - **This game:** "Seed 42 · 9 choices · Winter 738", then "Replay: 1 · 1 · 1 · 1 · 1 · 1 · 1 · 1 · 2" with **Copy seed** and **Copy replay** ghost buttons. The copied replay is the comma list the CLI's `--choices` takes, and the tooltip says so;
 - **actions:** one left-aligned row: **New game** (the only gold button), Play seed 42 again, Watch this world go on (the viewer at seed 42, Winter 738), Back to title (ghost). They wrap as a row, never as a staircase.
 

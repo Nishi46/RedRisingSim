@@ -14,6 +14,7 @@ import {
   peopleView,
   playerView,
   resultChanges,
+  runSummary,
   startGame,
   storySince,
   visibleWorld,
@@ -24,6 +25,8 @@ import {
   type WorldEvent,
 } from '../../src/sim';
 import {
+  ACT_STARTED_FLAG,
+  HOUSE_FLAG,
   MEANWHILE_MAX_LINES,
   OPINION_COLD_MAX,
   OPINION_DEVOTED_MIN,
@@ -367,5 +370,71 @@ describe('a real game', () => {
     expect(run()).toEqual(first);
     expect(JSON.stringify(after)).toBe(frozen);
     expect(first.tabs).toContain('chronicle');
+  });
+});
+
+describe('runSummary (the end screen, ticket 5.5)', () => {
+  const placed = fixture((d) => {
+    d.act = 2;
+    d.turn = 27;
+    d.status = 'won';
+    d.flags[ACT_STARTED_FLAG] = 12;
+    d.flags[HOUSE_FLAG] = 'mars';
+    d.flags['a2.placed'] = 'fac_augustus';
+    pl(d).presentedColor = 'gold';
+    pl(d).exposure = 64;
+    npc(d, 'npc_mara').knowsSecret = true;
+    npc(d, 'npc_tobin').knowsSecret = true;
+    npc(d, 'npc_tobin').alive = false;
+  });
+
+  it('counts the seasons of each act from the Carving', () => {
+    expect(runSummary(placed).acts).toEqual([
+      { act: 1, place: 'Lykos', seasons: 12 },
+      { act: 2, place: 'the Institute', seasons: 15 },
+    ]);
+  });
+
+  it('names the Institute house, the placement and the exposure at the end', () => {
+    const s = runSummary(placed);
+    expect(s.house).toBe('Mars');
+    expect(s.placement).toEqual({ kind: 'house', fac: 'fac_augustus', name: 'House Augustus' });
+    expect(s.exposure).toBe(64);
+  });
+
+  it('lists who knew the secret, living first, with whether they kept it', () => {
+    expect(runSummary(placed).keepers).toEqual([
+      { npc: { id: 'npc_mara', name: 'Mara' }, alive: true, kept: true },
+      { npc: { id: 'npc_tobin', name: 'Tobin' }, alive: false, kept: false },
+    ]);
+  });
+
+  it('the Sons and the fleet are placements too', () => {
+    const with_ = (v: string) =>
+      runSummary(
+        produce(placed, (d) => {
+          d.flags['a2.placed'] = v;
+        }),
+      ).placement;
+    expect(with_('sons')).toEqual({ kind: 'sons' });
+    expect(with_('fleet')).toEqual({ kind: 'fleet' });
+  });
+
+  it('a game that ended in Act 1 has one act, no house, no placement and no exposure', () => {
+    const s = runSummary(
+      fixture((d) => {
+        d.turn = 9;
+        d.status = 'dead';
+      }),
+    );
+    expect(s.acts).toEqual([{ act: 1, place: 'Lykos', seasons: 9 }]);
+    expect(s.house).toBeNull();
+    expect(s.placement).toBeNull();
+    expect(s.exposure).toBeNull();
+    expect(s.keepers).toEqual([]);
+  });
+
+  it('lists the known people who died, by name', () => {
+    expect(runSummary(placed).lost.map((p) => p.npc.name)).toEqual(['Tobin']);
   });
 });
