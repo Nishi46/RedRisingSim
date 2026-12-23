@@ -20,7 +20,8 @@ import type { FacId, FlagValue } from '../../../sim/types';
 // - beat 6: the watcher is Titus as rival (a Carved Red himself), the rival, your house's Proctor (never Ares), a
 //   housemate, or else only rumour.
 // - beat 7: every great house at reputation ≥ PLACEMENT_REP offers (two cards, chained); with none, a lesser offer.
-// Flags: a2.beat1..a2.beat6, a2.placed (the act's end), a2.arrived, a2.leader, a2.offers, a2.ares_saved (Ares's one rescue at the confrontation). 'sort' sets a2.house.
+//   Each way out (a house, the fleet, the Sons) sets a2.placed and begins Act 3 (src/content/events/act3/).
+// Flags: a2.beat1..a2.beat6, a2.placed (the act's end, read by Act 3's oath), a2.arrived, a2.leader, a2.offers, a2.ares_saved (Ares's one rescue at the confrontation). 'sort' sets a2.house.
 // NPC tags added: 'a2-rival', 'a2-friend'.
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -993,6 +994,7 @@ interface Patron {
   fac: FacId;
   name: string;
   label: string;
+  /** What the player reads on accepting; Act 3 begins (docs/ACT3_STORY.md). */
   end: string;
 }
 
@@ -1043,8 +1045,9 @@ const accept = (p: Patron): ChoiceDef => ({
     set('a2.placed', p.fac),
     rep(p.fac, 10),
     story(`{player.name} left the Institute a Peerless Scarred, placed with ${p.name}.`, 'world'),
-    { k: 'end', status: 'won', text: p.end },
+    { k: 'setAct', act: 3 },
   ],
+  resultText: p.end,
 });
 
 const refuseAll: ChoiceDef = {
@@ -1053,14 +1056,11 @@ const refuseAll: ChoiceDef = {
     set('a2.placed', 'sons'),
     rep('fac_sons', 10),
     story('{player.name} left the Institute unplaced, and vanished from the Society’s records.', 'world'),
-    {
-      k: 'end',
-      status: 'won',
-      text:
-        'You turn every house down, to the Proctors’ open astonishment. That night the Sons pull you out through ' +
-        'the kitchens. A Peerless Scarred with no patron is worth more to Ares than they know: a Gold nobody owns.',
-    },
+    { k: 'setAct', act: 3 },
   ],
+  resultText:
+    'You turn every house down, to the Proctors’ open astonishment. That night the Sons pull you out through ' +
+    'the kitchens. A Peerless Scarred with no patron is worth more to Ares than they know: a Gold nobody owns.',
 };
 
 const anyOffer: Condition = { k: 'any', of: PATRONS.map((p): Condition => ({ k: 'all', of: offers(p) })) };
@@ -1124,14 +1124,11 @@ const placement: EventDef[] = [
           set('a2.placed', 'fleet'),
           rep('fac_sovereign', 10),
           story('{player.name} left the Institute a Peerless Scarred, placed in the Sovereign’s fleet.', 'world'),
-          {
-            k: 'end',
-            status: 'won',
-            text:
-              'No great house wants you, so the Society’s fleet takes you, as it takes every Peerless Scarred ' +
-              'nobody bought. A lieutenant’s rank, a ship, and the ear of nobody. It is a beginning, and a hidden one.',
-          },
+          { k: 'setAct', act: 3 },
         ],
+        resultText:
+          'No great house wants you, so the Society’s fleet takes you, as it takes every Peerless Scarred ' +
+          'nobody bought. A lieutenant’s rank, a ship, and the ear of nobody. It is a beginning, and a hidden one.',
       },
       refuseAll,
     ],

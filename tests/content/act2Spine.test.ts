@@ -1,6 +1,7 @@
 // The Act 2 spine (ticket 5.3, docs/ACT2_STORY.md): a real seed-42 game played from Lykos through the Carving and the
-// Institute to Placement (ARCHITECTURE §15: "a scripted test reaches placement"), the confrontation at exposure 100,
-// and every beat's fallback when the world has killed the people it names.
+// Institute to Placement (ARCHITECTURE §15: "a scripted test reaches placement"), which begins Act 3, the confrontation
+// at exposure 100, and every beat's fallback when the world has killed the people it names. Act 3 is
+// tests/content/act3Spine.test.ts.
 
 import { produce } from 'immer';
 import { describe, expect, it } from 'vitest';
@@ -70,12 +71,15 @@ interface Shown {
   intoAct: number;
 }
 
-/** Plays to the end; `at` keeps the state at the first card of each Act 2 beat (by its id up to the beat number). */
+/**
+ * Plays until the game ends or Act 3 begins (the Placement); `at` keeps the state at the first card of each Act 2 beat
+ * (by its id up to the beat number).
+ */
 function playOut(seed: number, registry = reg): { state: GameState; shown: Shown[]; at: Map<string, GameState> } {
   let state = startGame(newGame({ seed, content: canonContent, player: lykosRed }), registry);
   const shown: Shown[] = [];
   const at = new Map<string, GameState>();
-  for (let i = 0; i < MAX_CARDS && state.status === 'playing'; i++) {
+  for (let i = 0; i < MAX_CARDS && state.status === 'playing' && state.act < 3; i++) {
     const view = getPending(state, registry);
     if (view === null) throw new Error('no card waiting');
     shown.push({ event: view.event, turn: state.turn, intoAct: seasonsIntoAct(state) });
@@ -119,13 +123,15 @@ const killAll = (d: GameState, ...tags: string[]): void => {
 };
 
 describe('the Act 2 spine, played', () => {
-  it('seed 42: a scripted game goes from Lykos through the Carving and the Institute to Placement', () => {
+  it('seed 42: a scripted game goes from Lykos through the Carving and the Institute to Placement, and Act 3', () => {
     const { state, shown } = run42;
     expect(shown.some((s) => s.event === 'a1.spine.06_carving_lessons')).toBe(true);
-    expect(state.status).toBe('won');
-    expect(state.act).toBe(2);
+    expect(state.status).toBe('playing');
+    expect(state.act).toBe(3);
     expect(state.flags['a2.placed']).toBeDefined();
-    expect(state.lastResult?.endText).toBeTruthy();
+    expect(state.lastResult?.event).toMatch(/^a2\.spine\.07_placement/);
+    expect(state.lastResult?.endText).toBeNull();
+    expect(state.lastResult?.texts.join(' ')).toMatch(/Peerless Scarred/);
   });
 
   it('fires the seven beats in order, each at or after its season of the act', () => {
@@ -152,9 +158,12 @@ describe('the Act 2 spine, played', () => {
   it('starts counting the act at the Carving, and lasts from the Placement season to four past it', () => {
     const { state, shown } = run42;
     const carved = shown.find((s) => s.event === 'a1.spine.06_carving_lessons');
-    expect(state.flags[ACT_STARTED_FLAG]).toBe(carved?.turn);
-    expect(seasonsIntoAct(state)).toBeGreaterThanOrEqual(BEAT_FROM.placement);
-    expect(seasonsIntoAct(state)).toBeLessThanOrEqual(BEAT_FROM.placement + 4);
+    const placement = shown.find((s) => s.event.startsWith('a2.spine.07_placement'));
+    expect((placement?.turn ?? 0) - (placement?.intoAct ?? 0)).toBe(carved?.turn);
+    expect(placement?.intoAct).toBeGreaterThanOrEqual(BEAT_FROM.placement);
+    expect(placement?.intoAct).toBeLessThanOrEqual(BEAT_FROM.placement + 4);
+    // The Placement begins Act 3, which counts its own seasons from there.
+    expect(state.flags[ACT_STARTED_FLAG]).toBe(placement?.turn);
   });
 
   it('enrols and sorts: the player is at the Institute in a house, with a rival and a friend', () => {
@@ -166,16 +175,16 @@ describe('the Act 2 spine, played', () => {
     }
   });
 
-  it.each([1, 2, 3, 7, 11])('seed %i: the act always ends, placed or otherwise', (seed) => {
+  it.each([1, 2, 3, 7, 11])('seed %i: the act always ends, placed into Act 3 or the game over', (seed) => {
     const { state } = playOut(seed);
-    expect(state.status).not.toBe('playing');
-    if (state.status === 'won') expect(state.flags['a2.placed']).toBeDefined();
+    expect(state.status !== 'playing' || state.act === 3).toBe(true);
+    if (state.act === 3) expect(state.flags['a2.placed']).toBeDefined();
   });
 
   it.each([1, 2, 3, 7, 11, 42])('seed %i, with the ambient pool too: the act still always ends', (seed) => {
     const { state, shown } = playOut(seed, fullReg);
-    expect(state.status).not.toBe('playing');
-    if (state.status === 'won') expect(state.flags['a2.placed']).toBeDefined();
+    expect(state.status !== 'playing' || state.act === 3).toBe(true);
+    if (state.act === 3) expect(state.flags['a2.placed']).toBeDefined();
     if (state.act === 2)
       expect(shown.some((s) => s.event.startsWith('a2.') && !s.event.startsWith('a2.spine'))).toBe(true);
   });
@@ -382,7 +391,7 @@ describe('fallbacks when the people a beat names are dead', () => {
     ).toBe('a2.spine.06_unmasking_z_rumour');
   });
 
-  it('beat 7: with no house at the bar, a lesser offer; refusing all, the Sons pull you out, still won', () => {
+  it('beat 7: with no house at the bar, a lesser offer; refusing all, the Sons pull you out; each begins Act 3', () => {
     const shunned = (d: GameState): void => {
       if (d.player) d.player.reputation = {};
     };
@@ -403,10 +412,32 @@ describe('fallbacks when the people a beat names are dead', () => {
     const moreView = getPending(more, reg);
     expect(moreView?.event).toBe('a2.spine.07_placement_b_more');
     const telemanus = moreView?.choices.findIndex((c) => c.enabled && /Telemanus/.test(c.label)) ?? -1;
-    expect(advance(more, { choice: telemanus }, reg).lastResult?.endText).toMatch(/placed with House Telemanus/);
+    const accepted = advance(more, { choice: telemanus }, reg);
+    expect(accepted.status).toBe('playing');
+    expect(accepted.act).toBe(3);
+    expect(accepted.flags['a2.placed']).toBe('fac_telemanus');
+    expect(accepted.lastResult?.texts.join(' ')).toMatch(/placed with House Telemanus/);
     const refused = advance(more, { choice: moreView?.choices.findIndex((c) => /^Refuse/.test(c.label)) ?? -1 }, reg);
-    expect(refused.status).toBe('won');
-    expect(refused.lastResult?.endText).toMatch(/Sons pull you out/);
+    expect(refused.status).toBe('playing');
+    expect(refused.act).toBe(3);
+    expect(refused.flags['a2.placed']).toBe('sons');
+    expect(refused.lastResult?.texts.join(' ')).toMatch(/Sons pull you out/);
+    const unsought = startGame(
+      produce(beatState(7), (d) => {
+        if (d.pending) Reflect.deleteProperty(d.eventHistory, d.pending.event);
+        d.pending = null;
+        d.seasonCards = 0;
+        shunned(d);
+      }),
+      reg,
+    );
+    const fleet = advance(
+      unsought,
+      { choice: getPending(unsought, reg)?.choices.findIndex((c) => /^Take the Sovereign/.test(c.label)) ?? -1 },
+      reg,
+    );
+    expect(fleet.act).toBe(3);
+    expect(fleet.flags['a2.placed']).toBe('fleet');
   });
 
   it('every spine card is Act 2 and only the confrontation is triggered', () => {

@@ -4,7 +4,7 @@ This guide is for whoever writes event cards. An event is a typed object, an `Ev
 `src/sim/events/dsl.ts` are the schema, so the compiler catches a misspelt field or an unknown kind. When this guide and
 the code disagree, the code wins: fix the guide.
 
-Events live in `src/content/events/`: Act 1 cards in `act1/`, world reactions in `world/` (ARCHITECTURE.md §3). Each
+Events live in `src/content/events/`: Act 1 cards in `act1/`, Act 2 in `act2/`, Act 3 in `act3/`, world reactions in `world/` (ARCHITECTURE.md §3). Each
 folder exports a list, and `src/content/events/index.ts` joins them into `events`. Run `npm run lint:content` after
 every change.
 
@@ -79,8 +79,8 @@ How the season plays out (`src/sim/events/advance.ts`):
 
 While the player passes (Act 2 or later, Carved), each season every living NPC who `knowsSecret` and has an opinion
 of the player below 50 adds `EXPOSURE_PER_LOOSE_KEEPER` (3) exposure, and at 50 or above the whispers add
-`WHISPERS_PER_SEASON` (4) more on their own. Every season of passing also costs `PASSING_STRAIN_PER_SEASON` (3),
-whoever knows, so cards that lower exposure (Bearing rolls, Cunning blame) are the player's way back down. When exposure crosses 50 upward, from that drift or from a card, the chronicle
+`WHISPERS_PER_SEASON` (4) more on their own. Every season of passing also costs `PASSING_STRAIN_PER_SEASON` (3;
+`PASSING_STRAIN_ACT3`, 2, in Act 3, where rank makes the player harder to question), whoever knows, so cards that lower exposure (Bearing rolls, Cunning blame) are the player's way back down. When exposure crosses 50 upward, from that drift or from a card, the chronicle
 gets a **`suspicion`** event ("Whispers follow … through the Institute."), so suspicion cards can use
 `{ k: 'happened', type: 'suspicion' }`. When a scene ends with exposure at 100, the first eligible card with
 `trigger: 'confrontation'` is shown instead of the ending; its choices decide (drop exposure to `CONFRONT_RESET`, 70,
@@ -130,7 +130,7 @@ Every condition kind, with an example:
 | Kind | Example | Holds when |
 |---|---|---|
 | `stat` | `{ k: 'stat', stat: 'cunning', op: '>=', v: 5 }` | a player stat (`might`, `cunning`, `bearing`, `lore`; 1..10) compares true. |
-| `player` | `{ k: 'player', field: 'morale', op: '<', v: 30 }` | a player meter (`health`, `morale`, `exposure`; 0..100) compares true. |
+| `player` | `{ k: 'player', field: 'morale', op: '<', v: 30 }` | a player meter (`health`, `morale`, `exposure`, `command`; 0..100) compares true. `command` is Act 3's and reads as 0 until a card sets it. |
 | `flag` | `{ k: 'flag', flag: 'a1.beat2' }` | the flag is set. With `op` and `v`, it compares: `{ k: 'flag', flag: 'a1.path', op: '==', v: 'sons' }`. An unset flag only passes `!=`. |
 | `loc` | `{ k: 'loc', loc: 'here', field: 'unrest', op: '>=', v: 60 }` | a location's `unrest`, `oppression` or `garrison` compares true. `'here'` is the player's location. |
 | `faction` | `{ k: 'faction', fac: 'fac_augustus', field: 'alive', op: '==', v: true }` | a faction's `power`, `wealth`, `military` or `alive` compares true. |
@@ -140,6 +140,7 @@ Every condition kind, with an example:
 | `actTurn` | `{ k: 'actTurn', op: '>=', v: 4 }` | the seasons since the current act began compare true (`setAct` records the turn in the flag `act.started`; Act 1 counts from 0). Act 2's spine gates its beats with it, since Act 2 starts at a different season in every run. |
 | `happened` | `{ k: 'happened', type: 'crackdown', at: 'here' }` | an event of that type is in the chronicle from the last `within` seasons (default 1: the world tick that just ran), involving `at` if given. The card cites that event as its cause. |
 | `cast` | `{ k: 'cast', role: 'friend', field: 'opinion', op: '>=', v: 50 }` | the NPC in the role has this `opinion` of the player, is `alive`, or `knowsSecret`. |
+| `atWar` | `{ k: 'atWar', fac: 'patron' }` | the faction is attacker or defender in any war (not a revolt). `fac` is a faction id, `'patron'` or `'patronEnemy'` (see *Act 3: orders*). False for nobody. |
 | `all` / `any` | `{ k: 'any', of: [c1, c2] }` | all / at least one of `of` hold. |
 | `not` | `{ k: 'not', c: { k: 'flag', flag: 'a1.sons_refused' } }` | `c` doesn't hold. |
 
@@ -159,6 +160,7 @@ Every effect kind, with an example:
 | `stat` | `{ k: 'stat', stat: 'might', d: 1 }` | changes a player stat, kept in 1..10. |
 | `player` | `{ k: 'player', field: 'health', d: -15 }` | changes a player meter, kept in 0..100. Health or morale at 0, or exposure at 100, ends the game once the scene is over. |
 | `flag` | `{ k: 'flag', flag: 'a1.beat2', v: true }` | sets a story flag to a boolean, number or string. |
+| `bump` | `{ k: 'bump', flag: 'a3.sons_trust', d: 1, min: 0, max: 3 }` | adds `d` to a numeric flag (unset counts as 0), kept in `min..max`. The lint counts every value from `min` to `max` as set. |
 | `loc` | `{ k: 'loc', loc: 'here', field: 'unrest', d: 5 }` | changes a location's `unrest`, `oppression` or `resentment`, kept in 0..100, and writes it to the chronicle. |
 | `rep` | `{ k: 'rep', fac: 'fac_sons', d: 10 }` | changes the player's reputation with a faction, kept in -100..100. |
 | `opinion` | `{ k: 'opinion', role: 'friend', d: -20 }` | changes the role's opinion of the player, kept in -100..100. |
@@ -173,10 +175,47 @@ Every effect kind, with an example:
 | `carve` | `{ k: 'carve', presentAs: 'gold' }` | the Carving: the player now presents as this Color. |
 | `enrol` | `{ k: 'enrol' }` | Act 2 arrival; see *The Institute*. |
 | `sort` | `{ k: 'sort', house: 'drawn' }` | the first trial sorts the class; see *The Institute*. |
+| `force` | `{ k: 'force', fac: 'patron', field: 'reserve', d: 10 }` | changes a faction's `reserve` or `wealth` (kept at 0 or more) or `power` (0..100), and writes it to the chronicle. See *Act 3: orders*. |
+| `garrison` | `{ k: 'garrison', loc: 'here', d: -5 }` | changes a place's garrison (kept at 0 or more), and writes it to the chronicle. |
+| `war` | `{ k: 'war', op: 'start', attacker: 'patron', defender: 'patronEnemy', target: 'contested' }` | starts a war the world then fights; `{ k: 'war', op: 'end', between: ['patron', 'fac_bellona'] }` makes peace. See *Act 3: orders*. |
 | `end` | `{ k: 'end', status: 'dead', text: 'The mine takes you.' }` | ends the game: `won`, `dead`, `exposed`, `broken` or `quiet` (the player turns away from the fight and lives out their life: an ending, not a defeat). |
 
 `kill.cause` is the rest of the sentence after the NPC's name, with no name and no capital: `'was crushed in the
 cave-in'` gives "Kieran was crushed in the cave-in." A final full stop is added if missing.
+
+## Act 3: orders (`src/sim/events/command.ts`)
+
+In Act 3 the player's orders land in the living world. The effects `force`, `garrison` and `war` and the condition
+`atWar` name a faction as a **FacRef**: a faction id, or
+
+- `'patron'`: the faction in the flag `a3.patron` (`PATRON_FLAG`). The oath card sets it: a house's id, `'fac_sovereign'`
+  for the fleet opening, or `'sons'` when Ares took the player back (which resolves to nobody);
+- `'patronEnemy'`: the patron's opponent in its oldest war (lowest conflict id), or nobody if it is at peace.
+
+A FacRef that resolves to nobody, or to a fallen faction, makes the effect do nothing and the condition false, so a
+card can always be written against the patron whatever the seed did.
+
+Each effect writes a line to the chronicle caused by the card ("House Augustus's reserve grew by your order."), so the
+viewer can trace what the world does next back to the player's order. `war` start opens an ordinary conflict
+(`war_declared`): the world tick fights it, and ends it, like any other. Its `target` is a place id the defender holds,
+or `'contested'`: the defender's place with the lowest garrison (ties by id). It does nothing if the defender holds no
+such place, or the two are the same or already at war. `war` end makes peace in every war between the two (a `peace`
+event each, and their relation warms by `PEACE_RELATION_GAIN`).
+
+```ts
+{
+  label: 'Send the lancers against them',
+  requires: [{ k: 'atWar', fac: 'patron' }],
+  effects: [
+    { k: 'force', fac: 'patronEnemy', field: 'reserve', d: -10 },
+    { k: 'player', field: 'command', d: 5 },
+  ],
+},
+{
+  label: 'Carry the truce yourself',
+  effects: [{ k: 'war', op: 'end', between: ['patron', 'patronEnemy'] }],
+},
+```
 
 ## Rolls
 
@@ -239,6 +278,22 @@ What `sort` leaves behind, for casting and conditions:
 So "a housemate" is `{ tags: ['housemate'] }` and "the leader of another house" is
 `{ tags: ['house-leader'], notTags: ['housemate'] }`. To name a house in text, branch on the `a2.house` flag.
 
+## The Court (Act 3)
+
+Act 2's Placement sets `a2.placed` (a great house's FacId, `'fleet'` or `'sons'`) and runs `setAct 3`. The Act 3 spine
+(`src/content/events/act3/spine.ts`) leaves behind, for later cards:
+
+| Tag or flag | What it is |
+|---|---|
+| flag `a3.patron` | Who the player serves: the house's FacId, `'fac_sovereign'` for the fleet (or a house that fell before the oath), `'sons'` for the Sons. The FacRef `'patron'` reads it; `'sons'` is no faction, so Sons cards name their factions outright. |
+| flag `a3.sons_trust` | The Sons' trust, a ladder of rungs 0..3 set at the oath (2 serving a Gold, 3 serving Ares). |
+| flags `a3.beat1`..`a3.beat4` | The spine's progress, as in Acts 1 and 2. |
+| `a3-patron`, `a3-lieutenant`, `a3-rival`, `a3-friend` | Who swore you in, your first lieutenant, and your rival and friend at court. |
+
+Choices move the ladder with `bump`: `RUNG.down` (orders that hurt the lowColors, or betray Ares) and `RUNG.up` in
+spine.ts are `{ k: 'bump', flag: 'a3.sons_trust', d: -1 / 1, min: 0, max: 3 }`. A choice that needs the Sons' trust reads the rung: `{ k: 'flag', flag:
+'a3.sons_trust', op: '>=', v: 2 }`.
+
 ## unique, cooldown, weight, weightMods
 
 - Spine beats: `unique: true`. Gate them with `turn` and the previous beat's flag.
@@ -265,7 +320,9 @@ Errors:
 - every template mistake (unknown variable or field, a role not in `cast`, an optional role in text, a lone brace);
 - a role used in an `opinion`, `npcTag`, `kill` or `reveal` effect or a `cast` condition that isn't in `cast`;
 - a roll with no pass and no fail effects, or a `dc` that isn't a whole number from 2 to 20;
-- a location or faction id the world doesn't have (`loc`, `move`, `rep`, `faction`, `happened.at`, a role's `faction`);
+- a location or faction id the world doesn't have (`loc`, `move`, `rep`, `faction`, `happened.at`, a role's `faction`,
+  `atWar`, `force`, `garrison`, `war`);
+- a `war` start whose attacker and defender are written the same (`'patron'` against `'patron'` included);
 - a `sort` with no `enrol` in an event of the same act (or `'any'`);
 - a choice tagged `'redInstinct'` with no `player exposure` effect with `d` above 0 (roll branches count);
 - a `trigger: 'confrontation'` card with no choice that can lower exposure or `end` the game;
@@ -276,7 +333,11 @@ Warnings:
 
 - a flag set but never read, or read but never set;
 - a cast tag that no NPC has and no `npcTag` effect adds;
-- an `act` that isn't 1, 2, 3 or `'any'`.
+- an `act` that isn't 1, 2, 3 or `'any'`;
+- `'patron'` or `'patronEnemy'` in an event whose act isn't 3;
+- a `flag` effect that sets `a3.patron` to something other than a known faction id or `'sons'`.
+
+The engine reads `a3.patron` itself, so setting it never warns as "never read".
 
 The checks are `lintEvents` in `src/sim/events/lint.ts`.
 
