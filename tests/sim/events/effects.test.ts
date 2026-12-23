@@ -266,6 +266,26 @@ describe('move and carve', () => {
     expect(player(run(s, [{ k: 'move', to: 'loc_luna' }]).next).location).toBe('loc_luna');
   });
 
+  it('move remembers the place left, frozen as it was, with the season and its He-3 ledger', () => {
+    const from = player(s).location;
+    const before = s.world.locations[from];
+    const { next } = run(s, [{ k: 'move', to: 'loc_luna' }]);
+    expect(player(next).left).toEqual([{ turn: s.turn, place: before, ledger: s.world.ledger }]);
+  });
+
+  it('moving back to a remembered place forgets it; leaving again refreshes it', () => {
+    const from = player(s).location;
+    const there = run(s, [{ k: 'move', to: 'loc_luna' }]).next;
+    const back = run(there, [{ k: 'move', to: from }]).next;
+    expect(player(back).left?.map((l) => l.place.id)).toEqual(['loc_luna']);
+    const away = run(back, [{ k: 'move', to: 'loc_luna' }]).next;
+    expect(player(away).left?.map((l) => l.place.id)).toEqual([from]);
+  });
+
+  it('a move to where the player already is remembers nothing', () => {
+    expect(player(run(s, [{ k: 'move', to: player(s).location }]).next).left ?? []).toEqual([]);
+  });
+
   it('carve sets the presented Color', () => {
     const { next } = run(s, [{ k: 'carve', presentAs: 'gold' }]);
     expect(player(next).presentedColor).toBe('gold');

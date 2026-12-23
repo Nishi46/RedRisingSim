@@ -26,6 +26,7 @@ import { requirePlayer, resolveLoc } from './conditions';
 import type { Effect, EventContext } from './dsl';
 import { enrol, sortClass } from './institute';
 import { render } from './template';
+import { travel } from './travel';
 
 /** What applying a choice's effects produced, beyond the state itself. */
 export interface Resolution {
@@ -112,7 +113,7 @@ function applyOne(draft: GameState, e: Effect, ctx: EventContext, out: Resolutio
       return;
     case 'move': {
       const p = requirePlayer(draft, "effect 'move'");
-      p.location = location(draft, e.to, ctx).id;
+      travel(draft, p, location(draft, e.to, ctx).id);
       return;
     }
     case 'roll': {

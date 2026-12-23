@@ -383,6 +383,18 @@ export interface Player {
   location: LocId;
   /** -100..100 per faction; a faction with no entry counts as 0. */
   reputation: Partial<Record<FacId, number>>;
+  /**
+   * Places the player has left, each as it was that season (oldest first), for the World tab's "Where you've been".
+   * Optional so saves from before ticket 5.6 load unchanged: missing means nowhere yet.
+   */
+  left?: LeftPlace[];
+}
+
+/** A place as the player left it: a copy of the location and that season's He-3 ledger. */
+export interface LeftPlace {
+  turn: number;
+  place: Location;
+  ledger: SeasonLedger;
 }
 
 /**

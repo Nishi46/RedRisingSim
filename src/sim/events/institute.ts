@@ -30,6 +30,7 @@ import { TRAITS, type EntityId, type GameState, type Npc, type NpcId } from '../
 import { getNpc, sortedIds } from '../world/helpers';
 import { requirePlayer } from './conditions';
 import type { EventContext } from './dsl';
+import { travel } from './travel';
 
 /** The seed's own draws for the Institute, independent of the season they happen in. */
 const instituteRng = (state: Pick<GameState, 'seed'>, subkey: string): Rng =>
@@ -75,7 +76,7 @@ export function enrol(draft: GameState, ctx: EventContext): void {
   const player = requirePlayer(draft, "effect 'enrol'");
   let changed = false;
   if (player.location !== INSTITUTE_LOCATION) {
-    player.location = INSTITUTE_LOCATION;
+    travel(draft, player, INSTITUTE_LOCATION);
     changed = true;
   }
   const cohort = livingCohort(draft);

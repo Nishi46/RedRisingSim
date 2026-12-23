@@ -438,3 +438,28 @@ describe('runSummary (the end screen, ticket 5.5)', () => {
     expect(runSummary(placed).lost.map((p) => p.npc.name)).toEqual(['Tobin']);
   });
 });
+
+describe('visibleWorld: where you have been (ticket 5.6)', () => {
+  it('lists each place left, as it was when the player left, newest first, never the place they are in', () => {
+    const s = fixture((d) => {
+      const lykos = loc(d, 'loc_lykos');
+      const frozen = { ...lykos, unrest: 70, oppression: 12, garrison: 5 };
+      pl(d).left = [
+        { turn: 3, place: { ...loc(d, 'loc_olympia') }, ledger: d.world.ledger },
+        { turn: 7, place: frozen, ledger: { ...d.world.ledger, shipped: 40, quota: 100, shortfall: 60 } },
+      ];
+      pl(d).location = 'loc_luna';
+    });
+    const been = visibleWorld(s).been;
+    expect(been.map((b) => b.location.id)).toEqual(['loc_lykos', 'loc_olympia']);
+    expect(been[0]).toMatchObject({ asOfTurn: 7, unrest: 70, oppression: 12, garrison: 5 });
+    expect(been[0]?.he3).toEqual({ shipped: 40, quota: 100, short: true });
+    // A place left moves out of the rumours (game.md § World: Lykos moves to Where you've been).
+    expect(visibleWorld(s).rumours.map((r) => r.location.id)).not.toContain('loc_lykos');
+    expect(visibleWorld(s).rumours.map((r) => r.location.id)).not.toContain('loc_luna');
+  });
+
+  it('a game that never left has nowhere it has been', () => {
+    expect(visibleWorld(fixture()).been).toEqual([]);
+  });
+});

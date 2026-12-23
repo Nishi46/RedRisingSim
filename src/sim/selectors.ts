@@ -41,6 +41,7 @@ import type {
   Npc,
   NpcId,
   Player,
+  SeasonLedger,
   StatKey,
   WorldEvent,
   WorldEventType,
@@ -126,10 +127,7 @@ export interface RumourRow {
 
 export interface VisibleWorld {
   here: HereView;
-  /**
-   * Places the player has been but left, frozen as of when they left. Needs state the engine doesn't keep yet, so it is
-   * always [] until Act 2 is built (Phase 5); the UI renders the section only when it is non-empty.
-   */
+  /** Places the player has been but left, frozen as of when they left, newest first (the player's `left`). */
   been: (HereView & { asOfTurn: number })[];
   /** Every other place, sorted by location id. */
   rumours: RumourRow[];
@@ -348,8 +346,7 @@ export function playerView(state: GameState): PlayerView {
 
 // ---- World (fog of war) ----
 
-function hereView(state: GameState, loc: Location): HereView {
-  const ledger = state.world.ledger;
+function hereView(state: GameState, loc: Location, ledger: SeasonLedger = state.world.ledger): HereView {
   return {
     location: { id: loc.id, name: loc.name },
     controller: controllerRef(state, loc.controller),
@@ -365,15 +362,16 @@ function hereView(state: GameState, loc: Location): HereView {
 }
 
 /**
- * What the player knows of the world: exact numbers where they are, rumour words everywhere else. `been` is always []:
- * freezing a place as the player left it needs state the engine doesn't keep yet (Phase 5).
+ * What the player knows of the world: exact numbers where they are, the same frozen as of the season they left for
+ * places they've been (which leave the rumours), and rumour words everywhere else.
  */
 export function visibleWorld(state: GameState): VisibleWorld {
   const p = requirePlayer(state, 'visibleWorld');
   const here = state.world.locations[p.location];
   if (!here) throw new Error(`visibleWorld: the player is at unknown location ${p.location}`);
+  const leftIds = new Set((p.left ?? []).map((l) => l.place.id));
   const rumours = sortedIds(state.world.locations)
-    .filter((id) => id !== p.location)
+    .filter((id) => id !== p.location && !leftIds.has(id))
     .flatMap((id): RumourRow[] => {
       const loc = state.world.locations[id];
       return loc
@@ -386,7 +384,11 @@ export function visibleWorld(state: GameState): VisibleWorld {
           ]
         : [];
     });
-  return { here: hereView(state, here), been: [], rumours };
+  const been = (p.left ?? [])
+    .filter((l) => l.place.id !== p.location)
+    .map((l) => ({ ...hereView(state, l.place, l.ledger), asOfTurn: l.turn }))
+    .reverse();
+  return { here: hereView(state, here), been, rumours };
 }
 
 // ---- Houses ----
