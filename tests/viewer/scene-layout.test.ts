@@ -127,6 +127,26 @@ describe('standards', () => {
     expect(layout.standards.fac_bellona?.alive).toBe(false);
   });
 
+  it('a house that falls landless keeps the place it lost last, so its lowered standard stays where it stood', () => {
+    const conquered = fixtureState((d) => {
+      const f = d.world.factions.fac_bellona;
+      if (f) f.alive = false;
+      const olympia = d.world.locations.loc_olympia;
+      if (olympia) olympia.controller = 'fac_augustus';
+      const phobos = d.world.locations.loc_phobos;
+      if (phobos) phobos.controller = 'fac_augustus';
+      d.chronicle = [
+        // Bellona lost Olympia first, then Phobos, by conquest; then it fell with nothing left to escheat.
+        ev(1, 1, 'control_change', ['fac_augustus', 'fac_bellona', 'loc_olympia'], [], { tags: ['conquest'] }),
+        ev(2, 3, 'control_change', ['fac_augustus', 'fac_bellona', 'loc_phobos'], [], { tags: ['conquest'] }),
+        ev(3, 3, 'house_fall', ['fac_bellona'], [2]),
+      ];
+    });
+    expect(seatOf(conquered, 'fac_bellona')).toBe('loc_phobos');
+    // Over Phobos, where it last stood, not over Mars where landless houses go.
+    expect(standardBody(conquered, 'fac_bellona')).toBe('phobos');
+  });
+
   it('stands the Sons off Mars at the fixed western-limb offset, outside the arc', () => {
     const sons = buildLayout(crisis).standards.fac_sons;
     expect(sons?.pos).toEqual([

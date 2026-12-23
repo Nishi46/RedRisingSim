@@ -149,7 +149,20 @@ function holdings(state: GameState, id: FacId): LocId[] {
   for (const e of state.chronicle)
     if (e.type === 'control_change' && e.tags.includes('escheat') && e.refs[1] === id)
       for (const r of e.refs) if (r.startsWith('loc_')) lost.add(r as LocId);
-  return [...lost];
+  if (lost.size > 0) return [...lost];
+  // Fallen landless (its last place taken by conquest or grant, nothing left to escheat): where it lost land last,
+  // so the lowered standard stays where the house last stood instead of drifting off to Mars. refs[1] is the loser.
+  let lastTurn = -1;
+  const last = new Set<LocId>();
+  for (const e of state.chronicle) {
+    if (e.type !== 'control_change' || e.refs[1] !== id) continue;
+    if (e.turn > lastTurn) {
+      lastTurn = e.turn;
+      last.clear();
+    }
+    if (e.turn === lastTurn) for (const r of e.refs) if (r.startsWith('loc_')) last.add(r as LocId);
+  }
+  return [...last];
 }
 
 const populationOf = (state: GameState, id: LocId): number =>
