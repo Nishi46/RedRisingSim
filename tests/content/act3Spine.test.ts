@@ -1,7 +1,7 @@
-// The Act 3 spine, beats 1–4 (ticket 6.2, docs/ACT3_STORY.md): a real seed-42 game played from Lykos through the
-// Institute into the Court and on to the placeholder end, each of the three openings (a house, the fleet, the Sons),
-// every beat's fallback when the world has killed the people it names, and the Sons' trust ladder. The world effects
-// of orders (force, garrison, war) are ticket 6.1's and are not tested here.
+// The Act 3 spine (tickets 6.2, 6.3; docs/ACT3_STORY.md): a real seed-42 game played from Lykos through the Institute
+// into the Court and on to the Strike, each of the three openings (a house, the fleet, the Sons), every beat's
+// fallback when the world has killed the people it names, the Sons' trust ladder, the price, the discovery, the Act 3
+// confrontation and every ending of the Strike. The world effects themselves (force, garrison, war) are ticket 6.1's.
 
 import { produce } from 'immer';
 import { describe, expect, it } from 'vitest';
@@ -10,7 +10,13 @@ import { act2Ambient } from '../../src/content/events/act2/ambient';
 import {
   act3Spine,
   BEAT_FROM,
+  ENDING_FLAG,
+  knifeDc,
   PATRON_FLAG,
+  PRICE_OBEYED,
+  PRICE_REFUSED,
+  STRIKE,
+  strikeDc,
   TRUST_FLAG,
   TRUST_MAX,
   TRUST_START,
@@ -27,11 +33,11 @@ import {
   type NpcId,
   type PendingView,
 } from '../../src/sim';
+import { CONFRONT_EXPOSURE } from '../../src/sim/constants';
 import { seasonsIntoAct } from '../../src/sim/events/conditions';
 
-// Every card, Act 2's ambient pool included: Act 3 has no pool of its own yet (ticket 6.4), so the seasons between its
-// beats only pass, and passing costs exposure. The pool's Bearing and Cunning cards are how the player arrives in Act 3
-// with exposure to spare.
+// Every card, the ambient pools included: the pools' Bearing and Cunning cards are how the player arrives in Act 3 with
+// exposure to spare.
 const reg = buildRegistry(events);
 /** Without Act 2's pool, as the Act 2 spine test plays: the spine's own route. */
 const spineReg = buildRegistry(events.filter((e) => !act2Ambient.includes(e)));
@@ -69,7 +75,15 @@ const SCRIPT: readonly RegExp[] = [
   /^Lead the assault/,
   /^Forge the insult/,
   /^Drill them/,
-  /^Look back/,
+  /^Hang the dead/,
+  /^Space an empty suit/,
+  /^Have the feast moved/,
+  /^Lose it in a drawer/,
+  /^Let .* vouch/,
+  /^Call on/,
+  /^Stand on your rank/,
+  /^Open the gates/,
+  /^Turn your soldiers/,
 ];
 
 function scripted(view: PendingView): number {
@@ -157,35 +171,42 @@ const choose = (s: GameState, re: RegExp): GameState => {
 };
 
 describe('the Act 3 spine, played', () => {
-  it('seed 42: a scripted game goes from Lykos through the Institute into Act 3, to the placeholder end', () => {
+  it('seed 42: a scripted game goes from Lykos through the Institute into Act 3, to an ending of the Strike', () => {
     const { state, shown } = run42;
     const placement = shown.findIndex((s) => s.event.startsWith('a2.spine.07_placement'));
     expect(placement).toBeGreaterThan(0);
     expect(shown[placement + 1]?.act).toBe(3);
     expect(state.act).toBe(3);
-    expect(state.status).toBe('won');
-    expect(state.lastResult?.event).toBe('a3.spine.continued');
-    expect(state.lastResult?.endText).toMatch(/continues/);
+    expect(state.status).not.toBe('playing');
+    expect(state.lastResult?.event).toMatch(/^a3\.spine\.07_strike/);
+    expect(['rising', 'gold', 'fallen']).toContain(state.flags[ENDING_FLAG]);
     expect(state.flags[PATRON_FLAG]).toBeDefined();
   });
 
-  it('fires the four beats in order, each at or after its season of the act, then the placeholder', () => {
-    const a3 = run42.shown.filter((s) => s.event.startsWith('a3.spine.'));
-    const order = a3.map((s) =>
-      s.event === 'a3.spine.continued' ? 5 : Number(/^a3\.spine\.0(\d)/.exec(s.event)?.[1]),
-    );
-    expect(order).toEqual([1, 2, 3, 4, 5]);
-    const from = [BEAT_FROM.oath, BEAT_FROM.command, BEAT_FROM.court, BEAT_FROM.war, BEAT_FROM.continued];
+  it('fires the seven beats in order, each at or after its season of the act', () => {
+    const a3 = run42.shown.filter((s) => /^a3\.spine\.0\d/.test(s.event));
+    const order = a3.map((s) => Number(/^a3\.spine\.0(\d)/.exec(s.event)?.[1]));
+    expect(order).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    const from = [
+      BEAT_FROM.oath,
+      BEAT_FROM.command,
+      BEAT_FROM.court,
+      BEAT_FROM.war,
+      BEAT_FROM.price,
+      BEAT_FROM.discovery,
+      BEAT_FROM.strike,
+    ];
     a3.forEach((s, i) => {
       expect(s.act).toBe(3);
       expect(s.intoAct).toBeGreaterThanOrEqual(from[i] ?? 0);
     });
   });
 
-  it('starts counting Act 3 at the Placement, and lasts until the placeholder', () => {
+  it('starts counting Act 3 at the Placement, and lasts 10 to 14 seasons', () => {
     const last = run42.shown.at(-1);
-    expect(last?.event).toBe('a3.spine.continued');
-    expect(last?.intoAct).toBeLessThanOrEqual(BEAT_FROM.continued + 4);
+    expect(last?.event).toMatch(/^a3\.spine\.07_strike/);
+    expect(last?.intoAct).toBeGreaterThanOrEqual(10);
+    expect(last?.intoAct).toBeLessThanOrEqual(14);
   });
 
   it.each([1, 2, 3, 7, 11, 42])('seed %i: Act 3 never stalls, and the game always ends', (seed) => {
@@ -193,7 +214,9 @@ describe('the Act 3 spine, played', () => {
     expect(state.status).not.toBe('playing');
     if (state.act === 3) {
       expect(shown.some((s) => s.event.startsWith('a3.spine.01_oath'))).toBe(true);
-      if (state.status === 'won') expect(state.lastResult?.event).toBe('a3.spine.continued');
+      // Act 3 ends only at the Strike, by exposure, or by health or morale.
+      if (state.status === 'won') expect(state.lastResult?.event).toMatch(/^a3\.spine\.07_strike/);
+      if (state.lastResult?.event.startsWith('a3.spine.07_strike')) expect(state.flags[ENDING_FLAG]).toBeDefined();
     }
   });
 
@@ -437,7 +460,7 @@ describe('beat 4: a war you are sent to', () => {
     expect(slip?.requires).toContainEqual({ k: 'flag', flag: TRUST_FLAG, op: '>=', v: 2 });
   });
 
-  it('beat 4 sets its flag and the act goes on to the placeholder', () => {
+  it('beat 4 sets its flag and the act goes on', () => {
     const s = redrawn(4, patron('fac_augustus'));
     const after = choose(s, /^Counsel raids/);
     expect(after.flags['a3.beat4']).toBe(true);
@@ -445,10 +468,321 @@ describe('beat 4: a war you are sent to', () => {
   });
 });
 
+/** Every stat at v: 20 passes every roll in the spine, 0 fails every dc above 10. */
+const stats =
+  (v: number) =>
+  (d: GameState): void => {
+    if (d.player) d.player.stats = { might: v, cunning: v, bearing: v, lore: v };
+  };
+const both =
+  (...fs: ((d: GameState) => void)[]) =>
+  (d: GameState): void => {
+    for (const f of fs) f(d);
+  };
+const lykosOf = (s: GameState) => s.world.locations.loc_lykos;
+
+describe('beat 5: the price', () => {
+  it.each([
+    ['sons', 'a_sons'],
+    ['fac_augustus', 'b_augustus'],
+    ['fac_bellona', 'c_bellona'],
+    ['fac_telemanus', 'd_telemanus'],
+    ['fac_julii', 'e_julii'],
+    ['fac_sovereign', 'f_fleet'],
+  ])('a patron (%s) asks its own price', (who, id) => {
+    expect(redraw(5, patron(who, who === 'sons' ? TRUST_START.sons : TRUST_START.gold))).toBe(
+      `a3.spine.05_price_${id}`,
+    );
+  });
+
+  it('a fallen patron leaves the Board’s quota', () => {
+    expect(
+      redraw(5, (d) => {
+        patron('fac_julii')(d);
+        const f = d.world.factions.fac_julii;
+        if (f) f.alive = false;
+      }),
+    ).toBe('a3.spine.05_price_z_board');
+  });
+
+  it('obeying a house costs morale and a rung, wins its favour, and moves Lykos', () => {
+    const s = redrawn(5, patron('fac_augustus', 2));
+    const after = choose(s, /^Sign the order/);
+    expect(after.flags[TRUST_FLAG]).toBe(1);
+    expect(after.flags['a3.beat5']).toBe(true);
+    expect(after.player?.reputation.fac_augustus).toBe((s.player?.reputation.fac_augustus ?? 0) + PRICE_OBEYED.rep);
+    expect(after.player?.morale).toBeLessThan(s.player?.morale ?? 0);
+    // The season ticks after the card, so measure against the same season with the order refused.
+    const refused = choose(s, /^Refuse/);
+    expect(lykosOf(after)?.oppression).toBeGreaterThan(lykosOf(refused)?.oppression ?? 0);
+    expect(after.chronicle.some((e) => /hanged in the common at Lykos/.test(e.text))).toBe(true);
+  });
+
+  it('refusing a house costs reputation: a little if done well, more if not', () => {
+    const repOf = (x: GameState): number => x.player?.reputation.fac_bellona ?? 0;
+    const well = redrawn(5, both(patron('fac_bellona'), stats(20)));
+    expect(repOf(choose(well, /^Refuse/))).toBe(repOf(well) + PRICE_REFUSED.graceful);
+    const badly = redrawn(5, both(patron('fac_bellona'), stats(0)));
+    expect(repOf(choose(badly, /^Refuse/))).toBe(repOf(badly) + PRICE_REFUSED.clumsy);
+    expect(choose(well, /^Refuse/).flags[TRUST_FLAG]).toBe(TRUST_START.gold + 1);
+  });
+
+  it('the fleet’s price, obeyed, hardens the ship; its trick can fail', () => {
+    const s = redrawn(5, both(patron('fac_sovereign'), stats(0)));
+    expect(choose(s, /^Give the word/).player?.reputation.fac_sovereign).toBe(
+      (s.player?.reputation.fac_sovereign ?? 0) + PRICE_OBEYED.rep,
+    );
+    expect(choose(s, /^Space an empty suit/).player?.exposure).toBeGreaterThan(s.player?.exposure ?? 0);
+  });
+
+  it('Ares’s price: refusing it costs the Sons’ trust; letting it happen keeps it and burns the place', () => {
+    const s = redrawn(5, patron('sons', 2));
+    expect(choose(s, /^Refuse/).flags[TRUST_FLAG]).toBe(1);
+    const obeyed = choose(s, /^Let it happen/);
+    expect(obeyed.flags[TRUST_FLAG]).toBe(3);
+    expect(obeyed.player?.morale).toBeLessThan(s.player?.morale ?? 0);
+    const place = s.player?.location;
+    expect(place && obeyed.world.locations[place]?.unrest).toBeGreaterThan(
+      (place && s.world.locations[place]?.unrest) ?? 0,
+    );
+  });
+});
+
+describe('beat 6: discovery', () => {
+  /** Nobody keeps the secret any more, unless `keep` names someone. */
+  const keepers =
+    (keep: NpcId | null, tagged = 'a2-keeper') =>
+    (d: GameState): void => {
+      for (const id of Object.keys(d.npcs) as NpcId[]) {
+        const n = d.npcs[id];
+        if (n) n.knowsSecret = false;
+      }
+      if (keep === null) return;
+      const n = d.npcs[keep];
+      if (n) {
+        n.alive = true;
+        n.knowsSecret = true;
+        n.opinionOfPlayer = 80;
+        if (!n.tags.includes(tagged)) n.tags.push(tagged);
+      }
+    };
+  const rival = (d: GameState): void => {
+    killAll(d, 'a3-rival');
+    const n = d.npcs.npc_cassius;
+    if (n) {
+      n.alive = true;
+      n.tags.push('a3-rival');
+    }
+  };
+
+  it('the court rival with a keeper: four answers, one of them the keeper’s word', () => {
+    const s = redrawn(6, both(rival, keepers('npc_roque')));
+    expect(s.pending?.event).toBe('a3.spine.06_discovery_a_rival_keeper');
+    expect(s.pending?.cast.watcher).toBe('npc_cassius');
+    const after = choose(s, /vouch/);
+    expect(after.player?.exposure).toBeLessThan(s.player?.exposure ?? 0);
+    expect(after.flags['a3.beat6']).toBe(true);
+  });
+
+  it('Ares can be the keeper; else the rival alone; else a Gold of the court; else a rumour', () => {
+    const ares = (Object.keys(beatState(6).npcs) as NpcId[]).find((id) => beatState(6).npcs[id]?.tags.includes('ares'));
+    expect(ares).toBeDefined();
+    if (ares) expect(redraw(6, both(rival, keepers(ares, 'ares')))).toBe('a3.spine.06_discovery_b_rival_ares');
+    expect(redraw(6, both(rival, keepers(null)))).toBe('a3.spine.06_discovery_d_rival');
+    const noRival = (d: GameState): void => {
+      killAll(d, 'a3-rival');
+    };
+    expect(redraw(6, both(noRival, keepers(null)))).toBe('a3.spine.06_discovery_h_gold');
+    expect(
+      redraw(6, (d) => {
+        noRival(d);
+        keepers(null)(d);
+        killAll(d, 'filler');
+      }),
+    ).toBe('a3.spine.06_discovery_z_rumour');
+  });
+
+  it('a keeper who does not like you enough does not vouch', () => {
+    expect(
+      redraw(6, (d) => {
+        rival(d);
+        keepers('npc_roque')(d);
+        const n = d.npcs.npc_roque;
+        if (n) n.opinionOfPlayer = 10;
+      }),
+    ).toBe('a3.spine.06_discovery_d_rival');
+  });
+
+  it('ending it kills the watcher', () => {
+    const s = redrawn(6, both(rival, keepers(null), stats(20)));
+    expect(choose(s, /^End it/).npcs.npc_cassius?.alive).toBe(false);
+  });
+});
+
+describe('the Act 3 confrontation', () => {
+  /** Beat 6 with the player one failed bluff from the top, and a keeper (or nobody) who knows. */
+  const confronted = (mutate: (d: GameState) => void = () => undefined): GameState => {
+    const s = redrawn(6, (d) => {
+      for (const id of Object.keys(d.npcs) as NpcId[]) {
+        const n = d.npcs[id];
+        if (n) n.knowsSecret = false;
+      }
+      if (d.player) d.player.exposure = 95;
+      stats(1)(d);
+      mutate(d);
+    });
+    return choose(s, /^Bluff/);
+  };
+  const withKeeper = (d: GameState): void => {
+    const n = d.npcs.npc_roque;
+    if (n) {
+      n.alive = true;
+      n.knowsSecret = true;
+      n.opinionOfPlayer = 90;
+      n.tags.push('a2-keeper');
+    }
+  };
+
+  it('comes at exposure 100 in Act 3 instead of the end', () => {
+    const s = confronted();
+    expect(s.act).toBe(3);
+    expect(s.status).toBe('playing');
+    expect(s.player?.exposure).toBe(CONFRONT_EXPOSURE);
+    expect(s.pending?.event).toBe('a3.spine.confront_z');
+  });
+
+  it('failed, ends the game as exposed', () => {
+    const after = choose(confronted(), /^Stand on your rank/);
+    expect(after.status).toBe('exposed');
+  });
+
+  it('passed, drops exposure below the top and the act goes on', () => {
+    const s = confronted();
+    const lucky = produce(s, stats(20));
+    const after = choose(lucky, /^Name the accuser/);
+    expect(after.status).toBe('playing');
+    expect(after.player?.exposure).toBeLessThan(CONFRONT_EXPOSURE);
+  });
+
+  it('a keeper saves you once; the next time only the rolls are left', () => {
+    const s = confronted(withKeeper);
+    expect(s.pending?.event).toBe('a3.spine.confront_a_keeper');
+    const saved = choose(s, /^Call on/);
+    expect(saved.status).toBe('playing');
+    expect(saved.flags['a3.keeper_saved']).toBe(true);
+    expect(saved.player?.exposure).toBeLessThan(CONFRONT_EXPOSURE);
+    const again = confronted((d) => {
+      withKeeper(d);
+      d.flags['a3.keeper_saved'] = true;
+    });
+    expect(again.pending?.event).toBe('a3.spine.confront_z');
+  });
+});
+
+describe('beat 7: the Strike', () => {
+  /** The Strike's inputs: command, the Sons' trust rung, and a world that is ripe (Lykos in revolt-level unrest) or quiet. */
+  const at =
+    (command: number, rung: number, ripe: boolean) =>
+    (d: GameState): void => {
+      if (d.player) d.player.command = command;
+      d.flags[TRUST_FLAG] = rung;
+      const sons = d.world.factions.fac_sons;
+      if (sons) sons.alive = true;
+      d.world.lieRevealed = false;
+      d.chronicle = d.chronicle.filter((e) => e.type !== 'revolt');
+      const l = d.world.locations.loc_lykos;
+      if (l) l.unrest = ripe ? STRIKE.lykosUnrest : 0;
+    };
+  const dcOf = (s: GameState): number[] => {
+    const def = act3Spine.find((e) => e.id === s.pending?.event);
+    return (def?.choices ?? []).flatMap((c) => c.effects.flatMap((e) => (e.k === 'roll' ? [e.dc] : [])));
+  };
+
+  it.each([
+    [60, 3, true, 'high', 'sworn'],
+    [30, 1, false, 'mid', 'trusted'],
+    [0, 0, true, 'low', 'alone'],
+    [10, 2, false, 'low', 'sworn'],
+  ] as const)(
+    'command %i, trust %i, ripe %s: the %s/%s card, its dc from all three',
+    (cmd, rung, ripe, band, trust) => {
+      const s = redrawn(7, at(cmd, rung, ripe));
+      expect(s.pending?.event).toBe(`a3.spine.07_strike_${band}_${trust}_${ripe ? 'ripe' : 'quiet'}`);
+      const strikes = dcOf(s).slice(0, trust === 'alone' ? 2 : 3);
+      expect(strikes.every((dc) => dc === strikeDc(band, trust, ripe))).toBe(true);
+    },
+  );
+
+  it('more command, more trust and a ripe world all make the Strike easier', () => {
+    expect(strikeDc('high', 'sworn', true)).toBeLessThan(strikeDc('mid', 'sworn', true));
+    expect(strikeDc('mid', 'sworn', false)).toBeLessThan(strikeDc('mid', 'trusted', false));
+    expect(strikeDc('mid', 'trusted', true)).toBeLessThan(strikeDc('mid', 'trusted', false));
+    expect(strikeDc('low', 'alone', false)).toBeLessThanOrEqual(STRIKE.max);
+  });
+
+  it('with the Sons fallen, even their sworn agent strikes alone', () => {
+    expect(
+      redraw(7, (d) => {
+        at(60, 3, false)(d);
+        const sons = d.world.factions.fac_sons;
+        if (sons) sons.alive = false;
+      }),
+    ).toBe('a3.spine.07_strike_high_alone_quiet');
+  });
+
+  describe.each([/^Turn your soldiers/, /^Open the gates/, /^Broadcast the truth/])('striking: %s', (way) => {
+    it('succeeds: the rising, a win, and the world moves', () => {
+      const s = redrawn(7, both(at(0, 1, false), stats(20)));
+      const after = choose(s, way);
+      expect(after.status).toBe('won');
+      expect(after.flags[ENDING_FLAG]).toBe('rising');
+      expect(after.flags['a3.beat7']).toBe(true);
+      expect(lykosOf(after)?.unrest).toBeGreaterThan(lykosOf(s)?.unrest ?? 0);
+      expect(after.world.factions.fac_sons?.reserve).toBeGreaterThan(s.world.factions.fac_sons?.reserve ?? 0);
+    });
+
+    it('fails: death, and the reprisal falls on Lykos', () => {
+      const s = redrawn(7, both(at(0, 1, false), stats(0)));
+      const after = choose(s, way);
+      expect(after.status).toBe('dead');
+      expect(after.flags[ENDING_FLAG]).toBe('fallen');
+      expect(lykosOf(after)?.oppression).toBeGreaterThan(lykosOf(s)?.oppression ?? 0);
+    });
+  });
+
+  it('keeping your power is a Gold’s win', () => {
+    const after = choose(redrawn(7, at(30, 2, false)), /^Keep the power you built$/);
+    expect(after.status).toBe('won');
+    expect(after.flags[ENDING_FLAG]).toBe('gold');
+    expect(after.lastResult?.endText).toMatch(/Lykos/);
+  });
+
+  it('with the Sons’ trust gone, they come for you: no gates, and keeping your power is a roll', () => {
+    const s = redrawn(7, at(0, 0, false));
+    const labels = getPending(s, reg)?.choices.map((c) => c.label) ?? [];
+    expect(labels.some((l) => /^Open the gates/.test(l))).toBe(false);
+    expect(dcOf(s).at(-1)).toBe(knifeDc('low'));
+    const survived = choose(produce(s, stats(20)), /Sons’ knife/);
+    expect(survived.status).toBe('won');
+    expect(survived.flags[ENDING_FLAG]).toBe('gold');
+    const killed = choose(produce(s, stats(0)), /Sons’ knife/);
+    expect(killed.status).toBe('dead');
+    expect(killed.flags[ENDING_FLAG]).toBe('fallen');
+  });
+});
+
 describe('the cards', () => {
-  it('every Act 3 spine card is Act 3, unique, untriggered, and gated by its beat flags', () => {
-    expect(act3Spine.every((e) => e.act === 3 && e.kind === 'spine' && e.unique === true)).toBe(true);
-    expect(act3Spine.filter((e) => e.trigger !== undefined)).toEqual([]);
+  it('every Act 3 spine card is Act 3; the beats are unique, only the confrontation is triggered', () => {
+    expect(act3Spine.every((e) => e.act === 3 && e.kind === 'spine')).toBe(true);
+    const triggered = act3Spine.filter((e) => e.trigger !== undefined);
+    expect(triggered.map((e) => e.id).every((id) => id.startsWith('a3.spine.confront_'))).toBe(true);
+    expect(triggered.every((e) => e.trigger === 'confrontation')).toBe(true);
+    expect(act3Spine.filter((e) => e.trigger === undefined).every((e) => e.unique === true)).toBe(true);
+    expect(act3Spine.some((e) => e.id === 'a3.spine.continued')).toBe(false);
+  });
+
+  it('Act 2’s confrontation is Act 2 only, so it can never come in Act 3', () => {
+    expect(events.find((e) => e.id === 'a2.spine.06_confrontation')?.act).toBe(2);
   });
 
   it('every Red-instinct choice raises exposure', () => {

@@ -1,10 +1,10 @@
-import { PATRON_FLAG } from '../../../sim/constants';
+import { CONFRONT_EXPOSURE, CONFRONT_RESET, KEEPER_SAFE_OPINION, PATRON_FLAG } from '../../../sim/constants';
 import type { CastRole, ChoiceDef, Condition, Effect, EventDef, FacRef } from '../../../sim/events/dsl';
 import type { FacId, FlagValue, LocId } from '../../../sim/types';
 
-// The Act 3 spine, beats 1–4 (docs/ACT3_STORY.md, "Spine"): Oath → First command → The court → A war you're sent to,
-// then a placeholder end until beats 5–7 are written (ticket 6.3). Each beat sets the next one's flag and waits for a
-// minimum number of seasons since Act 3 began (`actTurn`; Act 2's Placement runs setAct 3 and starts the count).
+// The Act 3 spine (docs/ACT3_STORY.md, "Spine"): Oath → First command → The court → A war you're sent to → The price
+// → Discovery → The Strike, plus the confrontation exposure 100 brings. Each beat sets the next one's flag and waits
+// for a minimum number of seasons since Act 3 began (`actTurn`; Act 2's Placement runs setAct 3 and starts the count).
 //
 // One spine, three openings (decision 1A). Beat 1 has a version for each way Act 2 ended (the flag a2.placed: a great
 // house's FacId, 'fleet' or 'sons') and records the patron in PATRON_FLAG: the house's FacId, 'fac_sovereign' for the
@@ -21,10 +21,22 @@ import type { FacId, FlagValue, LocId } from '../../../sim/types';
 //   pairing, then a rival alone, a friend alone, and an empty feast. They are tagged 'a3-rival' / 'a3-friend'.
 // - beat 4: the Sons set two houses at war; else your patron's own war (atWar patron: push it, burn it, sabotage it, end
 //   it); else your patron starts one against an old enemy; else (a fallen patron) a quiet front.
+// - beat 5: the price. The Sons: Ares asks you to let servants die with the Golds. A house: hang the strike leaders at
+//   Lykos. The fleet: space a Red deckhand. Else (a fallen patron) the Board's quota. Refusing a Gold costs `rep` with
+//   the patron; obeying costs morale and a rung, and moves the world (Lykos, or here).
+// - beat 6: discovery. The court rival ('a3-rival'), else a generated Gold, has a file; with a keeper (an 'a2-keeper',
+//   Ares or the Act 2 friend who knows the secret and has opinion ≥ KEEPER_SAFE_OPINION) a fourth choice lets them
+//   vouch. Then the rival or Gold alone, then a rumour with no one.
+// - the confrontation (trigger 'confrontation', not drawn): a keeper variant per keeper kind while a3.keeper_saved is
+//   unset, then the rolls alone. Passing leaves exposure at CONFRONT_RESET; failing ends the game 'exposed'.
+// - beat 7: the Strike, one card per command band × trust band × world (see STRIKE below for the dc). Three ways to
+//   strike (Might, Cunning, Bearing; the gates need the Sons), or keep your power; with the Sons' trust gone, keeping
+//   it means the Sons' knife (a Might roll). Every ending sets ENDING_FLAG before its `end`.
 //
 // Sons' trust is a ladder, not a meter: the flag TRUST_FLAG holds a rung 0..TRUST_MAX, set at the Oath and moved by
 // 'bump' effects (`RUNG.down` for orders that hurt lowColors, `RUNG.up` for ones that serve the Sons).
-// Flags: a3.beat1..a3.beat4, a3.patron (PATRON_FLAG), a3.sons_trust (TRUST_FLAG). NPC tags added: 'a3-patron',
+// Flags: a3.beat1..a3.beat7, a3.patron (PATRON_FLAG), a3.sons_trust (TRUST_FLAG), a3.keeper_saved (the keeper's one
+// rescue at the confrontation), a3.ending (ENDING_FLAG: 'rising', 'gold' or 'fallen'). NPC tags added: 'a3-patron',
 // 'a3-lieutenant', 'a3-rival', 'a3-friend'.
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -37,16 +49,17 @@ export const TRUST_MAX = 3;
 export const TRUST_START = { gold: 2, sons: 3 } as const;
 
 /**
- * The first season since Act 3 began that each beat can fire (actTurn: 0 is the Placement's own season). Close
- * together for now: Act 3 has no ambient pool yet (ticket 6.4), so the seasons between beats only pass, and every
- * season of passing costs exposure.
+ * The first season since Act 3 began that each beat can fire (actTurn: 0 is the Placement's own season). The Strike
+ * at 12 makes the act about 12–13 seasons (docs/ACT3_STORY.md: 10–14); the ambient pool fills the seasons between.
  */
 export const BEAT_FROM = {
   oath: 1,
   command: 2,
-  court: 3,
-  war: 5,
-  continued: 6,
+  court: 4,
+  war: 6,
+  price: 8,
+  discovery: 10,
+  strike: 12,
 } as const;
 
 // Small builders
@@ -957,33 +970,796 @@ const quietFront: EventDef = {
 const war4: EventDef[] = [...rungs((r) => [sonsWar(r), patronWar(r)]), ...startWars, quietFront];
 
 // ---------------------------------------------------------------------------------------------------------------
-// Placeholder: the story goes on in beats 5–7 (ticket 6.3); until then the act ends here.
+// Beat 5: The price (the Society asks what a Red can't give; Ares asks a price of his own)
 
-const continued: EventDef = {
-  id: 'a3.spine.continued',
-  act: 3,
-  kind: 'spine',
-  unique: true,
-  conditions: [flag('a3.beat4'), fromSeason(BEAT_FROM.continued)],
-  title: 'To be continued',
+const priced = set('a3.beat5');
+const priceGate = gate('a3.beat4', 'a3.beat5', BEAT_FROM.price);
+const PRICE_BASE = { act: 3, kind: 'spine', unique: true, title: 'The price' } as const;
+const lykos = (field: 'unrest' | 'oppression' | 'resentment', d: number): Effect => ({
+  k: 'loc',
+  loc: 'loc_lykos',
+  field,
+  d,
+});
+const here = (field: 'unrest' | 'oppression' | 'resentment', d: number): Effect => ({
+  k: 'loc',
+  loc: 'here',
+  field,
+  d,
+});
+const rep = (fac: FacId, d: number): Effect => ({ k: 'rep', fac, d });
+
+/** What refusing the patron's price costs in reputation with them: a clean refusal, and a clumsy one. */
+export const PRICE_REFUSED = { graceful: -5, clumsy: -15 } as const;
+/** What obeying it is worth in reputation, and costs in morale. */
+export const PRICE_OBEYED = { rep: 10, morale: -20 } as const;
+
+/** A Gold patron's price, with the four answers every Gold version offers. */
+interface Price {
+  fac: FacId;
+  /** The card's text after the opening line. */
+  text: string;
+  /** The order, in the obey label: 'Give the order, and watch the ropes'. */
+  obey: string;
+  obeyText: string;
+  /** Where obeying moves the world, and its chronicle line. */
+  obeyWorld: Effect[];
+  obeyLine: string;
+  refuse: string;
+  trick: string;
+  trickPass: string;
+  trickFail: string;
+  warn: string;
+  warnText: string;
+}
+
+const goldPriceChoices = (r: Rung, p: Price): ChoiceDef[] => [
+  {
+    label: p.obey,
+    effects: [
+      priced,
+      r.down,
+      rep(p.fac, PRICE_OBEYED.rep),
+      morale(PRICE_OBEYED.morale),
+      command(5),
+      ...p.obeyWorld,
+      story(p.obeyLine, 'world'),
+    ],
+    resultText: p.obeyText,
+  },
+  {
+    label: p.refuse,
+    effects: [
+      priced,
+      r.up,
+      {
+        k: 'roll',
+        stat: 'bearing',
+        dc: 11,
+        pass: [rep(p.fac, PRICE_REFUSED.graceful)],
+        fail: [rep(p.fac, PRICE_REFUSED.clumsy), exposure(5)],
+        passText:
+          'You refuse the way a Gold refuses a dish: bored, faintly insulted. Your patron is displeased, and finds ' +
+          'someone else. Nobody wonders why.',
+        failText:
+          'You refuse too hotly, like someone who cares what happens to them. Your patron notes it. So does the room.',
+      },
+    ],
+  },
+  {
+    label: p.trick,
+    effects: [
+      priced,
+      {
+        k: 'roll',
+        stat: 'cunning',
+        dc: 12,
+        pass: [lykos('unrest', -5), morale(-5), exposure(5)],
+        fail: [rep(p.fac, PRICE_REFUSED.clumsy), exposure(15)],
+        passText: p.trickPass,
+        failText: p.trickFail,
+      },
+    ],
+  },
+  {
+    label: p.warn,
+    tags: ['redInstinct'],
+    effects: [priced, r.up, exposure(12), morale(10), rep(p.fac, -10), lykos('unrest', 10)],
+    resultText: p.warnText,
+  },
+];
+
+const housePrice = (h: House): Price => ({
+  fac: h.fac,
   text:
-    'You have an oath, a command, a place at the high table and a war behind you. Somewhere a Red of Lykos is still ' +
-    'inside the Gold, keeping count. What you do with all of it is the rest of the story, and it is not written yet.',
+    `${h.name}’s helium comes up through Lykos, and Lykos has stopped digging. The order comes sealed: ` +
+    'the strike leaders are to hang in the township common, where the whole shift can see, and the officer who ' +
+    'signs it is to be you. Somebody wants to know what their new Peerless is made of.',
+  obey: 'Sign the order, and watch the ropes',
+  obeyText:
+    'You watch, because a Gold who looks away is a Gold who is noticed. You know two of the faces. You will know ' +
+    'them for the rest of your life.',
+  obeyWorld: [lykos('oppression', 15), lykos('unrest', -15), lykos('resentment', 15)],
+  obeyLine: 'Strike leaders were hanged in the common at Lykos, on the order of {player.name}.',
+  refuse: 'Refuse: a Peerless is not a hangman',
+  trick: 'Hang the dead instead: the last cave-in’s, hooded',
+  trickPass:
+    'Hoods, a dawn hanging, a crowd kept well back. The Grays never look under a hood. The leaders are carried out ' +
+    'of Lykos in ore carts, alive, and your patron hears that the common was full of ropes.',
+  trickFail:
+    'A Gray sergeant lifts a hood to spit at the face under it, and finds a man a month dead. The story reaches ' +
+    'your patron before you do.',
+  warn: 'Send word down the shafts to run before the order comes',
+  warnText:
+    'You send it in the old hand-signs, through a Red porter, and pray he is who you think he is. When the Grays ' +
+    'come for the leaders, the bunks are cold.',
+});
+
+const fleetPrice: Price = {
+  fac: 'fac_sovereign',
+  text:
+    'A Red boy from the lower decks has been caught with a Sons’ sigil scratched inside his locker. He is from a ' +
+    'Martian mine, like you, and he is fifteen. The legate wants him put out of the airlock in front of the crew, ' +
+    'and wants you to give the word.',
+  obey: 'Give the word, and watch the airlock',
+  obeyText:
+    'The crew watches you, and you watch the boy, because that is what an officer does. It is quick. It is ' +
+    'nowhere near quick enough.',
+  obeyWorld: [here('oppression', 10), lykos('resentment', 10)],
+  obeyLine: 'A Red deckhand was put out of an airlock in the Sovereign’s fleet, on the word of {player.name}.',
+  refuse: 'Refuse: an officer of the fleet is not an executioner',
+  trick: 'Space an empty suit, and ship the boy out as cargo',
+  trickPass:
+    'An empty suit tumbles into the dark, and the crew cheers it. The boy goes down to Mars in a crate of ' +
+    'machine parts, with a name that is not his.',
+  trickFail:
+    'The suit tumbles away too light, and an Obsidian on the deck sees it spin. The boy is found in the crate by ' +
+    'nightfall, and the legate asks who packed it.',
+  warn: 'Speak to him once, in the mine tongue, before the end',
+  warnText:
+    'Two words, in the accent of the deep shafts. The boy’s eyes go wide. Whatever happens to him now, he knows ' +
+    'one of you made it to the top. Behind you, someone heard an accent no Gold should have.',
+};
+
+const goldPrices = (r: Rung): EventDef[] => [
+  ...HOUSES.map((h, i): EventDef => {
+    const p = housePrice(h);
+    return {
+      ...PRICE_BASE,
+      id: `a3.spine.05_price_${String.fromCharCode('b'.charCodeAt(0) + i)}_${h.fac.replace('fac_', '')}`,
+      conditions: [
+        ...priceGate,
+        flagIs(PATRON_FLAG, h.fac),
+        { k: 'faction', fac: h.fac, field: 'alive', op: '==', v: true },
+      ],
+      text: p.text,
+      choices: goldPriceChoices(r, p),
+    };
+  }),
+  {
+    ...PRICE_BASE,
+    id: 'a3.spine.05_price_f_fleet',
+    conditions: [
+      ...priceGate,
+      flagIs(PATRON_FLAG, 'fac_sovereign'),
+      { k: 'faction', fac: 'fac_sovereign', field: 'alive', op: '==', v: true },
+    ],
+    text: fleetPrice.text,
+    choices: goldPriceChoices(r, fleetPrice),
+  },
+];
+
+/** Ares's price: not to do harm, but to let it happen. Refusing the Sons costs their trust, the Sons' reputation. */
+const sonsPrice = (r: Rung): EventDef => ({
+  ...PRICE_BASE,
+  id: 'a3.spine.05_price_a_sons',
+  cast: { ares: optional({ tags: ['ares'] }) },
+  conditions: [...priceGate, isSons],
+  text:
+    'The Sons have a bomb under the floor of a Gold feast in {here.name}, and the order from Ares is the hardest ' +
+    'yet: do nothing. The Pinks and Browns who serve the feast will be in the hall when it goes. If they are sent ' +
+    'home, the Golds will smell it. The cause needs the Golds dead more than it needs the servants alive.',
   choices: [
     {
-      label: 'Look back at how far you have come',
+      label: 'Let it happen',
       effects: [
-        { k: 'end', status: 'won', text: 'Your story continues in Act 3’s next chapter, still to be written.' },
+        priced,
+        r.up,
+        morale(-25),
+        command(5),
+        here('unrest', 15),
+        force('fac_sons', 'power', 5),
+        opinion('ares', 10),
+        story('A bomb tore through a Gold feast at {here.name}. The servants died with the guests.', 'world'),
+      ],
+      resultText:
+        'You are three streets away when it goes. You count the servants you saw carrying the wine in. You do not ' +
+        'stop counting for a long time.',
+    },
+    {
+      label: 'Refuse: you did not climb this high to kill Reds',
+      effects: [priced, r.down, rep('fac_sons', -10), morale(5), opinion('ares', -10)],
+      resultText:
+        'The bomb is pulled from under the floor, and the feast goes on with its laughter. The cell does not argue ' +
+        'with you. It stops telling you things.',
+    },
+    {
+      label: 'Have the feast moved an hour, after the servants are dismissed',
+      effects: [
+        priced,
+        {
+          k: 'roll',
+          stat: 'cunning',
+          dc: 12,
+          pass: [here('unrest', 10), morale(-5)],
+          fail: [r.down, exposure(10)],
+          passText:
+            'A word to a steward about a lucky hour, and the toasts start late. The servants are home when the floor ' +
+            'goes up. Ares sends no message, which means he knows what you did.',
+          failText:
+            'The steward will not move the hour, and asks why a guest cares. The bomb is pulled. Two people now ' +
+            'wonder about you, and one of them is Ares.',
+        },
       ],
     },
     {
-      label: 'Look ahead at what is coming',
+      label: 'Find the Pink who serves the high table, and send her home sick',
+      tags: ['redInstinct'],
+      effects: [priced, exposure(12), morale(10), here('unrest', 15)],
+      resultText:
+        'One. You save one, a girl with a cough she did not have before you spoke to her. A Gold asked after a ' +
+        'servant’s health tonight, and somebody saw it.',
+    },
+  ],
+});
+
+/** Whoever you serve is gone, or the throne has nothing to ask: the Board of Quality Control asks instead. */
+const boardPrice = (r: Rung): EventDef => ({
+  ...PRICE_BASE,
+  id: 'a3.spine.05_price_z_board',
+  conditions: priceGate,
+  text:
+    'A Copper from the Board of Quality Control brings a document to sign: a higher quota for Lykos, and the ' +
+    'rations cut to pay for it. It needs a Gold’s seal. Yours will do. The Copper does not care whose.',
+  choices: [
+    {
+      label: 'Sign it',
+      effects: [priced, r.down, morale(-15), lykos('unrest', 10), lykos('resentment', 10)],
+      resultText: 'Your seal is very clean on the page. Somewhere far below, a ration line gets shorter.',
+    },
+    {
+      label: 'Lose it in a drawer for a year',
       effects: [
-        { k: 'end', status: 'won', text: 'Your story continues in Act 3’s next chapter, still to be written.' },
+        priced,
+        {
+          k: 'roll',
+          stat: 'cunning',
+          dc: 10,
+          pass: [r.up],
+          fail: [exposure(10), command(-5)],
+          passText: 'The Board has ten thousand documents. Yours is never asked for again.',
+          failText: 'The Copper comes back in a month, with a superior, and a question about your drawers.',
+        },
+      ],
+    },
+    {
+      label: 'Tear it up in front of the Copper',
+      tags: ['redInstinct'],
+      effects: [priced, r.up, exposure(10), morale(10)],
+      resultText: 'The Copper picks up the pieces very carefully, one by one, and writes something down.',
+    },
+  ],
+});
+
+const price5: EventDef[] = rungs((r) => [sonsPrice(r), ...goldPrices(r), boardPrice(r)]);
+
+// ---------------------------------------------------------------------------------------------------------------
+// Beat 6: Discovery (the rival closes in with proof; a keeper may vouch for you)
+
+const discovered = set('a3.beat6');
+const discoveryGate = gate('a3.beat5', 'a3.beat6', BEAT_FROM.discovery);
+const DISCOVERY_BASE = { act: 3, kind: 'spine', unique: true, title: 'The file' } as const;
+/** Who closes in: the court rival, else a Gold of the court with a grudge and good eyes. */
+const WATCHERS: readonly { key: string; role: CastRole; who: string }[] = [
+  { key: 'rival', role: { tags: ['a3-rival'] }, who: 'Your rival {watcher.name}' },
+  {
+    key: 'gold',
+    role: { color: ['gold'], tags: ['filler'], notTags: ['born'] },
+    who: '{watcher.name}, a Gold of the court with a grudge',
+  },
+];
+
+/**
+ * Who has kept your secret and would speak for you: someone who learned it at the Institute ('a2-keeper'), Ares, or
+ * the Act 2 friend, if they know it and like you well enough to keep it (KEEPER_SAFE_OPINION).
+ */
+const KEEPERS: readonly { key: string; tag: string }[] = [
+  { key: 'keeper', tag: 'a2-keeper' },
+  { key: 'ares', tag: 'ares' },
+  { key: 'friend', tag: 'a2-friend' },
+];
+const keeperRole = (t: string): CastRole => ({ tags: [t], opinion: [KEEPER_SAFE_OPINION, 100] });
+const keeperKnows: Condition = { k: 'cast', role: 'keeper', field: 'knowsSecret', op: '==', v: true };
+
+const PROOF3 =
+  'a sealed file: your Institute record beside a Carver’s ledger page, a mine registry from Lykos, and a face that ' +
+  'is almost yours';
+
+const discoveryChoices = (keeper: boolean): ChoiceDef[] => {
+  const out: ChoiceDef[] = [
+    {
+      label: 'Bluff: laugh it off as a lowColor fairy tale',
+      effects: [
+        discovered,
+        {
+          k: 'roll',
+          stat: 'bearing',
+          dc: 12,
+          pass: [exposure(-15), opinion('watcher', -10)],
+          fail: [exposure(15)],
+          passText:
+            'You read the file aloud to the room in a bored voice, and by the third page they are laughing at ' +
+            '{watcher.firstName}, who has been fooled by a forger with a grudge.',
+          failText: 'Your laugh is a moment late. {watcher.firstName} closes the file and smiles. That is worse.',
+        },
+      ],
+    },
+    {
+      label: 'Turn it: make the file look like a forgery',
+      effects: [
+        discovered,
+        {
+          k: 'roll',
+          stat: 'cunning',
+          dc: 12,
+          pass: [exposure(-15), opinion('watcher', -20)],
+          fail: [exposure(15)],
+          passText:
+            'A wrong date here, a seal from the wrong year there: you find the flaws you put in yourself, and the ' +
+            'court decides {watcher.firstName} paid a great deal for a fake.',
+          failText: 'The flaws you point to are not flaws. The registry clerk is very sure of her dates.',
+        },
+      ],
+    },
+    {
+      label: 'End it, before the file reaches anyone else',
+      effects: [
+        discovered,
+        {
+          k: 'roll',
+          stat: 'might',
+          dc: 13,
+          pass: [
+            { k: 'kill', role: 'watcher', cause: 'was found at the foot of a stair, the file burned in the grate' },
+            exposure(-10),
+            morale(-15),
+          ],
+          fail: [health(-30), exposure(20)],
+          passText:
+            'It is done in a stairwell, with no one to see. The file burns. You sit beside the grate until it is ash, ' +
+            'and a while after.',
+          failText:
+            '{watcher.firstName} fights like a Peerless, because that is what they are. You get away with a wound. ' +
+            'The file gets away too.',
+        },
+      ],
+    },
+  ];
+  if (keeper) {
+    out.push({
+      label: 'Let {keeper.firstName} vouch for you',
+      effects: [discovered, exposure(-20), opinion('keeper', -10), opinion('watcher', -10)],
+      resultText:
+        '{keeper.firstName} looks at the file, then at {watcher.firstName}, and says it is a lie, in a voice nobody ' +
+        'has ever doubted. It holds. It costs {keeper.firstName} something to say it. You both know what.',
+    });
+  }
+  return out;
+};
+
+const discoveryCards: EventDef[] = [];
+for (const [w, watcher] of WATCHERS.entries()) {
+  for (const [k, keeper] of [...KEEPERS, null].entries()) {
+    const letter = String.fromCharCode('a'.charCodeAt(0) + w * (KEEPERS.length + 1) + k);
+    discoveryCards.push({
+      ...DISCOVERY_BASE,
+      id: `a3.spine.06_discovery_${letter}_${watcher.key}${keeper ? `_${keeper.key}` : ''}`,
+      cast: keeper ? { watcher: watcher.role, keeper: keeperRole(keeper.tag) } : { watcher: watcher.role },
+      conditions: keeper ? [...discoveryGate, keeperKnows] : discoveryGate,
+      text:
+        `${watcher.who} has ${PROOF3}. "I have not shown it to anyone," says {watcher.firstName}. "Yet."` +
+        (keeper ? ' Across the room, {keeper.name} has seen the file too.' : ''),
+      choices: discoveryChoices(keeper !== null),
+    });
+  }
+}
+discoveryCards.push({
+  ...DISCOVERY_BASE,
+  id: 'a3.spine.06_discovery_z_rumour',
+  conditions: discoveryGate,
+  text:
+    'Somebody at court has bought a file with your face in it. You never learn who. You only see the doors that ' +
+    'close a little sooner, and hear the talk that stops when you come in.',
+  choices: [
+    {
+      label: 'Buy the file back through a Silver',
+      effects: [
+        discovered,
+        {
+          k: 'roll',
+          stat: 'cunning',
+          dc: 10,
+          pass: [exposure(-10)],
+          fail: [exposure(10)],
+          passText: 'It costs a fortune, and arrives in a plain box. You burn it unread.',
+          failText: 'The Silver takes your money, and sells the file twice more.',
+        },
+      ],
+    },
+    {
+      label: 'Outlast it',
+      effects: [
+        discovered,
+        {
+          k: 'roll',
+          stat: 'bearing',
+          dc: 10,
+          pass: [],
+          fail: [exposure(10)],
+          passText: 'You give the court nothing new to look at, and it finds something else to look at.',
+          failText: 'The court has a long memory and nothing better to do.',
+        },
       ],
     },
   ],
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// The Act 3 confrontation: exposure 100 brings it instead of the end (src/sim/events/exposure.ts). A keeper can save
+// you once (a3.keeper_saved); otherwise it is the rolls, and failing them ends the game as 'exposed'.
+
+const confrontReset = exposure(CONFRONT_RESET - CONFRONT_EXPOSURE);
+const exposedEnd = (text: string): Effect => ({ k: 'end', status: 'exposed', text });
+const CONFRONT_BASE = {
+  act: 3,
+  kind: 'spine',
+  trigger: 'confrontation',
+  title: 'The accusation',
+  text:
+    'You are summoned before your patron’s court with the doors shut behind you. Someone has laid it all out: the ' +
+    'file, the slang, the mercies, the scar under your hair. Nobody draws a blade yet. They ask you to explain, and ' +
+    'they are listening for an accent.',
+} as const;
+
+const confrontRolls: ChoiceDef[] = [
+  {
+    label: 'Stand on your rank, and dare them',
+    effects: [
+      {
+        k: 'roll',
+        stat: 'bearing',
+        dc: 12,
+        pass: [confrontReset, story('{player.name} was accused before the court, and stared the accusers down.')],
+        fail: [
+          exposedEnd(
+            'You are very good, and it is not enough. Someone says a word in the mine tongue, and you answer it ' +
+              'before you can stop yourself. The court is quiet for a long time. Then it is not.',
+          ),
+        ],
+        passText:
+          'You ask which of them would like to put a Peerless’s honour to the blade. Nobody would. The accusation ' +
+          'dies in the silence.',
+      },
+    ],
+  },
+  {
+    label: 'Name the accuser’s motive, and the accuser’s debts',
+    effects: [
+      {
+        k: 'roll',
+        stat: 'cunning',
+        dc: 12,
+        pass: [confrontReset, story('{player.name} was accused before the court, and turned it on the accuser.')],
+        fail: [
+          exposedEnd(
+            'They have the Carver’s ledger and the mine registry and a witness from Lykos. The Society takes back the ' +
+              'face it never meant to give you, and writes you out of every record it keeps.',
+          ),
+        ],
+        passText:
+          'By the end of the hour the court is asking who paid for the file, and why. It is not asking about you.',
+      },
+    ],
+  },
+];
+
+const confrontCards: EventDef[] = [
+  ...KEEPERS.map((k, i): EventDef => ({
+    ...CONFRONT_BASE,
+    id: `a3.spine.confront_${String.fromCharCode('a'.charCodeAt(0) + i)}_${k.key}`,
+    cast: { keeper: keeperRole(k.tag) },
+    conditions: [keeperKnows, notFlag('a3.keeper_saved')],
+    text: `${CONFRONT_BASE.text} At the side of the hall, {keeper.name} catches your eye.`,
+    choices: [
+      ...confrontRolls,
+      {
+        label: 'Call on {keeper.firstName}, who has kept your secret',
+        effects: [
+          confrontReset,
+          set('a3.keeper_saved'),
+          opinion('keeper', -15),
+          morale(-10),
+          story('{player.name} was accused before the court, and {keeper.name} swore the charge was a lie.'),
+        ],
+        resultText:
+          '{keeper.firstName} steps forward and swears on their own name that the charge is a lie. It is the ' +
+          'kind of name that ends arguments. Afterwards, alone, {keeper.firstName} says: "Not again. I cannot ' +
+          'spend it twice."',
+      },
+    ],
+  })),
+  { ...CONFRONT_BASE, id: 'a3.spine.confront_z', choices: confrontRolls },
+];
+
+// ---------------------------------------------------------------------------------------------------------------
+// Beat 7: The Strike (decision 2A: turn what you command against the Society, or keep the power you built)
+//
+// The Strike is a roll, and its dc is STRIKE.base less a bonus from each of three things: the command meter's band,
+// the Sons' trust (and whether the Sons still stand), and the world (a revolt in the last STRIKE.ripeWithin seasons,
+// Lykos at STRIKE.lykosUnrest unrest or more, or the Lie broadcast). The DSL has no arithmetic, so there is one card
+// per combination (3 × 3 × 2), each with its dc worked out here.
+
+/** a3.ending: what Act 3 came to. 'fallen' is a Strike (or the Sons' knife) that failed. */
+export const ENDING_FLAG = 'a3.ending';
+export type Ending = 'rising' | 'gold' | 'fallen';
+
+export const STRIKE = {
+  base: 15,
+  min: 6,
+  max: 15,
+  /** Command bands, lowest first: from this much command, this much off the dc. */
+  command: [
+    { key: 'low', from: 0, bonus: 0 },
+    { key: 'mid', from: 25, bonus: 2 },
+    { key: 'high', from: 50, bonus: 4 },
+  ],
+  /** The Sons' trust: rung 0 (or the Sons fallen) makes the Strike harder; they rise with a trusted Strike. */
+  trust: [
+    { key: 'alone', bonus: -1 },
+    { key: 'trusted', bonus: 1 },
+    { key: 'sworn', bonus: 2 },
+  ],
+  ripe: 2,
+  ripeWithin: 8,
+  lykosUnrest: 60,
+  /** The Sons' knife, when you keep your power with their trust gone: this less the command bonus. */
+  knife: 13,
+} as const;
+
+export type CommandBand = (typeof STRIKE.command)[number]['key'];
+export type TrustBand = (typeof STRIKE.trust)[number]['key'];
+
+export function strikeDc(cmd: CommandBand, trust: TrustBand, ripe: boolean): number {
+  const c = STRIKE.command.find((b) => b.key === cmd)?.bonus ?? 0;
+  const t = STRIKE.trust.find((b) => b.key === trust)?.bonus ?? 0;
+  return Math.min(STRIKE.max, Math.max(STRIKE.min, STRIKE.base - c - t - (ripe ? STRIKE.ripe : 0)));
+}
+
+export function knifeDc(cmd: CommandBand): number {
+  return STRIKE.knife - (STRIKE.command.find((b) => b.key === cmd)?.bonus ?? 0);
+}
+
+const struck = set('a3.beat7');
+const strikeGate = [...gate('a3.beat6', 'a3.beat7', BEAT_FROM.strike), notFlag(ENDING_FLAG)];
+const ending = (v: Ending): Effect => set(ENDING_FLAG, v);
+const STRIKE_BASE = { act: 3, kind: 'spine', unique: true, title: 'The Strike' } as const;
+
+const commandIn = (cmd: CommandBand): Condition => {
+  const i = STRIKE.command.findIndex((b) => b.key === cmd);
+  const from: Condition = { k: 'player', field: 'command', op: '>=', v: STRIKE.command[i]?.from ?? 0 };
+  const next = STRIKE.command[i + 1];
+  return next ? { k: 'all', of: [from, { k: 'player', field: 'command', op: '<', v: next.from }] } : from;
 };
+const sonsStand: Condition = { k: 'faction', fac: 'fac_sons', field: 'alive', op: '==', v: true };
+const rungIs = (op: '==' | '>=', v: number): Condition => ({ k: 'flag', flag: TRUST_FLAG, op, v });
+const TRUST_IN: Record<'trusted' | 'sworn', Condition> = {
+  trusted: { k: 'all', of: [rungIs('==', 1), sonsStand] },
+  sworn: { k: 'all', of: [rungIs('>=', 2), sonsStand] },
+};
+const trustIn = (t: TrustBand): Condition =>
+  t === 'alone' ? { k: 'not', c: { k: 'any', of: [TRUST_IN.trusted, TRUST_IN.sworn] } } : TRUST_IN[t];
+const RIPE: Condition = {
+  k: 'any',
+  of: [
+    { k: 'happened', type: 'revolt', within: STRIKE.ripeWithin },
+    { k: 'loc', loc: 'loc_lykos', field: 'unrest', op: '>=', v: STRIKE.lykosUnrest },
+    { k: 'world', field: 'lieRevealed', v: true },
+  ],
+};
+
+/** What a Strike that works does to the world: the mines rise, the patron's forces break, the Sons grow. */
+const ROSE: Effect[] = [
+  lykos('unrest', 25),
+  here('unrest', 20),
+  force('patron', 'reserve', -10),
+  force('patron', 'power', -10),
+  force('fac_sons', 'reserve', 10),
+  force('fac_sons', 'power', 10),
+];
+/** What a Strike that fails costs: the reprisal falls on Lykos, and the Sons lose the fighters who rose with you. */
+const CRUSHED: Effect[] = [lykos('oppression', 15), lykos('resentment', 10), force('fac_sons', 'reserve', -5)];
+
+interface Way {
+  label: string;
+  stat: 'might' | 'cunning' | 'bearing';
+  /** Only with the Sons' trust: they have to come when you open the gates. */
+  needsSons: boolean;
+  extra: Effect[];
+  line: string;
+  passText: string;
+  failLine: string;
+  failEnd: string;
+}
+
+const WAYS: readonly Way[] = [
+  {
+    label: 'Turn your soldiers on your masters',
+    stat: 'might',
+    needsSons: false,
+    extra: [opinion('lieutenant', 20), { k: 'garrison', loc: 'here', d: -10 }],
+    line: '{player.name} turned the soldiers under their command on their own masters at {here.name}.',
+    passText:
+      'You tell them the truth on the parade ground, all of it, the scar and the mine and the name. There is a ' +
+      'silence long enough to die in. Then the first of them steps forward, and the rest follow.',
+    failLine: '{player.name} tried to turn their soldiers on their masters at {here.name}, and was cut down.',
+    failEnd:
+      'Half of them follow you. Half is not enough. You die in a courtyard of polished stone, a long way from the ' +
+      'dark you were born in, and the reprisals reach Lykos before the season ends.',
+  },
+  {
+    label: 'Open the gates to the Sons',
+    stat: 'cunning',
+    needsSons: true,
+    extra: [{ k: 'garrison', loc: 'here', d: -15 }, opinion('ares', 15)],
+    line: '{player.name} opened the gates of {here.name} to the Sons of Ares.',
+    passText:
+      'The right codes at the right hour, the watch sent the wrong way, the gates opening on their own. The Sons ' +
+      'pour in out of the night, and by morning the colours on the walls are not Gold.',
+    failLine: '{player.name} tried to open {here.name} to the Sons of Ares, and the gates held.',
+    failEnd:
+      'A Gray at the gatehouse checks the codes twice. The gates stay shut, the Sons die in the open ground before ' +
+      'them, and you are hanged from the wall above, in the face they gave you.',
+  },
+  {
+    label: 'Broadcast the truth from your patron’s own towers',
+    stat: 'bearing',
+    needsSons: false,
+    extra: [lykos('resentment', -10), { k: 'loc', loc: 'loc_yorkton', field: 'unrest', d: 15 }],
+    line: '{player.name} broadcast to every mine on Mars that a Red had become a Peerless.',
+    passText:
+      'You take off nothing. You stand in front of the cameras in your Gold face and tell every mine on Mars that ' +
+      'you were born in one. Below, in Lykos, they stop the drills to listen. They do not start them again.',
+    failLine: '{player.name} tried to broadcast the truth to the mines, and was silenced mid-sentence.',
+    failEnd:
+      'They cut the feed after the first sentence. Nobody below hears it. The Society says you died in an accident, ' +
+      'and in Lykos nobody ever learns that one of theirs reached the top.',
+  },
+];
+
+const strikeChoice = (w: Way, dc: number): ChoiceDef => ({
+  label: w.label,
+  effects: [
+    struck,
+    {
+      k: 'roll',
+      stat: w.stat,
+      dc,
+      pass: [
+        ending('rising'),
+        ...ROSE,
+        ...w.extra,
+        story(w.line, 'world'),
+        {
+          k: 'end',
+          status: 'won',
+          text:
+            'The rising starts with you and does not stop. Lykos is the first mine to stop digging, and not the ' +
+            'last. You will not live to see where it ends. You lived to see it start.',
+        },
+      ],
+      fail: [ending('fallen'), ...CRUSHED, story(w.failLine, 'world'), { k: 'end', status: 'dead', text: w.failEnd }],
+      passText: w.passText,
+    },
+  ],
+});
+
+const keepPower: ChoiceDef = {
+  label: 'Keep the power you built',
+  effects: [
+    struck,
+    ending('gold'),
+    force('patron', 'power', 5),
+    story('{player.name} chose to stay what the Society had made of them.'),
+    {
+      k: 'end',
+      status: 'won',
+      text:
+        'You keep your rank, your ships and your face. You do good where a Gold can, quietly, and it is never ' +
+        'enough. Some nights you dream of the dark under Lykos, and wake in silk, and cannot say which is the dream.',
+    },
+  ],
+};
+
+const knifeChoice = (cmd: CommandBand): ChoiceDef => ({
+  label: 'Keep the power you built, and wait for the Sons’ knife',
+  effects: [
+    struck,
+    {
+      k: 'roll',
+      stat: 'might',
+      dc: knifeDc(cmd),
+      pass: [
+        ending('gold'),
+        force('fac_sons', 'reserve', -5),
+        story('Sons of Ares came for {player.name} in the night, and did not leave.', 'world'),
+        {
+          k: 'end',
+          status: 'won',
+          text:
+            'They come for you in the night, Reds with your old accent, and your guards kill them all. You keep ' +
+            'your rank and your face. You do not keep the names of the dead. You never asked them.',
+        },
+      ],
+      fail: [
+        ending('fallen'),
+        story('{player.name} was killed in the night by the Sons of Ares.', 'world'),
+        {
+          k: 'end',
+          status: 'dead',
+          text:
+            'They come for you in the night, Reds with your old accent. The last thing you hear is a word in the ' +
+            'mine tongue: traitor. It is the first time in years anyone has called you by what you were.',
+        },
+      ],
+      passText: 'Steel in the dark, and then quiet.',
+    },
+  ],
+});
+
+const MUSTER: Record<CommandBand, string> = {
+  low: 'A handful of soldiers would follow you anywhere. A handful is not many.',
+  mid: 'A company would follow you into fire, and has.',
+  high: 'Ships and lancers and whole garrisons answer to your name before your patron’s.',
+};
+const CALL: Record<TrustBand, string> = {
+  alone: 'The Sons send no word. If you strike, you strike alone, and they may come for you whether you strike or not.',
+  trusted: 'Word comes from the Sons, guarded: they will rise if you do. Some of them.',
+  sworn: 'Word comes from Ares himself: the cells are armed, the mines are ready, and they are waiting on you.',
+};
+const WORLD_NOW = {
+  ripe: 'Below, the lowColors are already in the streets.',
+  quiet: 'Below, the mines are quiet. For now.',
+};
+
+const strikeCards: EventDef[] = [];
+for (const c of STRIKE.command) {
+  for (const t of STRIKE.trust) {
+    for (const ripe of [true, false]) {
+      const dc = strikeDc(c.key, t.key, ripe);
+      const ways = WAYS.filter((w) => t.key !== 'alone' || !w.needsSons).map((w) => strikeChoice(w, dc));
+      strikeCards.push({
+        ...STRIKE_BASE,
+        id: `a3.spine.07_strike_${c.key}_${t.key}_${ripe ? 'ripe' : 'quiet'}`,
+        cast: { lieutenant: LIEUTENANT, ares: optional({ tags: ['ares'] }) },
+        conditions: [...strikeGate, commandIn(c.key), trustIn(t.key), ripe ? RIPE : { k: 'not', c: RIPE }],
+        text:
+          'Everything you have built is in your hands: a rank, a command, a patron’s trust, a face. ' +
+          `${MUSTER[c.key]} ${CALL[t.key]} ${ripe ? WORLD_NOW.ripe : WORLD_NOW.quiet} What was it all for?`,
+        choices: [...ways, t.key === 'alone' ? knifeChoice(c.key) : keepPower],
+      });
+    }
+  }
+}
 
 export const act3Spine: readonly EventDef[] = [
   ...houseOaths,
@@ -993,5 +1769,8 @@ export const act3Spine: readonly EventDef[] = [
   ...command2,
   ...courtCards,
   ...war4,
-  continued,
+  ...price5,
+  ...discoveryCards,
+  ...confrontCards,
+  ...strikeCards,
 ];
