@@ -188,7 +188,7 @@ Below the heading:
 - the end text in Story body;
 - **Your story:** the player chronicle, oldest first, as a short column;
 - **Your run** (ticket 5.5, `runSummary`): each act with where it was played and its seasons; from Act 2, the house you were sorted into, exposure at the end ("64 of 100"), who knew your secret ("Fitchner au Barca, kept it · Titus, might talk"), and the known people you lost. A label/value list; below 768 px each label sits above its value;
-- **This game:** "Seed 42 · 9 choices · Winter 738", then "Replay: 1 · 1 · 1 · 1 · 1 · 1 · 1 · 1 · 2" with **Copy seed** and **Copy replay** ghost buttons. The copied replay is the comma list the CLI's `--choices` takes, and the tooltip says so;
+- **This game:** "Seed 42 · 9 choices · Winter 738", then "Replay: 1 · 1 · 1 · 1 · 1 · 1 · 1 · 1 · 2" with **Copy seed** and **Copy replay** ghost buttons. The copied replay is the whole terminal command (ticket D.4; it was the comma list before);
 - **actions:** one left-aligned row: **New game** (the only gold button), Play seed 42 again, Watch this world go on (the viewer at seed 42, Winter 738), Back to title (ghost). They wrap as a row, never as a staircase.
 
 ### Loading and crash
@@ -454,3 +454,117 @@ no colour):
 ### Responsive
 - 1440 and 1024 (drawer) and 768 (drawer): as above at the side column's width (360 px), the line wraps under the name.
 - 375 (sheet): the same, full width; the long note wraps to three or four lines and the button is 48 px tall.
+
+## Who are you? addendum (ticket D.4)
+
+A new game can now be played as **Darrow of Lykos** as well as an original Red (`docs/DARROW_STORY.md`). Three places
+change: the new-game form, the rows that name a save, and the end screen. No new colours and no new type styles.
+Prototype states: **Title: new-game form**, **Title: new-game form, Darrow**, **Title: with saves, Load open**, **End:
+Darrow, a quiet life with Eo**, **… who no longer sings**, **… without Eo**, **End: Darrow died**, **End: Darrow broke**,
+**End: Darrow was found out**, **End: Darrow, the Rising**.
+
+The You panel and the People tab need no design change: they already read the clan and the family from the state, so
+Darrow's say "Clan Lambda" and list his own people by their roles (your wife, your mother, your brother, your sister, your
+uncle, your cousin). The prototype shows a shortened list.
+
+### New-game form
+In order: Who are you?, the name, the seed, Start and Cancel.
+
+- **"Who are you?"** is a `fieldset` with a visible `legend` in the field-label style (Plex Sans 12/16 500,
+  `--text-muted`) and two native radio buttons, each inside a full-width row that is its label:
+
+  | Choice | Line under it |
+  |---|---|
+  | **An original Red of Lykos** (default) | A new face in Clan Omicron, with a family of your own. The world decides what Darrow does. |
+  | **Darrow of Lykos** | A Helldiver of Clan Lambda, married to Eo. Your choices weigh on what becomes of her. |
+
+  - The row: `--glass-raised`, a 1 px `--hairline` border, 2 px radius, 12 px padding, 8 px between rows, at least 56 px
+    tall. The radio is 20 px with `accent-color: --accent`, as the menu's checkbox. `color-scheme: dark` keeps the
+    unchosen one from being a white disc. The name is Plex Sans 13/20 500
+    `--text`; the line is 12/16 400 `--text-muted`.
+  - Hover and the chosen row: `--hairline-strong` border. The filled radio is what says "chosen", so the border is never
+    the only signal. Focus: the 2 px gold outline goes round the whole row.
+  - The default is always the original Red, also when New game is pressed after a game as Darrow. "Play seed 42 again"
+    is the button that keeps who you were.
+- **The name.** For the original Red it is as before (optional, "Your name (or leave it to the clan)"). Darrow's name is
+  fixed, so the same field turns read-only: the label becomes "Your name", the value "Darrow of Lykos" in `--text`, on
+  no fill and with no border, so it reads as a fact rather than a box to fill in. The field keeps its place and height,
+  so nothing under the pointer moves when you switch. A name already typed comes back if you switch back.
+- **The panel** never grows past the top of the window: its height is capped at what is left above its foot, and it
+  scrolls inside. In a window under 820 px tall the foot drops to 16 px from the bottom, so the form gets the height.
+
+### Saves: who you were playing
+- The name is already on every row and on Continue ("Winter 738 · Darrow of Lykos · Act I"). An original Red can be
+  given any name, "Darrow of Lykos" included, so an original's second line starts with who they are: **"an original Red ·
+  saved today 14:02"**. Darrow's rows need nothing more.
+- Continue has one line, so it reads "Winter 738 · Doran of Lykos, an original Red · autosaved today 14:31", or
+  "Winter 738 · Darrow of Lykos · autosaved today 14:31". It wraps; it is never cut.
+- A save from before this choice existed is an original Red's, and reads as one.
+- An exported file of Darrow's says so: `red-rising-seed42-darrow-winter738.rrsim.json`. Two games on one seed no longer
+  share a file name.
+
+### End screen
+Darrow gets the same endings, headings and surfaces. What changes is the subline (the existing style) where the original
+Red has none:
+
+| Ending | Heading | Darrow's subline |
+|---|---|---|
+| quiet, Eo alive | You chose a quiet life. | *With Eo beside you.* |
+| quiet, Eo alive, her song stopped | You chose a quiet life. | *With Eo beside you, and no songs.* |
+| quiet, Eo dead | You chose a quiet life. | *Without Eo.* |
+| dead | You died. | *Eo outlives you.* / *Eo went before you.* |
+| broken | You broke. | *Eo is still alive.* / *Eo was already gone.* |
+| exposed | You were found out. | *They know you for Darrow of Lykos.* |
+
+Where two are given, the first is for Eo alive. The Strike's and Placement's endings keep their own sublines,
+since those already say what happened. The original Red's sublines and run rows are
+unchanged. Sublines follow whether Eo is alive
+**at the end**, not what happened in Act 1: the world can still take her later.
+
+**Your run** gains up to two rows for Darrow, right after the acts:
+- **Eo**: what your choices did (a flag of Act 1's fourth beat), then how it ended:
+
+  | Flag | Eo at the end | The row |
+  |---|---|---|
+  | none, or `d1.eo_dead` | dead | "hanged, Winter 738", "died, Autumn 737": the word and season come from her death in the chronicle; "dead" if it has none |
+  | none (the game ended before the song) | alive | "alive at the end" |
+  | `d1.eo_lives` | alive | "escaped the gallows · alive at the end" |
+  | `d1.eo_lives` | dead | "escaped the gallows · died, Autumn 741" |
+  | `d1.eo_silenced` (wins over `d1.eo_lives`) | alive | "you stopped her song · alive at the end" |
+  | `d1.eo_silenced` | dead | "you stopped her song · died, Autumn 741" |
+
+  If the later death is itself a hanging, the first half would contradict it, so "escaped the gallows" becomes "escaped
+  the gallows once". Because she has a row of her own, she isn't repeated under **Lost**.
+- **Your own hanging**: "the Sons faked it", from `d1.hanged`, which means he was hanged *and* the Sons faked it. The
+  player learns that only on waking in the safehouse, so the row is left out when the game ended dead or broken in Act 1:
+  it never sits under a death it would contradict.
+
+**This game** says who was played, for both: "Seed 42 · as Darrow of Lykos · 13 choices · Autumn 739". An original Red's
+reads "as Doran of Lykos, an original Red".
+
+**Copy replay** now copies the whole terminal line, for either player:
+`npm run simulate -- --interactive --darrow --seed 42 --choices 1,2,1` (no `--darrow` for an original Red). Its tooltip
+is "The terminal command that replays this game". This replaces the comma list described under End screen above.
+The bare list it copied before would have replayed the wrong person. The visible replay stays the list of numbers. The
+crash banner's repro names the player the same way. **Play seed 42 again** starts the same person: Darrow, or an original
+Red with the same name.
+
+### Accessibility
+- Native radios: `Tab` reaches the group once, the arrow keys move and choose, `Enter` starts the game. When the form
+  opens, focus goes to the chosen radio, the form's first control (before, it went to the name).
+- A screen reader hears "Who are you?, An original Red of Lykos, radio button, checked, 1 of 2", then the line, which is
+  the radio's `aria-describedby`; the radio's name is only the bold text.
+- The read-only name stays in the tab order and is announced "Your name, read only, Darrow of Lykos". Its focus ring
+  is the 2 px gold outline set 4 px off the text, since it has no box. Switching doesn't
+  move focus and announces nothing extra: the radio already said who.
+- The sublines are part of the end heading, which takes focus, so they are read with it, as now.
+- Every row and control is at least 44 px tall, 48 px under 768 px.
+
+### Responsive
+- 1440, 1024 and 768: the panel keeps its 460 px width; each line under a choice wraps to two lines.
+- 375: full width less 16 px each side; the lines wrap to two or three, and the panel scrolls inside itself if the
+  window is short. No horizontal scroll.
+
+### Motion
+None added. The switch between the two choices is an instant change, apart from the 150 ms border transition the slots
+already have.

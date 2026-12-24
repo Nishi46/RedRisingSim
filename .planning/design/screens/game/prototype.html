@@ -1051,6 +1051,8 @@
         bottom: 26%;
         width: min(460px, calc(100vw - 32px));
         padding: var(--s8) var(--s6) var(--s6);
+        max-height: calc(74% - 16px);
+        overflow: auto;
       }
       .title-big {
         font: 600 32px/38px var(--cinzel);
@@ -1083,6 +1085,71 @@
         border-color: var(--accent);
         outline: none;
         box-shadow: 0 0 0 1px var(--accent);
+      }
+
+      /* Who are you? (ticket D.4) */
+      .who {
+        display: grid;
+        gap: 8px;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        min-width: 0;
+      }
+      .who legend {
+        padding: 0;
+        margin-bottom: 4px;
+        font: 500 12px/16px var(--sans);
+        color: var(--text-muted);
+      }
+      .who-row {
+        display: grid;
+        grid-template-columns: 20px 1fr;
+        gap: 2px 12px;
+        align-items: center;
+        min-height: 56px;
+        padding: var(--s3);
+        background: var(--glass-raised);
+        border: 1px solid var(--hairline);
+        border-radius: 2px;
+        cursor: pointer;
+        transition: border-color 150ms ease-out;
+      }
+      .who-row:hover,
+      .who-row:has(input:checked) {
+        border-color: var(--hairline-strong);
+      }
+      .who-row:has(input:focus-visible) {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      .who-row input {
+        width: 20px;
+        height: 20px;
+        margin: 0;
+        accent-color: var(--accent);
+        color-scheme: dark;
+        outline: none;
+      }
+      .who-name {
+        font: 500 13px/20px var(--sans);
+        color: var(--text);
+      }
+      .who-line {
+        grid-column: 2;
+        font: 400 12px/16px var(--sans);
+        color: var(--text-muted);
+      }
+      .input[readonly] {
+        padding: 0;
+        background: none;
+        border-color: transparent;
+      }
+      .input[readonly]:focus {
+        border-color: transparent;
+        box-shadow: none;
+        outline: 2px solid var(--accent);
+        outline-offset: 4px;
       }
 
       .bottombar {
@@ -1259,6 +1326,7 @@
           width: auto;
           bottom: 14%;
           padding: var(--s6) var(--s4) var(--s4);
+          max-height: calc(86% - 16px);
         }
         .title-big {
           font-size: 26px;
@@ -1279,6 +1347,12 @@
           transition: none !important;
         }
       }
+      @media (max-height: 819px) {
+        .title-panel {
+          bottom: 16px;
+          max-height: calc(100% - 32px);
+        }
+      }
     </style>
   </head>
   <body>
@@ -1288,6 +1362,8 @@
         <option value="title-first">Title: first run</option>
         <option value="title-saves">Title: with saves</option>
         <option value="title-new">Title: new-game form</option>
+        <option value="title-new-darrow">Title: new-game form, Darrow</option>
+        <option value="title-load">Title: with saves, Load open</option>
         <option value="title-import-error">Title: import error</option>
         <option value="loading">Game: loading the first card</option>
         <option value="card-laurel">Game: first card (empty chronicle)</option>
@@ -1311,6 +1387,13 @@
         <option value="end-gold">End: kept your power (Act 3 won, stayed)</option>
         <option value="end-fallen">End: died striking (Act 3)</option>
         <option value="end-knifed">End: the Sons' knife (Act 3)</option>
+        <option value="end-darrow-eo">End: Darrow, a quiet life with Eo</option>
+        <option value="end-darrow-silenced">End: Darrow, a quiet life with Eo, who no longer sings</option>
+        <option value="end-darrow-alone">End: Darrow, a quiet life without Eo</option>
+        <option value="end-darrow-dead">End: Darrow died</option>
+        <option value="end-darrow-broken">End: Darrow broke</option>
+        <option value="end-darrow-exposed">End: Darrow was found out</option>
+        <option value="end-darrow-rising">End: Darrow, the Rising</option>
         <option value="mem-people">Tabs: People with memories (one, several, a long note, the dead, none)</option>
         <option value="mem-people-open">Tabs: People with memories, one opened</option>
         <option value="mem-result">Game: result, someone will remember</option>
@@ -1403,11 +1486,11 @@
           `<div class="stat" title="${tip}"><span class="small muted">${label}</span><span class="num">${v}</span><span aria-hidden="true">${Array.from({ length: 10 }, (_, i) => `<i class="sq ${i < v ? 'on' : ''}"></i>`).join('')}</span></div>`;
         const badge = p.act2
           ? `<div><span class="pip" style="background:var(--c-gold)"></span>Gold <span class="faint">· seen by all</span></div><div class="secret"><span class="pip" style="background:var(--c-red);transform:rotate(45deg) scale(.7)"></span>born Red, a secret</div>`
-          : `<div><span class="pip" style="background:var(--c-red)"></span>Red <span class="faint">· Clan Omicron</span></div>`;
+          : `<div><span class="pip" style="background:var(--c-red)"></span>Red <span class="faint">· Clan ${p.darrow ? 'Lambda' : 'Omicron'}</span></div>`;
         return `
           <div class="eyebrow" aria-hidden="true">Sum</div>
           <h2 class="h2">You</h2>
-          <p class="name">Doran of Lykos</p>
+          <p class="name">${p.darrow ? 'Darrow' : 'Doran'} of Lykos</p>
           ${badge}
           <div class="small muted" style="margin-top:4px">at ${p.loc}${p.patron ? ` · serving ${p.patron}` : ''}</div>
           <h3 class="h3">Body and spirit</h3>
@@ -1569,6 +1652,15 @@
         ${person('Narol', 'from Lambda, talks too much', 20)}`;
       };
 
+      // Darrow's own people (ticket D.4): the same rows, from his family.
+      const sidePeopleDarrow = (eoDeath) => `
+        <div class="eyebrow" aria-hidden="true">Gens</div>
+        <h3 class="h3" style="margin-top:0">Family</h3>
+        ${person('Deanna', 'your mother', 70)}
+        ${person('Kieran', 'your brother', 65)}
+        ${person('Narol', 'your uncle', 45)}
+        ${person('Eo', 'your wife', 85, eoDeath)}`;
+
       const chronEntries = [
         [
           'Winter 738',
@@ -1638,7 +1730,9 @@
             : tab === 'houses'
               ? sideHouses()
               : tab === 'people'
-                ? sidePeople(opts.brigidDead, opts.memories)
+                ? opts.darrow
+                  ? sidePeopleDarrow(opts.eoDeath)
+                  : sidePeople(opts.brigidDead, opts.memories)
                 : sideChron(opts.emptyChron, opts.onlyYours);
         return `<div class="tablist" role="tablist" aria-label="Where you stand">${tabs
           .map(
@@ -1773,6 +1867,130 @@
         </article>`;
 
       const ends = {
+        'darrow-eo': {
+          cls: '',
+          h: 'You chose a quiet life.',
+          sub: 'With Eo beside you.',
+          text: 'You tell Narol no a second time, and he stops asking. There is a bunk, a lamp and a wife who still talks about the sky.',
+          run: [
+            ['Act I', 'Lykos · 10 seasons'],
+            ['Eo', 'escaped the gallows · alive at the end'],
+            ['Your own hanging', 'the Sons faked it'],
+          ],
+          story: [
+            ['Winter 738', 'You stood on the gallows in Eo’s place.'],
+            ['Summer 739', 'You said no to the Sons of Ares.'],
+          ],
+          line: 'Seed 42 · as Darrow of Lykos · 13 choices · Autumn 739',
+          replay: '1,2,1,1,3,1,1,3,3,1,1,3,3',
+          darrow: true,
+        },
+        'darrow-silenced': {
+          cls: '',
+          h: 'You chose a quiet life.',
+          sub: 'With Eo beside you, and no songs.',
+          text: 'You tell Narol no a second time, and he stops asking. Eo sets two bowls on the table and does not look up. You kept her alive, and she has not forgiven it.',
+          run: [
+            ['Act I', 'Lykos · 10 seasons'],
+            ['Eo', 'you stopped her song · alive at the end'],
+          ],
+          story: [
+            ['Winter 738', 'You stopped Eo before she could sing.'],
+            ['Summer 739', 'You said no to the Sons of Ares.'],
+          ],
+          line: 'Seed 42 · as Darrow of Lykos · 13 choices · Autumn 739',
+          replay: '1,2,1,1,3,1,1,3,3,1,1,3,3',
+          darrow: true,
+        },
+        'darrow-alone': {
+          cls: '',
+          h: 'You chose a quiet life.',
+          sub: 'Without Eo.',
+          text: 'You tell Narol no a second time, and he stops asking. The bunk is too wide now. You dig until you are tired enough to sleep in it.',
+          run: [
+            ['Act I', 'Lykos · 10 seasons'],
+            ['Eo', 'hanged, Winter 738'],
+            ['Lost', 'Loran'],
+          ],
+          story: [
+            ['Winter 738', 'Eo was hanged at Lykos.'],
+            ['Summer 739', 'You said no to the Sons of Ares.'],
+          ],
+          line: 'Seed 42 · as Darrow of Lykos · 13 choices · Autumn 739',
+          replay: '1,2,1,1,3,1,1,3,3,1,1,3,3',
+          darrow: true,
+        },
+        'darrow-dead': {
+          cls: 'dead',
+          h: 'You died.',
+          sub: 'Eo went before you.',
+          text: 'The gas finds the drill before you find the seam. They carry what is left up to Lambda, and Deanna closes the door.',
+          run: [
+            ['Act I', 'Lykos · 8 seasons'],
+            ['Eo', 'hanged, Winter 738'],
+          ],
+          story: [['Winter 738', 'Eo was hanged at Lykos.']],
+          line: 'Seed 42 · as Darrow of Lykos · 9 choices · Spring 739',
+          replay: '1,2,1,1,3,1,1,3,1',
+          darrow: true,
+        },
+        'darrow-broken': {
+          cls: 'dead',
+          h: 'You broke.',
+          sub: 'Eo is still alive.',
+          text: 'One morning the horn sounds and you do not get up. They call your name twice, and then they stop.',
+          run: [
+            ['Act I', 'Lykos · 9 seasons'],
+            ['Eo', 'you stopped her song · alive at the end'],
+          ],
+          story: [['Winter 738', 'You stopped Eo before she could sing.']],
+          line: 'Seed 42 · as Darrow of Lykos · 11 choices · Summer 739',
+          replay: '1,2,1,1,3,1,1,3,3,1,2',
+          darrow: true,
+        },
+        'darrow-exposed': {
+          cls: 'exposed',
+          h: 'You were found out.',
+          sub: 'They know you for Darrow of Lykos.',
+          text: 'Someone at the Institute asked where you learned to hold a blade like a miner. By evening they had the answer.',
+          run: [
+            ['Act I', 'Lykos · 11 seasons'],
+            ['Act II', 'the Institute · 6 seasons'],
+            ['Eo', 'escaped the gallows · alive at the end'],
+            ['Your own hanging', 'the Sons faked it'],
+            ['Sorted into', 'House Mars'],
+            ['Exposure at the end', '100 of 100'],
+          ],
+          story: [['Winter 738', 'You stood on the gallows in Eo’s place.']],
+          line: 'Seed 42 · as Darrow of Lykos · 24 choices · Summer 741',
+          replay: '1,2,1,1,3,1,1,3,3,1,1,3,3',
+          darrow: true,
+        },
+        'darrow-rising': {
+          cls: 'rising',
+          h: 'You rose.',
+          sub: 'The mines are burning, and the Sons have their Gold.',
+          text: 'The gates of Agea opened from the inside. By dawn the news had reached Lykos, and someone in Lambda struck the first drum.',
+          run: [
+            ['Act I', 'Lykos · 11 seasons'],
+            ['Act II', 'the Institute · 10 seasons'],
+            ['Act III', 'the Court · 12 seasons · served House Augustus'],
+            ['Eo', 'escaped the gallows · died, Autumn 741'],
+            ['Your own hanging', 'the Sons faked it'],
+            ['Sorted into', 'House Mars'],
+            ['The Strike', 'struck, and won'],
+            ['Command at the end', '64 of 100'],
+            ['Exposure at the end', '58 of 100'],
+            ['The Sons', 'trusted you fully'],
+          ],
+          story: [
+            ['Autumn 741', 'Eo died at Lykos.'],
+            ['Summer 744', 'The Strike: Agea’s gates opened from the inside.'],
+          ],
+          line: 'Seed 42 · as Darrow of Lykos · 49 choices · Summer 744',
+          replay: '1,1,1,1,1,1,1,1,3,1,1,1,1,1,1,1,1,2,1,3',
+          darrow: true,
+        },
         dead: {
           cls: 'dead',
           h: 'You died.',
@@ -1782,7 +2000,7 @@
             ['Spring 738', 'You answered Narol the way a friend of Ares would.'],
             ['Winter 738', 'Brigid was hanged at Lykos, and Doran of Lykos climbed the gallows to cut the body down.'],
           ],
-          line: 'Seed 42 · 9 choices · Winter 738',
+          line: 'Seed 42 · as Doran of Lykos, an original Red · 9 choices · Winter 738',
           replay: '1,1,1,1,1,1,1,1,2',
         },
         quiet: {
@@ -1794,7 +2012,7 @@
             ['Winter 738', 'Brigid was hanged at Lykos. The Sons of Ares marked who gave the order.'],
             ['Summer 739', 'You said no to the Sons of Ares.'],
           ],
-          line: 'Seed 42 · 13 choices · Autumn 739',
+          line: 'Seed 42 · as Doran of Lykos, an original Red · 13 choices · Autumn 739',
           replay: '1,1,1,1,1,1,1,1,3,1,1,3,3',
         },
         rising: {
@@ -1820,7 +2038,7 @@
             ['Autumn 742', 'You smuggled six strikers out of Lykos under the rope.'],
             ['Summer 744', 'The Strike: Agea’s gates opened from the inside.'],
           ],
-          line: 'Seed 42 · 49 choices · Summer 744',
+          line: 'Seed 42 · as Doran of Lykos, an original Red · 49 choices · Summer 744',
           replay: '1,1,1,1,1,1,1,1,3,1,1,1,1,1,1,1,1,2,1,3',
         },
         gold: {
@@ -1845,7 +2063,7 @@
             ['Autumn 742', 'You gave the order at Lykos, and watched.'],
             ['Summer 744', 'You did not strike.'],
           ],
-          line: 'Seed 42 · 47 choices · Summer 744',
+          line: 'Seed 42 · as Doran of Lykos, an original Red · 47 choices · Summer 744',
           replay: '1,1,1,1,1,1,1,1,3,1,1,1,1,1,1,1,1,1,1,1',
         },
         fallen: {
@@ -1864,7 +2082,7 @@
             ['The Sons', 'trusted you'],
           ],
           story: [['Summer 744', 'The Strike: the gates of Agea held.']],
-          line: 'Seed 42 · 48 choices · Summer 744',
+          line: 'Seed 42 · as Doran of Lykos, an original Red · 48 choices · Summer 744',
           replay: '1,1,1,1,1,1,1,1,3,1,1,1,1,1,1,1,1,2,1,1',
         },
         knifed: {
@@ -1883,7 +2101,7 @@
             ['The Sons', 'had given up on you'],
           ],
           story: [['Summer 744', 'You were killed in the night by the Sons of Ares.']],
-          line: 'Seed 42 · 47 choices · Summer 744',
+          line: 'Seed 42 · as Doran of Lykos, an original Red · 47 choices · Summer 744',
           replay: '1,1,1,1,1,1,1,1,3,1,1,1,1,1,1,1,1,1,1,2',
         },
         won: {
@@ -1896,7 +2114,7 @@
             ['Summer 739', 'You went with the Sons. Yorkton was the first sky you ever stood under.'],
             ['Winter 739', 'Doran of Lykos went under the Carver’s knives in Yorkton.'],
           ],
-          line: 'Seed 42 · 17 choices · Spring 740',
+          line: 'Seed 42 · as Doran of Lykos, an original Red · 17 choices · Spring 740',
           replay: '1,1,1,1,1,1,1,1,3,1,1,1,1,1,1,1,1',
         },
       };
@@ -1914,7 +2132,7 @@
             <ol class="storylist">${e.story.map(([s, t]) => `<li><span class="eyebrow">${s}</span>${t}</li>`).join('')}</ol>
             <h2 class="h3">This game</h2>
             <div class="gameline"><span class="num">${e.line}</span></div>
-            <div class="gameline"><span class="small muted">Replay:</span> <code title="Also works in the terminal: npm run simulate -- --interactive --seed 42 --choices ${e.replay}">${e.replay.split(',').join(' · ')}</code><button class="btn ghost">Copy seed</button><button class="btn ghost">Copy replay</button></div>
+            <div class="gameline"><span class="small muted">Replay:</span> <code title="The terminal command that replays this game: npm run simulate -- --interactive${e.darrow ? ' --darrow' : ''} --seed 42 --choices ${e.replay}">${e.replay.split(',').join(' · ')}</code><button class="btn ghost">Copy seed</button><button class="btn ghost">Copy replay</button></div>
             <div class="actions start">
               <button class="btn primary">New game</button>
               <button class="btn">Play seed 42 again</button>
@@ -1930,13 +2148,13 @@
           <div class="eyebrow" aria-hidden="true">Tabularium</div>
           <h2 class="h2" id="mh" tabindex="-1">Menu</h2>
           <h3 class="h3">Save</h3>
-          <button class="slot"><span class="eyebrow">Slot 1</span><span><b style="font-weight:600">Autumn 737</b> · Doran of Lykos · Act I<br><span class="small faint">saved yesterday 21:40</span></span><span class="small muted">Overwrite</span></button>
-          <button class="slot" style="border-color:var(--hairline-strong)"><span class="eyebrow">Slot 2</span><span><b style="font-weight:600">Spring 738</b> · Doran of Lykos · Act I<br><span class="small faint">saved today 14:02</span></span><span class="small muted">Overwrite</span></button>
+          <button class="slot"><span class="eyebrow">Slot 1</span><span><b style="font-weight:600">Autumn 737</b> · Doran of Lykos · Act I<br><span class="small faint">an original Red · saved yesterday 21:40</span></span><span class="small muted">Overwrite</span></button>
+          <button class="slot" style="border-color:var(--hairline-strong)"><span class="eyebrow">Slot 2</span><span><b style="font-weight:600">Spring 738</b> · Doran of Lykos · Act I<br><span class="small faint">an original Red · saved today 14:02</span></span><span class="small muted">Overwrite</span></button>
           ${err ? '' : `<div class="confirm" role="group" aria-label="Confirm overwrite"><span class="small">Overwrite slot 2 with Winter 738?</span><button class="btn primary">Yes, overwrite</button><button class="btn ghost">Keep it</button></div>`}
           <button class="slot"><span class="eyebrow">Slot 3</span><span class="muted">Empty slot</span><span class="small muted">Save here</span></button>
           ${err ? '<p class="err" role="alert">Couldn’t save: browser storage is full. <button class="link">Export instead</button>.</p>' : ''}
           <h3 class="h3">Load</h3>
-          <button class="slot"><span class="eyebrow">Auto</span><span><b style="font-weight:600">Winter 738</b> · Doran of Lykos · Act I<br><span class="small faint">autosaved today 14:31</span></span><span class="small muted">Load</span></button>
+          <button class="slot"><span class="eyebrow">Auto</span><span><b style="font-weight:600">Winter 738</b> · Doran of Lykos · Act I<br><span class="small faint">an original Red · autosaved today 14:31</span></span><span class="small muted">Load</span></button>
           <div class="small faint">Slots 1–3 load from here too.</div>
           <h3 class="h3">Settings</h3>
           <label class="small" style="display:flex;gap:8px;align-items:center;min-height:44px"><input type="checkbox" id="numkeys" ${numKeys ? 'checked' : ''} style="width:20px;height:20px;accent-color:var(--accent)" /> Number keys 1–4 choose, and Enter continues, while the card has focus</label>
@@ -1953,7 +2171,7 @@
             <div class="readout" aria-live="polite"><div class="main">${season.main}</div><div class="roman" aria-hidden="true">${season.roman}</div></div>
             <div class="top-right"><span class="autosave" title="Autosaved · ${season.main.split(' PCE')[0]}" aria-label="Autosaved · ${season.main.split(' PCE')[0]}"><span class="as-dot" aria-hidden="true"></span><span class="as-text" aria-hidden="true">autosaved · ${season.main.split(' PCE')[0]}</span></span><button class="btn ghost tabs-btn" id="tabsbtn">Tabs <span class="dot" style="display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--accent)"></span></button><button class="btn ghost" id="openmenu">☰ Menu</button></div>
           </header>
-          <div class="strip glass" id="strip" role="button" tabindex="0" aria-label="Show your full panel"><span class="pip" style="background:var(--c-${act2 ? 'gold' : 'red'})"></span><b style="font-weight:600">Doran of Lykos</b><span>Health <span class="num">${youOpts?.health ?? 60}</span></span><span>Morale <span class="num">${youOpts?.morale ?? 78}</span></span>${youOpts?.act3 ? `<span class="strip-wide">Command <span class="num">${youOpts.command}</span></span>` : ''}<span class="faint">▾</span></div>
+          <div class="strip glass" id="strip" role="button" tabindex="0" aria-label="Show your full panel"><span class="pip" style="background:var(--c-${act2 ? 'gold' : 'red'})"></span><b style="font-weight:600">${youOpts?.darrow ? 'Darrow' : 'Doran'} of Lykos</b><span>Health <span class="num">${youOpts?.health ?? 60}</span></span><span>Morale <span class="num">${youOpts?.morale ?? 78}</span></span>${youOpts?.act3 ? `<span class="strip-wide">Command <span class="num">${youOpts.command}</span></span>` : ''}<span class="faint">▾</span></div>
           <main class="cols">
             <aside class="col glass you ${mobilePane === 'you' ? 'open' : ''}" aria-label="You">${you(youOpts)}</aside>
             <section class="col cardcol" aria-label="The card" ${mobilePane === 'card' || innerWidth >= 768 ? '' : 'hidden'}>${center}</section>
@@ -1970,6 +2188,20 @@
             .join('')}</nav>
         </div>${overlay}`;
 
+      let who = 'red';
+      const whoRow = (id, name, line) =>
+        `<label class="who-row"><input type="radio" name="who" value="${id}" aria-labelledby="who-${id}" aria-describedby="who-${id}-line" ${who === id ? 'checked' : ''} /><span class="who-name" id="who-${id}">${name}</span><span class="who-line" id="who-${id}-line">${line}</span></label>`;
+      const savedRows = () =>
+        [
+          ['Slot 1', 'Autumn 737 · Doran of Lykos · Act I', 'an original Red · saved yesterday 21:40'],
+          ['Slot 2', 'Spring 742 · Darrow of Lykos · Act III', 'saved today 14:02'],
+          ['Auto', 'Winter 738 · Darrow of Lykos · Act I', 'autosaved today 14:31'],
+        ]
+          .map(
+            ([slot, line, when]) =>
+              `<button class="slot"><span class="eyebrow">${slot}</span><span><b style="font-weight:600">${line}</b><span class="small faint" style="display:block">${when}</span></span><span class="small muted">Load</span></button>`,
+          )
+          .join('');
       const title = (mode) => `
         <div class="title-screen">
           <div class="horizon" aria-hidden="true"></div>
@@ -1979,14 +2211,16 @@
             <p class="muted" style="margin:0 0 20px;font-size:15px;line-height:22px">A Red of Lykos, a mine under a green world.</p>
             ${
               mode === 'new'
-                ? `<form onsubmit="return false">
-                    <div class="field"><label for="nm">Your name (or leave it to the clan)</label><input class="input" id="nm" placeholder="Doran of Lykos" /></div>
+                ? `<form onsubmit="return false" aria-label="New game">
+                    <fieldset class="who"><legend>Who are you?</legend>${whoRow('red', 'An original Red of Lykos', 'A new face in Clan Omicron, with a family of your own. The world decides what Darrow does.')}${whoRow('darrow', 'Darrow of Lykos', 'A Helldiver of Clan Lambda, married to Eo. Your choices weigh on what becomes of her.')}</fieldset>
+                    ${who === 'darrow' ? '<div class="field"><label for="nm">Your name</label><input class="input" id="nm" value="Darrow of Lykos" readonly /></div>' : '<div class="field"><label for="nm">Your name (or leave it to the clan)</label><input class="input" id="nm" placeholder="Doran of Lykos" /></div>'}
                     <div class="field"><label for="sd">Seed</label><div style="display:flex;gap:8px"><input class="input" id="sd" value="42" inputmode="numeric" style="flex:1" /><button class="btn" type="button" aria-label="Random seed">⟳</button></div><span class="help">The same seed and the same choices tell the same story.</span></div>
                     <div class="actions" style="justify-content:flex-start"><button class="btn primary">Start</button><button class="btn ghost" type="button">Cancel</button></div>
                   </form>`
-                : mode === 'saves' || mode === 'import-error'
-                  ? `<button class="btn primary" style="width:100%;justify-content:space-between;min-height:56px">Continue <span class="small" style="font-weight:500">Winter 738 · Doran of Lykos · autosaved today 14:31</span></button>
+                : mode === 'saves' || mode === 'load' || mode === 'import-error'
+                  ? `<button class="btn primary" style="width:100%;justify-content:space-between;min-height:56px;white-space:normal;text-align:left">Continue <span class="small" style="font-weight:500">${mode === 'load' ? 'Winter 738 · Darrow of Lykos · autosaved today 14:31' : 'Winter 738 · Doran of Lykos, an original Red · autosaved today 14:31'}</span></button>
                     <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn">New game</button><button class="btn">Load</button><button class="btn">Import a save…</button></div>
+                    ${mode === 'load' ? savedRows() : ''}
                     ${mode === 'import-error' ? '<p class="err" role="alert">That file isn’t a Red Rising save. Saves end in .rrsim.json.</p>' : ''}
                     <p style="margin:20px 0 0"><button class="link">Watch the world without you</button> <span class="faint small">· the Living World Viewer</span></p>`
                   : `<button class="btn primary" style="min-height:48px;padding:0 28px">New game</button>
@@ -2003,7 +2237,9 @@
       function render() {
         const st = $('#pick').value;
         if (st.startsWith('title')) {
-          root.innerHTML = title(st.replace('title-', ''));
+          if (st !== lastState) who = st === 'title-new-darrow' ? 'darrow' : 'red';
+          lastState = st;
+          root.innerHTML = title(st.replace('title-', '').replace('new-darrow', 'new'));
           return;
         }
         const map = {
@@ -2119,6 +2355,73 @@
               cls: 'act3',
               sideOpts: { act2: true, brigidDead: true },
             }),
+          'end-darrow-eo': () =>
+            shell({
+              season: { main: 'Autumn 739 PCE · Act I · Lykos', roman: 'DCCXXXIX' },
+              center: endView('darrow-eo'),
+              youOpts: { health: 58, morale: 52, darrow: true },
+              sideOpts: { darrow: true },
+              cls: '',
+            }),
+          'end-darrow-silenced': () =>
+            shell({
+              season: { main: 'Autumn 739 PCE · Act I · Lykos', roman: 'DCCXXXIX' },
+              center: endView('darrow-silenced'),
+              youOpts: { health: 58, morale: 52, darrow: true },
+              sideOpts: { darrow: true },
+              cls: '',
+            }),
+          'end-darrow-alone': () =>
+            shell({
+              season: { main: 'Autumn 739 PCE · Act I · Lykos', roman: 'DCCXXXIX' },
+              center: endView('darrow-alone'),
+              youOpts: { health: 58, morale: 52, darrow: true },
+              sideOpts: { darrow: true, eoDeath: 'hanged · Winter 738' },
+              cls: '',
+            }),
+          'end-darrow-dead': () =>
+            shell({
+              season: { main: 'Spring 739 PCE · Act I · Lykos', roman: 'DCCXXXIX' },
+              center: endView('darrow-dead'),
+              youOpts: { health: 58, morale: 52, darrow: true },
+              sideOpts: { darrow: true, eoDeath: 'hanged · Winter 738' },
+              cls: 'dead',
+            }),
+          'end-darrow-broken': () =>
+            shell({
+              season: { main: 'Summer 739 PCE · Act I · Lykos', roman: 'DCCXXXIX' },
+              center: endView('darrow-broken'),
+              youOpts: { health: 40, morale: 0, darrow: true },
+              sideOpts: { darrow: true },
+              cls: 'dead',
+            }),
+          'end-darrow-exposed': () =>
+            shell({
+              season: { main: 'Summer 741 PCE · Act II · Agea', roman: 'DCCXLI' },
+              center: endView('darrow-exposed'),
+              youOpts: { health: 58, morale: 52, darrow: true, act2: true, loc: 'Agea', exposure: 100 },
+              sideOpts: { darrow: true },
+              cls: 'exposed',
+            }),
+          'end-darrow-rising': () =>
+            shell({
+              season: { main: 'Summer 744 PCE · Act III · Agea', roman: 'DCCXLIV' },
+              center: endView('darrow-rising'),
+              youOpts: {
+                health: 58,
+                morale: 52,
+                darrow: true,
+                act2: true,
+                act3: true,
+                loc: 'Agea',
+                exposure: 58,
+                command: 64,
+                patron: 'House Augustus',
+                trust: 'trust you fully',
+              },
+              sideOpts: { darrow: true, eoDeath: 'died · Autumn 741' },
+              cls: 'rising',
+            }),
           'end-rising': () =>
             shell({
               season: { main: 'Summer 744 PCE · Act III · Agea', roman: 'DCCXLIV' },
@@ -2204,6 +2507,12 @@
         const preset = {
           'tab-houses': ['houses', 'yours'],
           'tab-people': ['people', 'yours'],
+          ...Object.fromEntries(
+            ['eo', 'silenced', 'alone', 'dead', 'broken', 'exposed', 'rising'].map((k) => [
+              `end-darrow-${k}`,
+              ['people', 'yours'],
+            ]),
+          ),
           'mem-people': ['people', 'yours'],
           'mem-people-open': ['people', 'yours'],
           'tab-chronicle': ['chronicle', 'all'],
@@ -2301,6 +2610,11 @@
       }
       document.addEventListener('change', (e) => {
         if (e.target.id === 'numkeys') numKeys = e.target.checked;
+        if (e.target.name === 'who') {
+          who = e.target.value;
+          render();
+          $(`input[value="${who}"]`)?.focus();
+        }
       });
       // Shortcuts work only while focus is on the card itself (its article, its heading, or nothing focused yet),
       // never on another control, and never inside the menu: WCAG 2.1.4, and Enter on a tab stays a tab.
