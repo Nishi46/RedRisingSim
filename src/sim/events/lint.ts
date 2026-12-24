@@ -27,6 +27,8 @@ export interface LintWorld {
   locations: readonly string[];
   factions: readonly string[];
   npcTags?: readonly string[];
+  /** Without these, a role's `npc` isn't checked. */
+  npcs?: readonly string[];
 }
 
 export interface LintResult {
@@ -34,14 +36,18 @@ export interface LintResult {
   warnings: string[];
 }
 
-/** The location and faction ids and NPC tags of a world, sorted, for lintEvents. Includes the tag a birth gives. */
-export function lintWorldOf(state: GameState): Required<LintWorld> {
-  const tags = new Set(Object.values(state.npcs).flatMap((n) => n.tags));
+/**
+ * The location and faction ids and NPC tags of a world, sorted, for lintEvents. Includes the tag a birth gives. Give it
+ * one state per playable character: each marks their own family with tags.
+ */
+export function lintWorldOf(state: GameState, ...others: GameState[]): Required<LintWorld> {
+  const tags = new Set([state, ...others].flatMap((s) => Object.values(s.npcs)).flatMap((n) => n.tags));
   tags.add(BORN_TAG);
   return {
     locations: Object.keys(state.world.locations).sort(),
     factions: Object.keys(state.world.factions).sort(),
     npcTags: [...tags].sort(),
+    npcs: Object.keys(state.npcs).sort(),
   };
 }
 
@@ -193,6 +199,9 @@ export function lintEvents(defs: readonly EventDef[], world?: LintWorld): LintRe
       const at = `cast role '${name}'`;
       if (factions && role.faction !== undefined && !factions.has(role.faction)) {
         err(at, `unknown faction '${role.faction}'`);
+      }
+      if (world?.npcs && role.npc !== undefined && !world.npcs.includes(role.npc)) {
+        err(at, `unknown NPC '${role.npc}'`);
       }
       for (const kind of role.remembers ?? []) {
         if (!remembered.has(kind)) warn(at, `remembers '${kind}', but no event makes anyone remember that`);

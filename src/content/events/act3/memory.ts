@@ -1,5 +1,6 @@
 import type { Condition, Effect, EventDef } from '../../../sim/events/dsl';
 import { KEEPER_TAG } from '../act2/ambient';
+import { BLOOD_GRUDGE_TAG } from '../darrow/tags';
 import { COMMAND_GAIN, TRUST_DOWN, TRUST_UP } from './ambient';
 
 // Act 3 callbacks (ticket 7.2, docs/CONTENT_GUIDE.md "Memory"): at court and in command the past comes due. Reds of
@@ -70,7 +71,7 @@ const petition: EventDef = {
         { k: 'loc', loc: 'loc_lykos', field: 'unrest', d: -5 },
       ],
       resultText:
-        'Omicron eats this winter. Word goes back down the chain that a Peerless at court once knew the name on ' +
+        '{player.clan} eats this winter. Word goes back down the chain that a Peerless at court once knew the name on ' +
         'the petition.',
     },
   ],
@@ -82,7 +83,7 @@ const gallowsFace: EventDef = {
   kind: 'ambient',
   unique: true,
   weight: CALLBACK_WEIGHT,
-  cast: { prisoner: { color: ['red'], remembers: ['betrayed', 'wronged'] } },
+  cast: { prisoner: { color: ['red'], notTags: ['wife'], remembers: ['betrayed', 'wronged'] } },
   conditions: [SWORN],
   title: 'A face at the gallows',
   text:
@@ -190,7 +191,9 @@ const oldDebt: EventDef = {
   kind: 'ambient',
   unique: true,
   weight: CALLBACK_WEIGHT,
-  cast: { peer: { color: ['gold'], tags: ['542nd-class'], remembers: ['spared', 'owed'] } },
+  cast: {
+    peer: { color: ['gold'], tags: ['542nd-class'], notTags: [BLOOD_GRUDGE_TAG], remembers: ['spared', 'owed'] },
+  },
   conditions: [SWORN],
   title: 'An old debt at court',
   text:
@@ -231,7 +234,7 @@ const oldGrudge: EventDef = {
   kind: 'ambient',
   unique: true,
   weight: CALLBACK_WEIGHT,
-  cast: { enemy: { color: ['gold'], remembers: ['wronged', 'betrayed'] } },
+  cast: { enemy: { color: ['gold'], notTags: [BLOOD_GRUDGE_TAG], remembers: ['wronged', 'betrayed'] } },
   conditions: [SWORN],
   title: 'An old grudge at court',
   text:

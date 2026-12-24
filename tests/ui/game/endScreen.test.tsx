@@ -26,6 +26,8 @@ const act1Summary: RunSummary = {
   command: null,
   sonsTrust: null,
   sonsGone: false,
+  eo: null,
+  hangingFaked: false,
 };
 
 const act2Summary = (placement: RunSummary['placement']): RunSummary => ({
@@ -47,6 +49,8 @@ const act2Summary = (placement: RunSummary['placement']): RunSummary => ({
   command: null,
   sonsTrust: null,
   sonsGone: false,
+  eo: null,
+  hangingFaked: false,
 });
 
 const props = (over: Partial<EndScreenProps> = {}): EndScreenProps => ({
@@ -58,6 +62,7 @@ const props = (over: Partial<EndScreenProps> = {}): EndScreenProps => ({
     { id: 'we_2', season: 'Winter 738', text: 'Brigid was hanged at Lykos.' },
   ],
   seed: 42,
+  player: { name: 'Doran of Lykos', npc: null },
   choices: [0, 0, 2],
   season: 'Winter 738',
   viewerHref: '/?seed=42&turn=7',
@@ -92,11 +97,11 @@ describe('the end screen', () => {
     ]);
   });
 
-  it('this game: the seed line and the 1-based replay; Copy replay copies the --choices list', async () => {
+  it('this game: the seed line and the 1-based replay; Copy replay copies the terminal command', async () => {
     const writeText = vi.fn(() => Promise.resolve());
     setClipboard(writeText);
     render(<EndScreen {...props()} />);
-    expect(screen.getByText('Seed 42 · 3 choices · Winter 738')).toBeTruthy();
+    expect(screen.getByText('Seed 42 · as Doran of Lykos, an original Red · 3 choices · Winter 738')).toBeTruthy();
     expect(screen.getByText('1 · 1 · 3')).toBeTruthy();
     const copyReplay = screen.getByRole('button', { name: 'Copy replay' });
     expect(copyReplay.getAttribute('title')).toContain('npm run simulate -- --interactive --seed 42 --choices 1,1,3');
@@ -104,7 +109,7 @@ describe('the end screen', () => {
       fireEvent.click(copyReplay);
       await Promise.resolve();
     });
-    expect(writeText).toHaveBeenLastCalledWith('1,1,3');
+    expect(writeText).toHaveBeenLastCalledWith('npm run simulate -- --interactive --seed 42 --choices 1,1,3');
     expect(screen.getByText('Copied.')).toBeTruthy();
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Copy seed' }));
@@ -116,12 +121,14 @@ describe('the end screen', () => {
   it('offers the text by hand when copying is refused', async () => {
     setClipboard(() => Promise.reject(new Error('no')));
     render(<EndScreen {...props({ choices: [0] })} />);
-    expect(screen.getByText('Seed 42 · 1 choice · Winter 738')).toBeTruthy();
+    expect(screen.getByText('Seed 42 · as Doran of Lykos, an original Red · 1 choice · Winter 738')).toBeTruthy();
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Copy replay' }));
       await Promise.resolve();
     });
-    expect(screen.getByRole<HTMLTextAreaElement>('textbox').value).toBe('1');
+    expect(screen.getByRole<HTMLTextAreaElement>('textbox').value).toBe(
+      'npm run simulate -- --interactive --seed 42 --choices 1',
+    );
   });
 
   it('one row of actions: New game is the only gold button; the viewer link goes to this seed and season', () => {
@@ -243,5 +250,74 @@ describe('the end screen', () => {
       <EndScreen {...props({ status: 'won', summary: act3Summary({ ending: 'gold', keepers: [], sonsTrust: 0 }) })} />,
     );
     expect(h()).toContain('The Sons have named you traitor.');
+  });
+
+  const darrow = { name: 'Darrow of Lykos', npc: 'npc_darrow' } as const;
+  const eoAlive = { fate: 'escaped', alive: true, death: null } as const;
+  const eoDead = { fate: null, alive: false, death: { how: 'hanged', season: 'Winter 738' } } as const;
+
+  it.each<[EndStatus, RunSummary['eo'], string]>([
+    ['quiet', eoAlive, 'You chose a quiet life.With Eo beside you.'],
+    ['quiet', { ...eoAlive, fate: 'silenced' }, 'You chose a quiet life.With Eo beside you, and no songs.'],
+    ['quiet', eoDead, 'You chose a quiet life.Without Eo.'],
+    ['dead', eoAlive, 'You died.Eo outlives you.'],
+    ['dead', eoDead, 'You died.Eo went before you.'],
+    ['broken', eoAlive, 'You broke.Eo is still alive.'],
+    ['broken', eoDead, 'You broke.Eo was already gone.'],
+    ['exposed', eoDead, 'You were found out.They know you for Darrow of Lykos.'],
+  ])('Darrow, %s (%o): the subline', (status, eo, heading) => {
+    render(<EndScreen {...props({ status, player: darrow, summary: { ...act1Summary, eo } })} />);
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(heading);
+  });
+
+  it('Darrow’s Strike endings keep their own sublines', () => {
+    render(
+      <EndScreen
+        {...props({ status: 'dead', player: darrow, summary: act3Summary({ ending: 'fallen', eo: eoDead }) })}
+      />,
+    );
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('You died.The Strike failed.');
+  });
+
+  it.each<[RunSummary['eo'], string]>([
+    [eoDead, 'Eohanged, Winter 738'],
+    [{ ...eoAlive, fate: null }, 'Eoalive at the end'],
+    [eoAlive, 'Eoescaped the gallows · alive at the end'],
+    [{ ...eoAlive, fate: 'silenced' }, 'Eoyou stopped her song · alive at the end'],
+    [
+      { fate: 'escaped', alive: false, death: { how: 'died', season: 'Autumn 741' } },
+      'Eoescaped the gallows · died, Autumn 741',
+    ],
+    [
+      { fate: 'escaped', alive: false, death: { how: 'hanged', season: 'Autumn 741' } },
+      'Eoescaped the gallows once · hanged, Autumn 741',
+    ],
+    [{ fate: 'silenced', alive: false, death: null }, 'Eoyou stopped her song · dead'],
+  ])('your run as Darrow: Eo’s row (%o)', (eo, row) => {
+    render(<EndScreen {...props({ player: darrow, summary: { ...act1Summary, eo } })} />);
+    expect(screen.getByRole('region', { name: 'Your run' }).textContent).toContain(row);
+  });
+
+  it('your run: the faked hanging only when it happened, and no Eo row for an original Red', () => {
+    const { rerender } = render(<EndScreen {...props()} />);
+    const run = () => screen.getByRole('region', { name: 'Your run' }).textContent;
+    expect(run()).not.toContain('Eo');
+    expect(run()).not.toContain('hanging');
+    rerender(
+      <EndScreen {...props({ player: darrow, summary: { ...act1Summary, eo: eoAlive, hangingFaked: true } })} />,
+    );
+    expect(run()).toContain('Your own hangingthe Sons faked it');
+  });
+
+  it('Darrow’s replay names him: the line and the command', async () => {
+    const writeText = vi.fn(() => Promise.resolve());
+    setClipboard(writeText);
+    render(<EndScreen {...props({ player: darrow })} />);
+    expect(screen.getByText('Seed 42 · as Darrow of Lykos · 3 choices · Winter 738')).toBeTruthy();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Copy replay' }));
+      await Promise.resolve();
+    });
+    expect(writeText).toHaveBeenLastCalledWith('npm run simulate -- --interactive --darrow --seed 42 --choices 1,1,3');
   });
 });

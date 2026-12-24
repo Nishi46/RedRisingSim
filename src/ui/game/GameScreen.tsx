@@ -26,6 +26,7 @@ import { DRAWER, REDUCED_MOTION, SHEETS, useMediaQuery } from './media';
 import { PlayerPanel, StatusStrip } from './PlayerPanel';
 import { ResultView } from './ResultView';
 import { TABS_BUTTON_ID, TopBar } from './TopBar';
+import type { NewGameChoice } from '../../store/gameStore';
 
 type Pane = 'card' | 'world' | 'people' | 'chronicle' | 'you';
 const BAR: readonly (readonly [Pane, string])[] = [
@@ -84,7 +85,7 @@ export function GameScreen({ side, onNewGame }: GameScreenProps) {
       setMenuOpen: (open: boolean) => {
         now().setMenuOpen(open);
       },
-      newGame: (input: { seed: number; name?: string }) => {
+      newGame: (input: NewGameChoice) => {
         now().newGame(input);
       },
       toTitle: () => {
@@ -214,12 +215,13 @@ export function GameScreen({ side, onNewGame }: GameScreenProps) {
         endText={game.lastResult?.endText ?? null}
         story={storyOf(game)}
         seed={game.seed}
+        player={{ name: game.player?.name ?? '', npc: game.player?.npc ?? null }}
         choices={choices}
         season={seasonLabel(game.turn, game.startYear)}
         viewerHref={`/?seed=${String(game.seed)}&turn=${String(game.turn)}`}
         onNewGame={onNewGame ?? toTitle}
         onPlayAgain={() => {
-          newGame({ seed: game.seed, name: game.player?.name ?? '' });
+          newGame({ seed: game.seed, name: game.player?.name ?? '', npc: game.player?.npc ?? null });
         }}
         onTitle={toTitle}
       />

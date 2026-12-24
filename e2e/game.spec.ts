@@ -53,6 +53,20 @@ test('game: the number keys choose while the card has focus', async ({ page }) =
   await expect(page.getByText('You chose: Take the cut and keep your head down')).toBeVisible();
 });
 
+test('game: a new game as Darrow of Lykos shows his name, and the save says who', async ({ page }) => {
+  await page.getByRole('button', { name: 'New game' }).click();
+  await expect(page.getByRole('radio', { name: 'An original Red of Lykos' })).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.getByRole('radio', { name: 'Darrow of Lykos' })).toBeChecked();
+  await expect(page.getByRole('textbox', { name: 'Your name' })).toHaveValue('Darrow of Lykos');
+  await page.getByRole('textbox', { name: 'Seed' }).fill(SEED);
+  await page.getByRole('button', { name: 'Start' }).click();
+  await expect(page.getByRole('complementary', { name: 'You', exact: true })).toContainText('Darrow of Lykos');
+
+  await page.reload();
+  await expect(page.getByRole('button', { name: /^Continue/ })).toContainText('Darrow of Lykos · autosaved');
+});
+
 test('the viewer still opens at /', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByTestId('season-readout')).toContainText('Spring 737 PCE');

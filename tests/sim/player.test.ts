@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canonContent, lykosRed } from '../../src/content';
+import { canonContent, darrow, lykosRed } from '../../src/content';
 import { OPINION_MAX, STAT_MAX, STAT_MIN } from '../../src/sim/constants';
 import { newGame } from '../../src/sim/worldgen';
 import type { PlayerDef } from '../../src/sim/types';
@@ -93,5 +93,49 @@ describe('the default player, an original Red of Lykos', () => {
       expect(npcs[id]?.opinionOfPlayer).toBeGreaterThanOrEqual(50);
     }
     expect(npcs.npc_faolan?.opinionOfPlayer).toBeGreaterThan(0);
+  });
+});
+
+describe('a player bound to an NPC (docs/DARROW_STORY.md)', () => {
+  const start = (player: PlayerDef) => newGame({ seed: 42, content: canonContent, player });
+
+  it('records who they are and takes that name; an original player records no one', () => {
+    const { player } = start({ ...def, npc: 'npc_darrow' });
+    expect(player?.npc).toBe('npc_darrow');
+    expect(player?.name).toBe('Darrow of Lykos');
+    expect(start(def).player).not.toHaveProperty('npc');
+  });
+
+  it('gives family roles as tags in this game only, once each', () => {
+    const kin = { npc_eo: ['beloved', 'lambda'] };
+    const { npcs } = start({ ...def, kin });
+    expect(npcs.npc_eo?.tags.filter((t) => t === 'lambda')).toHaveLength(1);
+    expect(npcs.npc_eo?.tags).toContain('beloved');
+    expect(start(def).npcs.npc_eo?.tags).not.toContain('beloved');
+  });
+
+  it('rejects an unknown NPC to play, one who lives elsewhere, and unknown kin', () => {
+    expect(() => start({ ...def, npc: 'npc_nobody' })).toThrow(/npc_nobody/);
+    expect(() => start({ ...def, npc: 'npc_cassius' })).toThrow(/npc_cassius/);
+    expect(() => start({ ...def, kin: { npc_nobody: ['parent'] } })).toThrow(/npc_nobody/);
+  });
+});
+
+describe('Darrow of Lykos', () => {
+  const family = (player: PlayerDef) =>
+    Object.values(newGame({ seed: 42, content: canonContent, player }).npcs)
+      .filter((n) => n.tags.includes('player-family'))
+      .map((n) => n.id)
+      .sort();
+
+  it('has the Lambda family; the original Red has the Omicron one', () => {
+    expect(family(darrow)).toEqual(['npc_deanna', 'npc_eo', 'npc_kieran', 'npc_leanna', 'npc_loran', 'npc_narol']);
+    expect(family(lykosRed)).toEqual(['npc_brigid', 'npc_sorcha', 'npc_tadhg']);
+  });
+
+  it('starts as npc_darrow, loved by Eo, with stats in range', () => {
+    const s = newGame({ seed: 7, content: canonContent, player: darrow });
+    expect(s.player).toMatchObject({ npc: 'npc_darrow', name: 'Darrow of Lykos', location: 'loc_lykos' });
+    expect(s.npcs.npc_eo?.opinionOfPlayer).toBeGreaterThanOrEqual(50);
   });
 });

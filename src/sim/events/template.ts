@@ -2,7 +2,9 @@
 // `{root.field}`: root is `player`, `here` (the player's location) or a role from the event's cast.
 // render() fills them in; templateProblems() finds the ones that could fail, for the content linter.
 
+import { CLANS } from '../constants';
 import type { GameState, NpcId } from '../types';
+import { playerClanTag } from './clan';
 import type { Effect, EventDef } from './dsl';
 
 export interface TemplateVar {
@@ -15,7 +17,7 @@ export interface TemplateVar {
 const VAR = /\{([A-Za-z_][A-Za-z0-9_]*)\.([A-Za-z_][A-Za-z0-9_]*)\}/g;
 
 /** Fields each root offers. Roles all share ROLE_FIELDS. */
-const BUILTIN_FIELDS: Readonly<Record<string, readonly string[]>> = { player: ['name'], here: ['name'] };
+const BUILTIN_FIELDS: Readonly<Record<string, readonly string[]>> = { player: ['name', 'clan'], here: ['name'] };
 const ROLE_FIELDS: readonly string[] = ['name', 'firstName'];
 
 /** Every `{root.field}` in the text, in order. */
@@ -31,6 +33,12 @@ function fieldsOf(root: string): readonly string[] {
   return isBuiltin(root) ? (BUILTIN_FIELDS[root] ?? []) : ROLE_FIELDS;
 }
 
+/** The player's clan by its short name ("Lambda"), or "the clan" when their family has none. */
+function clanName(state: GameState): string {
+  const tag = playerClanTag(state);
+  return (tag === null ? undefined : CLANS[tag]?.place) ?? 'the clan';
+}
+
 function value(v: TemplateVar, state: GameState, cast: Readonly<Record<string, NpcId>>): string {
   if (!fieldsOf(v.root).includes(v.field)) {
     throw new Error(`Template variable ${v.raw}: '${v.root}' has no field '${v.field}'`);
@@ -38,7 +46,7 @@ function value(v: TemplateVar, state: GameState, cast: Readonly<Record<string, N
   if (isBuiltin(v.root)) {
     const player = state.player;
     if (player === null) throw new Error(`Template variable ${v.raw} needs a player, and there is none`);
-    if (v.root === 'player') return player.name;
+    if (v.root === 'player') return v.field === 'clan' ? clanName(state) : player.name;
     const here = state.world.locations[player.location];
     if (!here) throw new Error(`Template variable ${v.raw}: unknown location ${player.location}`);
     return here.name;

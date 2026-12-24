@@ -4,10 +4,11 @@
 //   npm run simulate -- --seed 42 --turns 200 --summary        (end state only)
 //   npm run simulate -- --interactive --seed 42                (play Act 1 in the terminal: type a choice's number)
 //   npm run simulate -- --interactive --seed 42 --choices 1,3,2 (replay those choices first, then keep playing)
+//   npm run simulate -- --interactive --darrow                  (play as Darrow instead of the original Red)
 
 import { createInterface } from 'node:readline/promises';
 import { parseArgs } from 'node:util';
-import { canonContent, lykosRed } from '../src/content';
+import { canonContent, darrow, lykosRed } from '../src/content';
 import { events } from '../src/content/events';
 import {
   advance,
@@ -36,6 +37,7 @@ const { values } = parseArgs({
     summary: { type: 'boolean', default: false },
     interactive: { type: 'boolean', default: false },
     choices: { type: 'string' },
+    darrow: { type: 'boolean', default: false },
   },
 });
 
@@ -130,7 +132,7 @@ async function play(seed: number, scripted: string): Promise<void> {
     return r.done ? null : r.value;
   };
 
-  let state = startGame(newGame({ seed, content: canonContent, player: lykosRed }), registry);
+  let state = startGame(newGame({ seed, content: canonContent, player: values.darrow ? darrow : lykosRed }), registry);
   console.log(`Red Rising Sim, seed ${String(seed)}. Type a choice's number; q quits.\n`);
   console.log(statusLine(state));
   while (state.status === 'playing') {
@@ -144,7 +146,7 @@ async function play(seed: number, scripted: string): Promise<void> {
       if (input === null || input.trim().toLowerCase() === 'q') {
         rl.close();
         console.log(
-          `\nStopped. Replay: npm run simulate -- --interactive --seed ${String(seed)} --choices ${made.join(',')}`,
+          `\nStopped. Replay: npm run simulate -- --interactive${values.darrow ? ' --darrow' : ''} --seed ${String(seed)} --choices ${made.join(',')}`,
         );
         return;
       }
@@ -159,5 +161,7 @@ async function play(seed: number, scripted: string): Promise<void> {
     for (const l of turnLines(before, state)) console.log(l);
   }
   rl.close();
-  console.log(`\nReplay: npm run simulate -- --interactive --seed ${String(seed)} --choices ${made.join(',')}`);
+  console.log(
+    `\nReplay: npm run simulate -- --interactive${values.darrow ? ' --darrow' : ''} --seed ${String(seed)} --choices ${made.join(',')}`,
+  );
 }

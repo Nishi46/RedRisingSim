@@ -75,7 +75,7 @@ describe('GameApp', () => {
     const store = fakeStore({ game: gameAt({ status: 'dead', seed: 42 }), choices: [0, 1] });
     render(<GameApp store={store} />);
     fireEvent.click(screen.getByRole('button', { name: 'Play seed 42 again' }));
-    expect(spyOf(store, 'newGame')).toHaveBeenCalledWith({ seed: 42, name: 'Ash of Lykos' });
+    expect(spyOf(store, 'newGame')).toHaveBeenCalledWith({ seed: 42, name: 'Ash of Lykos', npc: null });
     expect(screen.getByRole('link', { name: 'Watch this world go on' }).getAttribute('href')).toBe('/?seed=42&turn=7');
     fireEvent.click(screen.getByRole('button', { name: 'New game' }));
     expect(spyOf(store, 'toTitle')).toHaveBeenCalledOnce();

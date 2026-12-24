@@ -13,7 +13,7 @@ function needsPlayer(role: CastRole): boolean {
   return role.sameLocationAsPlayer === true || role.opinion !== undefined;
 }
 
-/** Living NPCs that match every filter of the role and aren't taken, sorted by id. */
+/** Living NPCs that match every filter of the role and aren't taken, sorted by id; never the one the player is. */
 export function castCandidates(state: GameState, role: CastRole, taken: Iterable<NpcId> = []): NpcId[] {
   const player = state.player;
   if (needsPlayer(role) && player === null) {
@@ -23,7 +23,8 @@ export function castCandidates(state: GameState, role: CastRole, taken: Iterable
   const out: NpcId[] = [];
   for (const id of Object.keys(state.npcs).sort() as NpcId[]) {
     const npc = state.npcs[id];
-    if (!npc?.alive || takenSet.has(id)) continue;
+    if (!npc?.alive || takenSet.has(id) || player?.npc === id) continue;
+    if (role.npc !== undefined && role.npc !== id) continue;
     if (role.color && !role.color.includes(npc.color)) continue;
     if (role.tags && !role.tags.every((t) => npc.tags.includes(t))) continue;
     if (role.notTags?.some((t) => npc.tags.includes(t))) continue;

@@ -22,7 +22,7 @@ afterEach(() => {
 });
 
 describe('the crash banner', () => {
-  const crash = { message: 'boom', seed: 42, choices: [0, 0, 2] };
+  const crash = { message: 'boom', seed: 42, choices: [0, 0, 2], npc: null };
 
   it('says where it crashed and copies a repro with the 1-based CLI replay', async () => {
     const writeText = vi.fn(() => Promise.resolve());
@@ -38,6 +38,9 @@ describe('the crash banner', () => {
     const repro = JSON.parse(crashRepro(crash, 'a1.beat.saboteur')) as { cli: string; card: string };
     expect(repro.cli).toBe('npm run simulate -- --interactive --seed 42 --choices 1,1,3');
     expect(repro.card).toBe('a1.beat.saboteur');
+    const darrow = JSON.parse(crashRepro({ ...crash, npc: 'npc_darrow' }, null)) as { cli: string; playing: string };
+    expect(darrow.cli).toBe('npm run simulate -- --interactive --darrow --seed 42 --choices 1,1,3');
+    expect(darrow.playing).toBe('npc_darrow');
   });
 
   it('offers the repro by hand when copying is refused', async () => {

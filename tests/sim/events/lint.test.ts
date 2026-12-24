@@ -373,6 +373,16 @@ describe('lintEvents: warnings', () => {
   });
 });
 
+describe('lintEvents: a role for one NPC', () => {
+  it('errors on an NPC the world does not have', () => {
+    const w: LintWorld = { ...world, npcs: ['npc_mara'] };
+    expect(errorsOf([event({ cast: { friend: { npc: 'npc_mara' } } })], w)).toEqual([]);
+    expect(errorsOf([event({ cast: { friend: { npc: 'npc_ghost' } } })], w)).toEqual([
+      "a1.test.card: cast role 'friend': unknown NPC 'npc_ghost'",
+    ]);
+  });
+});
+
 describe('lintWorldOf', () => {
   it('lists the ids and every NPC tag of a world, plus the tag births add', () => {
     const state = gameState();
@@ -382,6 +392,7 @@ describe('lintWorldOf', () => {
     const tags = new Set(Object.values(state.npcs).flatMap((n) => n.tags));
     tags.add(BORN_TAG);
     expect(w.npcTags).toEqual([...tags].sort());
+    expect(w.npcs).toEqual(Object.keys(state.npcs).sort());
   });
 });
 

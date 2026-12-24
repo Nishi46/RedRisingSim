@@ -96,6 +96,7 @@ is still 100, the game ends as `exposed`. Health 0 still ends the game as `dead`
 | Variable | Gives |
 |---|---|
 | `{player.name}` | The player's name. |
+| `{player.clan}` | The player's clan, "Omicron" or "Lambda" ("the clan" if their family has none). |
 | `{here.name}` | The name of the player's location. |
 | `{role.name}` | The full name of the NPC cast in `role`: `{friend.name}` → "Kieran". |
 | `{role.firstName}` | The first word of that name: "Timony cu Podginus" → "Timony". |
@@ -109,6 +110,7 @@ when the text is shown. A brace that isn't part of a variable is an error. Don't
 
 | Filter | The NPC must |
 |---|---|
+| `npc: 'npc_julian'` | be this one NPC. Only for a scene about one known person; otherwise cast by tag. |
 | `color: ['red', 'pink']` | be one of these Colors. |
 | `tags: ['sons-cell']` | have every one of these tags. |
 | `notTags: ['housemate']` | have none of these tags. |
@@ -139,6 +141,7 @@ Every condition kind, with an example:
 | `rep` | `{ k: 'rep', fac: 'fac_sons', op: '>', v: 20 }` | the player's reputation with the faction (-100..100) compares true. |
 | `world` | `{ k: 'world', field: 'atWar', v: true }` | `atWar` (any war), `revoltActive` (a revolt at the player's location), `quotaShortfall` (the last quota was missed) or `lieRevealed` (the Sons have broadcast that the surface is habitable) equals `v`. |
 | `turn` | `{ k: 'turn', op: '>=', v: 6 }` | the season number compares true. |
+| `playing` | `{ k: 'playing', npc: 'npc_darrow' }` | the player is this NPC; `npc: null` is an original Red. Don't write it by hand on a whole list: `forPlayer` (`src/content/events/playing.ts`) adds it, as it does for everything in `src/content/events/darrow/`. A card without it is for every player, so it must cast family by role tag and say `{player.clan}`, never name them. |
 | `actTurn` | `{ k: 'actTurn', op: '>=', v: 4 }` | the seasons since the current act began compare true (`setAct` records the turn in the flag `act.started`; Act 1 counts from 0). Act 2's spine gates its beats with it, since Act 2 starts at a different season in every run. |
 | `happened` | `{ k: 'happened', type: 'crackdown', at: 'here' }` | an event of that type is in the chronicle from the last `within` seasons (default 1: the world tick that just ran), involving `at` if given. The card cites that event as its cause. |
 | `cast` | `{ k: 'cast', role: 'friend', field: 'opinion', op: '>=', v: 50 }` | the NPC in the role has this `opinion` of the player, is `alive`, or `knowsSecret`. |
@@ -318,6 +321,9 @@ What `sort` leaves behind, for casting and conditions:
 | `house-leader` | each house's leader: a canon heir if it has one, then the most ambitious |
 | `house-proctor` | the Proctor of the player's house: Fitchner in Mars, otherwise a new Gold Proctor (tags `proctor`, `inst-<house>`) |
 | flag `a2.house` | the player's house: `'mars'`, `'minerva'`, … |
+
+In Darrow's game two more tags matter to shared cards: `wife` (Eo, from `darrow.kin`) and `blood-grudge` (Cassius, once
+he learns who killed Julian). Their scenes are in `darrow/later.ts`, so the callback cards leave them out with `notTags`.
 
 So "a housemate" is `{ tags: ['housemate'] }` and "the leader of another house" is
 `{ tags: ['house-leader'], notTags: ['housemate'] }`. To name a house in text, branch on the `a2.house` flag.

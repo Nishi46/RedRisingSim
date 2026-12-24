@@ -58,6 +58,8 @@ export interface EventDef {
 }
 
 export interface CastRole {
+  /** Only this NPC, for a scene that is about one known person. */
+  npc?: NpcId;
   color?: Color[];
   /** The NPC must have every one of these tags. */
   tags?: string[];
@@ -97,6 +99,8 @@ export type Condition =
   | { k: 'turn'; op: Op; v: number }
   /** Seasons since the current act began (turn minus the ACT_STARTED_FLAG the 'setAct' effect sets; Act 1 from 0). */
   | { k: 'actTurn'; op: Op; v: number }
+  /** The player is this NPC (Darrow), or null: an original Red. */
+  | { k: 'playing'; npc: NpcId | null }
   /**
    * An event of this type is in the chronicle from the last `within` seasons (default HAPPENED_WITHIN, which reaches
    * the world tick that just ran), involving `at` if given. How world-reaction cards respond to the world.

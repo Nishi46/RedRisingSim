@@ -1,12 +1,14 @@
 import { SUSPICION_EXPOSURE } from '../../../sim/constants';
 import type { Condition, Effect, EventDef } from '../../../sim/events/dsl';
+import { BLOOD_GRUDGE_TAG } from '../darrow/tags';
 import { KEEPER_TAG } from './ambient';
 
 // Act 2 callbacks (ticket 7.2, docs/CONTENT_GUIDE.md "Memory"): the people the player saved, spared, owed or wronged
 // coming back at the Institute. Lykos can't walk into the Institute, so the Reds of Act 1 reach the player through a
 // work gang, a Sons cipher or a scrap of a letter; the classmates of Act 2 come in person. Each card casts its person
 // with `remembers`, is unique, and waits for the Arrival (a2.beat1). Anyone who learns the secret here is tagged
-// 'a2-keeper', so the keeper cards of Acts 2 and 3 can find them again.
+// 'a2-keeper', so the keeper cards of Acts 2 and 3 can find them again. Darrow's wife (the tag 'wife', his game only) and
+// a classmate with a blood grudge against him have scenes of their own in darrow/later.ts, so these cards leave them out.
 
 const health = (d: number): Effect => ({ k: 'player', field: 'health', d });
 const morale = (d: number): Effect => ({ k: 'player', field: 'morale', d });
@@ -29,7 +31,7 @@ const drainageGang: EventDef = {
   kind: 'ambient',
   unique: true,
   weight: CALLBACK_WEIGHT,
-  cast: { friend: { color: ['red'], remembers: ['saved', 'owed', 'spared'] } },
+  cast: { friend: { color: ['red'], notTags: ['wife'], remembers: ['saved', 'owed', 'spared'] } },
   conditions: [AT_INSTITUTE],
   title: 'The drainage gang',
   text:
@@ -73,7 +75,7 @@ const questionFromLykos: EventDef = {
   kind: 'ambient',
   unique: true,
   weight: CALLBACK_WEIGHT,
-  cast: { wronged: { color: ['red'], remembers: ['betrayed', 'wronged'] } },
+  cast: { wronged: { color: ['red'], notTags: ['wife'], remembers: ['betrayed', 'wronged'] } },
   conditions: [AT_INSTITUTE],
   title: 'A question from Lykos',
   text:
@@ -121,7 +123,7 @@ const theyStillTalk: EventDef = {
   title: 'They still talk about it',
   text:
     'A scrap of paper reaches you through a servant who will not meet your eye, in a hand you know: ' +
-    '{kin.firstName}’s. Omicron still talks about what you did on the day the clan lost one of its own, it says. ' +
+    '{kin.firstName}’s. {player.clan} still talks about what you did on the day the clan lost one of its own, it says. ' +
     'The Grays cannot stop the talk. {kin.firstName} is proud of you, wherever you are.',
   choices: [
     {
@@ -158,7 +160,7 @@ const lifeForALife: EventDef = {
   kind: 'ambient',
   unique: true,
   weight: CALLBACK_WEIGHT,
-  cast: { spared: { tags: ['542nd-class'], remembers: ['spared'] } },
+  cast: { spared: { tags: ['542nd-class'], notTags: [BLOOD_GRUDGE_TAG], remembers: ['spared'] } },
   conditions: [AT_INSTITUTE],
   title: 'A life for a life',
   text:
@@ -196,7 +198,7 @@ const squareDebt: EventDef = {
   unique: true,
   weight: CALLBACK_WEIGHT,
   weightMods: [{ when: SUSPECTED, mul: 2 }],
-  cast: { ally: { tags: ['542nd-class'], remembers: ['owed'] } },
+  cast: { ally: { tags: ['542nd-class'], notTags: [BLOOD_GRUDGE_TAG], remembers: ['owed'] } },
   conditions: [AT_INSTITUTE],
   title: 'Square',
   text:
@@ -241,7 +243,7 @@ const someoneAsking: EventDef = {
   kind: 'ambient',
   unique: true,
   weight: CALLBACK_WEIGHT,
-  cast: { enemy: { tags: ['542nd-class'], remembers: ['wronged', 'betrayed'] } },
+  cast: { enemy: { tags: ['542nd-class'], notTags: [BLOOD_GRUDGE_TAG], remembers: ['wronged', 'betrayed'] } },
   conditions: [AT_INSTITUTE],
   title: 'Someone is asking',
   text:

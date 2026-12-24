@@ -1,14 +1,15 @@
 // The end screen (game.md § End screen). It takes the card column's place; the side tabs stay. The heading and the
 // surface follow the ending; then the end text, your story oldest first, this game's seed and replay (copyable, as the
-// CLI's --choices takes it), and one left-aligned row of actions with New game the only gold button.
+// terminal command), and one left-aligned row of actions with New game the only gold button.
 
 import { useEffect, useRef, useState } from 'react';
-import type { EndStatus, Placement, RunSummary } from '../../sim';
+import type { EndStatus, EoFate, NpcId, Placement, RunSummary } from '../../sim';
 import { patronName, SONS_TRUSTED } from './PlayerPanel';
 import { copyText } from './clipboard';
 import { useFocusOn } from './focus';
 import { paragraphs } from './format';
 import { Surface, type SurfaceKind } from './Surface';
+import { playedAs, replayCommand } from './who';
 
 const ENDINGS: Record<EndStatus, { heading: string; sub?: string; surface: SurfaceKind }> = {
   dead: { heading: 'You died.', surface: 'dark' },
@@ -70,6 +71,31 @@ function act3End(status: EndStatus, s: RunSummary): { heading: string; sub?: str
   return null;
 }
 
+/** Darrow's subline on the endings that have none of their own, by whether Eo is alive at the end; null for a win. */
+function darrowSub(status: EndStatus, eo: EoFate, name: string): string | null {
+  switch (status) {
+    case 'quiet':
+      if (!eo.alive) return 'Without Eo.';
+      return eo.fate === 'silenced' ? 'With Eo beside you, and no songs.' : 'With Eo beside you.';
+    case 'dead':
+      return eo.alive ? 'Eo outlives you.' : 'Eo went before you.';
+    case 'broken':
+      return eo.alive ? 'Eo is still alive.' : 'Eo was already gone.';
+    case 'exposed':
+      return `They know you for ${name}.`;
+    case 'won':
+      return null;
+  }
+}
+
+/** Eo's row in Your run: what the player's choices did, then how it ended. */
+function eoWords(eo: EoFate): string {
+  const end = eo.alive ? 'alive at the end' : eo.death ? `${eo.death.how}, ${eo.death.season}` : 'dead';
+  if (eo.fate === null) return end;
+  if (eo.fate === 'silenced') return `you stopped her song · ${end}`;
+  return `escaped the gallows${eo.death?.how === 'hanged' ? ' once' : ''} · ${end}`;
+}
+
 const STRIKE_WORDS = {
   rising: 'struck, and won',
   fallen: 'struck, and failed',
@@ -95,6 +121,8 @@ export interface EndScreenProps {
   /** The player's chronicle, oldest first. */
   story: StoryLine[];
   seed: number;
+  /** Who was played: their name, and the NPC they are (null: an original Red). */
+  player: { name: string; npc: NpcId | null };
   /** The replay log, 0-based (the store's). */
   choices: readonly number[];
   /** The season the game ended in. */
@@ -108,12 +136,13 @@ export interface EndScreenProps {
 
 export function EndScreen(p: EndScreenProps) {
   const heading = useRef<HTMLHeadingElement>(null);
-  const end =
+  const end: { heading: string; sub?: string; surface: SurfaceKind } =
     act3End(p.status, p.summary) ??
     (p.status === 'won' ? { ...ENDINGS.won, ...wonHeading(p.summary.placement) } : ENDINGS[p.status]);
   useFocusOn(heading, p.status);
   const replay = p.choices.map((c) => String(c + 1));
-  const cli = `npm run simulate -- --interactive --seed ${String(p.seed)} --choices ${replay.join(',')}`;
+  const cli = replayCommand({ seed: p.seed, choices: p.choices, npc: p.player.npc });
+  const sub = end.sub ?? (p.summary.eo ? darrowSub(p.status, p.summary.eo, p.player.name) : null);
   const count = `${String(p.choices.length)} ${p.choices.length === 1 ? 'choice' : 'choices'}`;
   return (
     <article className="game-card panel" aria-labelledby="game-end-heading" data-ending={p.status}>
@@ -124,7 +153,7 @@ export function EndScreen(p: EndScreenProps) {
         </span>
         <h1 ref={heading} id="game-end-heading" className="game-end-h" tabIndex={-1}>
           {end.heading}
-          {end.sub && <span className="game-end-sub">{end.sub}</span>}
+          {sub && <span className="game-end-sub">{sub}</span>}
         </h1>
         {p.endText !== null &&
           paragraphs(p.endText).map((text, i) => (
@@ -151,13 +180,13 @@ export function EndScreen(p: EndScreenProps) {
         <h2 className="section-title">This game</h2>
         <p className="game-gameline">
           <span className="game-num">
-            Seed {p.seed} · {count} · {p.season}
+            Seed {p.seed} · as {playedAs(p.player.name, p.player.npc)} · {count} · {p.season}
           </span>
         </p>
         <div className="game-gameline">
           <span className="game-small text-text-muted">Replay:</span>
           {replay.length > 0 ? (
-            <code className="game-code" title={`Also works in the terminal: ${cli}`}>
+            <code className="game-code" title={`The terminal command that replays this game: ${cli}`}>
               {replay.join(' · ')}
             </code>
           ) : (
@@ -165,11 +194,7 @@ export function EndScreen(p: EndScreenProps) {
           )}
           <CopyButton label="Copy seed" text={String(p.seed)} />
           {replay.length > 0 && (
-            <CopyButton
-              label="Copy replay"
-              text={replay.join(',')}
-              title={`The --choices list for the terminal: ${cli}`}
-            />
+            <CopyButton label="Copy replay" text={cli} title={`The terminal command that replays this game: ${cli}`} />
           )}
         </div>
         <div className="game-actions game-actions-start game-end-actions">
@@ -251,6 +276,18 @@ function YourRun({ summary: s }: { summary: RunSummary }) {
             </dd>
           </div>
         ))}
+        {s.eo && (
+          <div className="game-run-row">
+            <dt>Eo</dt>
+            <dd>{eoWords(s.eo)}</dd>
+          </div>
+        )}
+        {s.hangingFaked && (
+          <div className="game-run-row">
+            <dt>Your own hanging</dt>
+            <dd>the Sons faked it</dd>
+          </div>
+        )}
         {s.house !== null && (
           <div className="game-run-row">
             <dt>Sorted into</dt>

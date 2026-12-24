@@ -5,12 +5,12 @@
 import { useEffect, useRef, useState } from 'react';
 import type { GameCrash } from '../../store/gameStore';
 import { copyText } from './clipboard';
+import { replayCommand } from './who';
 
-/** The repro as JSON. The CLI's --choices are 1-based; the store's are 0-based. */
+/** The repro as JSON, with who was played (null: an original Red). */
 export function crashRepro(crash: GameCrash, card: string | null): string {
-  const replay = crash.choices.map((c) => String(c + 1)).join(',');
-  const cli = `npm run simulate -- --interactive --seed ${String(crash.seed)}${replay ? ` --choices ${replay}` : ''}`;
-  return JSON.stringify({ seed: crash.seed, choices: crash.choices, card, error: crash.message, cli }, null, 2);
+  const { seed, npc, choices, message } = crash;
+  return JSON.stringify({ seed, playing: npc, choices, card, error: message, cli: replayCommand(crash) }, null, 2);
 }
 
 export interface CrashBannerProps {

@@ -73,11 +73,14 @@ export function isAtWar(world: World, a: FacId, b: FacId): boolean {
   );
 }
 
-/** Named NPCs alive at a location, sorted by id. */
-export function npcsAt(state: Pick<GameState, 'npcs'>, location: LocId): Npc[] {
+/** Is this the NPC the player is playing? The world doesn't run them. */
+export const isPlayed = (state: Pick<GameState, 'player'>, id: NpcId): boolean => state.player?.npc === id;
+
+/** Named NPCs alive at a location, sorted by id, without the one the player is playing. */
+export function npcsAt(state: Pick<GameState, 'npcs' | 'player'>, location: LocId): Npc[] {
   return sortedIds(state.npcs)
     .map((id) => getNpc(state, id))
-    .filter((n) => n.alive && n.location === location);
+    .filter((n) => n.alive && n.location === location && !isPlayed(state, n.id));
 }
 
 export function totalPopulation(location: Location): number {

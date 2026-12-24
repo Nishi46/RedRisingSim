@@ -8,6 +8,7 @@ import { canonContent, lykosRed } from '../../src/content';
 import { events } from '../../src/content/events';
 import { act1Memory } from '../../src/content/events/act1/memory';
 import { act2Memory } from '../../src/content/events/act2/memory';
+import { darrowEvents } from '../../src/content/events/darrow';
 import { act3Memory } from '../../src/content/events/act3/memory';
 import { PATRON_FLAG, TRUST_FLAG } from '../../src/content/events/act3/spine';
 import { advance, buildRegistry, getPending, newGame, startGame } from '../../src/sim';
@@ -56,8 +57,8 @@ describe('remember effects on the cards', () => {
     }
   });
 
-  it('are weighted to Act 1, about 30 to 45 in all outside the callbacks', () => {
-    const story = made.filter(({ def }) => !callbacks.includes(def));
+  it('are weighted to Act 1, about 30 to 45 in all outside the callbacks and Darrow’s own cards', () => {
+    const story = made.filter(({ def }) => !callbacks.includes(def) && !darrowEvents.includes(def));
     const perAct = (act: number): number => story.filter(({ def }) => def.act === act).length;
     expect(story.length).toBeGreaterThanOrEqual(30);
     expect(story.length).toBeLessThanOrEqual(45);

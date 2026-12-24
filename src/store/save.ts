@@ -3,7 +3,7 @@
 // migrations from the file's version up to SAVE_VERSION; a file from a newer version is refused, never guessed at.
 //
 
-import { SAVE_VERSION, seasonLabel, type GameState } from '../sim';
+import { DARROW_NPC, SAVE_VERSION, seasonLabel, type GameState, type NpcId } from '../sim';
 
 export type SlotId = 1 | 2 | 3 | 'auto';
 export const SLOTS: readonly SlotId[] = [1, 2, 3, 'auto'];
@@ -26,6 +26,8 @@ export interface SlotSummary {
     /** "Winter 738". */
     season: string;
     name: string;
+    /** The NPC the player is (Darrow), or null for an original Red, as in every save from before there was a choice. */
+    npc: NpcId | null;
     act: number;
     savedAt: string;
     status: GameState['status'];
@@ -111,10 +113,11 @@ export function parseSave(text: string, table: Readonly<Record<number, Migration
   return { ok: true, file: current as unknown as SaveFile };
 }
 
-/** "red-rising-seed42-winter738.rrsim.json". */
+/** "red-rising-seed42-winter738.rrsim.json", or "red-rising-seed42-darrow-winter738.rrsim.json" when playing Darrow. */
 export function exportFileName(state: GameState): string {
   const season = seasonLabel(state.turn, state.startYear).toLowerCase().replace(' ', '');
-  return `red-rising-seed${String(state.seed)}-${season}.rrsim.json`;
+  const who = state.player?.npc === DARROW_NPC ? '-darrow' : '';
+  return `red-rising-seed${String(state.seed)}${who}-${season}.rrsim.json`;
 }
 
 export function summarize(slot: SlotId, text: string | null): SlotSummary {
@@ -127,6 +130,7 @@ export function summarize(slot: SlotId, text: string | null): SlotSummary {
     save: {
       season: seasonLabel(state.turn, state.startYear),
       name: state.player?.name ?? '',
+      npc: state.player?.npc ?? null,
       act: state.act,
       savedAt,
       status: state.status,

@@ -5,6 +5,7 @@
 // CONTRACT for Phase 4 (tickets 4.2–4.4). The types are fixed; ticket 4.2 implements the functions. Change a type only
 // together with every component that reads it.
 
+import { playerClanTag } from './events/clan';
 import {
   ACT_PLACES,
   ACT_STARTED_FLAG,
@@ -14,7 +15,12 @@ import {
   TRUST_FLAG,
   CLAN_TAG,
   CLANS,
+  DARROW_NPC,
   DEATH_WORDS,
+  EO_LIVES_FLAG,
+  EO_NPC,
+  EO_SILENCED_FLAG,
+  HANGED_FLAG,
   HOUSE_FLAG,
   KEEPER_SAFE_OPINION,
   MEANWHILE_MAX_LINES,
@@ -338,12 +344,6 @@ const npcsTagged = (state: GameState, tag: string): Npc[] =>
     return n?.tags.includes(tag) ? [n] : [];
   });
 
-/** The tag of the player's clan: the first clan (in CLANS order) one of their family belongs to; null when none. */
-function playerClanTag(state: GameState): string | null {
-  const family = npcsTagged(state, PLAYER_FAMILY_TAG);
-  return Object.keys(CLANS).find((tag) => family.some((n) => n.tags.includes(tag))) ?? null;
-}
-
 const round1 = (v: number): number => Math.round(v * 10) / 10;
 
 // ---- You ----
@@ -518,13 +518,25 @@ function roleOf(state: GameState, npc: Npc, group: PersonRow['group'], clan: str
   return `a ${colorName(npc.color)} of ${locRef(state, npc.location).name}`;
 }
 
-function deathOf(state: GameState, npc: Npc): string {
+/** How a person died and in which season, from the chronicle; null when it never recorded the death. */
+export interface Death {
+  how: string;
+  season: string;
+}
+
+function deathOf(state: GameState, npc: Npc): Death | null {
   let death: WorldEvent | undefined;
   for (const e of state.chronicle) if (e.type === 'npc_death' && e.refs.includes(npc.id)) death = e;
-  if (!death) return 'dead';
+  if (!death) return null;
   const text = death.text;
   const how = DEATH_WORDS.find(([match]) => text.includes(match))?.[1] ?? 'died';
-  return `${how} · ${seasonLabel(death.turn, state.startYear)}`;
+  return { how, season: seasonLabel(death.turn, state.startYear) };
+}
+
+/** The People tab's words for it: "hanged · Winter 738". */
+function deathText(state: GameState, npc: Npc): string {
+  const death = deathOf(state, npc);
+  return death ? `${death.how} · ${death.season}` : 'dead';
 }
 
 /**
@@ -551,7 +563,7 @@ export function peopleView(state: GameState): PersonRow[] {
   const rows: PersonRow[] = [];
   for (const id of ids) {
     const npc = state.npcs[id];
-    if (!npc) continue;
+    if (!npc || id === state.player?.npc) continue;
     const group: PersonRow['group'] = npc.tags.includes(PLAYER_FAMILY_TAG)
       ? 'family'
       : npc.tags.includes(CLAN_TAG) || (clan !== null && npc.tags.includes(clan))
@@ -563,7 +575,7 @@ export function peopleView(state: GameState): PersonRow[] {
       role: roleOf(state, npc, group, clan),
       group,
       alive: npc.alive,
-      death: npc.alive ? null : deathOf(state, npc),
+      death: npc.alive ? null : deathText(state, npc),
       opinion: npc.opinionOfPlayer,
       word: opinionWord(npc.opinionOfPlayer),
       memories: (npc.memories ?? [])
@@ -779,8 +791,36 @@ export interface RunSummary {
   sonsGone: boolean;
   /** Everyone who knew the player was born Red: the living first, then by id. `kept` means alive and fond enough. */
   keepers: { npc: NamedRef<NpcId>; alive: boolean; kept: boolean }[];
-  /** The known people who died during the game (the People tab's dead). */
+  /** The known people who died during the game (the People tab's dead), without Eo when `eo` tells of her. */
   lost: PersonRow[];
+  /** Eo's fate when the player was Darrow; null for an original Red. */
+  eo: EoFate | null;
+  /** Darrow was hanged and the Sons faked it, and the game went on long enough for him to learn it. */
+  hangingFaked: boolean;
+}
+
+export interface EoFate {
+  /** What Act 1's song came to if she outlived it: 'silenced' when the player stopped her; null when she didn't, or it never came. */
+  fate: 'escaped' | 'silenced' | null;
+  /** Whether she is alive at the end: the world can still take her after Act 1. */
+  alive: boolean;
+  death: Death | null;
+}
+
+function eoFateOf(state: GameState): EoFate | null {
+  const eo = state.npcs[EO_NPC];
+  if (state.player?.npc !== DARROW_NPC || !eo) return null;
+  return {
+    fate: state.flags[EO_SILENCED_FLAG] === true ? 'silenced' : state.flags[EO_LIVES_FLAG] === true ? 'escaped' : null,
+    alive: eo.alive,
+    death: eo.alive ? null : deathOf(state, eo),
+  };
+}
+
+/** A game that ended dead or broken in Act 1 may have stopped at the gallows, before the player learned of the fake. */
+function hangingFakedIn(state: GameState): boolean {
+  if (state.player?.npc !== DARROW_NPC || state.flags[HANGED_FLAG] !== true) return false;
+  return !(state.act === 1 && (state.status === 'dead' || state.status === 'broken'));
 }
 
 const PLACED_FLAG = 'a2.placed';
@@ -806,6 +846,7 @@ export function runSummary(state: GameState): RunSummary {
     const fac = placed as FacId;
     placement = { kind: 'house', fac, name: state.world.factions[fac]?.name ?? fac };
   }
+  const eo = eoFateOf(state);
   const keepers = sortedIds(state.npcs)
     .map((id) => state.npcs[id])
     .filter((n): n is Npc => n?.knowsSecret === true)
@@ -821,7 +862,9 @@ export function runSummary(state: GameState): RunSummary {
     placement,
     exposure: state.act >= 2 ? p.exposure : null,
     keepers,
-    lost: peopleView(state).filter((r) => !r.alive),
+    lost: peopleView(state).filter((r) => !r.alive && !(eo !== null && r.npc.id === EO_NPC)),
+    eo,
+    hangingFaked: hangingFakedIn(state),
     patron: patronOf(state),
     ending: endingOf(state),
     command: state.act >= 3 ? (p.command ?? 0) : null,

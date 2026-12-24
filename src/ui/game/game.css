@@ -808,7 +808,8 @@ a.game-btn {
   bottom: 26%;
   left: 9vw;
   width: min(460px, calc(100vw - 32px));
-  max-height: calc(100% - 32px);
+  /* What is left above its foot, so a tall form scrolls inside instead of leaving the top of the window. */
+  max-height: calc(74% - 16px);
   overflow: auto;
   padding: 32px 24px 24px;
 }
@@ -871,6 +872,71 @@ a.game-btn {
 .game-help {
   font: 400 11px/16px var(--font-sans);
   color: var(--color-text-faint);
+}
+/* A name that is fixed (Darrow's) reads as a fact: no box, in the same place and height. */
+.game-input[readonly] {
+  padding: 0;
+  background: none;
+  border-color: transparent;
+}
+.game-input[readonly]:focus {
+  border-color: transparent;
+  outline: 2px solid var(--color-accent);
+  outline-offset: 4px;
+  box-shadow: none;
+}
+/* Who are you?: each radio's whole row is its label. */
+.game-who {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.game-who legend {
+  margin-bottom: 4px;
+  padding: 0;
+  font: 500 12px/16px var(--font-sans);
+  color: var(--color-text-muted);
+}
+.game-who-row {
+  display: grid;
+  grid-template-columns: 20px 1fr;
+  gap: 2px 12px;
+  align-items: center;
+  min-height: 56px;
+  padding: 12px;
+  background: var(--color-glass-raised);
+  border: 1px solid var(--color-hairline);
+  border-radius: 2px;
+  cursor: pointer;
+  transition: border-color 150ms ease-out;
+}
+.game-who-row:hover,
+.game-who-row:has(input:checked) {
+  border-color: var(--color-hairline-strong);
+}
+.game-who-row:has(input:focus-visible) {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+.game-title-screen .game-who-row input {
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  margin: 0;
+  outline: none;
+  accent-color: var(--color-accent);
+  color-scheme: dark;
+}
+.game-who-name {
+  font: 500 13px/20px var(--font-sans);
+}
+.game-who-line {
+  grid-column: 2;
+  font: 400 12px/16px var(--font-sans);
+  color: var(--color-text-muted);
 }
 
 @keyframes game-rise {
@@ -1031,6 +1097,7 @@ a.game-btn {
     bottom: 14%;
     left: 16px;
     width: auto;
+    max-height: calc(86% - 16px);
     padding: 24px 16px 16px;
   }
   .game-title-big {
@@ -1094,6 +1161,14 @@ a.game-btn {
   .game-bottombar button[aria-current='page'] {
     color: var(--color-text);
     box-shadow: inset 0 2px 0 var(--color-accent);
+  }
+}
+
+/* A short window: the title panel drops to the foot, so the new-game form gets the height. */
+@media (height < 820px) {
+  .game-title-panel {
+    bottom: 16px;
+    max-height: calc(100% - 32px);
   }
 }
 

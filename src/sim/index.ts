@@ -11,5 +11,13 @@ export { advance, getPending, startGame, type ChoiceView, type OddsWord, type Pe
 export { cardLines, parseChoice, statusLine, turnLines } from './events/transcript';
 export { buildRegistry, type EventRegistry } from './events/registry';
 export { lintEvents, lintWorldOf, type LintResult, type LintWorld } from './events/lint';
-export { PATRON_FLAG, REVOLT_UNREST, RIOT_UNREST, SAVE_VERSION, SHIPPING_HUB, SOVEREIGN_TITHE } from './constants';
+export {
+  DARROW_NPC,
+  PATRON_FLAG,
+  REVOLT_UNREST,
+  RIOT_UNREST,
+  SAVE_VERSION,
+  SHIPPING_HUB,
+  SOVEREIGN_TITHE,
+} from './constants';
 export * from './selectors';

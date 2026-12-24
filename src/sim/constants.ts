@@ -414,7 +414,7 @@ export const REPUTATION_HUNTED_MAX = -60;
 export const REPUTATION_DISTRUSTED_MAX = -30;
 /** Lines per season in the result's Meanwhile block; the rest are counted as "+N more". */
 export const MEANWHILE_MAX_LINES = 4;
-/** The NPC tag that marks the player's own family (content/npcs.ts); 'family' is Darrow's. */
+/** The NPC tag that marks the player's own family (PlayerDef.kin); 'family' is Darrow's, whoever is playing. */
 export const PLAYER_FAMILY_TAG = 'player-family';
 /** The tag of generated clansfolk at the player's mine. */
 export const CLAN_TAG = 'clan';
@@ -426,6 +426,10 @@ export const CLANS: Readonly<Record<string, { name: string; place: string }>> = 
 /** A person's role in the People tab, from the first of their tags found here, in this order. {clan} is the player's clan. */
 export const ROLE_BY_TAG: readonly (readonly [tag: string, role: string])[] = [
   ['parent', 'your mother'],
+  ['wife', 'your wife'],
+  ['sister', 'your sister'],
+  ['uncle', 'your uncle'],
+  ['cousin', 'your cousin'],
   ['sibling', 'your brother'],
   ['beloved', 'your beloved'],
   ['elder', "{clan}'s elder"],
@@ -444,6 +448,18 @@ export const DEATH_WORDS: readonly (readonly [match: string, word: string])[] = 
   ['fell in the fighting', 'fell in battle'],
   ['old age', 'old age'],
 ];
+
+// ---- Playing as Darrow (ticket D.4, docs/DARROW_STORY.md): what the run summary reads. His Act 1 cards set the flags. ----
+export const DARROW_NPC = 'npc_darrow' as const;
+export const EO_NPC = 'npc_eo' as const;
+/** Eo was hanged, or was dead before the song. */
+export const EO_DEAD_FLAG = 'd1.eo_dead';
+/** Eo was alive after Act 1's fourth beat. */
+export const EO_LIVES_FLAG = 'd1.eo_lives';
+/** She lives because the player stopped her song. */
+export const EO_SILENCED_FLAG = 'd1.eo_silenced';
+/** Darrow was hanged and the Sons faked it. */
+export const HANGED_FLAG = 'd1.hanged';
 
 // ---- Act 2: the Institute cohort (ticket 5.2, docs/ACT2_STORY.md, effects 'enrol' and 'sort') ----
 /** Where the 542nd class spends its Institute year. */

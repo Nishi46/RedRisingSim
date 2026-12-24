@@ -459,6 +459,11 @@ export type FlagValue = boolean | number | string;
 
 export interface Player {
   name: string;
+  /**
+   * The NPC the player is (Darrow), left out for an original character. The world doesn't run that NPC: no card casts
+   * them, and neither age nor battle kills them. Their record stays, so the chronicle can still name them.
+   */
+  npc?: NpcId;
   trueColor: 'red';
   /** 'red' until the Carving. */
   presentedColor: Color;
@@ -493,10 +498,13 @@ export interface LeftPlace {
 }
 
 /**
- * Who the player starts as, given to newGame. Today always an original Red; playing as an existing NPC (Darrow) is a
- * planned later option.
+ * Who the player starts as, given to newGame: an original Red, or an existing NPC (Darrow) named by `npc`.
  */
 export interface PlayerDef {
+  /** Play this NPC: the player takes their name and starts where they live. */
+  npc?: NpcId;
+  /** Tags added to NPCs in this player's game only: who their family is, and which role each one plays in the cards. */
+  kin?: Partial<Record<NpcId, readonly string[]>>;
   /** Drawn from the Red names as "<given> of <place>" when left out. */
   name?: string;
   location: LocId;

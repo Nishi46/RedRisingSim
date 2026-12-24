@@ -642,9 +642,7 @@
       "loyalty": 70,
       "ambition": 10,
       "tags": [
-        "player-family",
-        "omicron",
-        "parent"
+        "omicron"
       ],
       "alive": true,
       "opinionOfPlayer": 0,
@@ -664,9 +662,7 @@
       "loyalty": 60,
       "ambition": 30,
       "tags": [
-        "player-family",
         "omicron",
-        "sibling",
         "helldiver"
       ],
       "alive": true,
@@ -687,9 +683,7 @@
       "loyalty": 60,
       "ambition": 40,
       "tags": [
-        "player-family",
-        "omicron",
-        "beloved"
+        "omicron"
       ],
       "alive": true,
       "opinionOfPlayer": 0,
@@ -709,8 +703,7 @@
       "loyalty": 60,
       "ambition": 10,
       "tags": [
-        "omicron",
-        "elder"
+        "omicron"
       ],
       "alive": true,
       "opinionOfPlayer": 0,

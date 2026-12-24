@@ -28,7 +28,13 @@ import {
 import {
   ACT_STARTED_FLAG,
   actStartedFlag,
+  DARROW_NPC,
   ENDING_FLAG,
+  EO_DEAD_FLAG,
+  EO_LIVES_FLAG,
+  EO_NPC,
+  EO_SILENCED_FLAG,
+  HANGED_FLAG,
   HOUSE_FLAG,
   PATRON_FLAG,
   TRUST_FLAG,
@@ -508,6 +514,85 @@ describe('runSummary (the end screen, ticket 5.5)', () => {
 
   it('lists the known people who died, by name', () => {
     expect(runSummary(placed).lost.map((p) => p.npc.name)).toEqual(['Tobin']);
+  });
+});
+
+describe('runSummary as Darrow (ticket D.4)', () => {
+  /** The fixture game played as Darrow, with Mara standing in as Eo's record. */
+  const asDarrow = (mutate?: (d: GameState) => void) =>
+    fixture((d) => {
+      pl(d).npc = DARROW_NPC;
+      d.npcs[EO_NPC] = { ...npc(d, 'npc_mara'), id: EO_NPC, name: 'Eo of Lykos', knowsSecret: false };
+      d.turn = 9;
+      mutate?.(d);
+    });
+  const kill = (d: GameState, text: string) => {
+    npc(d, EO_NPC).alive = false;
+    d.chronicle.push({
+      id: 'we_eo',
+      turn: 7,
+      type: 'npc_death',
+      scope: 'player',
+      text,
+      refs: [EO_NPC],
+      causes: [],
+      deltas: [],
+      tags: [],
+    } as unknown as WorldEvent);
+  };
+
+  it('an original Red has no Eo line and no hanging, whatever the flags', () => {
+    const s = runSummary(
+      fixture((d) => {
+        d.flags[EO_LIVES_FLAG] = true;
+        d.flags[HANGED_FLAG] = true;
+      }),
+    );
+    expect(s.eo).toBeNull();
+    expect(s.hangingFaked).toBe(false);
+  });
+
+  it('Eo before the song: alive, with nothing decided', () => {
+    expect(runSummary(asDarrow()).eo).toEqual({ fate: null, alive: true, death: null });
+  });
+
+  it('Eo hanged: how and when, and she is not repeated under Lost', () => {
+    const s = runSummary(
+      asDarrow((d) => {
+        d.flags[EO_DEAD_FLAG] = true;
+        kill(d, 'Eo of Lykos was hanged at Lykos.');
+      }),
+    );
+    expect(s.eo).toEqual({ fate: null, alive: false, death: { how: 'hanged', season: 'Winter 738' } });
+    expect(s.lost.map((r) => r.npc.id)).not.toContain(EO_NPC);
+  });
+
+  it('Eo escaped, or was silenced (which wins), and whether she lives comes from her record', () => {
+    const lives = asDarrow((d) => {
+      d.flags[EO_LIVES_FLAG] = true;
+    });
+    expect(runSummary(lives).eo).toEqual({ fate: 'escaped', alive: true, death: null });
+    const silenced = asDarrow((d) => {
+      d.flags[EO_LIVES_FLAG] = true;
+      d.flags[EO_SILENCED_FLAG] = true;
+      npc(d, EO_NPC).alive = false;
+    });
+    expect(runSummary(silenced).eo).toEqual({ fate: 'silenced', alive: false, death: null });
+  });
+
+  it('the faked hanging shows, but never under a death or a breaking in Act 1', () => {
+    const at = (status: GameState['status'], act: GameState['act']) =>
+      runSummary(
+        asDarrow((d) => {
+          d.flags[HANGED_FLAG] = true;
+          d.status = status;
+          d.act = act;
+        }),
+      ).hangingFaked;
+    expect(at('quiet', 1)).toBe(true);
+    expect(at('dead', 1)).toBe(false);
+    expect(at('broken', 1)).toBe(false);
+    expect(at('dead', 2)).toBe(true);
   });
 });
 

@@ -58,8 +58,8 @@ describe('the menu: Save', () => {
     const store = setup();
     const slots = within(region('Save')).getAllByRole('button');
     expect(slots.map((b) => b.textContent)).toEqual([
-      'Slot 1Autumn 737 · Doran of Lykos · Act Isaved yesterday 21:40Overwrite',
-      'Slot 2Spring 738 · Doran of Lykos · Act Isaved today 14:02Overwrite',
+      'Slot 1Autumn 737 · Doran of Lykos · Act Ian original Red · saved yesterday 21:40Overwrite',
+      'Slot 2Spring 738 · Doran of Lykos · Act Ian original Red · saved today 14:02Overwrite',
       'Slot 3Empty slotSave here',
     ]);
     fireEvent.click(within(region('Save')).getByRole('button', { name: /^Slot 3/ }));
@@ -108,7 +108,7 @@ describe('the menu: Load', () => {
     const store = setup();
     const load = region('Load');
     const auto = within(load).getByRole('button', { name: /^Auto/ });
-    expect(auto.textContent).toContain('Winter 738 · Doran of Lykos · Act Iautosaved today 14:31');
+    expect(auto.textContent).toContain('Winter 738 · Doran of Lykos · Act Ian original Red · autosaved today 14:31');
     expect(within(load).getAllByRole('button')).toHaveLength(3);
     fireEvent.click(auto);
     const ask = screen.getByRole('group', { name: 'Leave this game?' });

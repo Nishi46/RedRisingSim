@@ -30,7 +30,7 @@ const debtRepaid: EventDef = {
   text:
     'At the end of a long shift {friend.firstName} falls into step beside you on the lift and pushes a cloth bundle ' +
     'into your hands: half a loaf, still warm, and a twist of salt. "For what you did. Don’t argue." Then, lower: ' +
-    '"The Grays search Omicron tomorrow. Hide anything you’d hate to lose."',
+    '"The Grays search {player.clan} tomorrow. Hide anything you’d hate to lose."',
   choices: [
     {
       label: 'Take the bread, and the warning',
@@ -76,7 +76,7 @@ const oldAccount: EventDef = {
   title: 'An old account',
   text:
     'Someone has scratched a word into your family’s door in the night: the word the tunnels use for a Gray’s ' +
-    'tongue. At the lift {wronged.firstName} does not look away from you. Half of Omicron knows what you did. The ' +
+    'tongue. At the lift {wronged.firstName} does not look away from you. Half of {player.clan} knows what you did. The ' +
     'other half will by the end of the shift.',
   choices: [
     {
@@ -109,7 +109,7 @@ const oldAccount: EventDef = {
             { k: 'remember', role: 'wronged', kind: 'wronged', note: 'you beat them bloody behind the slag heaps' },
           ],
           fail: [health(-10), morale(-4)],
-          passText: 'You win. Nobody in Omicron thinks better of you for it.',
+          passText: 'You win. Nobody in {player.clan} thinks better of you for it.',
           failText: '{wronged.firstName} fights like someone with a reason. You limp home with a split lip.',
         },
       ],

@@ -3,7 +3,7 @@
 
 import { vi, type Mock } from 'vitest';
 import { createStore } from 'zustand/vanilla';
-import type { GameState } from '../../../src/sim';
+import type { GameState, NpcId } from '../../../src/sim';
 import type { GameStore, GameUiState } from '../../../src/store/gameStore';
 import type { SlotSummary } from '../../../src/store/save';
 import { baseGameState } from '../../fixtures/game';
@@ -15,9 +15,14 @@ export const gameAt = (over: Partial<GameState> = {}): GameState => ({ ...baseGa
 export const NOW = new Date(2026, 11, 22, 15, 0);
 const at = (day: number, h: number, m: number) => new Date(2026, 11, day, h, m).toISOString();
 
-export const saved = (slot: SlotSummary['slot'], season: string, when = at(22, 14, 2)): SlotSummary => ({
+export const saved = (
+  slot: SlotSummary['slot'],
+  season: string,
+  when = at(22, 14, 2),
+  who: { name: string; npc: NpcId | null } = { name: 'Doran of Lykos', npc: null },
+): SlotSummary => ({
   slot,
-  save: { season, name: 'Doran of Lykos', act: 1, savedAt: when, status: 'playing' },
+  save: { season, ...who, act: 1, savedAt: when, status: 'playing' },
   unreadable: false,
 });
 export const empty = (slot: SlotSummary['slot']): SlotSummary => ({ slot, save: null, unreadable: false });
@@ -34,6 +39,7 @@ export const noSlots = (): SlotSummary[] => [empty(1), empty(2), empty(3), empty
 export function fakeStore(over: Partial<GameUiState> = {}): GameStore {
   return createStore<GameUiState>()((set) => ({
     screen: 'game',
+    playable: [null, 'npc_darrow'],
     game: gameAt(),
     pending: null,
     result: null,

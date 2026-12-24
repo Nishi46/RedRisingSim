@@ -11,6 +11,12 @@ const highOppression: Condition = { k: 'loc', loc: 'here', field: 'oppression', 
 const highUnrest: Condition = { k: 'loc', loc: 'here', field: 'unrest', op: '>=', v: 60 };
 const sonsTrust: Condition = { k: 'rep', fac: 'fac_sons', op: '>=', v: 20 };
 
+/**
+ * Only the original Red's: a brother full of dares, a sweetheart's flower, a contact from another clan. Darrow has his
+ * own versions, for his own people (darrow/act1Ambient.ts).
+ */
+const ORIGINAL_ONLY: Condition = { k: 'playing', npc: null };
+
 /** A Red of the clans who works beside the player. Twenty of them at the start, so this role almost always casts. */
 const clansfolk = { color: ['red' as const], tags: ['clan'], sameLocationAsPlayer: true };
 
@@ -291,7 +297,7 @@ const doubleShift: EventDef = {
     { when: highOppression, mul: 2 },
   ],
   title: 'Double shift',
-  text: 'The foreman posts it at the lift: Omicron works a double shift. The extra yield goes on Gamma tally, not yours.',
+  text: 'The foreman posts it at the lift: {player.clan} works a double shift. The extra yield goes on Gamma tally, not yours.',
   choices: [
     {
       label: 'Work it and keep your head down',
@@ -395,6 +401,7 @@ const tadhgDare: EventDef = {
   cooldown: 6,
   weight: 9,
   cast: { brother: { color: ['red'], tags: ['player-family', 'sibling'], sameLocationAsPlayer: true } },
+  conditions: [ORIGINAL_ONLY],
   title: "{brother.firstName}'s dare",
   text: '{brother.firstName} grins and points up the dry shaft. Climb it to the vent grate and touch the cold air, he says. He did it at your age.',
   choices: [
@@ -611,6 +618,7 @@ const redFlower: EventDef = {
   cooldown: 8,
   weight: 7,
   cast: { beloved: { color: ['red'], tags: ['player-family', 'beloved'], sameLocationAsPlayer: true } },
+  conditions: [ORIGINAL_ONLY],
   title: 'A red flower',
   text: 'A red flower grows in the vent gardens, the colour of a fresh cut. {beloved.firstName} once said it was the only beautiful thing down here.',
   choices: [
@@ -770,7 +778,7 @@ const podginusTax: EventDef = {
       resultText: 'Your family sits in the dark an hour earlier each night.',
     },
     {
-      label: 'Plead with his clerk for Omicron',
+      label: 'Plead with his clerk for {player.clan}',
       effects: [
         {
           k: 'roll',
@@ -781,7 +789,7 @@ const podginusTax: EventDef = {
             { k: 'player', field: 'morale', d: -7 },
             { k: 'opinion', role: 'magistrate', d: -10 },
           ],
-          passText: 'The clerk is in a good mood. Omicron pays half.',
+          passText: 'The clerk is in a good mood. {player.clan} pays half.',
           failText: 'The clerk passes your name to the magistrate as a troublemaker.',
         },
       ],
@@ -1011,6 +1019,7 @@ const narolDrunk: EventDef = {
   weight: 6,
   weightMods: sonsWeights,
   cast: { talker: { color: ['red'], tags: ['sons-contact'], sameLocationAsPlayer: true } },
+  conditions: [ORIGINAL_ONLY],
   title: 'Loose talk at the still',
   text: '{talker.firstName} of Lambda is drunk at the mushroom still and talking too loud about Ares, and about what is above the dirt.',
   choices: [

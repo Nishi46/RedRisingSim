@@ -9,6 +9,7 @@ import {
 } from '../../../sim/constants';
 import type { CastRole, ChoiceDef, Condition, Effect, EventDef, FacRef } from '../../../sim/events/dsl';
 import type { FacId, FlagValue, LocId } from '../../../sim/types';
+import { BLOOD_GRUDGE_TAG } from '../darrow/tags';
 
 // The Act 3 spine (docs/ACT3_STORY.md, "Spine"): Oath → First command → The court → A war you're sent to → The price
 // → Discovery → The Strike, plus the confrontation exposure 100 brings. Each beat sets the next one's flag and waits
@@ -607,7 +608,8 @@ const courted = set('a3.beat3');
 const courtGate = gate('a3.beat2', 'a3.beat3', BEAT_FROM.court);
 const COURT_BASE = { act: 3, kind: 'spine', unique: true, title: 'The feast' } as const;
 const RIVALS: readonly CastRole[] = [{ tags: ['a2-rival'] }, { tags: ['jackal'] }];
-const FRIENDS: readonly CastRole[] = [{ tags: ['a2-friend'] }, { tags: ['mustang'] }];
+/** An Act 2 friend whose brother you killed is no friend at court (Darrow's game only). */
+const FRIENDS: readonly CastRole[] = [{ tags: ['a2-friend'], notTags: [BLOOD_GRUDGE_TAG] }, { tags: ['mustang'] }];
 
 const FEAST =
   'The feast runs three days, in a hall lit by a thousand candles and served by Pinks who never meet your eye. Every ' +

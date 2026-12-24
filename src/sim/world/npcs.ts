@@ -39,7 +39,7 @@ import {
   type Trait,
 } from '../types';
 import { fallHouse } from './fall';
-import { getNpc, livingFactions, sortedIds } from './helpers';
+import { getNpc, isPlayed, livingFactions, sortedIds } from './helpers';
 
 export function annualDeathChance(age: number): number {
   return Math.max(0, age - DEATH_AGE_START) * DEATH_CHANCE_PER_YEAR;
@@ -132,6 +132,7 @@ function ageAndDie(draft: GameState): void {
     const npc = getNpc(draft, id);
     if (!npc.alive) continue;
     npc.age += 1;
+    if (isPlayed(draft, id)) continue;
     if (!rngFor(draft, 'npcs', id).chance(annualDeathChance(npc.age))) continue;
     npc.alive = false;
     const faction = npc.faction ? draft.world.factions[npc.faction] : undefined;
@@ -174,7 +175,7 @@ function births(draft: GameState): void {
     if (founder) line.founders += 1;
     if (!npc.alive) continue;
     if (npc.age < ELDER_AGE) line.living += 1;
-    if (npc.age >= PARENT_AGE_MIN && npc.age <= PARENT_AGE_MAX) line.parents.push(npc);
+    if (npc.age >= PARENT_AGE_MIN && npc.age <= PARENT_AGE_MAX && !isPlayed(draft, id)) line.parents.push(npc);
   }
 
   const names = new Set(Object.values(draft.npcs).map((n) => n.name));

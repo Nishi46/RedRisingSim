@@ -77,7 +77,7 @@ const toPassage: Effect[] = [{ k: 'enrol' }, set('a2.arrived'), { k: 'chain', ev
 const ARRIVAL_BASE = { act: 2, kind: 'spine', unique: true, title: 'Olympus' } as const;
 const arrivalGate: Condition[] = [notFlag('a2.arrived'), notFlag('a2.beat1'), fromSeason(BEAT_FROM.arrival)];
 
-const arrival: EventDef[] = [
+export const arrival: readonly EventDef[] = [
   {
     ...ARRIVAL_BASE,
     id: 'a2.spine.01_arrival_a_handler',
@@ -133,7 +133,7 @@ const arrival: EventDef[] = [
   },
 ];
 
-const passageDone = (extra: Effect[]): Effect[] => [
+export const passageDone = (extra: Effect[]): Effect[] => [
   set('a2.beat1'),
   ...extra,
   story('{player.name} passed the Passage, the Institute’s first culling.'),
@@ -1150,6 +1150,9 @@ const placement: EventDef[] = [
     ],
   },
 ];
+
+/** Darrow's own first trial (darrow/later.ts) keeps this one's title and text. */
+export const SORTING_SCENE = { title: sorting.title, text: sorting.text } as const;
 
 export const act2Spine: readonly EventDef[] = [
   ...arrival,

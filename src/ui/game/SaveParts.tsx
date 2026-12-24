@@ -4,7 +4,7 @@
 import { useRef, useState, type ReactNode, type Ref } from 'react';
 import type { SlotId, SlotSummary } from '../../store/save';
 import { readText } from './saveFiles';
-import { slotLine, slotName, slotWhen } from './saveCopy';
+import { slotLine, slotName, slotNote } from './saveCopy';
 
 export interface SlotButtonProps {
   summary: SlotSummary;
@@ -31,7 +31,7 @@ export function SlotButton({ summary, action, onPress, buttonRef, expanded }: Sl
       {save ? (
         <span>
           <b className="font-semibold">{slotLine(save)}</b>
-          <span className="game-small block text-text-faint">{slotWhen(slot, save)}</span>
+          <span className="game-small block text-text-faint">{slotNote(slot, save)}</span>
         </span>
       ) : (
         <span className="text-text-muted">{unreadable ? "A save that can't be read" : 'Empty slot'}</span>

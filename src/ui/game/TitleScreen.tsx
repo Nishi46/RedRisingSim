@@ -1,15 +1,17 @@
 // The title screen (game.md § Title screen): one glass panel left of centre over the crust horizon. On first run New
 // game is the primary, with the viewer as a link; with saves, Continue (the latest save) is the primary, then New game,
-// Load (the slots), Import a save… and the viewer. New game opens an inline form: a name, a seed with a random-seed
+// Load (the slots), Import a save… and the viewer. New game opens an inline form: who you are, a name, a seed with a random-seed
 // button, Start and Cancel. A failed load or import shows its error inline.
 
 import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
 import '../../viewer/styles/app.css';
+import type { NewGameChoice } from '../../store/gameStore';
 import type { SlotSummary } from '../../store/save';
 import './game.css';
 import { useGame, useGameStore } from './GameStoreContext';
 import { ErrorLine, ImportButton, SlotButton } from './SaveParts';
 import { loadErrorText, slotWhen } from './saveCopy';
+import { playedAs, WHO } from './who';
 
 const MAX_SEED = 4_294_967_295;
 const NAME_PLACEHOLDER = 'Doran of Lykos';
@@ -69,8 +71,8 @@ export function TitleScreen({ startWith }: { startWith?: 'new' }) {
 
         {mode === 'new' ? (
           <NewGameForm
-            onStart={(seed, name) => {
-              now().newGame({ seed, name });
+            onStart={(choice) => {
+              now().newGame(choice);
             }}
             onCancel={() => {
               setMode('start');
@@ -87,7 +89,8 @@ export function TitleScreen({ startWith }: { startWith?: 'new' }) {
             >
               Continue
               <span className="game-small">
-                {resume.save.season} · {resume.save.name} · {slotWhen(resume.slot, resume.save)}
+                {resume.save.season} · {playedAs(resume.save.name, resume.save.npc)} ·{' '}
+                {slotWhen(resume.slot, resume.save)}
               </span>
             </button>
             <div className="game-actions game-actions-start">
@@ -175,13 +178,18 @@ export function TitleScreen({ startWith }: { startWith?: 'new' }) {
   );
 }
 
-function NewGameForm({ onStart, onCancel }: { onStart: (seed: number, name: string) => void; onCancel: () => void }) {
+function NewGameForm({ onStart, onCancel }: { onStart: (choice: NewGameChoice) => void; onCancel: () => void }) {
+  const playable = useGame((s) => s.playable);
+  const choices = WHO.filter((w) => playable.includes(w.npc));
+  const [npc, setNpc] = useState(playable[0] ?? null);
+  const fixedName = WHO.find((w) => w.npc === npc)?.name ?? null;
   const [name, setName] = useState('');
   const [seed, setSeed] = useState('');
   const [bad, setBad] = useState(false);
-  const nameField = useRef<HTMLInputElement>(null);
+  const form = useRef<HTMLFormElement>(null);
+  // The form's first control: the chosen radio, which is also where Tab enters the group.
   useEffect(() => {
-    nameField.current?.focus();
+    form.current?.querySelector<HTMLInputElement>('input:checked, input')?.focus();
   }, []);
 
   const submit = (e: SyntheticEvent) => {
@@ -191,20 +199,50 @@ function NewGameForm({ onStart, onCancel }: { onStart: (seed: number, name: stri
       setBad(true);
       return;
     }
-    onStart(parsed ?? randomSeed(), name.trim());
+    onStart({ seed: parsed ?? randomSeed(), name: fixedName === null ? name.trim() : '', npc });
   };
 
   return (
-    <form onSubmit={submit} aria-label="New game">
+    <form ref={form} onSubmit={submit} aria-label="New game">
+      {choices.length > 1 && (
+        <fieldset className="game-who">
+          <legend>Who are you?</legend>
+          {choices.map((w, i) => {
+            const id = `game-new-who-${String(i)}`;
+            return (
+              <label key={id} className="game-who-row">
+                <input
+                  type="radio"
+                  name="game-new-who"
+                  checked={w.npc === npc}
+                  aria-labelledby={id}
+                  aria-describedby={`${id}-line`}
+                  onChange={() => {
+                    setNpc(w.npc);
+                  }}
+                />
+                <span id={id} className="game-who-name">
+                  {w.label}
+                </span>
+                <span id={`${id}-line`} className="game-who-line">
+                  {w.line}
+                </span>
+              </label>
+            );
+          })}
+        </fieldset>
+      )}
       <div className="game-field">
-        <label htmlFor="game-new-name">Your name (or leave it to the clan)</label>
+        <label htmlFor="game-new-name">
+          {fixedName === null ? 'Your name (or leave it to the clan)' : 'Your name'}
+        </label>
         <input
-          ref={nameField}
           id="game-new-name"
           className="game-input"
           placeholder={NAME_PLACEHOLDER}
           autoComplete="off"
-          value={name}
+          readOnly={fixedName !== null}
+          value={fixedName ?? name}
           onChange={(e) => {
             setName(e.target.value);
           }}

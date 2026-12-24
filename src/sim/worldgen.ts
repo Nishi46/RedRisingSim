@@ -62,6 +62,7 @@ export function newGame({ seed, content, player }: NewGameInput): GameState {
     for (const npc of generateFillers(spec, content.names[spec.color], rng, usedNames)) npcs[npc.id] = npc;
   }
   if (player?.opinions) setOpinions(npcs, player.opinions);
+  if (player?.kin) addKin(npcs, player.kin);
 
   return {
     version: SAVE_VERSION,
@@ -112,6 +113,15 @@ function setOpinions(npcs: Record<NpcId, Npc>, opinions: Partial<Record<NpcId, n
   }
 }
 
+/** Marks the player's family: each named NPC's role tags, once each. */
+function addKin(npcs: Record<NpcId, Npc>, kin: NonNullable<PlayerDef['kin']>): void {
+  for (const [id, tags] of Object.entries(kin)) {
+    const npc = npcs[id as NpcId];
+    if (!npc) throw new Error(`The player's family names ${id}, who isn't an NPC`);
+    npc.tags = [...new Set([...npc.tags, ...(tags ?? [])])];
+  }
+}
+
 /** The player from its definition. The name draw has its own stream, so it never shifts the world's generation. */
 function createPlayer(
   def: PlayerDef,
@@ -127,8 +137,13 @@ function createPlayer(
       );
     }
   }
+  const self = def.npc === undefined ? undefined : world.npcs[def.npc];
+  if (def.npc !== undefined && self?.location !== def.location) {
+    throw new Error(`The player is ${def.npc}, who isn't an NPC living at ${def.location}`);
+  }
   return {
-    name: def.name ?? playerName(world, place.name),
+    name: def.name ?? self?.name ?? playerName(world, place.name),
+    ...(def.npc === undefined ? {} : { npc: def.npc }),
     trueColor: 'red',
     presentedColor: 'red',
     stats: { ...def.stats },

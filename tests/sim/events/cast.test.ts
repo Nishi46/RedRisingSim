@@ -33,6 +33,11 @@ describe('castCandidates', () => {
     expect(castCandidates(s, { tags: ['family', 'sons-cell'] })).toEqual(['npc_tobin']);
   });
 
+  it('filters by one NPC, who must still pass the other filters', () => {
+    expect(castCandidates(s, { npc: 'npc_mara' })).toEqual(['npc_mara']);
+    expect(castCandidates(s, { npc: 'npc_mara', tags: ['sons-cell'] })).toEqual([]);
+  });
+
   it('filters by faction', () => {
     expect(castCandidates(s, { faction: 'fac_augustus' })).toEqual(['npc_adrius', 'npc_nero']);
   });

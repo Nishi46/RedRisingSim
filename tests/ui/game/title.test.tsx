@@ -7,7 +7,7 @@ import type { GameStore, GameUiState } from '../../../src/store/gameStore';
 import type { LoadError } from '../../../src/store/save';
 import { GameStoreProvider } from '../../../src/ui/game/GameStoreContext';
 import { TitleScreen } from '../../../src/ui/game/TitleScreen';
-import { NOW, fakeStore, someSlots, spyOf } from './fakeStore';
+import { NOW, fakeStore, saved, someSlots, spyOf } from './fakeStore';
 
 const setup = (over: Partial<GameUiState> = {}, startWith?: 'new') => {
   const store = fakeStore({ screen: 'title', game: null, ...over });
@@ -45,7 +45,7 @@ describe('the title screen', () => {
     const store = setup({ slots: someSlots() });
     const cont = screen.getByRole('button', { name: /^Continue/ });
     expect(cont.className).toContain('btn-primary');
-    expect(cont.textContent).toContain('Winter 738 · Doran of Lykos · autosaved today 14:31');
+    expect(cont.textContent).toContain('Winter 738 · Doran of Lykos, an original Red · autosaved today 14:31');
     expect(screen.getByRole('button', { name: 'New game' }).className).not.toContain('btn-primary');
     expect(screen.getByRole('button', { name: 'Import a save…' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Watch the world without you' })).toBeTruthy();
@@ -57,7 +57,7 @@ describe('the title screen', () => {
     expect(within(list).getAllByRole('button')).toHaveLength(3);
     const slot1 = within(list).getByRole('button', { name: /^Slot 1/ });
     expect(slot1.textContent).toContain('Autumn 737 · Doran of Lykos · Act I');
-    expect(slot1.textContent).toContain('saved yesterday 21:40');
+    expect(slot1.textContent).toContain('an original Red · saved yesterday 21:40');
     fireEvent.click(slot1);
     expect(fn(store, 'load')).toHaveBeenLastCalledWith(1);
   });
@@ -66,7 +66,6 @@ describe('the title screen', () => {
     const store = setup();
     fireEvent.click(screen.getByRole('button', { name: 'New game' }));
     const name = screen.getByLabelText<HTMLInputElement>('Your name (or leave it to the clan)');
-    expect(document.activeElement).toBe(name);
     expect(name.placeholder).not.toBe('');
     const seed = screen.getByLabelText<HTMLInputElement>('Seed');
     expect(screen.getByText('The same seed and the same choices tell the same story.')).toBeTruthy();
@@ -75,7 +74,46 @@ describe('the title screen', () => {
     fireEvent.change(name, { target: { value: 'Eo of Lykos' } });
     fireEvent.change(seed, { target: { value: '42' } });
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
-    expect(fn(store, 'newGame')).toHaveBeenCalledWith({ seed: 42, name: 'Eo of Lykos' });
+    expect(fn(store, 'newGame')).toHaveBeenCalledWith({ seed: 42, name: 'Eo of Lykos', npc: null });
+  });
+
+  it('Who are you? is a radio group on the original Red, and takes the focus when the form opens', () => {
+    setup({}, 'new');
+    const group = screen.getByRole('group', { name: 'Who are you?' });
+    const [red, darrow] = within(group).getAllByRole<HTMLInputElement>('radio');
+    expect(red?.checked).toBe(true);
+    expect(darrow?.checked).toBe(false);
+    expect(document.activeElement).toBe(red);
+    expect(within(group).getByRole('radio', { name: 'An original Red of Lykos' })).toBe(red);
+    expect(within(group).getByRole('radio', { name: 'Darrow of Lykos' })).toBe(darrow);
+    const line = document.getElementById(darrow?.getAttribute('aria-describedby') ?? '');
+    expect(line?.textContent).toContain('married to Eo');
+  });
+
+  it('Darrow’s name is fixed: the field turns read-only, a typed name comes back, and Start says who', () => {
+    const store = setup({}, 'new');
+    fireEvent.change(screen.getByLabelText('Your name (or leave it to the clan)'), { target: { value: 'Orla' } });
+    fireEvent.click(screen.getByRole('radio', { name: 'Darrow of Lykos' }));
+    const name = screen.getByLabelText<HTMLInputElement>('Your name');
+    expect(name.readOnly).toBe(true);
+    expect(name.value).toBe('Darrow of Lykos');
+    fireEvent.click(screen.getByRole('radio', { name: 'An original Red of Lykos' }));
+    expect(screen.getByLabelText<HTMLInputElement>('Your name (or leave it to the clan)').value).toBe('Orla');
+    fireEvent.click(screen.getByRole('radio', { name: 'Darrow of Lykos' }));
+    fireEvent.change(screen.getByLabelText('Seed'), { target: { value: '7' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    expect(fn(store, 'newGame')).toHaveBeenCalledWith({ seed: 7, name: '', npc: 'npc_darrow' });
+  });
+
+  it('a save of Darrow’s shows his name alone, on Continue and on its row', () => {
+    const darrow = { name: 'Darrow of Lykos', npc: 'npc_darrow' } as const;
+    setup({ slots: [saved('auto', 'Winter 738', NOW.toISOString(), darrow)] });
+    const cont = screen.getByRole('button', { name: /^Continue/ });
+    expect(cont.textContent).toContain('Winter 738 · Darrow of Lykos · autosaved today');
+    fireEvent.click(screen.getByRole('button', { name: 'Load' }));
+    const row = within(screen.getByRole('list', { name: 'Saves' })).getByRole('button');
+    expect(row.textContent).toContain('Winter 738 · Darrow of Lykos · Act I');
+    expect(row.textContent).not.toContain('original Red');
   });
 
   it('a blank seed picks one; a bad seed says why and starts nothing; Cancel goes back', () => {

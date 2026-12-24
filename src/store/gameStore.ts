@@ -36,6 +36,7 @@ import {
   type EventRegistry,
   type GameState,
   type MeanwhileGroup,
+  type NpcId,
   type PendingView,
   type PlayerDef,
   type SideTab,
@@ -65,10 +66,21 @@ export interface GameCrash {
   seed: number;
   /** The choices taken so far: `npm run simulate -- --interactive --seed N --choices 1,2,…` (1-based there). */
   choices: number[];
+  /** Who was played: an NPC (Darrow), or null for an original Red. The replay needs it. */
+  npc: NpcId | null;
+}
+
+/** What the new-game form decides. */
+export interface NewGameChoice {
+  seed: number;
+  name?: string;
+  npc?: NpcId | null;
 }
 
 export interface GameUiState {
   screen: 'title' | 'game';
+  /** Who a new game can be played as, the default first: an NPC (Darrow), or null for an original Red. */
+  playable: readonly (NpcId | null)[];
   /** null on the title screen. */
   game: GameState | null;
   pending: PendingView | null;
@@ -87,8 +99,11 @@ export interface GameUiState {
   /** The menu setting: single-key shortcuts on (default) or off. */
   numberKeys: boolean;
 
-  /** Starts a new game and draws the first card. A blank name lets the engine pick one. */
-  newGame(input: { seed: number; name?: string }): void;
+  /**
+   * Starts a new game and draws the first card, as `npc` (left out: the default player). A blank name lets the engine
+   * pick one; a player who is an NPC keeps their own name.
+   */
+  newGame(input: NewGameChoice): void;
   /** Takes choice i (0-based) of the pending card. Ignored while busy, or when the choice is disabled. */
   choose(i: number): void;
   /** Leaves the result: shows the next card, or the end screen. */
@@ -127,15 +142,26 @@ export type GameStore = StoreApi<GameUiState>;
 export interface GameStoreOptions {
   content: WorldContent;
   events: EventRegistry;
-  /** Who the player starts as; the name from newGame overrides its name. */
+  /** Who the player starts as by default; the name from newGame overrides its name. */
   player: PlayerDef;
+  /** Who else a new game can be played as. */
+  others?: readonly PlayerDef[];
   /** Where saves live; defaults to window.localStorage when there is one, else saving reports 'unavailable'. */
   storage?: SaveStorage;
   /** The clock for savedAt; tests pass a fixed one. */
   now?: () => Date;
 }
 
+const npcOf = (def: PlayerDef): NpcId | null => def.npc ?? null;
+
 const errorMessage = (e: unknown): string => (e instanceof Error ? e.message : String(e));
+
+const crashOf = (e: unknown, game: GameState, choices: number[]): GameCrash => ({
+  message: errorMessage(e),
+  seed: game.seed,
+  choices,
+  npc: game.player?.npc ?? null,
+});
 
 /** The UI state of a fresh game, or of the title screen; numberKeys is a setting and survives both. */
 const FRESH = {
@@ -174,6 +200,7 @@ function readSlot(storage: SaveStorage | null, slot: SlotId): string | null {
 
 export function createGameStore(options: GameStoreOptions): GameStore {
   const { content, events, player } = options;
+  const players: readonly PlayerDef[] = [player, ...(options.others ?? [])];
   const storage = options.storage ?? defaultStorage();
   const now = options.now ?? (() => new Date());
 
@@ -236,6 +263,7 @@ export function createGameStore(options: GameStoreOptions): GameStore {
 
     return {
       screen: 'title',
+      playable: players.map(npcOf),
       game: null,
       ...FRESH,
       choices: [],
@@ -271,10 +299,12 @@ export function createGameStore(options: GameStoreOptions): GameStore {
         set({ saveError: null, loadError: null });
       },
 
-      newGame({ seed, name }) {
+      newGame({ seed, name, npc = npcOf(player) }) {
         try {
+          const chosen = players.find((p) => npcOf(p) === npc);
+          if (!chosen) throw new Error(`Nobody to play as ${npc ?? 'an original Red'}`);
           const trimmed = name?.trim() ?? '';
-          const def = trimmed === '' ? player : { ...player, name: trimmed };
+          const def = trimmed === '' || chosen.npc !== undefined ? chosen : { ...chosen, name: trimmed };
           const game = startGame(newGame({ seed, content, player: def }), events);
           set({
             ...FRESH,
@@ -288,7 +318,7 @@ export function createGameStore(options: GameStoreOptions): GameStore {
           });
           autosave(game, []);
         } catch (e) {
-          set({ crash: { message: errorMessage(e), seed, choices: [] } });
+          set({ crash: { message: errorMessage(e), seed, choices: [], npc } });
         }
       },
 
@@ -321,7 +351,7 @@ export function createGameStore(options: GameStoreOptions): GameStore {
           autosave(next, [...choices, i]);
         } catch (e) {
           // The choice that crashed is part of the repro, though it never made it into the game.
-          set({ busy: false, crash: { message: errorMessage(e), seed: game.seed, choices: [...choices, i] } });
+          set({ busy: false, crash: crashOf(e, game, [...choices, i]) });
         }
       },
 
@@ -331,7 +361,7 @@ export function createGameStore(options: GameStoreOptions): GameStore {
         try {
           set({ result: null, pending: getPending(game, events) });
         } catch (e) {
-          set({ crash: { message: errorMessage(e), seed: game.seed, choices } });
+          set({ crash: crashOf(e, game, choices) });
         }
       },
 

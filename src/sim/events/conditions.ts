@@ -68,6 +68,8 @@ export function evaluateCondition(state: GameState, c: Condition, ctx: EventCont
       return compare(state.turn, c.op, c.v);
     case 'actTurn':
       return compare(seasonsIntoAct(state), c.op, c.v);
+    case 'playing':
+      return (requirePlayer(state, "condition 'playing'").npc ?? null) === c.npc;
     case 'happened':
       return findHappened(state, c) !== null;
     case 'cast': {

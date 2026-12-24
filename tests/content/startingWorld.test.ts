@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { canonContent } from '../../src/content/index';
+import { canonContent, lykosRed } from '../../src/content/index';
 import { newGame } from '../../src/sim';
-import { COLORS, type FacId, type LocId } from '../../src/sim/types';
+import { COLORS, type FacId, type LocId, type NpcId } from '../../src/sim/types';
 import { neighbours } from '../../src/sim/world/lanes';
 import { passThrough, planRoute } from '../../src/sim/world/routes';
 
@@ -201,7 +201,8 @@ describe('canon starting world', () => {
     });
 
     it("give the player their own family at Lykos, never tagged as Darrow's", () => {
-      const own = npcs.filter((n) => n.tags.includes('player-family')).map((n) => n.id);
+      const kin = Object.entries(lykosRed.kin ?? {});
+      const own = kin.filter(([, tags]) => tags?.includes('player-family')).map(([id]) => id as NpcId);
       expect(own.sort()).toEqual(['npc_brigid', 'npc_sorcha', 'npc_tadhg']);
       for (const id of [...own, 'npc_faolan' as const]) {
         const n = npcById.get(id);
@@ -210,7 +211,7 @@ describe('canon starting world', () => {
         expect(n?.tags).not.toContain('family');
         expect(n?.tags).not.toContain('lambda');
       }
-      expect(npcById.get('npc_faolan')?.tags).toContain('elder');
+      expect(lykosRed.kin?.npc_faolan).toContain('elder');
     });
 
     it("keep the player's family names out of the filler name table", () => {

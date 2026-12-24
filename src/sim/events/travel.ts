@@ -17,4 +17,6 @@ export function travel(draft: GameState, player: Player, to: LocId): void {
       ]
     : kept;
   player.location = to;
+  const self = player.npc === undefined ? undefined : draft.npcs[player.npc];
+  if (self) self.location = to;
 }

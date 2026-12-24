@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canonContent, lykosRed } from '../../src/content';
+import { canonContent, darrow, lykosRed } from '../../src/content';
 import { events } from '../../src/content/events';
 import { buildRegistry, type EventDef } from '../../src/sim';
 import { SAVE_VERSION } from '../../src/sim';
@@ -50,6 +50,48 @@ describe('the game store', () => {
   it('lets the engine name the player when the name is blank', () => {
     const blank = started(42, ' ').getState().game?.player?.name;
     expect(blank).toBe(started(42).getState().game?.player?.name);
+  });
+
+  describe('who the player is (ticket D.4)', () => {
+    const both = (storage: SaveStorage = new MemoryStorage()) =>
+      createGameStore({
+        content: canonContent,
+        events: registry,
+        player: lykosRed,
+        others: [darrow],
+        storage,
+        now: () => NOW,
+      });
+
+    it('offers the players it was given, the default first', () => {
+      expect(both().getState().playable).toEqual([null, 'npc_darrow']);
+      expect(started().getState().playable).toEqual([null]);
+    });
+
+    it('starts the original Red unless told otherwise, and Darrow under his own name', () => {
+      const store = both();
+      store.getState().newGame({ seed: 42 });
+      expect(store.getState().game).toEqual(started().getState().game);
+      store.getState().newGame({ seed: 42, name: 'Orla', npc: 'npc_darrow' });
+      expect(store.getState().game?.player).toMatchObject({ name: 'Darrow of Lykos', npc: 'npc_darrow' });
+      expect(store.getState().crash).toBeNull();
+    });
+
+    it('saves and loads who was played', () => {
+      const storage = new MemoryStorage();
+      const store = both(storage);
+      store.getState().newGame({ seed: 42, npc: 'npc_darrow' });
+      expect(store.getState().slots.find((s) => s.slot === 'auto')?.save).toMatchObject({ npc: 'npc_darrow' });
+      const other = both(storage);
+      expect(other.getState().load('auto')).toBe(true);
+      expect(other.getState().game?.player?.npc).toBe('npc_darrow');
+    });
+
+    it('a player it was not given crashes with a repro that names them', () => {
+      const store = started();
+      store.getState().newGame({ seed: 42, npc: 'npc_eo' });
+      expect(store.getState().crash).toMatchObject({ seed: 42, npc: 'npc_eo' });
+    });
   });
 
   it('choose advances the game and shows the result; continueOn shows the next card', () => {

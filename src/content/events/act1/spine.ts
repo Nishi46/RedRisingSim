@@ -30,14 +30,17 @@ export const BEAT_FROM = {
 
 // Small builders
 
-const flag = (f: string): Condition => ({ k: 'flag', flag: f });
-const notFlag = (f: string): Condition => ({ k: 'not', c: flag(f) });
-const set = (f: string, v: FlagValue = true): Effect => ({ k: 'flag', flag: f, v });
-const fromTurn = (v: number): Condition => ({ k: 'turn', op: '>=', v });
+export const flag = (f: string): Condition => ({ k: 'flag', flag: f });
+export const notFlag = (f: string): Condition => ({ k: 'not', c: flag(f) });
+export const set = (f: string, v: FlagValue = true): Effect => ({ k: 'flag', flag: f, v });
+export const fromTurn = (v: number): Condition => ({ k: 'turn', op: '>=', v });
 /** The (optional) role is unbound: nobody alive fits it. */
-const gone = (role: string): Condition => ({ k: 'not', c: { k: 'cast', role, field: 'alive', op: '==', v: true } });
-const morale = (d: number): Effect => ({ k: 'player', field: 'morale', d });
-const health = (d: number): Effect => ({ k: 'player', field: 'health', d });
+export const gone = (role: string): Condition => ({
+  k: 'not',
+  c: { k: 'cast', role, field: 'alive', op: '==', v: true },
+});
+export const morale = (d: number): Effect => ({ k: 'player', field: 'morale', d });
+export const health = (d: number): Effect => ({ k: 'player', field: 'health', d });
 
 const LYKOS_KILLINGS_WITHIN = 2;
 const atLykosLately = (type: 'quota_shortfall' | 'riot' | 'revolt'): Condition => ({
@@ -48,23 +51,23 @@ const atLykosLately = (type: 'quota_shortfall' | 'riot' | 'revolt'): Condition =
 });
 
 // The player's own people (src/content/npcs.ts). Never the Darrow-family tags 'family' or 'lambda'.
-const MOTHER: CastRole = { color: ['red'], tags: ['parent', 'player-family'] };
-const BELOVED: CastRole = { color: ['red'], tags: ['beloved', 'player-family'] };
-const SIBLING: CastRole = { color: ['red'], tags: ['sibling', 'player-family'] };
-const ELDER: CastRole = { color: ['red'], tags: ['elder', 'omicron'] };
-const CLAN_FRIEND: CastRole = { color: ['red'], tags: ['clan'], sameLocationAsPlayer: true };
-const optional = (r: CastRole): CastRole => ({ ...r, optional: true });
+export const MOTHER: CastRole = { color: ['red'], tags: ['parent', 'player-family'] };
+export const BELOVED: CastRole = { color: ['red'], tags: ['beloved', 'player-family'] };
+export const SIBLING: CastRole = { color: ['red'], tags: ['sibling', 'player-family'] };
+const ELDER: CastRole = { color: ['red'], tags: ['elder'] };
+export const CLAN_FRIEND: CastRole = { color: ['red'], tags: ['clan'], sameLocationAsPlayer: true };
+export const optional = (r: CastRole): CastRole => ({ ...r, optional: true });
 
 // The Sons: the canon role first, any Red of a Sons cell when that one is dead.
-const NAROL: CastRole = { tags: ['sons-contact'] };
-const DANCER: CastRole = { tags: ['sons-leader'] };
+export const NAROL: CastRole = { tags: ['sons-contact'] };
+export const DANCER: CastRole = { tags: ['sons-leader'] };
 const ANY_CELL: CastRole = { color: ['red'], tags: ['sons-cell'] };
 
 /**
  * The card as written (with `role` cast as the canon NPC), plus a '_cell' copy where `role` is any Red of a Sons cell
  * and which only fires when nobody fits the canon role. `cellText` replaces the text in the copy.
  */
-function withCellFallback(def: EventDef, role: string, cellText: string): EventDef[] {
+export function withCellFallback(def: EventDef, role: string, cellText: string): EventDef[] {
   const canon = def.cast?.[role];
   if (canon === undefined) throw new Error(`${def.id}: no role '${role}' to give a fallback`);
   return [
@@ -621,7 +624,7 @@ const winTrust = (fail: Effect[]): ChoiceDef => ({
   ],
 });
 
-const quietLife: Effect = {
+export const quietLife: Effect = {
   k: 'end',
   status: 'quiet',
   text:
@@ -817,7 +820,7 @@ const carvingMirror: EventDef = {
   ],
 };
 
-const carvingLessons: EventDef = {
+export const carvingLessons: EventDef = {
   id: 'a1.spine.06_carving_lessons',
   act: 1,
   kind: 'spine',

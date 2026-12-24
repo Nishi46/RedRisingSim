@@ -18,10 +18,10 @@ export const npcs: NpcDef[] = [
 
   // Lykos: the player's own people, Clan Omicron (docs/ACT1_STORY.md). Original characters, never tagged 'family' or
   // 'lambda', so no card casts Darrow's family as the player's. Their names are outside the filler name table.
-  { id: 'npc_sorcha', name: 'Sorcha', color: 'red', age: 38, faction: null, location: 'loc_lykos', traits: ['stoic', 'kind'], loyalty: 70, ambition: 10, tags: ['player-family', 'omicron', 'parent'] },
-  { id: 'npc_tadhg', name: 'Tadhg', color: 'red', age: 19, faction: null, location: 'loc_lykos', traits: ['reckless', 'cheerful'], loyalty: 60, ambition: 30, tags: ['player-family', 'omicron', 'sibling', 'helldiver'] },
-  { id: 'npc_brigid', name: 'Brigid', color: 'red', age: 16, faction: null, location: 'loc_lykos', traits: ['defiant', 'idealistic'], loyalty: 60, ambition: 40, tags: ['player-family', 'omicron', 'beloved'] },
-  { id: 'npc_faolan', name: 'Faolan', color: 'red', age: 55, faction: null, location: 'loc_lykos', traits: ['weary', 'cunning'], loyalty: 60, ambition: 10, tags: ['omicron', 'elder'] },
+  { id: 'npc_sorcha', name: 'Sorcha', color: 'red', age: 38, faction: null, location: 'loc_lykos', traits: ['stoic', 'kind'], loyalty: 70, ambition: 10, tags: ['omicron'] },
+  { id: 'npc_tadhg', name: 'Tadhg', color: 'red', age: 19, faction: null, location: 'loc_lykos', traits: ['reckless', 'cheerful'], loyalty: 60, ambition: 30, tags: ['omicron', 'helldiver'] },
+  { id: 'npc_brigid', name: 'Brigid', color: 'red', age: 16, faction: null, location: 'loc_lykos', traits: ['defiant', 'idealistic'], loyalty: 60, ambition: 40, tags: ['omicron'] },
+  { id: 'npc_faolan', name: 'Faolan', color: 'red', age: 55, faction: null, location: 'loc_lykos', traits: ['weary', 'cunning'], loyalty: 60, ambition: 10, tags: ['omicron'] },
 
   // Lykos: the administration
   { id: 'npc_podginus', name: 'Timony cu Podginus', color: 'copper', age: 50, faction: 'fac_augustus', location: 'loc_lykos', traits: ['greedy', 'petty'], loyalty: 50, ambition: 40, tags: ['mine-magistrate', 'laurel-rigged'] },

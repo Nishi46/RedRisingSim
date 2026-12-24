@@ -27,6 +27,10 @@ type Saved = NonNullable<SlotSummary['save']>;
 /** "Winter 738 · Doran of Lykos · Act I". */
 export const slotLine = (save: Saved): string => `${save.season} · ${save.name} · Act ${roman(save.act)}`;
 
+/** A row's second line: "saved today 14:02", with who they are first for an original Red, who can have any name. */
+export const slotNote = (slot: SlotId, save: Saved, now?: Date): string =>
+  `${save.npc === null ? 'an original Red · ' : ''}${slotWhen(slot, save, now)}`;
+
 /** "autosaved today 14:31" for the autosave, "saved yesterday 21:40" for a slot. */
 export const slotWhen = (slot: SlotId, save: Saved, now?: Date): string =>
   `${slot === 'auto' ? 'autosaved' : 'saved'} ${savedWhen(save.savedAt, now)}`;

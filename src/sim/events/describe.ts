@@ -66,6 +66,8 @@ export function describeCondition(state: GameState, c: Condition, cast: Readonly
       return `season ${OP_WORDS[c.op]} ${String(c.v)}`;
     case 'actTurn':
       return `${OP_WORDS[c.op]} ${String(c.v)} seasons into this act`;
+    case 'playing':
+      return c.npc === null ? 'an original Red' : `to be ${state.npcs[c.npc]?.name ?? c.npc}`;
     case 'happened':
       return `a recent ${c.type.replace(/_/g, ' ')}${c.at === undefined ? '' : ` at ${placeName(state, c.at)}`}`;
     case 'cast': {

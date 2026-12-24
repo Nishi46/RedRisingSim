@@ -42,6 +42,7 @@ function fakeStore(over: Partial<GameUiState> = {}): GameStore {
     choices: [],
     busy: false,
     crash: null,
+    playable: [null],
     tab: 'world',
     chronFilter: 'yours',
     changedTabs: [],
@@ -207,7 +208,7 @@ describe('the game screen', () => {
   });
 
   it('a crash shows the banner and locks the choices', () => {
-    setup({ crash: { message: 'boom', seed: 42, choices: [0] } });
+    setup({ crash: { message: 'boom', seed: 42, choices: [0], npc: null } });
     expect(screen.getByRole('alert').textContent).toContain('The game crashed at Winter 738 (seed 42).');
     expect(screen.getByRole('button', { name: 'Stand still and watch' }).getAttribute('aria-disabled')).toBe('true');
     key('4');
