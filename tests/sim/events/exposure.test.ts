@@ -9,6 +9,7 @@ import {
   CONFRONT_EXPOSURE,
   CONFRONT_RESET,
   EXPOSURE_PER_LOOSE_KEEPER,
+  EXPOSURE_PER_LOOSE_KEEPER_ACT3,
   KEEPER_SAFE_OPINION,
   PLAYER_METER_MAX,
   SUSPICION_EXPOSURE,
@@ -141,7 +142,8 @@ describe('looseKeepers and driftExposure', () => {
         mutate?.(d);
       });
     expect(exposureOf(drift(act3()))).toBe(10 + PASSING_STRAIN_ACT3);
-    expect(exposureOf(drift(act3(bothKnow)))).toBe(10 + EXPOSURE_PER_LOOSE_KEEPER + PASSING_STRAIN_ACT3);
+    expect(exposureOf(drift(act3(bothKnow)))).toBe(10 + EXPOSURE_PER_LOOSE_KEEPER_ACT3 + PASSING_STRAIN_ACT3);
+    expect(EXPOSURE_PER_LOOSE_KEEPER_ACT3).toBeLessThan(EXPOSURE_PER_LOOSE_KEEPER);
   });
 
   it('is capped at PLAYER_METER_MAX', () => {

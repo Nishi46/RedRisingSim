@@ -2,6 +2,7 @@ import { KEEPER_SAFE_OPINION, TRUST_MAX, TRUST_FLAG } from '../../../sim/constan
 import type { CastRole, Condition, Effect, EventDef } from '../../../sim/events/dsl';
 import type { FacId, FlagValue } from '../../../sim/types';
 import { arrival, BEAT_FROM as ACT2_FROM, passageDone, SORTING_SCENE } from '../act2/spine';
+import { KEEPER_TAG } from '../act2/ambient';
 import { BEAT_FROM as ACT3_FROM, COMMAND_GAIN } from '../act3/spine';
 import { BLOOD_GRUDGE_TAG } from './tags';
 
@@ -17,8 +18,10 @@ import { BLOOD_GRUDGE_TAG } from './tags';
 // - House Mars means Titus, who recognises him: one card to make a truce of it (titusTruce).
 // - Eo alive (d1.eo_lives): a coded letter in Act 2; in Act 3 she carries for the Sons, may be seized by the Grays, and
 //   on the eve of the Strike raises the Sons' trust. Asked to go home (d3.eo_home), she is safe and out of it.
+// - Act 3, beat 6: the file about him reaches Cassius, who brings it himself, as an enemy (the grudge) or as a friend
+//   (d2.cassius_lied: the lie at the ford held).
 // - Eo hanged for her song (d1.eo_dead, not d1.eo_lost): a Gold salon plays her on a holo, and on the eve of the Strike her song comes back.
-// Flags: d2.julian, d3.eo_home, d3.eo_seized. The d1.* flags are set by his Act 1 (act1.ts).
+// Flags: d2.julian, d2.cassius_lied, d3.eo_home, d3.eo_seized. The d1.* flags are set by his Act 1 (act1.ts).
 
 // ---------------------------------------------------------------------------------------------------------------
 // Tunables
@@ -31,6 +34,10 @@ export const RESCUE_DC = { might: 12, cunning: 12 } as const;
 export const ABANDON_EXPOSURE = 20;
 /** What a truce is worth to Titus: enough to make him a safe keeper from most of the way down. */
 export const TRUCE_OPINION = 80;
+/** Every roll when Cassius brings the file. */
+const FILE_DC = 12;
+/** Hearing the truth out makes Cassius a safe keeper however much he hated Darrow: opinion is capped at 100. */
+const CASSIUS_PEACE = 160;
 /** The eve of the Strike comes a season before it, so it doesn't hold the Strike up. */
 export const EVE_FROM = ACT3_FROM.strike - 1;
 
@@ -294,7 +301,7 @@ const twoNames: EventDef = {
           k: 'roll',
           stat: 'cunning',
           dc: 12,
-          pass: [opinion('cassius', -5), exposure(-10), morale(-12)],
+          pass: [opinion('cassius', -5), exposure(-10), morale(-12), set('d2.cassius_lied')],
           fail: [...cassiusLearns, opinion('cassius', -70)],
           passText:
             'Who gains, you ask him, if the two of you kill each other tonight? He looks at the paper again, and lets ' +
@@ -581,6 +588,153 @@ const salon: EventDef = {
 };
 
 // ---------------------------------------------------------------------------------------------------------------
+// Act 3, beat 6: Cassius brings the file
+
+const discovered = set('a3.beat6');
+const FILE_GATE: Condition[] = [
+  flag('a3.beat5'),
+  notFlag('a3.beat6'),
+  fromSeason(ACT3_FROM.discovery),
+  flag('d2.julian'),
+];
+/** He learns what Darrow is. */
+const cassiusKnows: Effect[] = [
+  { k: 'reveal', role: 'cassius' },
+  { k: 'npcTag', role: 'cassius', tag: KEEPER_TAG },
+];
+const FILE_BASE = { act: 3, kind: 'spine', unique: true, title: 'The file' } as const;
+
+const cassiusFiles: EventDef[] = [
+  {
+    ...FILE_BASE,
+    id: 'a3.darrow.06_file_a_cassius',
+    cast: { cassius: { npc: 'npc_cassius', tags: [BLOOD_GRUDGE_TAG] } },
+    conditions: FILE_GATE,
+    text:
+      '{cassius.name} comes alone, in mourning grey, and lays a sealed file on your table. "Somebody thinks this will ' +
+      'ruin you," says {cassius.firstName}. "They sold it to the one man who would pay the most." The seal is whole. ' +
+      '"I have not read it. I did not want to win that way. You owe me a brother."',
+    choices: [
+      {
+        label: 'Meet him in the circle',
+        effects: [
+          discovered,
+          {
+            k: 'roll',
+            stat: 'might',
+            dc: FILE_DC,
+            pass: [
+              opinion('cassius', 30),
+              exposure(-15),
+              rep('fac_bellona', 5),
+              { k: 'remember', role: 'cassius', kind: 'spared', note: 'you won the duel, and put up your blade' },
+              story('{player.name} beat {cassius.name} in a duel over his brother, and let him live.'),
+            ],
+            fail: [
+              opinion('cassius', 20),
+              exposure(-5),
+              health(-25),
+              story('{cassius.name} beat {player.name} in a duel over his brother, and called the debt paid.'),
+            ],
+            passText:
+              'You have him on his knees in the sand, and everyone waits for the rest of it. You put up your blade. "He ' +
+              'told me about a lake," you say, too low for them to hear. He burns the file that night, still sealed.',
+            failText:
+              'He opens you from shoulder to hip, and stops there, with his whole family shouting at him not to. "That ' +
+              'is for Julian," he says. He drops the file on the brazier as he goes. Others have copies, but not him.',
+          },
+        ],
+      },
+      {
+        label: 'Tell him to open it',
+        tags: ['redInstinct'],
+        effects: [
+          discovered,
+          ...cassiusKnows,
+          exposure(5),
+          {
+            k: 'roll',
+            stat: 'bearing',
+            dc: FILE_DC,
+            pass: [opinion('cassius', CASSIUS_PEACE), morale(12)],
+            fail: [opinion('cassius', -20), exposure(10)],
+            passText:
+              'He reads it standing. A mine, a clan, a wife. "They put a slave in a room with my brother," he says at ' +
+              'last, "and told him one of you was worth more." He is a long time folding it. "Not a word. Not for you. ' +
+              'For him."',
+            failText:
+              'He reads it standing. You watch the grief go out of his face and something colder come in. "A Red," he ' +
+              'says. "He was killed by a Red." He takes the file with him.',
+          },
+        ],
+      },
+      {
+        label: 'Have him followed home, and the file taken',
+        effects: [
+          discovered,
+          {
+            k: 'roll',
+            stat: 'cunning',
+            dc: FILE_DC,
+            pass: [
+              { k: 'kill', role: 'cassius', cause: 'was cut down on the road by men who wore no colours' },
+              exposure(-15),
+              morale(-20),
+            ],
+            fail: [opinion('cassius', -40), exposure(15), rep('fac_bellona', -10)],
+            passText:
+              'They bring you the file with the seal still whole. He had told you he would not read it, and he had not. ' +
+              'That makes two brothers.',
+            failText:
+              'Your men come back without the file, and one of them does not come back. By morning every Bellona on ' +
+              'Mars has a copy, and he has read his at last.',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    ...FILE_BASE,
+    id: 'a3.darrow.06_file_b_cassius',
+    cast: { cassius: { npc: 'npc_cassius', notTags: [BLOOD_GRUDGE_TAG] } },
+    conditions: [...FILE_GATE, flag('d2.cassius_lied')],
+    text:
+      '{cassius.name} shuts the door behind him and holds up a sealed file. "Another forgery," says ' +
+      '{cassius.firstName}. "I bought it before anyone else could. I believed the last one for a whole night, and I ' +
+      'have been ashamed of that since." He is smiling. He has the seal under his thumb.',
+    choices: [
+      {
+        label: 'Ask him to burn it unread',
+        effects: [discovered, exposure(-20), morale(-15)],
+        resultText:
+          'He does it at once, to show you how little he thinks of it. Then he stays to supper, and talks about his ' +
+          'brother, and you pour the wine.',
+      },
+      {
+        label: 'Tell him the paper at the ford was real',
+        effects: [
+          discovered,
+          ...cassiusLearns,
+          {
+            k: 'roll',
+            stat: 'bearing',
+            dc: FILE_DC,
+            pass: [opinion('cassius', -30), exposure(-15), morale(15)],
+            fail: [opinion('cassius', -80), exposure(10), morale(5)],
+            passText:
+              'He says nothing for so long that the lamp needs trimming. "You could have let me burn it," he says, and ' +
+              'burns it. He does not stay to supper. You do not think he will come again.',
+            failText:
+              'He says nothing for so long that the lamp needs trimming. Then he breaks the seal, looking at you, and ' +
+              'begins to read.',
+          },
+        ],
+      },
+    ],
+  },
+];
+
+// ---------------------------------------------------------------------------------------------------------------
 // Act 3, the eve of the Strike
 
 const EVE_BASE = { act: 3, kind: 'spine', unique: true } as const;
@@ -703,5 +857,6 @@ export const darrowLater: readonly EventDef[] = [
   eoCarries,
   eoSeized,
   salon,
+  ...cassiusFiles,
   ...eves,
 ];

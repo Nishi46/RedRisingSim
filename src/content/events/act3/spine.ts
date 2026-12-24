@@ -123,7 +123,7 @@ const OATH_BASE = { act: 3, kind: 'spine', unique: true, title: 'The oath' } as 
  * Exposure the oath takes off: the Institute's whispers stay at the Institute, and a sworn Peerless with a patron is
  * harder to question than a student.
  */
-export const OATH_FRESH_START = 25;
+export const OATH_FRESH_START = 35;
 
 /** What every oath does: Act 3 (if the Placement hasn't already), the patron, the ladder's first rung, the move. */
 const sworn = (patron: string, trust: number, to: LocId, extra: Effect[]): Effect[] => [

@@ -10,6 +10,7 @@ import {
   CONFRONT_EXPOSURE,
   INSTITUTE_HEAL_PER_SEASON,
   EXPOSURE_PER_LOOSE_KEEPER,
+  EXPOSURE_PER_LOOSE_KEEPER_ACT3,
   KEEPER_SAFE_OPINION,
   PASSING_STRAIN_ACT3,
   PASSING_STRAIN_PER_SEASON,
@@ -54,11 +55,8 @@ export function driftExposure(draft: GameState): void {
   // Every season of lying costs a little: a habit slips, a word comes out wrong. Cards have to win it back. A Gold of
   // rank (Act 3) is questioned less, so the strain drops.
   const strain = draft.act >= 3 ? PASSING_STRAIN_ACT3 : PASSING_STRAIN_PER_SEASON;
-  p.exposure = clamp(
-    before + keepers.length * EXPOSURE_PER_LOOSE_KEEPER + whispers + strain,
-    PLAYER_METER_MIN,
-    PLAYER_METER_MAX,
-  );
+  const talk = draft.act >= 3 ? EXPOSURE_PER_LOOSE_KEEPER_ACT3 : EXPOSURE_PER_LOOSE_KEEPER;
+  p.exposure = clamp(before + keepers.length * talk + whispers + strain, PLAYER_METER_MIN, PLAYER_METER_MAX);
   const causes = keepers.map((id) => findCause(draft, id, 'story'));
   noteSuspicion(draft, before, { refs: keepers, causes });
 }

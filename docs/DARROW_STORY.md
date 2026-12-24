@@ -110,7 +110,8 @@ The cards are in `src/content/events/darrow/later.ts`.
 - **Her song comes back only if she was hanged for it** (`d1.eo_dead` without `d1.eo_lost`). It is a card the season before the Strike, as is Eo raising the Sons' trust.
 - **A failed try for Minerva also sorts him into Mars.** Beat 4 is Cassius's whenever Darrow killed Julian and Cassius lives.
 - **A truce with Titus** (`a2.darrow.titus_truce`, added in the balance pass). Mars puts Darrow beside Titus, who recognises him and was a loose keeper in about half the runs reaching Act 3. The card returns until it is settled.
-- **Balance** (600 seeds each, random choices): Eo outlives beat 4 in 37% of runs. Exposure ends 24% of Darrow's Act 2 (26% for the original Red) and 43% of his Act 3 (33%); without Titus loose it is 36%.
+- **Cassius brings the file** (`a3.darrow.06_file_*`): beat 6 is his if Darrow killed Julian. If he knows, he offers a duel, and can instead be told the truth or murdered. If the lie at the ford held (`d2.cassius_lied`), he comes as a friend with the file unread.
+- **Balance** (600 seeds each, random choices): Eo outlives beat 4 in 37% of runs. Exposure ends 24% of Darrow's Act 2 (26% for the original Red) and 28% of his Act 3 (24%), after Act 3's loose keepers were cut to 1 a season and the Oath's relief raised to 35.
 
 ## Endings (ticket D.4)
 

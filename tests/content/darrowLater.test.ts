@@ -384,3 +384,61 @@ describe('a truce with Titus', () => {
     expect(looseKeepers(play(s, ID, /left that voice/))).toContain('npc_titus');
   });
 });
+
+describe('Cassius brings the file', () => {
+  const KNOWS = 'a3.darrow.06_file_a_cassius';
+  const LIED = 'a3.darrow.06_file_b_cassius';
+  const before = ['a3.beat1', 'a3.beat2', 'a3.beat3', 'a3.beat4', 'a3.beat5', 'd2.julian'];
+  const grudge: Edit = (d) => {
+    const n = d.npcs.npc_cassius;
+    if (n) {
+      n.tags = [...n.tags, BLOOD_GRUDGE_TAG];
+      n.opinionOfPlayer = -45;
+    }
+  };
+  const at = (flags: readonly string[], edit?: Edit): GameState =>
+    inAct(3, ACT3_FROM.discovery, [...before, ...flags], darrow, edit);
+
+  it('is the discovery beat if he knows, or if your lie held; otherwise the shared one is', () => {
+    expect(drawn(at([], grudge))).toBe(KNOWS);
+    expect(drawn(at(['d2.cassius_lied']))).toBe(LIED);
+    expect(drawn(at([]))).toMatch(/^a3\.spine\.06_/);
+    expect(drawn(at(['d2.cassius_lied'], kill('npc_cassius')))).toMatch(/^a3\.spine\.06_/);
+  });
+
+  it('every choice finishes the beat', () => {
+    for (const [id, s] of [
+      [KNOWS, at([], grudge)],
+      [LIED, at(['d2.cassius_lied'])],
+    ] as const)
+      for (const c of card(id).choices) {
+        const label = new RegExp(`^${c.label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`);
+        expect(play(s, id, label).flags['a3.beat6'], c.label).toBe(true);
+      }
+  });
+
+  it('the duel settles it either way', () => {
+    const won = play(at([], both(grudge, stat('might', true))), KNOWS, /circle/);
+    expect(memories(won, 'npc_cassius')).toContain('spared');
+    const lost = play(at([], both(grudge, stat('might', false))), KNOWS, /circle/);
+    expect(lost.player?.health).toBeLessThan(won.player?.health ?? 0);
+    for (const s of [won, lost]) expect(s.npcs.npc_cassius?.alive).toBe(true);
+  });
+
+  it('the truth makes him a keeper, safe only if he can bear it', () => {
+    const told = (passes: boolean) => play(at([], both(grudge, stat('bearing', passes))), KNOWS, /open it/);
+    expect(told(true).npcs.npc_cassius?.knowsSecret).toBe(true);
+    expect(looseKeepers(told(true))).not.toContain('npc_cassius');
+    expect(looseKeepers(told(false))).toContain('npc_cassius');
+  });
+
+  it('a lie that holds is what brings him as a friend', () => {
+    const s = enrolled(
+      ACT2_FROM.betrayal,
+      ['a2.beat1', 'a2.beat2', 'a2.beat3', 'd2.julian'],
+      darrow,
+      stat('cunning', true),
+    );
+    expect(play(s, 'a2.darrow.04_two_names', /forgery/).flags['d2.cassius_lied']).toBe(true);
+  });
+});

@@ -531,6 +531,8 @@ export const ACT_PLACES = { 1: 'Lykos', 2: 'the Institute', 3: 'the Court' } as 
 export const KEEPER_SAFE_OPINION = 50;
 /** Exposure each loose keeper adds every season the world ticks while the player is passing (Act 2+). */
 export const EXPOSURE_PER_LOOSE_KEEPER = 3;
+/** The same in Act 3: most who knew at the Institute are far from court, and their word against a Peerless weighs less. */
+export const EXPOSURE_PER_LOOSE_KEEPER_ACT3 = 1;
 /** Exposure crossing this upward writes a 'suspicion' event, which suspicion cards answer (`happened: suspicion`). */
 export const SUSPICION_EXPOSURE = 50;
 /** Exposure the whispers add by themselves each season the player is at or above SUSPICION_EXPOSURE. */
