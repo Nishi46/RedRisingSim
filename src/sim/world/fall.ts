@@ -17,6 +17,7 @@ export function fallHouse(draft: GameState, factionId: FacId, input: FallInput):
   const world = draft.world;
   const faction = getFaction(world, factionId);
   faction.alive = false;
+  delete faction.dispute;
   const fallId = emit(draft, {
     type: 'house_fall',
     text: input.text,

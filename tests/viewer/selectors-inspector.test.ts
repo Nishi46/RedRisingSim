@@ -24,6 +24,8 @@ describe('describeEntity', () => {
     expect(d).toMatchObject({ id: 'fac_augustus', kind: 'faction', title: 'House Augustus' });
     expect(d?.subtitle).toContain('cunning');
     expect(stat(d, 'Leader')).toBe('Nero au Augustus');
+    expect(stat(d, 'Heir')).toBe('Adrius au Augustus');
+    expect(stat(d, 'Disputed by')).toBeUndefined();
     expect(stat(d, 'Power')).toBe('65');
     expect(stat(d, 'Wealth')).toBe('300');
     expect(stat(d, 'Military')).toBe(String(militaryOf(s.world, 'fac_augustus'))); // 40 + 15
@@ -295,5 +297,19 @@ describe('explainDecision', () => {
       }
     }
     expect(seen.size).toBeGreaterThan(4);
+  });
+});
+
+describe('succession in the faction inspector', () => {
+  it('shows no heir when none is of age, and who disputes the seat', () => {
+    const s = fixtureState((d) => {
+      const adrius = d.npcs.npc_adrius;
+      if (adrius) adrius.age = 10;
+      const f = d.world.factions.fac_augustus;
+      if (f) f.dispute = { claimant: 'npc_tiberius', since: 0, event: 'we_00001' };
+    });
+    const d = describeEntity(s, 'fac_augustus');
+    expect(stat(d, 'Heir')).toBe('none of age');
+    expect(stat(d, 'Disputed by')).toBe('Tiberius au Bellona');
   });
 });

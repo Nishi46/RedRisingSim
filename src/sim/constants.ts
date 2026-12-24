@@ -298,6 +298,21 @@ export const NEWBORN_LOYALTY = [30, 80] as const;
 export const NEWBORN_AMBITION = [20, 95] as const;
 /** Successors must be at least this old. */
 export const SUCCESSION_MIN_AGE = 16;
+
+// Disputed successions (Phase 6). A house or throne goes first to the dead head's blood (eldest adult of the family
+// name), then to its most ambitious member. A member more ambitious than the heir, with ambition at least
+// DISPUTE_MIN_AMBITION, disputes the seat with chance DISPUTE_BASE_CHANCE + (claimant - heir ambition) / 100, at most
+// DISPUTE_MAX_CHANCE. The feud costs the house DISPUTE_POWER_LOSS power and DISPUTE_RESERVE_LOSS of its reserve at
+// once, and it takes no action for DISPUTE_SEASONS; then the claimant wins with chance
+// claimant / (claimant + heir ambition + DISPUTE_HEIR_EDGE), and the loser is driven out of the house.
+export const DISPUTE_MIN_AMBITION = 80;
+export const DISPUTE_BASE_CHANCE = 0.1;
+export const DISPUTE_MAX_CHANCE = 0.8;
+export const DISPUTE_POWER_LOSS = 5;
+export const DISPUTE_RESERVE_LOSS = 0.1;
+export const DISPUTE_SEASONS = 3;
+/** Added to the heir's ambition in the final roll: the seat is theirs by right. */
+export const DISPUTE_HEIR_EDGE = 30;
 /** Chance a new leader shifts the faction's temperament toward their traits. */
 export const TEMPERAMENT_SHIFT_CHANCE = 0.3;
 /** Traits that pull a faction toward a temperament when their bearer takes power. The first matching trait wins. */

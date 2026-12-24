@@ -109,6 +109,16 @@ export interface Faction {
   reserve: number;
   leader: NpcId;
   alive: boolean;
+  /** A disputed succession under way (Phase 6): the house takes no action until it ends. Unset means none. */
+  dispute?: Dispute;
+}
+
+/** A rival's claim against the head who just inherited: it ends DISPUTE_SEASONS after `since`. */
+export interface Dispute {
+  claimant: NpcId;
+  since: number;
+  /** The succession_disputed event. */
+  event: EventId;
 }
 
 export interface Npc {
@@ -250,6 +260,9 @@ export type WorldEventType =
   | 'npc_death'
   | 'birth'
   | 'succession'
+  // disputed successions (Phase 6): a rival contests the heir, and later wins the seat or is driven out
+  | 'succession_disputed'
+  | 'dispute_ended'
   // viewer (Phase 2)
   | 'intervention'
   // game layer: a line of the player's own story, or a change the player made to the world

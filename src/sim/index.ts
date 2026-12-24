@@ -3,6 +3,7 @@
 export { advanceWorld, newGame, runWorld, type NewGameInput } from './advance';
 export { causeTree, findCause, type CauseTree } from './chronicle';
 export { militaryOf, seasonLabel } from './world/helpers';
+export { pickSuccessor } from './world/npcs';
 export type * from './types';
 export { COLORS, STAT_KEYS, TEMPERAMENTS, TRAITS } from './types';
 export type * from './events/dsl';

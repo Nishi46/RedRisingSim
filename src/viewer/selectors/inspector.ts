@@ -5,6 +5,7 @@
 import {
   COLORS,
   militaryOf,
+  pickSuccessor,
   seasonLabel,
   type Color,
   type EntityId,
@@ -159,6 +160,9 @@ function routeStat(state: GameState, l: Location): Stat[] {
   return [{ label: 'Ships', value: `${where} · ${status}` }];
 }
 
+/** Who would take the seat if the leader died now. */
+const heirName = (state: GameState, faction: FacId): string => pickSuccessor(state, faction)?.name ?? 'none of age';
+
 /** What an entity is, as readable stats. Unknown id → null. */
 export function describeEntity(state: GameState, id: string): EntityDescription | null {
   const f = lookupFaction(state, id);
@@ -173,6 +177,8 @@ export function describeEntity(state: GameState, id: string): EntityDescription 
         { label: 'Kind', value: kindLabel[f.kind] },
         { label: 'Temperament', value: f.temperament },
         { label: 'Leader', value: nameOf(state, f.leader) },
+        ...(f.alive ? [{ label: 'Heir', value: heirName(state, f.id) }] : []),
+        ...(f.dispute ? [{ label: 'Disputed by', value: nameOf(state, f.dispute.claimant) }] : []),
         { label: 'Power', value: whole(f.power) },
         { label: 'Wealth', value: whole(f.wealth) },
         { label: 'Military', value: whole(militaryOf(state.world, f.id)) },

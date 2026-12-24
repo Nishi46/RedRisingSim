@@ -292,6 +292,8 @@ const TAGS: Record<WorldEventType, readonly [tag: string, tone: string]> = {
   npc_death: ['death', 'neutral'],
   birth: ['birth', 'neutral'],
   succession: ['succession', 'neutral'],
+  succession_disputed: ['disputed', 'neutral'],
+  dispute_ended: ['dispute', 'neutral'],
   intervention: ['hand of fate', 'neutral'],
   story: ['you', 'story'],
   suspicion: ['suspicion', 'story'],

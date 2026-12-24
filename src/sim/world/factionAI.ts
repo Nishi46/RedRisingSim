@@ -466,12 +466,12 @@ function rebellionCandidates(world: World, f: Faction): Candidate[] {
 
 /**
  * Every option the faction has this season, scored and sorted highest first (stable, so ties keep candidate order).
- * Empty if the faction is dead or its leader is. Pure: noise comes from the 'factionAI' stream keyed by faction id.
+ * Empty if the faction is dead, its leader is, or a disputed succession holds it. Pure: noise comes from the 'factionAI' stream keyed by faction id.
  */
 export function scoreOptions(state: GameState, factionId: FacId): FactionOption[] {
   const world = state.world;
   const f = getFaction(world, factionId);
-  if (!f.alive || !leaderAlive(state, f)) return [];
+  if (!f.alive || !leaderAlive(state, f) || f.dispute) return [];
   const candidates: Candidate[] = [
     { action: 'idle', target: null, base: UTILITY.idle, inputs: {} },
     ...(f.kind === 'rebellion' ? rebellionCandidates(world, f) : houseCandidates(world, f)),

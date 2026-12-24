@@ -4,6 +4,13 @@
 import { findCause, emit } from '../chronicle';
 import {
   BIRTH_CHANCE_PER_MISSING,
+  DISPUTE_BASE_CHANCE,
+  DISPUTE_HEIR_EDGE,
+  DISPUTE_MAX_CHANCE,
+  DISPUTE_MIN_AMBITION,
+  DISPUTE_POWER_LOSS,
+  DISPUTE_RESERVE_LOSS,
+  DISPUTE_SEASONS,
   DEATH_AGE_START,
   DEATH_CHANCE_PER_YEAR,
   ELDER_AGE,
@@ -46,21 +53,74 @@ export function temperamentFromTraits(traits: readonly Trait[]): Temperament | n
   return null;
 }
 
+/** Living adult members who could take the seat: Gold only for a house or the throne (their Gray soldiers and Copper
+ * clerks serve them, they don't inherit them); anyone for the rebellion. The sitting leader is never their own heir. */
+function eligible(state: Pick<GameState, 'npcs' | 'world'>, faction: FacId): Npc[] {
+  const f = state.world.factions[faction];
+  const goldOnly = f?.kind !== 'rebellion';
+  return sortedIds(state.npcs)
+    .map((id) => getNpc(state, id))
+    .filter(
+      (n) =>
+        n.alive &&
+        n.faction === faction &&
+        n.id !== f?.leader &&
+        n.age >= SUCCESSION_MIN_AGE &&
+        (!goldOnly || n.color === 'gold'),
+    );
+}
+
+/** The most ambitious of `people`, ties to the lowest id (they come sorted by id). */
+const mostAmbitious = (people: readonly Npc[]): Npc | null =>
+  people.reduce<Npc | null>((best, n) => (!best || n.ambition > best.ambition ? n : best), null);
+
+function familyName(state: Pick<GameState, 'names'>, npc: Npc): string | undefined {
+  const table = state.names[npc.color];
+  return table ? familyOf(npc.name, table) : undefined;
+}
+
 /**
- * The heir: the living adult member with the highest ambition, ties to the lowest id. Houses and the throne are Gold
- * and take only a Gold heir (their Gray soldiers and Copper clerks serve them, they don't inherit them); the
- * rebellion can be led by anyone.
+ * The heir and whether they are of the head's blood. A house or the throne goes first to the head's family name:
+ * their children's generation, eldest first, then siblings and cousins, eldest first (ties to ambition, then id). With none of the blood, or for the rebellion, the most
+ * ambitious eligible member takes the seat.
  */
-export function pickSuccessor(state: Pick<GameState, 'npcs' | 'world'>, faction: FacId): Npc | null {
-  const goldOnly = state.world.factions[faction]?.kind !== 'rebellion';
-  let best: Npc | null = null;
-  for (const id of sortedIds(state.npcs)) {
-    const n = getNpc(state, id);
-    if (!n.alive || n.faction !== faction || n.age < SUCCESSION_MIN_AGE) continue;
-    if (goldOnly && n.color !== 'gold') continue;
-    if (!best || n.ambition > best.ambition) best = n;
+function successorOf(
+  state: Pick<GameState, 'npcs' | 'world' | 'names'>,
+  faction: FacId,
+): { heir: Npc; kin: boolean } | null {
+  const people = eligible(state, faction);
+  const f = state.world.factions[faction];
+  const head = f ? state.npcs[f.leader] : undefined;
+  const family = head && f?.kind !== 'rebellion' ? familyName(state, head) : undefined;
+  if (family) {
+    // Children's generation first (at least PARENT_AGE_MIN younger than the head), then siblings and cousins.
+    const younger = (n: Npc): number => (head && head.age - n.age >= PARENT_AGE_MIN ? 0 : 1);
+    const kin = people
+      .filter((n) => n.color === head?.color && familyName(state, n) === family)
+      .sort((a, b) => younger(a) - younger(b) || b.age - a.age || b.ambition - a.ambition || (a.id < b.id ? -1 : 1));
+    if (kin[0]) return { heir: kin[0], kin: true };
   }
-  return best;
+  const heir = mostAmbitious(people);
+  return heir ? { heir, kin: false } : null;
+}
+
+/** Who inherits the faction's seat when its leader dies; null if no one can. */
+export function pickSuccessor(state: Pick<GameState, 'npcs' | 'world' | 'names'>, faction: FacId): Npc | null {
+  return successorOf(state, faction)?.heir ?? null;
+}
+
+/** The rival who could dispute `heir`'s seat: the most ambitious other eligible member, if ambitious enough. The
+ * rebellion's seat is never disputed. */
+export function claimantFor(state: Pick<GameState, 'npcs' | 'world'>, faction: FacId, heir: Npc): Npc | null {
+  if (state.world.factions[faction]?.kind === 'rebellion') return null;
+  const rival = mostAmbitious(eligible(state, faction).filter((n) => n.id !== heir.id));
+  return rival && rival.ambition >= DISPUTE_MIN_AMBITION ? rival : null;
+}
+
+/** The chance a claimant disputes the heir: none unless they out-reach the heir, more the further they do. */
+export function disputeChance(heir: Pick<Npc, 'ambition'>, claimant: Pick<Npc, 'ambition'>): number {
+  if (claimant.ambition <= heir.ambition) return 0;
+  return Math.min(DISPUTE_MAX_CHANCE, DISPUTE_BASE_CHANCE + (claimant.ambition - heir.ambition) / 100);
 }
 
 /** Thrones and rebellions endure without an heir; only houses fall for want of one. */
@@ -156,26 +216,18 @@ function births(draft: GameState): void {
   }
 }
 
-function succeed(draft: GameState, faction: Faction): void {
-  const oldId = faction.leader;
-  const old = draft.npcs[oldId];
-  if (old?.alive) return;
-  const cause: EventId | null = old ? findCause(draft, oldId, 'npc_death') : null;
-  const oldRefs = old ? [oldId] : [];
-  const oldName = old?.name ?? 'its lord';
+const kinWord = (faction: Faction): string =>
+  faction.kind === 'house' ? 'the house' : faction.kind === 'throne' ? 'the throne' : 'the rebellion';
 
-  const heir = pickSuccessor(draft, faction.id);
-  if (!heir) {
-    if (!canFall(faction)) return; // the throne and the Sons hold on leaderless; a later ticket can raise a new leader
-    fallHouse(draft, faction.id, {
-      text: `With ${oldName} dead and no heir of age, ${faction.name} fell.`,
-      causes: [cause],
-      refs: oldRefs,
-      tags: ['no-heir'],
-    });
-    return;
-  }
-
+/** Seats `heir` and writes the succession; the new head's traits may turn the faction's temperament. */
+function install(
+  draft: GameState,
+  faction: Faction,
+  heir: Npc,
+  old: { name: string; refs: NpcId[] },
+  causes: (EventId | null)[],
+  tags: string[],
+): EventId {
   faction.leader = heir.id;
   const suggested = temperamentFromTraits(heir.traits);
   const shift =
@@ -183,14 +235,122 @@ function succeed(draft: GameState, faction: Faction): void {
     suggested !== faction.temperament &&
     rngFor(draft, 'npcs', `${heir.id}:temperament`).chance(TEMPERAMENT_SHIFT_CHANCE);
   if (shift) faction.temperament = suggested;
-  const kin = faction.kind === 'house' ? 'the house' : faction.kind === 'throne' ? 'the throne' : 'the rebellion';
-  emit(draft, {
+  return emit(draft, {
     type: 'succession',
-    text: `${heir.name} succeeded ${oldName} at the head of ${faction.name}${shift ? `, and ${kin} turns ${suggested}` : ''}.`,
-    refs: [faction.id, ...oldRefs, heir.id],
-    causes: [cause],
-    tags: shift ? [`temperament:${suggested}`] : [],
+    text: `${heir.name} succeeded ${old.name} at the head of ${faction.name}${shift ? `, and ${kinWord(faction)} turns ${suggested}` : ''}.`,
+    refs: [faction.id, ...old.refs, heir.id],
+    causes,
+    tags: [...tags, ...(shift ? [`temperament:${suggested}`] : [])],
   });
+}
+
+/** A rival may dispute a new head: the feud costs power and reserve now and holds the house still while it lasts. */
+function maybeDispute(draft: GameState, faction: Faction, heir: Npc, succession: EventId): void {
+  const claimant = claimantFor(draft, faction.id, heir);
+  if (!claimant) return;
+  if (!rngFor(draft, 'npcs', `dispute:${faction.id}`).chance(disputeChance(heir, claimant))) return;
+  const power = faction.power;
+  const reserve = faction.reserve;
+  faction.power = Math.max(0, power - DISPUTE_POWER_LOSS);
+  faction.reserve = reserve * (1 - DISPUTE_RESERVE_LOSS);
+  const event = emit(draft, {
+    type: 'succession_disputed',
+    text: `${claimant.name} disputed ${heir.name}'s claim to the head of ${faction.name}.`,
+    refs: [faction.id, heir.id, claimant.id],
+    causes: [succession],
+    deltas: [
+      { entity: faction.id, field: 'power', from: power, to: faction.power },
+      { entity: faction.id, field: 'reserve', from: reserve, to: faction.reserve },
+    ],
+  });
+  faction.dispute = { claimant: claimant.id, since: draft.turn, event };
+}
+
+/** A dispute under a living head ends when the claimant is gone, or after DISPUTE_SEASONS by a roll. */
+function settleDispute(draft: GameState, faction: Faction): void {
+  const dispute = faction.dispute;
+  const head = draft.npcs[faction.leader];
+  if (!dispute || !head) return;
+  const claimant = draft.npcs[dispute.claimant];
+  const end = (text: string, tag: string, refs: NpcId[], causes: (EventId | null)[]): void => {
+    delete faction.dispute;
+    emit(draft, {
+      type: 'dispute_ended',
+      text,
+      refs: [faction.id, ...refs],
+      causes: [dispute.event, ...causes],
+      tags: [tag],
+    });
+  };
+  if (!claimant?.alive || claimant.faction !== faction.id) {
+    const death = claimant && !claimant.alive ? findCause(draft, claimant.id, 'npc_death') : null;
+    const why = claimant && !claimant.alive ? `With ${claimant.name} dead, ` : '';
+    end(
+      `${why}${head.name} holds the head of ${faction.name} unchallenged.`,
+      'held',
+      [head.id, dispute.claimant],
+      [death],
+    );
+    return;
+  }
+  if (draft.turn - dispute.since < DISPUTE_SEASONS) return;
+  const usurped = rngFor(draft, 'npcs', `dispute:${faction.id}`).chance(
+    claimant.ambition / Math.max(1, claimant.ambition + head.ambition + DISPUTE_HEIR_EDGE),
+  );
+  if (usurped) {
+    faction.leader = claimant.id;
+    head.faction = null;
+    end(
+      `${claimant.name} seized the head of ${faction.name}, and ${head.name} was driven out.`,
+      'usurped',
+      [claimant.id, head.id],
+      [],
+    );
+  } else {
+    claimant.faction = null;
+    end(
+      `${head.name} held the head of ${faction.name}, and ${claimant.name} was driven out.`,
+      'held',
+      [head.id, claimant.id],
+      [],
+    );
+  }
+}
+
+function succeed(draft: GameState, faction: Faction): void {
+  const oldId = faction.leader;
+  const old = draft.npcs[oldId];
+  if (old?.alive) {
+    settleDispute(draft, faction);
+    return;
+  }
+  const cause: EventId | null = old ? findCause(draft, oldId, 'npc_death') : null;
+  const prior = { name: old?.name ?? 'its lord', refs: old ? [oldId] : [] };
+
+  // A head who dies mid-dispute leaves the seat to the claimant.
+  const dispute = faction.dispute;
+  delete faction.dispute;
+  const claimant = dispute ? draft.npcs[dispute.claimant] : undefined;
+  if (dispute && claimant?.alive && claimant.faction === faction.id) {
+    install(draft, faction, claimant, prior, [cause, dispute.event], ['claimant']);
+    return;
+  }
+
+  const next = successorOf(draft, faction.id);
+  if (!next) {
+    if (!canFall(faction)) return; // the throne and the Sons hold on leaderless; a later ticket can raise a new leader
+    fallHouse(draft, faction.id, {
+      text: `With ${prior.name} dead and no heir of age, ${faction.name} fell.`,
+      causes: [cause],
+      refs: prior.refs,
+      tags: ['no-heir'],
+    });
+    return;
+  }
+  const outsider =
+    !next.kin && faction.kind !== 'rebellion' && old !== undefined && familyName(draft, old) !== undefined;
+  const succession = install(draft, faction, next.heir, prior, [cause], outsider ? ['outsider'] : []);
+  maybeDispute(draft, faction, next.heir, succession);
 }
 
 export function npcsTick(draft: GameState): void {

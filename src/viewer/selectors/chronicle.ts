@@ -33,6 +33,8 @@ export const EVENT_TYPE_LABELS: Record<WorldEventType, string> = {
   npc_death: 'Death',
   birth: 'Birth',
   succession: 'Succession',
+  succession_disputed: 'Disputed succession',
+  dispute_ended: 'Dispute ended',
   intervention: 'Intervention',
   story: 'Story',
   suspicion: 'Suspicion',

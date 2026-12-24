@@ -681,3 +681,14 @@ describe('factionAITick', () => {
     expect(run()).toEqual(run());
   });
 });
+
+describe('a disputed succession', () => {
+  it('leaves the house with no action while the dispute lasts', () => {
+    const state = fixtureState((d) => {
+      const f = d.world.factions.fac_augustus;
+      if (f) f.dispute = { claimant: 'npc_adrius', since: 0, event: 'we_00001' };
+    });
+    expect(scoreOptions(state, 'fac_augustus')).toEqual([]);
+    expect(scoreOptions(state, 'fac_bellona').length).toBeGreaterThan(0);
+  });
+});

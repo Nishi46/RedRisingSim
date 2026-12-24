@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { produce } from 'immer';
 import { emit } from '../../src/sim/chronicle';
 import {
   DEATH_AGE_START,
@@ -7,11 +8,24 @@ import {
   PARENT_AGE_MAX,
   PARENT_AGE_MIN,
   SEASONS_PER_YEAR,
+  DISPUTE_BASE_CHANCE,
+  DISPUTE_MAX_CHANCE,
+  DISPUTE_MIN_AMBITION,
+  DISPUTE_POWER_LOSS,
+  DISPUTE_RESERVE_LOSS,
+  DISPUTE_SEASONS,
   SUCCESSION_MIN_AGE,
 } from '../../src/sim/constants';
 import type { GameState, NpcId, Trait } from '../../src/sim/types';
 import { getFaction, getNpc, sortedIds } from '../../src/sim/world/helpers';
-import { annualDeathChance, npcsTick, pickSuccessor, temperamentFromTraits } from '../../src/sim/world/npcs';
+import {
+  annualDeathChance,
+  claimantFor,
+  disputeChance,
+  npcsTick,
+  pickSuccessor,
+  temperamentFromTraits,
+} from '../../src/sim/world/npcs';
 import { baseState, fixtureState, runSystem } from '../fixtures/world';
 
 /** Runs npcsTick for `seasons` turns starting at the state's turn, advancing the turn after each. */
@@ -220,7 +234,7 @@ describe('pickSuccessor', () => {
   it('breaks ambition ties by id', () => {
     const s = baseState();
     getNpc(s, 'npc_nero').alive = false;
-    s.npcs.npc_aaron = { ...getNpc(s, 'npc_adrius'), id: 'npc_aaron', name: 'Aaron' };
+    s.npcs.npc_aaron = { ...getNpc(s, 'npc_adrius'), id: 'npc_aaron', name: 'Aaron au Augustus' };
     expect(pickSuccessor(s, 'fac_augustus')?.id).toBe('npc_aaron');
   });
 
@@ -410,5 +424,227 @@ describe('determinism', () => {
         .map((e) => [e.turn, e.refs[0]]);
     expect(deaths(b)).toEqual(deaths(a));
     expect(deaths(a).length).toBeGreaterThan(0);
+  });
+});
+
+describe('bloodline', () => {
+  it("the dead lord's kin come before a more ambitious outsider", () => {
+    const s = baseState();
+    getNpc(s, 'npc_nero').alive = false;
+    getNpc(s, 'npc_adrius').ambition = 10;
+    s.npcs.npc_quintus = {
+      ...getNpc(s, 'npc_adrius'),
+      id: 'npc_quintus',
+      name: 'Quintus au Votum',
+      age: 40,
+      ambition: 100,
+    };
+    expect(pickSuccessor(s, 'fac_augustus')?.id).toBe('npc_adrius');
+  });
+
+  it('the eldest adult of the blood inherits, whatever their ambition', () => {
+    const s = baseState();
+    getNpc(s, 'npc_nero').alive = false;
+    s.npcs.npc_lucan = { ...getNpc(s, 'npc_adrius'), id: 'npc_lucan', name: 'Lucan au Augustus', age: 30, ambition: 5 };
+    expect(pickSuccessor(s, 'fac_augustus')?.id).toBe('npc_lucan');
+  });
+
+  it("the head's children's generation comes before an older sibling", () => {
+    const s = baseState();
+    getNpc(s, 'npc_nero').alive = false;
+    const nero = getNpc(s, 'npc_nero').age;
+    s.npcs.npc_gaius = {
+      ...getNpc(s, 'npc_adrius'),
+      id: 'npc_gaius',
+      name: 'Gaius au Augustus',
+      age: nero - PARENT_AGE_MIN + 1,
+    };
+    expect(pickSuccessor(s, 'fac_augustus')?.id).toBe('npc_adrius');
+    getNpc(s, 'npc_adrius').alive = false;
+    expect(pickSuccessor(s, 'fac_augustus')?.id).toBe('npc_gaius');
+  });
+
+  it('with no adult of the blood, the most ambitious member takes the seat', () => {
+    const s = baseState();
+    getNpc(s, 'npc_nero').alive = false;
+    getNpc(s, 'npc_adrius').age = SUCCESSION_MIN_AGE - 1;
+    s.npcs.npc_quintus = {
+      ...getNpc(s, 'npc_nero'),
+      id: 'npc_quintus',
+      name: 'Quintus au Votum',
+      alive: true,
+      age: 40,
+      ambition: 30,
+    };
+    s.npcs.npc_marcia = {
+      ...getNpc(s, 'npc_nero'),
+      id: 'npc_marcia',
+      name: 'Marcia au Falthe',
+      alive: true,
+      age: 40,
+      ambition: 60,
+    };
+    expect(pickSuccessor(s, 'fac_augustus')?.id).toBe('npc_marcia');
+  });
+
+  it("a succession by an outsider says the line didn't hold", () => {
+    const state = young((d) => {
+      d.turn = 1;
+      getNpc(d, 'npc_nero').alive = false;
+      getNpc(d, 'npc_adrius').age = SUCCESSION_MIN_AGE - 1;
+      d.npcs.npc_marcia = {
+        ...getNpc(d, 'npc_nero'),
+        id: 'npc_marcia',
+        name: 'Marcia au Falthe',
+        alive: true,
+        age: 30,
+        ambition: 20,
+      };
+    });
+    const ev = eventsOf(runSystem(state, npcsTick), 'succession')[0];
+    expect(ev?.tags).toContain('outsider');
+    const kin = eventsOf(
+      runSystem(
+        young((d) => {
+          d.turn = 1;
+          getNpc(d, 'npc_nero').alive = false;
+        }),
+        npcsTick,
+      ),
+      'succession',
+    )[0];
+    expect(kin?.tags).not.toContain('outsider');
+  });
+});
+
+describe('disputed succession', () => {
+  /** Nero dead, Adrius (kin, ambition `heirAmbition`) the heir, and Marcia au Falthe an outsider claimant. */
+  const contested = (turn: number, heirAmbition = 20, claimantAmbition = 100): GameState =>
+    young((d) => {
+      d.turn = turn;
+      getNpc(d, 'npc_nero').alive = false;
+      getNpc(d, 'npc_adrius').ambition = heirAmbition;
+      d.npcs.npc_marcia = {
+        ...getNpc(d, 'npc_nero'),
+        id: 'npc_marcia',
+        name: 'Marcia au Falthe',
+        alive: true,
+        age: 30,
+        ambition: claimantAmbition,
+      };
+    });
+
+  /** Turns 1..60 whose succession is (or isn't) disputed. */
+  const turnsWhere = (disputed: boolean, make: (turn: number) => GameState = contested): number[] =>
+    Array.from({ length: 60 }, (_, i) => i + 1).filter(
+      (turn) => eventsOf(runSystem(make(turn), npcsTick), 'succession_disputed').length > 0 === disputed,
+    );
+
+  it('the claimant is the most ambitious other adult, and only above DISPUTE_MIN_AMBITION', () => {
+    const s = contested(1);
+    const heir = getNpc(s, 'npc_adrius');
+    expect(claimantFor(s, 'fac_augustus', heir)?.id).toBe('npc_marcia');
+    const weak = contested(1, 20, DISPUTE_MIN_AMBITION - 1);
+    expect(claimantFor(weak, 'fac_augustus', getNpc(weak, 'npc_adrius'))).toBeNull();
+  });
+
+  it('the chance grows with how far the claimant out-reaches the heir, within limits', () => {
+    const heir = { ambition: 40 };
+    expect(disputeChance(heir, { ambition: 70 })).toBeCloseTo(DISPUTE_BASE_CHANCE + 0.3);
+    expect(disputeChance(heir, { ambition: 100 })).toBeLessThanOrEqual(DISPUTE_MAX_CHANCE);
+    expect(disputeChance({ ambition: 100 }, { ambition: 70 })).toBe(0);
+  });
+
+  it('a disputed succession costs the house power and reserve, and cites the succession', () => {
+    const turn = turnsWhere(true)[0];
+    expect(turn).toBeDefined();
+    const before = contested(turn ?? 1);
+    const after = runSystem(before, npcsTick);
+    const succ = eventsOf(after, 'succession')[0];
+    const ev = eventsOf(after, 'succession_disputed')[0];
+    expect(ev?.causes).toEqual([succ?.id]);
+    expect(ev?.refs).toEqual(expect.arrayContaining(['fac_augustus', 'npc_adrius', 'npc_marcia']));
+    expect(ev?.text).toMatch(/Marcia au Falthe.*Adrius au Augustus/);
+    const f0 = getFaction(before.world, 'fac_augustus');
+    const f1 = getFaction(after.world, 'fac_augustus');
+    expect(f1.leader).toBe('npc_adrius');
+    expect(f1.power).toBeCloseTo(Math.max(0, f0.power - DISPUTE_POWER_LOSS));
+    expect(f1.reserve).toBeCloseTo(f0.reserve * (1 - DISPUTE_RESERVE_LOSS));
+    expect(f1.dispute).toEqual({ claimant: 'npc_marcia', since: turn, event: ev?.id });
+  });
+
+  it('a heir who out-reaches every rival is never disputed, nor is the rebellion', () => {
+    expect(turnsWhere(true, (turn) => contested(turn, 100, 90))).toEqual([]);
+    const sons = (turn: number): GameState =>
+      young((d) => {
+        d.turn = turn;
+        getNpc(d, 'npc_fitchner').alive = false;
+        getNpc(d, 'npc_darrow').faction = 'fac_sons';
+        getNpc(d, 'npc_darrow').ambition = 10;
+        d.npcs.npc_bran = { ...getNpc(d, 'npc_darrow'), id: 'npc_bran', name: 'Bran', ambition: 100, age: 20 };
+      });
+    expect(turnsWhere(true, sons)).toEqual([]);
+  });
+
+  it(`after DISPUTE_SEASONS it ends: the claimant usurps the seat, or is driven out`, () => {
+    const outcomes = new Set<string>();
+    for (const turn of turnsWhere(true)) {
+      let s = runSystem(contested(turn), npcsTick);
+      const disputed = eventsOf(s, 'succession_disputed')[0];
+      s = { ...s, turn: s.turn + 1 };
+      s = runSeasons(s, DISPUTE_SEASONS);
+      const ended = eventsOf(s, 'dispute_ended');
+      expect(ended).toHaveLength(1);
+      expect(ended[0]?.turn).toBe(turn + DISPUTE_SEASONS);
+      expect(ended[0]?.causes).toEqual([disputed?.id]);
+      const f = getFaction(s.world, 'fac_augustus');
+      expect(f.dispute).toBeUndefined();
+      if (ended[0]?.tags.includes('usurped')) {
+        expect(f.leader).toBe('npc_marcia');
+        expect(getNpc(s, 'npc_adrius').faction).toBeNull();
+        outcomes.add('usurped');
+      } else {
+        expect(ended[0]?.tags).toContain('held');
+        expect(f.leader).toBe('npc_adrius');
+        expect(getNpc(s, 'npc_marcia').faction).toBeNull();
+        outcomes.add('held');
+      }
+    }
+    expect([...outcomes].sort()).toEqual(['held', 'usurped']);
+  });
+
+  it('if the heir dies mid-dispute, the claimant takes the seat', () => {
+    const turn = turnsWhere(true)[0] ?? 1;
+    let s = runSystem(contested(turn), npcsTick);
+    const disputed = eventsOf(s, 'succession_disputed')[0];
+    s = produce(s, (d) => {
+      d.turn += 1;
+      getNpc(d, 'npc_adrius').alive = false;
+      emit(d, { type: 'npc_death', text: 'Adrius fell.', refs: ['npc_adrius', 'fac_augustus'] });
+    });
+    const death = s.chronicle.at(-1);
+    s = runSystem(s, npcsTick);
+    const f = getFaction(s.world, 'fac_augustus');
+    expect(f.leader).toBe('npc_marcia');
+    expect(f.dispute).toBeUndefined();
+    const succ = eventsOf(s, 'succession').at(-1);
+    expect(succ?.tags).toContain('claimant');
+    expect(succ?.causes).toEqual(expect.arrayContaining([death?.id, disputed?.id]));
+  });
+
+  it('if the claimant dies, the heir holds', () => {
+    const turn = turnsWhere(true)[0] ?? 1;
+    let s = runSystem(contested(turn), npcsTick);
+    s = produce(s, (d) => {
+      d.turn += 1;
+      getNpc(d, 'npc_marcia').alive = false;
+      emit(d, { type: 'npc_death', text: 'Marcia fell.', refs: ['npc_marcia', 'fac_augustus'] });
+    });
+    const death = s.chronicle.at(-1);
+    s = runSystem(s, npcsTick);
+    const ended = eventsOf(s, 'dispute_ended')[0];
+    expect(ended?.tags).toContain('held');
+    expect(ended?.causes).toContain(death?.id);
+    expect(getFaction(s.world, 'fac_augustus').dispute).toBeUndefined();
   });
 });
