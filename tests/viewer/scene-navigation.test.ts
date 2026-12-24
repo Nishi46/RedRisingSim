@@ -112,7 +112,7 @@ describe('the breadcrumb, the announcement and focus after a move', () => {
 
   it('announces each kind of stop', () => {
     expect(announce(SYSTEM_STOP, crisis)).toBe('The system. 4 worlds, 7 standards.');
-    expect(announce(mars, crisis)).toBe('Mars. 6 places, 5 standards.');
+    expect(announce(mars, crisis)).toBe('Mars. 9 places, 5 standards.');
     expect(announce(lykos, crisis)).toMatch(/^Lykos\. Unrest \d+, in revolt\.$/);
     expect(announce(frame, crisis)).toBe('Battle · 2 worlds.');
   });

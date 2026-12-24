@@ -10,7 +10,7 @@ import { relations } from './relations';
 // The canon starting world, 737 PCE (WORLD_BIBLE.md). Injected into the engine via newGame({ seed, content }).
 export const canonContent: WorldContent = {
   startYear: 737,
-  quota: 100,
+  quota: 110,
   factions,
   locations,
   relations,

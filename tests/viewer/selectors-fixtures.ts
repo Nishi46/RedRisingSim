@@ -52,7 +52,7 @@ export function chronicleState(): GameState {
 
 let cached: GameState[] | undefined;
 
-/** Seed 42, 80 seasons of the canon world: history[t].turn === t. Long enough for two revolts (turns 63 and 79). */
+/** Seed 42, 80 seasons of the canon world: history[t].turn === t. */
 export function canonHistory(): readonly GameState[] {
   if (!cached) {
     const out: GameState[] = [newGame({ seed: 42, content: canonContent })];
@@ -60,6 +60,18 @@ export function canonHistory(): readonly GameState[] {
     cached = out;
   }
   return cached;
+}
+
+/** Seed 12, 50 seasons of the canon world, which hold a real Lykos revolt (turn 45) with its crackdowns and shortfalls. */
+export const REVOLT_SEED = 12;
+let revoltCached: GameState | undefined;
+export function canonRevoltState(): GameState {
+  if (!revoltCached) {
+    let s = newGame({ seed: REVOLT_SEED, content: canonContent });
+    for (let t = 0; t < 50; t++) s = advanceWorld(s);
+    revoltCached = s;
+  }
+  return revoltCached;
 }
 
 export const lastOf = (h: readonly GameState[]): GameState => h[h.length - 1] as GameState;

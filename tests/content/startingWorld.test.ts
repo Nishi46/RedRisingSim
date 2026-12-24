@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { canonContent } from '../../src/content/index';
+import { newGame } from '../../src/sim';
 import { COLORS, type FacId, type LocId } from '../../src/sim/types';
+import { neighbours } from '../../src/sim/world/lanes';
+import { passThrough, planRoute } from '../../src/sim/world/routes';
 
 const { factions, locations, relations, npcs, names, fillers } = canonContent;
 const factionIds = new Set(factions.map((f) => f.id));
@@ -56,8 +59,8 @@ describe('canon starting world', () => {
   });
 
   describe('locations', () => {
-    it('are the nine decided in WORLD_BIBLE §5', () => {
-      expect(locations).toHaveLength(9);
+    it('are the twelve of WORLD_BIBLE §5: the nine canon places and three sim places', () => {
+      expect(locations).toHaveLength(12);
       expect(duplicates(locations.map((l) => l.id))).toEqual([]);
     });
 
@@ -84,6 +87,55 @@ describe('canon starting world', () => {
 
     it('produce He-3 somewhere, so the economy has a source', () => {
       expect(locations.some((l) => l.he3Output > 0)).toBe(true);
+    });
+
+    // The map has to give the war and trade systems something to work with (Phase 6, the grown map).
+    describe('the map', () => {
+      const world = newGame({ seed: 42, content: canonContent }).world;
+      const houses = factions.filter((f) => f.kind === 'house').map((f) => f.id);
+      const holder = (id: LocId) => locations.find((l) => l.id === id)?.controller;
+
+      it('gives every great house land of its own', () => {
+        for (const h of houses) {
+          expect(
+            locations.some((l) => l.controller === h),
+            h,
+          ).toBe(true);
+        }
+      });
+
+      it('has He-3 mines held by more than one house', () => {
+        const mineHolders = new Set(locations.filter((l) => l.he3Output > 0).map((l) => l.controller));
+        expect(mineHolders.size).toBeGreaterThanOrEqual(2);
+      });
+
+      it("puts one house's chokepoint on another house's He-3 route, so a blockade can bite", () => {
+        const chokes = locations
+          .filter((l) => l.he3Output > 0)
+          .flatMap((mine) => {
+            const plan = planRoute(world, mine.id);
+            if (!plan) return [];
+            return passThrough(plan.path).filter(
+              (p) =>
+                holder(p) !== mine.controller &&
+                houses.includes(holder(p) as FacId) &&
+                planRoute(world, mine.id, p)?.status === 'cut',
+            );
+          });
+        expect(chokes.length).toBeGreaterThan(0);
+      });
+
+      // The Rim is far off by design (WORLD_BIBLE §6: it stays quiet unless provoked), so only the Martian houses.
+      it('gives every Martian house a rival house one lane away, so a campaign can march', () => {
+        for (const h of houses.filter((id) => id !== 'fac_rim')) {
+          const borders = locations
+            .filter((l) => l.controller === h)
+            .flatMap((l) => neighbours(world, l.id))
+            .map(holder)
+            .filter((c) => c && c !== h && houses.includes(c));
+          expect(borders.length, h).toBeGreaterThan(0);
+        }
+      });
     });
   });
 

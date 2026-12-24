@@ -9,11 +9,12 @@ import { causeSummary, filterChronicle, nameOf, traceCauses } from '../../src/vi
 import { StoreProvider } from '../../src/viewer/StoreContext';
 import { createWorldStore, currentState, type WorldStore } from '../../src/viewer/worldStore';
 
-// Seed 42's first revolt (Lykos, Winter 752) happens at turn 63; by season 66 the chronicle holds it.
-const SEASON = 66;
+// Seed 12's first revolt (Lykos) happens at turn 45; by season 48 the chronicle holds it.
+const SEED = 12;
+const SEASON = 48;
 
 const setup = (season = SEASON): WorldStore => {
-  const store = createWorldStore({ content: canonContent, seed: 42, maxSeasons: 80 });
+  const store = createWorldStore({ content: canonContent, seed: SEED, maxSeasons: 80 });
   act(() => {
     store.getState().scrubTo(season);
   });
@@ -31,7 +32,7 @@ const rows = () => within(chronicle()).getAllByRole('button', { name: /we_\d{5}/
 const state = (store: WorldStore): GameState => currentState(store.getState());
 const firstRevolt = (s: GameState): WorldEvent => {
   const revolt = s.chronicle.find((e) => e.type === 'revolt');
-  if (!revolt) throw new Error('seed 42 should revolt by season 66');
+  if (!revolt) throw new Error('seed 12 should revolt by season 48');
   return revolt;
 };
 
@@ -210,7 +211,7 @@ describe('Why did this happen? (ticket 2.12)', () => {
       const short = traceCauses(s, e.id, 12);
       return short.some((r) => r.depth === 12 && !r.repeated && r.event.causes.length > 0);
     });
-    if (!deep) throw new Error('seed 42 should have a trace deeper than 12 by season 80');
+    if (!deep) throw new Error('seed 12 should have a trace deeper than 12 by season 80');
     act(() => {
       store.getState().select({ kind: 'event', id: deep.id });
     });

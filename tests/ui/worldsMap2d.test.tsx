@@ -50,11 +50,11 @@ describe('the flat map (ticket 2.10)', () => {
   it('shows every place, standard and world as a named button', () => {
     setup();
     for (const name of PLACES) expect(button(new RegExp(`^${name}, place, unrest \\d+`))).toBeTruthy();
-    expect(within(map()).getAllByRole('button', { name: /, place,/ })).toHaveLength(9);
+    expect(within(map()).getAllByRole('button', { name: /, place,/ })).toHaveLength(12);
     expect(within(map()).getAllByRole('button', { name: /, standard,/ })).toHaveLength(7);
     expect(button(/^House Augustus, standard, cunning, power \d+$/)).toBeTruthy();
-    expect(button(/^Mars, world, 6 places$/)).toBeTruthy();
-    expect(map().querySelectorAll('[data-mark]')).toHaveLength(16);
+    expect(button(/^Mars, world, 9 places$/)).toBeTruthy();
+    expect(map().querySelectorAll('[data-mark]')).toHaveLength(19);
   });
 
   it('gives a selected house two gold rings and its relations', () => {

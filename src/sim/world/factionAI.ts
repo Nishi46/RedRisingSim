@@ -48,6 +48,7 @@ import {
   SCHEME_FAIL_RELATION,
   SCHEME_POWER_DAMAGE,
   SHIPPING_HUB,
+  SONS_NETWORK_PULL,
   SONS_RIOT_UNREST,
   TEMPERAMENT_WEIGHTS,
   UPKEEP_PER_MILITARY,
@@ -419,9 +420,12 @@ function rebellionCandidates(world: World, f: Faction): Candidate[] {
   const out: Candidate[] = [];
   const locs = allLocations(world);
 
+  // The Sons build on their network: each cell already in a place counts as SONS_NETWORK_PULL more resentment (or
+  // unrest), so a second mine as bitter as Lykos doesn't draw them away from where they are.
+  const cells = (l: Location): number => world.sonsCells[l.id] ?? 0;
   const resentful = maxBy(
     locs.filter((l) => l.resentment > 0),
-    (l) => l.resentment,
+    (l) => l.resentment + SONS_NETWORK_PULL * cells(l),
   );
   if (resentful) {
     out.push({
@@ -446,7 +450,7 @@ function rebellionCandidates(world: World, f: Faction): Candidate[] {
 
   const angry = maxBy(
     locs.filter((l) => l.unrest > 0),
-    (l) => l.unrest,
+    (l) => l.unrest + SONS_NETWORK_PULL * cells(l),
   );
   if (angry) {
     out.push({

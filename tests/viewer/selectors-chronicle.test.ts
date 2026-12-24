@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { EventId, GameState } from '../../src/sim';
 import { causeSummary, eventEntities, eventTypeLabel, filterChronicle, traceCauses } from '../../src/viewer/selectors';
-import { canonHistory, chronicleState, ev, lastOf } from './selectors-fixtures';
+import { canonRevoltState, chronicleState, ev } from './selectors-fixtures';
 
 const ids = (events: readonly { id: string }[]): string[] => events.map((e) => e.id);
 
@@ -86,7 +86,7 @@ describe('traceCauses', () => {
   });
 
   it('shows each event of a canon revolt expanded once', () => {
-    const end = lastOf(canonHistory());
+    const end = canonRevoltState();
     const revolt = end.chronicle.find((e) => e.type === 'revolt');
     expect(revolt).toBeDefined();
     const rows = traceCauses(end, revolt?.id as EventId);
@@ -107,7 +107,7 @@ describe('causeSummary', () => {
   });
 
   it('mentions crackdown and shortfall for a real canon revolt', () => {
-    const end = lastOf(canonHistory());
+    const end = canonRevoltState();
     const revolt = end.chronicle.find((e) => e.type === 'revolt');
     const text = causeSummary(end, revolt?.id as EventId);
     expect(text).toMatch(/^Revolt ← /);

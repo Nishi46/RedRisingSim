@@ -9,8 +9,11 @@ import { createWorldStore, currentState, type WorldStore } from '../../src/viewe
 import { crisisState } from '../fixtures/crisis';
 import { fixtureState } from '../fixtures/world';
 
+// Seed 19: Augustus is at war with Bellona by season 4, and its first crackdown at Lykos is in by season 9.
+const SEED = 19;
+
 const setup = (season = 0): WorldStore => {
-  const store = createWorldStore({ content: canonContent, seed: 42, maxSeasons: 40 });
+  const store = createWorldStore({ content: canonContent, seed: SEED, maxSeasons: 40 });
   store.getState().scrubTo(season);
   render(
     <StoreProvider store={store}>
@@ -66,8 +69,14 @@ describe('the Inspector (ticket 2.11)', () => {
     const state = currentState(store.getState());
     const decision = state.world.decisions.fac_augustus;
     if (!decision) throw new Error('no decision');
-    for (const o of [decision.chosen, ...decision.alternatives]) {
-      expect(within(why).getAllByText(describeAction(state, o)).length).toBeGreaterThan(0);
+    // The chosen move is told with the event it wrote (an attack names where it marched); the others are bare.
+    const event = state.chronicle.find((e) => e.id === decision.event);
+    const told = [
+      { o: decision.chosen, text: describeAction(state, decision.chosen, event) },
+      ...decision.alternatives.map((o) => ({ o, text: describeAction(state, o) })),
+    ];
+    for (const { o, text } of told) {
+      expect(within(why).getAllByText(text).length).toBeGreaterThan(0);
       expect(within(why).getAllByText(new RegExp(o.utility.toFixed(2))).length).toBeGreaterThan(0);
     }
     expect(within(why).getByText(/Driven by/)).toBeTruthy();
@@ -94,7 +103,6 @@ describe('the Inspector (ticket 2.11)', () => {
   });
 
   it('explains a selected event through its entities, each clickable', () => {
-    // Seed 42's first crackdown at Lykos comes in season 8.
     const store = setup(9);
     const crackdown = currentState(store.getState()).chronicle.find(
       (e) => e.text === 'House Augustus cracked down on Lykos.',

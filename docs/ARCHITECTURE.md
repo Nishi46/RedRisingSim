@@ -266,7 +266,7 @@ every 4 turns:
   if missed QUOTA_PATIENCE years running: quota *= (1 − QUOTA_RELIEF)   // `quota_lowered`: she gives way late, and by a lot
 ```
 
-**Trade routes (Phase 6, ticket 8.2, as built in `src/sim/world/routes.ts`).** He-3 no longer reaches the hub by magic. Each mining place ships along its shortest lane path to `SHIPPING_HUB` (`world.lanes`, `src/sim/world/lanes.ts`; content in `src/content/lanes.ts`; canon Lykos → Yorkton → Agea → Phobos). A place *between* the mine and the hub is *blocked* for the mine's holder while a conflict (war or revolt) targets it, while the Sons hold it, while its holder is at war with the mine's holder, or while its holder keeps a blockade there against the mine's holder. The mine itself and the hub are never blocked (a fight at the mine already costs output through unrest; the hub has its own `disruption`).
+**Trade routes (Phase 6, ticket 8.2, as built in `src/sim/world/routes.ts`).** He-3 no longer reaches the hub by magic. Each mining place ships along its shortest lane path to `SHIPPING_HUB` (`world.lanes`, `src/sim/world/lanes.ts`; content in `src/content/lanes.ts`; canon Lykos → Yorkton → Agea → Phobos; Bellona's Cydonia → Olympia → Agea → Phobos, so whoever holds Agea can blockade it). A place *between* the mine and the hub is *blocked* for the mine's holder while a conflict (war or revolt) targets it, while the Sons hold it, while its holder is at war with the mine's holder, or while its holder keeps a blockade there against the mine's holder. The mine itself and the hub are never blocked (a fight at the mine already costs output through unrest; the hub has its own `disruption`).
 ```
 open    (nothing blocked)                    share = 1
 detour  (shortest path avoiding blocked)     share = 1 − ROUTE_DETOUR_LOSS (0.2)
@@ -307,7 +307,7 @@ Each house picks one action per season: `argmax(utility × temperamentWeight × 
 | `crackdown` | controls a location with high unrest | oppression + (which resentment follows), unrest − now |
 | `blockade` | holds the only way on a hated rival house's He-3 route (§7.1) | the route is cut for `BLOCKADE_SEASONS`; relation − with the rival and the Sovereign |
 
-The Sovereign uses the same machinery with different actions (`raiseQuota`, `arbitrate`, `punishHouse`). The Sons of Ares have `recruit`, `sabotage` and `riot`, and their strength grows with total resentment.
+The Sovereign uses the same machinery with different actions (`raiseQuota`, `arbitrate`, `punishHouse`). The Sons of Ares have `recruit`, `sabotage` and `riot`, and their strength grows with total resentment. They recruit at the most resentful place and riot at the angriest, where each cell they already have there counts as `SONS_NETWORK_PULL` (3) more (Phase 6, the grown map): they build on their network, so a second Red mine as bitter as Lykos doesn't draw them away from it.
 
 ### 7.4 War
 ```

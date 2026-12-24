@@ -93,7 +93,17 @@ describe('standards', () => {
   it('seats a house at its home seat when it holds it, else at its most populous holding', () => {
     expect(seatOf(crisis, 'fac_augustus')).toBe('loc_agea');
     expect(seatOf(crisis, 'fac_sovereign')).toBe('loc_luna');
-    expect(seatOf(crisis, 'fac_julii')).toBe('loc_olympia');
+    expect(seatOf(crisis, 'fac_julii')).toBe('loc_hellas');
+    // Julii's home seat lost: its most populous holding, Bellona's old mine at Cydonia
+    expect(
+      seatOf(
+        crisisState((d) => {
+          const h = d.world.locations.loc_hellas;
+          if (h) h.controller = 'fac_sovereign';
+        }),
+        'fac_julii',
+      ),
+    ).toBe('loc_cydonia');
     expect(seatOf(crisis, 'fac_bellona')).toBeNull();
     // the fixture Augustus holds only Lykos
     expect(seatOf(fixtureState(), 'fac_augustus')).toBe('loc_lykos');

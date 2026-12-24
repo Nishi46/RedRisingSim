@@ -168,7 +168,7 @@ export const fillers: FillerSpec[] = [
   {
     id: 'rim-kin',
     color: 'gold',
-    count: 3,
+    count: 6,
     location: 'loc_rim',
     faction: 'fac_rim',
     ageRange: [18, 40],

@@ -24,7 +24,7 @@ test('System → Mars → Lykos → back, with the keyboard only', async ({ page
   const s = await open(page);
   await pressUntil(page, 'ArrowRight', 'mars');
   await page.keyboard.press('Enter');
-  await expect(status(page)).toHaveText('Mars. 6 places, 5 standards.');
+  await expect(status(page)).toHaveText('Mars. 9 places, 5 standards.');
   expect(await s.getAttribute('data-at')).toBeNull(); // it flies, it doesn't cut
   await arrivedAt(page, 'mars');
   await expect.poll(() => focused(page)).toMatch(/^loc_/);
@@ -37,7 +37,7 @@ test('System → Mars → Lykos → back, with the keyboard only', async ({ page
   await expect(page.getByRole('navigation', { name: 'Where you are' })).toHaveText('Sol›Mars›Lykos');
 
   await page.keyboard.press('Escape');
-  await expect(status(page)).toHaveText('Mars. 6 places, 5 standards.');
+  await expect(status(page)).toHaveText('Mars. 9 places, 5 standards.');
   await arrivedAt(page, 'mars');
   await expect.poll(() => focused(page)).toBe('loc_lykos');
   await expect(page.getByRole('tooltip')).toHaveCount(0);

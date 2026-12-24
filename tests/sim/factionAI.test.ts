@@ -28,6 +28,7 @@ import {
   SABOTAGE_DISRUPTION,
   SCHEME_FAIL_RELATION,
   SCHEME_POWER_DAMAGE,
+  SONS_NETWORK_PULL,
   SHIPPING_HUB,
   SONS_RIOT_UNREST,
 } from '../../src/sim/constants';
@@ -531,6 +532,38 @@ describe('the Sons of Ares', () => {
     const { state: next } = execute(state, 'fac_sons', opt);
     expect(next.world.sonsCells.loc_lykos).toBeCloseTo(3 + 55 / RECRUIT_DIVISOR);
     expect(lastEvent(next)).toMatchObject({ type: 'recruit', causes: ['we_00001'] });
+  });
+
+  it('on a tie, the Sons recruit and riot where they already have cells, not at the first id', () => {
+    const state = fixtureState((d) => {
+      for (const id of ['loc_lykos', 'loc_luna'] as const) {
+        const l = d.world.locations[id];
+        if (l) {
+          l.resentment = 100;
+          l.unrest = 100;
+        }
+      }
+      d.world.sonsCells.loc_luna = 0;
+      d.world.sonsCells.loc_lykos = 2;
+    });
+    expect(option(state, 'fac_sons', 'recruit').location).toBe('loc_lykos');
+    expect(option(state, 'fac_sons', 'riot').location).toBe('loc_lykos');
+  });
+
+  it('the Sons build on their network: each cell counts as SONS_NETWORK_PULL more resentment', () => {
+    const at = (lykosResentment: number) =>
+      fixtureState((d) => {
+        const lykos = d.world.locations.loc_lykos;
+        const luna = d.world.locations.loc_luna;
+        if (lykos && luna) {
+          lykos.resentment = lykosResentment;
+          luna.resentment = 70;
+        }
+        d.world.sonsCells.loc_lykos = 2;
+        d.world.sonsCells.loc_luna = 0;
+      });
+    expect(option(at(70 - 2 * SONS_NETWORK_PULL + 1), 'fac_sons', 'recruit').location).toBe('loc_lykos');
+    expect(option(at(70 - 2 * SONS_NETWORK_PULL - 1), 'fac_sons', 'recruit').location).toBe('loc_luna');
   });
 
   it('sabotage raises disruption at the shipping hub, capped at 1', () => {

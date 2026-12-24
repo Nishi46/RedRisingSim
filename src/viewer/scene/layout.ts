@@ -57,6 +57,9 @@ export const PLACE_COORDS: Readonly<Partial<Record<LocId, PlaceCoords>>> = {
   loc_olympia: { body: 'mars', lat: 4, lon: -40 },
   loc_institute: { body: 'mars', lat: -4, lon: 22, sub: 'Valles Marineris' },
   loc_lykos: { body: 'mars', lat: -24, lon: 2, sub: 'beneath the crust' },
+  loc_cydonia: { body: 'mars', lat: 10, lon: -58, sub: "Bellona's mines" },
+  loc_elysium: { body: 'mars', lat: 12, lon: 46 },
+  loc_hellas: { body: 'mars', lat: -38, lon: -22 },
   loc_phobos: { body: 'phobos', lat: 10, lon: 0, sub: 'docks and refineries' },
   loc_luna: { body: 'luna', lat: 12, lon: 6 },
   loc_earth: { body: 'earth', lat: 24, lon: -18 },
@@ -124,6 +127,8 @@ export const HOME_SEATS: Readonly<Partial<Record<FacId, LocId>>> = {
   fac_sovereign: 'loc_luna',
   fac_augustus: 'loc_agea',
   fac_bellona: 'loc_olympia',
+  fac_telemanus: 'loc_elysium',
+  fac_julii: 'loc_hellas',
   fac_rim: 'loc_rim',
 };
 

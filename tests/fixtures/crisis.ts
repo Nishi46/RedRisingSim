@@ -1,5 +1,5 @@
 // A hand-built moment for viewer tests: the Sons in revolt at Lykos while Augustus fights the Rim, Julii holding
-// Olympia, Bellona landless. Built from the canon opening world, not from a run, so engine tuning never moves it.
+// Olympia and Cydonia, Bellona landless, and Telemanus landless too (Augustus took Elysium). Built from the canon opening world, not from a run, so engine tuning never moves it.
 
 import { produce } from 'immer';
 import { canonContent } from '../../src/content';
@@ -23,6 +23,8 @@ export const crisisState = (mutate?: (d: GameState) => void): GameState =>
   produce(start, (d) => {
     d.turn = CRISIS_SEASON;
     hold(d, 'loc_olympia', 'fac_julii');
+    hold(d, 'loc_cydonia', 'fac_julii');
+    hold(d, 'loc_elysium', 'fac_augustus');
     const lykos = d.world.locations.loc_lykos;
     if (lykos) lykos.unrest = 100;
     d.world.ledger = { quota: 100, produced: 50, shipped: 35, shortfall: 65 };

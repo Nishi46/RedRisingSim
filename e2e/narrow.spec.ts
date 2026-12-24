@@ -70,7 +70,8 @@ for (const size of SIZES) {
       if (small) expect(await smallTargets(page)).toEqual([]);
     };
     await page.setViewportSize(size);
-    // From season 24 to 40 (and in 60) another standard covers Augustus' at Mars at 1024 px, so the click below can't land.
+    // Bellona's standard stands mid-arc at Mars, so its name label has room at every size. (Augustus' stands at the
+    // arc's end under the breadcrumb, where at 375 px its label is a ghost: keyboard-only, as the placer designs.)
     await page.goto('/?seed=42&turn=12&stop=mars');
     await expect(scene(page)).toHaveAttribute('data-at', 'mars', { timeout: 45_000 });
     const cell = await scene(page).boundingBox();
@@ -91,9 +92,9 @@ for (const size of SIZES) {
 
     // The inspector: a drawer on the right, or a sheet along the bottom.
     await scene(page)
-      .getByRole('button', { name: /^House Augustus, standard/ })
+      .getByRole('button', { name: /^House Bellona, standard/ })
       .click();
-    await expect(inspector(page)).toContainText('House Augustus');
+    await expect(inspector(page)).toContainText('House Bellona');
     const panel = await inspector(page).boundingBox();
     if (!panel) throw new Error('no inspector');
     if (small) {

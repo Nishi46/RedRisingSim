@@ -158,6 +158,8 @@ export const GRANT_RELATION_GAIN = 15;
 // The Sons of Ares
 /** Sons cells gained by recruiting = resentment at the location ÷ this. */
 export const RECRUIT_DIVISOR = 25;
+/** The Sons recruit and riot where their network is: each cell in a place counts as this much more resentment or unrest. */
+export const SONS_NETWORK_PULL = 3;
 export const SABOTAGE_DISRUPTION = 0.3;
 export const SONS_RIOT_UNREST = 15;
 /** Sons power drifts toward (total lowColor-weighted resentment ÷ this), capped at 100. */

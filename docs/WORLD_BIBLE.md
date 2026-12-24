@@ -153,8 +153,13 @@ Population is in thousands, by Color. Unrest, oppression and resentment are 0–
 | **Luna / Hyperion** | Sovereign | brown 1500, gray 200, copper 150, silver 80, white 30, gold 25 | 15 | 50 | 20 | 0 | 50 |
 | **Earth** | Sovereign | (all Colors) 9000 *(abstracted)* | 25 | 40 | 30 | 0 | 40 |
 | **The Rim** (Io and the moons) | Rim | (all Colors) 2000 *(abstracted)* | 15 | 35 | 15 | 0 | 45 |
+| **Cydonia** (Bellona's mines, Mars) *(sim)* | Bellona | red 420, gray 4, copper 1 | 20 | 40 | 25 | 30 | 20 |
+| **Elysium** (Telemanus estates, Mars) *(sim)* | Telemanus | brown 90, red 30, gray 12, green 10, pink 4, gold 1 | 12 | 30 | 10 | 0 | 20 |
+| **Hellas** (Julii's trade city, Mars) *(sim)* | Julii | brown 110, copper 25, silver 15, gray 15, yellow 5, gold 2 | 15 | 35 | 12 | 0 | 18 |
 
-Starting **quota: 100 units/season**. Lykos alone meets it only while unrest stays below about 45, so unrest, a disruption at Phobos or a raised quota soon causes a shortfall.
+Starting **quota: 110 units/season**. Lykos and Cydonia together meet it only while both stay calm and Cydonia's road is open, so unrest, a blockade, a disruption at Phobos or a raised quota soon causes a shortfall.
+
+The three places marked *(sim)* are sim choices, not canon (Phase 6, the grown map): canon doesn't say where Bellona mines or where Telemanus and Julii hold land, so they're named for real Martian regions. They give every Martian house land, put a second He-3 mine on a road through Agea (so a blockade can bite), and give each Martian house a rival one lane away. Lanes: Cydonia–Olympia, Elysium–Yorkton, Elysium–Agea, Hellas–Olympia, Hellas–Agea.
 
 ### Lykos
 A mining colony deep beneath Mars. Its 24 clans, named for Greek letters (**Lambda**, **Gamma**, **Mu**, **Chi** are named in the book; others such as Omega and Upsilon are fan-listed), live by sector, and **Helldivers** like Darrow drill the most dangerous seams. **Gamma** wins the Laurel every time. The Mine Magistrate **Podginus** (a Copper *(verify Color)*) runs it day to day with a Gray garrison. The chain of command runs from Mine Magistrate to city Governor to the ArchGovernor of Mars, Nero au Augustus. Public hangings for dissent. Songs are banned, above all **the forbidden song** (the fan wiki calls it the *Reaping Song*), which Eo sings before she's hanged. The holo audience later calls Eo *Persephone*; that's her nickname, not the song's name. The Vale is the Red afterlife in their songs and lore.
@@ -321,3 +326,4 @@ These are test cases for the sim's causality system (ARCHITECTURE §7.6).
 2. **Faction set:** seven factions: Sovereign, Augustus, Bellona, Telemanus, Julii, the Rim and the Sons of Ares. Arcos, Grimmus, Barca, Fabii and Rath are characters inside them; Quicksilver and the Silvers stay characters for now.
 3. **Bellona's base:** Olympia, its canon city (Eagle Rest estate). Yorkton is governed by Augustus as ArchGovernor and is the Sons' underground hub.
 4. **Canon pressure:** full divergence for the Living World. Near-canon runs are a possible later option, not planned work.
+5. **The grown map (Phase 6):** three sim places, Cydonia (Bellona's He-3 mine), Elysium (Telemanus) and Hellas (Julii), so trade routes, blockades and campaigns have something to work with. See §5.

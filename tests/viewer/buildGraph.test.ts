@@ -47,12 +47,12 @@ function expectNoDanglingEdges(g: Graph): void {
 }
 
 describe('buildGraph: nodes', () => {
-  it('a canon state has 14 color, 7 faction and 9 location nodes', () => {
+  it('a canon state has 14 color, 7 faction and 12 location nodes', () => {
     for (const s of canonStates) {
       const g = all(s);
       expect(nodesOf(g, 'color')).toHaveLength(14);
       expect(nodesOf(g, 'faction')).toHaveLength(7);
-      expect(nodesOf(g, 'location')).toHaveLength(9);
+      expect(nodesOf(g, 'location')).toHaveLength(12);
     }
   });
 

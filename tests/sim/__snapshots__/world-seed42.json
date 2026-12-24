@@ -6,7 +6,7 @@
   "act": 1,
   "status": "playing",
   "world": {
-    "quota": 100,
+    "quota": 110,
     "yearsShort": 0,
     "locations": {
       "loc_lykos": {
@@ -189,6 +189,60 @@
         "he3Output": 0,
         "garrison": 45,
         "homeOf": "fac_rim"
+      },
+      "loc_cydonia": {
+        "id": "loc_cydonia",
+        "name": "Cydonia",
+        "controller": "fac_bellona",
+        "population": {
+          "red": 420,
+          "gray": 4,
+          "copper": 1
+        },
+        "unrest": 20,
+        "oppression": 40,
+        "resentment": 25,
+        "he3Output": 30,
+        "garrison": 20,
+        "homeOf": "fac_bellona"
+      },
+      "loc_elysium": {
+        "id": "loc_elysium",
+        "name": "Elysium",
+        "controller": "fac_telemanus",
+        "population": {
+          "brown": 90,
+          "red": 30,
+          "gray": 12,
+          "green": 10,
+          "pink": 4,
+          "gold": 1
+        },
+        "unrest": 12,
+        "oppression": 30,
+        "resentment": 10,
+        "he3Output": 0,
+        "garrison": 20,
+        "homeOf": "fac_telemanus"
+      },
+      "loc_hellas": {
+        "id": "loc_hellas",
+        "name": "Hellas",
+        "controller": "fac_julii",
+        "population": {
+          "brown": 110,
+          "copper": 25,
+          "silver": 15,
+          "gray": 15,
+          "yellow": 5,
+          "gold": 2
+        },
+        "unrest": 15,
+        "oppression": 35,
+        "resentment": 12,
+        "he3Output": 0,
+        "garrison": 18,
+        "homeOf": "fac_julii"
       }
     },
     "factions": {
@@ -332,6 +386,16 @@
     "lanes": [
       {
         "a": "loc_agea",
+        "b": "loc_elysium",
+        "kind": "surface"
+      },
+      {
+        "a": "loc_agea",
+        "b": "loc_hellas",
+        "kind": "surface"
+      },
+      {
+        "a": "loc_agea",
         "b": "loc_olympia",
         "kind": "surface"
       },
@@ -346,9 +410,24 @@
         "kind": "surface"
       },
       {
+        "a": "loc_cydonia",
+        "b": "loc_olympia",
+        "kind": "surface"
+      },
+      {
         "a": "loc_earth",
         "b": "loc_luna",
         "kind": "deep"
+      },
+      {
+        "a": "loc_elysium",
+        "b": "loc_yorkton",
+        "kind": "surface"
+      },
+      {
+        "a": "loc_hellas",
+        "b": "loc_olympia",
+        "kind": "surface"
       },
       {
         "a": "loc_institute",
@@ -378,7 +457,7 @@
     },
     "lieRevealed": false,
     "ledger": {
-      "quota": 100,
+      "quota": 110,
       "produced": 0,
       "shipped": 0,
       "shortfall": 0
@@ -2320,19 +2399,82 @@
         "kin"
       ]
     },
+    "npc_f_rim-kin_04": {
+      "id": "npc_f_rim-kin_04",
+      "name": "Lucius au Raa",
+      "color": "gold",
+      "age": 19,
+      "alive": true,
+      "faction": "fac_rim",
+      "location": "loc_rim",
+      "traits": [
+        "mercenary"
+      ],
+      "loyalty": 50,
+      "ambition": 67,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false,
+      "tags": [
+        "filler",
+        "filler:rim-kin",
+        "kin"
+      ]
+    },
+    "npc_f_rim-kin_05": {
+      "id": "npc_f_rim-kin_05",
+      "name": "Aurelia au Raa",
+      "color": "gold",
+      "age": 30,
+      "alive": true,
+      "faction": "fac_rim",
+      "location": "loc_rim",
+      "traits": [
+        "irreverent"
+      ],
+      "loyalty": 55,
+      "ambition": 28,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false,
+      "tags": [
+        "filler",
+        "filler:rim-kin",
+        "kin"
+      ]
+    },
+    "npc_f_rim-kin_06": {
+      "id": "npc_f_rim-kin_06",
+      "name": "Quintus au Raa",
+      "color": "gold",
+      "age": 22,
+      "alive": true,
+      "faction": "fac_rim",
+      "location": "loc_rim",
+      "traits": [
+        "ambitious"
+      ],
+      "loyalty": 38,
+      "ambition": 31,
+      "opinionOfPlayer": 0,
+      "knowsSecret": false,
+      "tags": [
+        "filler",
+        "filler:rim-kin",
+        "kin"
+      ]
+    },
     "npc_f_telemanus-kin_01": {
       "id": "npc_f_telemanus-kin_01",
-      "name": "Lucius au Telemanus",
+      "name": "Aurelia au Telemanus",
       "color": "gold",
       "age": 19,
       "alive": true,
       "faction": "fac_telemanus",
       "location": "loc_agea",
       "traits": [
-        "mercenary"
+        "feral"
       ],
-      "loyalty": 50,
-      "ambition": 67,
+      "loyalty": 57,
+      "ambition": 49,
       "opinionOfPlayer": 0,
       "knowsSecret": false,
       "tags": [
@@ -2343,17 +2485,17 @@
     },
     "npc_f_telemanus-kin_02": {
       "id": "npc_f_telemanus-kin_02",
-      "name": "Septimus au Telemanus",
+      "name": "Felix au Telemanus",
       "color": "gold",
-      "age": 26,
+      "age": 29,
       "alive": true,
       "faction": "fac_telemanus",
       "location": "loc_agea",
       "traits": [
-        "curious"
+        "greedy"
       ],
-      "loyalty": 53,
-      "ambition": 40,
+      "loyalty": 33,
+      "ambition": 35,
       "opinionOfPlayer": 0,
       "knowsSecret": false,
       "tags": [
@@ -2364,17 +2506,17 @@
     },
     "npc_f_yorkton-grays_01": {
       "id": "npc_f_yorkton-grays_01",
-      "name": "Tolan ti Lindqvist",
+      "name": "Merrit ti Varga",
       "color": "gray",
-      "age": 28,
+      "age": 50,
       "alive": true,
       "faction": "fac_augustus",
       "location": "loc_yorkton",
       "traits": [
-        "ambitious"
+        "jovial"
       ],
-      "loyalty": 38,
-      "ambition": 31,
+      "loyalty": 52,
+      "ambition": 58,
       "opinionOfPlayer": 0,
       "knowsSecret": false,
       "tags": [
@@ -2385,17 +2527,17 @@
     },
     "npc_f_yorkton-grays_02": {
       "id": "npc_f_yorkton-grays_02",
-      "name": "Tolan ti Okafor",
+      "name": "Vorn ti Lindqvist",
       "color": "gray",
-      "age": 36,
+      "age": 41,
       "alive": true,
       "faction": "fac_augustus",
       "location": "loc_yorkton",
       "traits": [
-        "curious"
+        "sociopathic"
       ],
-      "loyalty": 62,
-      "ambition": 42,
+      "loyalty": 39,
+      "ambition": 60,
       "opinionOfPlayer": 0,
       "knowsSecret": false,
       "tags": [
@@ -2406,17 +2548,17 @@
     },
     "npc_f_yorkton-sons-cell_01": {
       "id": "npc_f_yorkton-sons-cell_01",
-      "name": "Teague",
+      "name": "Tam",
       "color": "red",
-      "age": 24,
+      "age": 18,
       "alive": true,
       "faction": "fac_sons",
       "location": "loc_yorkton",
       "traits": [
-        "idealistic"
+        "stoic"
       ],
-      "loyalty": 51,
-      "ambition": 44,
+      "loyalty": 60,
+      "ambition": 12,
       "opinionOfPlayer": 0,
       "knowsSecret": false,
       "tags": [
@@ -2429,15 +2571,15 @@
       "id": "npc_f_yorkton-sons-cell_02",
       "name": "Sefa",
       "color": "red",
-      "age": 45,
+      "age": 34,
       "alive": true,
       "faction": "fac_sons",
       "location": "loc_yorkton",
       "traits": [
-        "jovial"
+        "brave"
       ],
-      "loyalty": 52,
-      "ambition": 58,
+      "loyalty": 44,
+      "ambition": 69,
       "opinionOfPlayer": 0,
       "knowsSecret": false,
       "tags": [
@@ -2448,17 +2590,17 @@
     },
     "npc_f_yorkton-sons-cell_03": {
       "id": "npc_f_yorkton-sons-cell_03",
-      "name": "Aed",
+      "name": "Teague",
       "color": "red",
-      "age": 37,
+      "age": 38,
       "alive": true,
       "faction": "fac_sons",
       "location": "loc_yorkton",
       "traits": [
-        "sociopathic"
+        "cunning"
       ],
-      "loyalty": 39,
-      "ambition": 60,
+      "loyalty": 69,
+      "ambition": 42,
       "opinionOfPlayer": 0,
       "knowsSecret": false,
       "tags": [
@@ -2469,17 +2611,17 @@
     },
     "npc_f_yorkton-sons-cell_04": {
       "id": "npc_f_yorkton-sons-cell_04",
-      "name": "Tam",
+      "name": "Cael",
       "color": "red",
-      "age": 18,
+      "age": 25,
       "alive": true,
       "faction": "fac_sons",
       "location": "loc_yorkton",
       "traits": [
-        "stoic"
+        "greedy"
       ],
-      "loyalty": 60,
-      "ambition": 12,
+      "loyalty": 37,
+      "ambition": 66,
       "opinionOfPlayer": 0,
       "knowsSecret": false,
       "tags": [

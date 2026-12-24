@@ -44,7 +44,7 @@ test('seasons change heat, arcs and torchships, and never the camera', async ({ 
   await expectSameCamera(s, home);
   await page.screenshot({ path: 'test-results/worlds3d-system.png' });
 
-  await s.getByRole('button', { name: 'Mars, world, 6 places' }).click();
+  await s.getByRole('button', { name: 'Mars, world, 9 places' }).click();
   await expect(s).toHaveAttribute('data-stop', 'mars');
   await expect(s).toHaveAttribute('data-at', 'mars');
   expect(await camera(s)).not.toEqual(home);
@@ -101,7 +101,7 @@ test('ambient motion stops under reduced motion, and the scene still follows the
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const s = await open(page);
   await page.getByRole('button', { name: 'Step forward' }).click();
-  await expect(s.getByText('He-3 · 96.0 shipped')).toBeVisible();
+  await expect(s.getByText('He-3 · 123.0 shipped')).toBeVisible();
   const shot = () => s.locator('canvas').screenshot();
   await page.waitForTimeout(500);
   const a = await shot();
@@ -116,6 +116,6 @@ test('when the 3D chunk fails to load, the card shows and the chronicle still wo
   const step = page.getByRole('button', { name: 'Step forward' });
   await step.click();
   await expect(page.getByTestId('season-readout')).toContainText('Summer 737 PCE');
-  await step.click(); // the war is declared during Summer, so it shows from Autumn on
-  await expect(page.getByText(/declared war on House Bellona/).first()).toBeVisible();
+  // Augustus closes Agea to Bellona's He-3 during Spring, so it shows from Summer on
+  await expect(page.getByText(/closed Agea to House Bellona's He-3/).first()).toBeVisible();
 });

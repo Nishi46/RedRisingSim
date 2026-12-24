@@ -93,7 +93,7 @@ describe('names', () => {
 describe('labels', () => {
   it('names the four worlds and the lane at the System stop, and no places or houses', () => {
     expect(labels(crisis, SYSTEM).map((l) => l.id)).toEqual(['earth', 'luna', 'mars', 'saturn', 'he3']);
-    expect(labels(crisis, SYSTEM)[2]?.name).toBe('Mars, world, 6 places');
+    expect(labels(crisis, SYSTEM)[2]?.name).toBe('Mars, world, 9 places');
   });
 
   it('labels Mars’s places north to south, then its standards', () => {
@@ -101,9 +101,12 @@ describe('labels', () => {
     expect(l.filter((x) => x.kind === 'place').map((x) => x.text)).toEqual([
       'Yorkton',
       'Agea',
+      'Elysium',
+      'Cydonia',
       'Olympia',
       'The Institute',
       'Lykos',
+      'Hellas',
       'Phobos',
     ]);
     const lykos = crisis.world.locations.loc_lykos;
@@ -198,7 +201,7 @@ describe('tipFor', () => {
   it('gives a name and its one key number', () => {
     expect(tipFor(s0, 'loc_lykos')).toBe('Lykos: unrest 40');
     expect(tipFor(s0, 'fac_augustus')).toMatch(/^House Augustus: power \d+$/);
-    expect(tipFor(s0, 'mars')).toBe('Mars: 6 places');
+    expect(tipFor(s0, 'mars')).toBe('Mars: 9 places');
     expect(tipFor(s0, 'npc_darrow')).toBeNull();
   });
 });

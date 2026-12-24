@@ -19,7 +19,7 @@ test('without WebGL the Worlds cell shows the flat map, with the same selection 
   for (const name of ['Chronicle', 'Why did this happen?'])
     await expect(page.getByRole('region', { name })).toBeVisible();
   await expect(page.getByRole('banner', { name: 'Timeline' })).toBeVisible();
-  await expect(map.getByRole('button', { name: /, place,/ })).toHaveCount(9);
+  await expect(map.getByRole('button', { name: /, place,/ })).toHaveCount(12);
   await expect(map.getByRole('button', { name: /, standard,/ })).toHaveCount(7);
   await shot('season-0');
 

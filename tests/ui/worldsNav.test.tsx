@@ -36,7 +36,7 @@ describe('navigation (ticket 2.8)', () => {
     fireEvent.click(label(/^Lykos, place/));
     expect(status.textContent).toBe('Lykos. Unrest 40.');
     key('Escape');
-    expect(status.textContent).toBe('Mars. 6 places, 5 standards.');
+    expect(status.textContent).toBe('Mars. 9 places, 5 standards.');
     expect(document.activeElement).toBe(label(/^Lykos, place/));
     key('Escape');
     expect(status.textContent).toBe('The system. 4 worlds, 7 standards.');

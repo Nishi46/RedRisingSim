@@ -23,8 +23,8 @@ describe('newGame', () => {
   it('starts at turn 0 in the content start year with an empty history', () => {
     const s = newGame({ seed: 42, content: canonContent });
     expect(s).toMatchObject({ seed: 42, turn: 0, startYear: 737, chronicle: [], causeIndex: {}, nextEventSeq: 1 });
-    expect(s.world).toMatchObject({ quota: 100, conflicts: [], lieRevealed: false, decisions: {} });
-    expect(s.world.ledger).toEqual({ quota: 100, produced: 0, shipped: 0, shortfall: 0 });
+    expect(s.world).toMatchObject({ quota: canonContent.quota, conflicts: [], lieRevealed: false, decisions: {} });
+    expect(s.world.ledger).toEqual({ quota: canonContent.quota, produced: 0, shipped: 0, shortfall: 0 });
     expect(s.world.sonsCells).toEqual(canonContent.sonsCells);
   });
 
@@ -36,14 +36,14 @@ describe('newGame', () => {
   it('keys factions and locations by id, all factions alive', () => {
     const { world } = newGame({ seed: 42, content: canonContent });
     expect(Object.keys(world.factions)).toHaveLength(7);
-    expect(Object.keys(world.locations)).toHaveLength(9);
+    expect(Object.keys(world.locations)).toHaveLength(12);
     expect(Object.values(world.factions).every((f) => f.alive)).toBe(true);
   });
 
   it('derives military as reserve plus controlled garrisons', () => {
     const { world } = newGame({ seed: 42, content: canonContent });
     expect(militaryOf(world, 'fac_augustus')).toBe(40 + 15 + 15 + 35);
-    expect(militaryOf(world, 'fac_telemanus')).toBe(30);
+    expect(militaryOf(world, 'fac_telemanus')).toBe(30 + 20);
   });
 
   it('builds a complete symmetric relation matrix from the pairs', () => {
