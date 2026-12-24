@@ -5,7 +5,7 @@
 
 import { produce } from 'immer';
 import { CARDS_PER_SEASON_MAX, CONFRONT_EXPOSURE, MAX_IDLE_SEASONS } from '../constants';
-import type { GameState, GameStatus, PendingEvent } from '../types';
+import type { GameState, GameStatus, NpcId, PendingEvent } from '../types';
 import { evaluateAll, requirePlayer } from './conditions';
 import { describeCondition } from './describe';
 import type { ChoiceDef, EventContext, EventDef } from './dsl';
@@ -70,6 +70,7 @@ export function advance(state: GameState, input: { choice: number }, events: Eve
       causes: [...draft.chronicle.slice(state.chronicle.length).map((e) => e.id), ...(ctx.causes ?? [])],
       tags: [`event:${def.id}`],
     });
+    meet(draft, Object.values(ctx.cast));
     draft.pending = null;
     draft.lastResult = {
       event: def.id,
@@ -123,6 +124,16 @@ export function getPending(state: GameState, events: EventRegistry): PendingView
         : { label, enabled: false, reason: `Needs ${failing}`, odds };
     }),
   };
+}
+
+/** Adds the people a played card cast to the player's met list (sorted, once each). */
+function meet(draft: GameState, cast: readonly NpcId[]): void {
+  const p = draft.player;
+  if (p === null || cast.length === 0) return;
+  const met = new Set(p.met ?? []);
+  const before = met.size;
+  for (const id of cast) met.add(id);
+  if (met.size !== before || p.met === undefined) p.met = [...met].sort();
 }
 
 function contextOf(pending: PendingEvent): EventContext {

@@ -1,4 +1,5 @@
 // Chart 3: He-3 produced, shipped and the quota, with each season's shortfall shaded in --war below the quota line.
+// The readout adds what the roads cost that season: He-3 lost to detours and cuts, and the tolls the houses on the way took.
 
 import { useMemo } from 'react';
 import { he3Series } from '../../selectors';
@@ -23,7 +24,7 @@ export function He3Chart() {
   return (
     <ChartFrame
       title="He-3 produced, shipped and quota"
-      description="Helium-3 produced and shipped each season against the Sovereign's quota; shortfalls are shaded."
+      description="Helium-3 produced and shipped each season against the Sovereign's quota; shortfalls are shaded. The readout adds He-3 lost on the roads and the tolls paid along them."
       lastTurn={lastTurn}
       margin={PLOT_MARGIN}
       labelOf={labelOf}
@@ -43,6 +44,18 @@ export function He3Chart() {
             swatch={<span aria-hidden="true" className="inline-block h-2 w-3.5 bg-war/40" />}
             name="Shortfall"
             value={whole(rows[t]?.shortfall)}
+          />
+          <ReadoutItem
+            id="lostOnRoute"
+            swatch={<span aria-hidden="true" className="inline-block h-2 w-3.5" />}
+            name="Lost on the road"
+            value={whole(rows[t]?.lostOnRoute)}
+          />
+          <ReadoutItem
+            id="tolls"
+            swatch={<span aria-hidden="true" className="inline-block h-2 w-3.5" />}
+            name="Tolls paid (wealth)"
+            value={whole(rows[t]?.tolls)}
           />
         </>
       )}

@@ -478,6 +478,11 @@ export interface Player {
   left?: LeftPlace[];
   /** Act 3's command meter, 0..100. Optional so older saves load; missing means 0 (ticket 6.1). */
   command?: number;
+  /**
+   * Everyone a played card cast, sorted, so the People tab lists someone met only on a card. Optional so older saves
+   * load; missing means no one yet.
+   */
+  met?: NpcId[];
 }
 
 /** A place as the player left it: a copy of the location and that season's He-3 ledger. */

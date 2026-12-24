@@ -101,6 +101,20 @@ describe('advance: resolving a choice', () => {
     );
   });
 
+  it('remembers everyone the card cast as met, once each, sorted', () => {
+    const r = reg(commonDay);
+    const cast = { friend: 'npc_tobin' as NpcId, rival: 'npc_mara' as NpcId };
+    const once = advance(showing(s0, commonDay, cast), { choice: 0 }, r);
+    expect(once.player?.met).toEqual(['npc_mara', 'npc_tobin']);
+    const again = advance(showing(once, commonDay, { friend: 'npc_mara' }), { choice: 0 }, r);
+    expect(again.player?.met).toEqual(['npc_mara', 'npc_tobin']);
+  });
+
+  it('leaves met unset when a card casts no one, so old saves and casts stay the same', () => {
+    const s = advance(showing(s0, commonDay), { choice: 0 }, reg(commonDay));
+    expect(s.player).not.toHaveProperty('met');
+  });
+
   it('throws a clear error with no card, an ended game, a bad index or a disabled choice', () => {
     const r = reg(commonDay, friendCard);
     expect(() => advance(s0, { choice: 0 }, r)).toThrow(/no pending card/i);

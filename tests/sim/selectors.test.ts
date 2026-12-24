@@ -159,7 +159,7 @@ describe('visibleWorld', () => {
     expect(w.here.location.id).toBe('loc_lykos');
     expect(w.here.unrest).toBe(Math.round(lykos.unrest));
     expect(w.here.garrison).toBe(lykos.garrison);
-    expect(w.here.he3).toEqual({ shipped: 0, quota: 100, short: false });
+    expect(w.here.he3).toEqual({ shipped: null, quota: 100, short: false });
     expect(w.been).toEqual([]);
     expect(w.rumours.map((r) => r.location.id)).toEqual(['loc_luna', 'loc_olympia', 'loc_phobos']);
     expect(w.rumours[0]).not.toHaveProperty('unrest');
@@ -182,11 +182,20 @@ describe('visibleWorld', () => {
         },
       };
     });
-    expect(visibleWorld(cut).here.he3).toEqual({ shipped: 0, quota: 100, short: false, route: 'cut' });
+    expect(visibleWorld(cut).here.he3).toEqual({ shipped: null, quota: 100, short: false, route: 'cut' });
     const open = fixture((d) => {
       d.world.routes = { loc_lykos: { path: ['loc_lykos', 'loc_phobos'], status: 'open', since: 0, blocked: [] } };
     });
     expect(visibleWorld(open).here.he3).not.toHaveProperty('route');
+  });
+
+  it('has nothing shipped before the first season, and the shipment of each season after it', () => {
+    expect(visibleWorld(fixture()).here.he3?.shipped).toBeNull();
+    const later = fixture((d) => {
+      d.turn = 1;
+      d.world.ledger.shipped = 0;
+    });
+    expect(visibleWorld(later).here.he3?.shipped).toBe(0);
   });
 
   it('has no He-3 line for a place that mines none', () => {
@@ -285,6 +294,17 @@ describe('peopleView', () => {
     ]);
     expect(rows[1]?.death).toBe('hanged · Winter 737');
     expect(rows[0]?.word).toBe(opinionWord(-10));
+  });
+
+  it('lists people met only on a card: those cast on played cards, and on the card showing now', () => {
+    const s = fixture((d) => {
+      pl(d).met = ['npc_tiberius'];
+      d.pending = { event: 'a1.test', cast: { rival: 'npc_darrow' }, turn: 0, causes: [] };
+    });
+    const names = peopleView(s).map((r) => r.npc.name);
+    expect(names).toContain('Tiberius au Bellona');
+    expect(names).toContain('Darrow');
+    expect(peopleView(fixture()).map((r) => r.npc.name)).not.toContain('Darrow');
   });
 
   it("gives the canon family their roles, and the clan's elder", () => {

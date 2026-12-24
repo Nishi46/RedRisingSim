@@ -79,6 +79,10 @@ export interface He3Row {
   shipped: number;
   quota: number;
   shortfall: number;
+  /** He-3 lost to detours and cut roads before the hub (trade routes); 0 where no mine has a route. */
+  lostOnRoute: number;
+  /** Wealth paid in tolls to the houses the He-3 passed through; 0 where no mine has a route. */
+  tolls: number;
 }
 
 /** Each season's He-3 ledger (the accounting of the season that produced that state). */
@@ -90,6 +94,8 @@ export function he3Series(history: readonly GameState[]): He3Row[] {
     shipped: s.world.ledger.shipped,
     quota: s.world.ledger.quota,
     shortfall: s.world.ledger.shortfall,
+    lostOnRoute: s.world.ledger.lostOnRoute ?? 0,
+    tolls: s.world.ledger.tolls ?? 0,
   }));
 }
 

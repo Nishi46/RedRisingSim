@@ -38,6 +38,16 @@ describe('World (Orbis)', () => {
     expect(here.textContent).toMatch(/He-3 this season\s*34 \/ 100\s*short\s*road cut/);
   });
 
+  it('says nothing has shipped yet before the first season', () => {
+    const he3 = { shipped: null, quota: 100, short: false };
+    render(
+      <WorldTabView world={{ ...lykosWorld, here: { ...lykosWorld.here, he3 } }} act={1} startYear={START_YEAR} />,
+    );
+    const here = screen.getByRole('region', { name: 'Lykos, where you are' });
+    expect(here.textContent).toMatch(/He-3 this season\s*none yet \/ 100/);
+    expect(here.textContent).not.toMatch(/\b0 \/ 100/);
+  });
+
   it('draws unrest on the heat bar with the riot and revolt ticks', () => {
     renderLykos();
     const bar = screen.getByRole('img', { name: /^Unrest 56: restless\./ });

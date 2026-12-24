@@ -83,7 +83,7 @@ describe('the Ledgers tab (ticket 2.13)', () => {
   it("pins season 125's He-3 ledger in the readout", () => {
     setup();
     const row = he3Series(store.getState().history)[SEASON];
-    for (const key of ['produced', 'shipped', 'quota', 'shortfall'] as const)
+    for (const key of ['produced', 'shipped', 'quota', 'shortfall', 'lostOnRoute', 'tolls'] as const)
       expect(item('He-3 produced, shipped and quota', key).querySelector('[data-value]')?.textContent).toBe(
         round(row?.[key]),
       );

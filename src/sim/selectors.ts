@@ -131,7 +131,8 @@ export interface HereView {
   garrison: number;
   /** This season's He-3 for a mining place: the Society's ledger, as the mine hears it; null elsewhere. */
   /** `route` is set only where the player is, and only when the road to Phobos is not open (trade routes, ticket 8.2). */
-  he3: { shipped: number; quota: number; short: boolean; route?: 'detour' | 'cut' } | null;
+  /** shipped is null before the first season, when nothing has shipped yet. */
+  he3: { shipped: number | null; quota: number; short: boolean; route?: 'detour' | 'cut' } | null;
 }
 
 export interface RumourRow {
@@ -398,7 +399,7 @@ function hereView(state: GameState, loc: Location, ledger: SeasonLedger = state.
     he3:
       loc.he3Output > 0
         ? {
-            shipped: round1(ledger.shipped),
+            shipped: live && state.turn === 0 ? null : round1(ledger.shipped),
             quota: round1(ledger.quota),
             short: ledger.shortfall > 0,
             ...(route === 'detour' || route === 'cut' ? { route } : {}),
@@ -526,11 +527,16 @@ function deathOf(state: GameState, npc: Npc): string {
   return `${how} · ${seasonLabel(death.turn, state.startYear)}`;
 }
 
-/** The ids of everyone the player knows: their family, their named clan, and anyone in their story. */
+/**
+ * The ids of everyone the player knows: their family, their named clan, anyone in their story, and anyone met on a
+ * card (cast on a played card, or on the card showing now).
+ */
 function knownIds(state: GameState): { ids: Set<NpcId>; clan: string | null } {
   const clan = playerClanTag(state);
   const ids = new Set<NpcId>(npcsTagged(state, PLAYER_FAMILY_TAG).map((n) => n.id));
   if (clan !== null) for (const n of npcsTagged(state, clan)) ids.add(n.id);
+  const met = [...(state.player?.met ?? []), ...Object.values(state.pending?.cast ?? {})];
+  for (const id of met) if (state.npcs[id]) ids.add(id);
   for (const e of state.chronicle) {
     if (!isStoryEvent(e)) continue;
     for (const r of e.refs) if (r.startsWith('npc_') && state.npcs[r as NpcId]) ids.add(r as NpcId);

@@ -73,10 +73,29 @@ describe('he3Series', () => {
       shipped: 80,
       quota: 100,
       shortfall: 20,
+      lostOnRoute: 0,
+      tolls: 0,
     });
     const h = canonHistory();
     expect(he3Series(h)).toHaveLength(h.length);
     expect(he3Series(h).at(-1)?.shipped).toBe(lastOf(h).world.ledger.shipped);
+  });
+});
+
+describe('he3Series on the roads', () => {
+  it('reads He-3 lost on the road and the tolls paid, 0 where no mine has a route', () => {
+    const h = [
+      ...fixtureHistory(),
+      fixtureState((d) => {
+        d.turn = 2;
+        d.world.ledger = { quota: 100, produced: 90, shipped: 60, shortfall: 40, lostOnRoute: 18, tolls: 4.5 };
+      }),
+    ];
+    expect(he3Series(h).map((r) => [r.lostOnRoute, r.tolls])).toEqual([
+      [0, 0],
+      [0, 0],
+      [18, 4.5],
+    ]);
   });
 });
 
