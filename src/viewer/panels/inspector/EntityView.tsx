@@ -141,13 +141,13 @@ export function EntityView({
       </div>
 
       <section aria-label="Stats">
-        <dl className="mx-0 mb-0 mt-3 grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-0.75">
+        <dl className="mx-0 mb-0 mt-3 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-0.75">
           {d.stats.map((s) => (
             <div key={s.label} className="contents">
               <dt className="text-text-muted">{s.label}</dt>
               {/* A fixed sparkline slot on every row keeps the values right-aligned in one column. */}
-              <dd className="m-0 flex items-center justify-end gap-1.5 text-right font-mono tabular-nums">
-                <span className="truncate" title={s.value}>
+              <dd className="m-0 flex min-w-0 items-center justify-end gap-1.5 text-right font-mono tabular-nums">
+                <span className="min-w-0 truncate" title={s.value}>
                   {s.value}
                 </span>
                 <span className="shrink-0" style={{ width: SPARK_W }}>
