@@ -55,7 +55,8 @@ export function TopBar({
         </div>
       </div>
       <div className="game-readout">
-        <div className="game-readout-main" data-testid="game-season">
+        {/* Keyed by the season, so each new season cross-fades in (game.md § Motion). */}
+        <div key={season ?? ''} className="game-readout-main" data-testid="game-season">
           {main}
         </div>
         {season && (
@@ -78,7 +79,7 @@ export function TopBar({
           onClick={onTabs}
         >
           Tabs
-          {tabsChanged && <span className="game-dot" aria-hidden="true" />}
+          {tabsChanged && <span key={season ?? ''} className="game-dot" aria-hidden="true" />}
         </button>
         <button
           ref={menuButton}

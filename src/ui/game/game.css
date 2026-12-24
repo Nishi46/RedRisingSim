@@ -63,6 +63,7 @@
   text-align: center;
 }
 .game-readout-main {
+  animation: game-fade 200ms ease-out;
   font: 600 14px/18px var(--font-display);
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -100,6 +101,7 @@
   height: 5px;
   border-radius: 50%;
   background: var(--color-accent);
+  animation: game-pulse 600ms ease-in-out 1;
 }
 
 .game-cols {
@@ -301,6 +303,19 @@
 .game-surface[data-surface='act2'] {
   background: var(--act2-surface);
   border-bottom-color: var(--color-c-gold);
+}
+/* The Carving (game.md § Motion): the crust strip dissolves into the gold rule, once per game. */
+.game-surface[data-shift='carving'] {
+  position: relative;
+}
+.game-surface[data-shift='carving']::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 -1px;
+  background: var(--act1-surface);
+  border-bottom: 1px solid var(--color-mars-rust);
+  opacity: 0;
+  animation: game-dissolve 1200ms ease-in-out;
 }
 .game-surface[data-surface='act3'] {
   height: 8px;
@@ -876,6 +891,11 @@ a.game-btn {
 @keyframes game-pulse {
   50% {
     opacity: 0.45;
+  }
+}
+@keyframes game-dissolve {
+  from {
+    opacity: 1;
   }
 }
 

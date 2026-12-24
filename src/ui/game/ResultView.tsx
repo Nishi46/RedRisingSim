@@ -7,6 +7,7 @@ import type { Change, ChronEntry, MeanwhileGroup } from '../../sim';
 import type { ShownResult } from '../../store/gameStore';
 import { useFocusOn } from './focus';
 import { numberWord } from './format';
+import { CountUp } from './motion';
 import { trustWord } from './PlayerPanel';
 import { actSurface, Surface } from './Surface';
 import { CARD_FOCUS, useCardKeys } from './useCardKeys';
@@ -114,7 +115,7 @@ function ChangeChip({ change }: { change: Change }) {
     <li className="game-chip">
       {label}{' '}
       <span className="game-num">
-        {change.from} → {change.to}
+        {change.from} → <CountUp from={change.from} to={change.to} />
       </span>
       {change.k === 'opinion' && <> {change.word}</>}
     </li>
