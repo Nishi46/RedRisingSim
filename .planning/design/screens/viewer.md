@@ -348,9 +348,39 @@ tool you'll use at a desk; say if you want it.
 - **`prefers-reduced-motion`:** no pulsing arcs, no flowing lanes, no animated zoom, and camera flights become cuts.
 - **Screen readers:** icon buttons have aria-labels, and a live region announces the season on step and play ("Summer 768"). Latin eyebrows are `aria-hidden`; the English titles are the accessible names.
 
+## Your game in the viewer (addendum)
+
+A saved game opens as a history, so you can watch your own run and see what your orders did to the world. The save's
+choices are replayed from its seed; nothing is guessed, and a run whose cards have changed since is refused.
+
+- **Open:** an **Open** button beside the seed field shows a small panel: **Your games** (autosave and slots that hold a
+  game, each a full-width button with "Winter 743 · Darrow of Lykos · Act III" and when it was saved), then **Open a
+  file…**. With no games: "No saved games in this browser." An error is one line in the same panel, in `--war`, and the
+  panel stays open. While the run is replayed the buttons are disabled and the line reads "Replaying your game…".
+- **From the game:** the end screen's **Watch this world go on** opens the run itself at its last season.
+- **The run strip** sits above the timeline, where the crash banner goes (both can show; the crash comes first). It is a
+  glass bar with a gold hairline, never `--war`: "**Darrow of Lykos** · Spring 737 to Winter 743", then what the season
+  on the timeline is: "Your story is marked YOU." up to your last season, and after it "Your game stopped here. The
+  world goes on without you." Two buttons: **Your last season** (only when you're not on it) and **See it without you**,
+  which closes the game and shows the same season of the same seed as if you had never lived.
+- **The timeline** of a run ends ten years after its last season, so your seasons fill most of the line.
+- **YOU and FROM YOU:** in the Chronicle and the Why tree a row starts with a small gold mono tag. **YOU** is an entry
+  one of your cards wrote; **FROM YOU** is a world event that has one of those among its causes, at any depth. The words
+  carry it, not the colour. A **Yours** toggle by the filters shows only these rows; early in a
+  game there may be none: "Nothing of yours is in the chronicle yet." It says your story, not your orders: a death your
+  card brought is yours too, though you didn't wish it.
+- **On the scrubber** your entries are filled gold circles in the interventions' lane, merged like the other marks.
+- **Hand of Fate** works from your last season on. Before it the season field says "Your game runs to Winter 743. Choose
+  a season from 24 on."
+- **Address bar:** `?run=auto&seed=7&turn=24`. If that slot is empty, or the game was opened from a file, a reload shows the seed
+  on its own and a strip says why.
+- **States:** no saves, unreadable save (left out of the list), replaying, refused ("This game was played with older
+  cards, so its history can't be rebuilt."), run open, past the run's end, link to a missing game.
+- **Narrow:** the strip wraps, and below 1024 px the panel hangs from the whole timeline, edge to edge; buttons are 44 px tall below 1024 px, as everywhere.
+
 ## Out of scope for Phase 2
 - Compare seeds (a stretch goal in §10.2)
-- Saving and loading (§11)
+- Saving and loading (§11); opening a game's save came later, see the addendum above
 - Any game-layer UI
 - Real planetary positions, or orbits that move over time: the map is a fixed diagram
 - Free camera flight: the Worlds view uses camera stops

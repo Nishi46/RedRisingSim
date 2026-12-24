@@ -190,6 +190,11 @@ export function GameScreen({ side, onNewGame }: GameScreenProps) {
   };
   const pane: Pane = youOpen ? 'you' : sideOpen && sheets ? (tab === 'houses' ? 'world' : tab) : 'card';
 
+  const slotOfGame = useGame((s) => s.slotOfGame);
+  const over = game !== null && game.status !== 'playing';
+  // The run itself when a save holds it, else the seed's world without the player.
+  const run = useMemo(() => (over ? slotOfGame() : null), [over, slotOfGame]);
+
   let center: ReactNode;
   if (!game) center = <CardSkeleton act={act} />;
   else if (result)
@@ -218,7 +223,7 @@ export function GameScreen({ side, onNewGame }: GameScreenProps) {
         player={{ name: game.player?.name ?? '', npc: game.player?.npc ?? null }}
         choices={choices}
         season={seasonLabel(game.turn, game.startYear)}
-        viewerHref={`/?seed=${String(game.seed)}&turn=${String(game.turn)}`}
+        viewerHref={`/?${run === null ? '' : `run=${String(run)}&`}seed=${String(game.seed)}&turn=${String(game.turn)}`}
         onNewGame={onNewGame ?? toTitle}
         onPlayAgain={() => {
           newGame({ seed: game.seed, name: game.player?.name ?? '', npc: game.player?.npc ?? null });

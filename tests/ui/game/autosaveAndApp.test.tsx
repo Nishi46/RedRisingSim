@@ -81,4 +81,11 @@ describe('GameApp', () => {
     expect(spyOf(store, 'toTitle')).toHaveBeenCalledOnce();
     expect(screen.getByLabelText('Your name (or leave it to the clan)')).toBeTruthy();
   });
+
+  it('links to the run itself when a save holds the game', () => {
+    render(<GameApp store={fakeStore({ game: gameAt({ status: 'dead', seed: 42 }), slotOfGame: () => 'auto' })} />);
+    expect(screen.getByRole('link', { name: 'Watch this world go on' }).getAttribute('href')).toBe(
+      '/?run=auto&seed=42&turn=7',
+    );
+  });
 });

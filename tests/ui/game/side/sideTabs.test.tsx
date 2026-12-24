@@ -54,6 +54,7 @@ function makeStore(init: Partial<GameUiState> = {}): GameStore {
     importSave: () => true,
     exportSave: () => null,
     refreshSlots: () => undefined,
+    slotOfGame: () => null,
     clearErrors: () => undefined,
     newGame: noop,
     choose: noop,

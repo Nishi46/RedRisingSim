@@ -349,4 +349,18 @@ describe('saving and loading', () => {
     store.getState().save(1);
     expect(store.getState().slots.map((s) => s.save !== null)).toEqual([true, false, false, true]);
   });
+
+  it('knows which slot holds the game on screen: the same seed, player and choices', () => {
+    const storage = new MemoryStorage();
+    const store = started(42, undefined, storage);
+    expect(store.getState().slotOfGame()).toBe('auto');
+    store.getState().save(2);
+    store.getState().choose(firstEnabled(store));
+    store.getState().continueOn();
+    expect(store.getState().slotOfGame()).toBe('auto');
+    store.getState().load(2);
+    expect(store.getState().slotOfGame()).toBe(2);
+    storage.removeItem(slotKey(2));
+    expect(store.getState().slotOfGame()).toBeNull();
+  });
 });

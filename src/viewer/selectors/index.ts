@@ -3,5 +3,6 @@
 
 export * from './chronicle';
 export * from './dashboards';
+export * from './hand';
 export * from './inspector';
 export * from './timelineMarks';

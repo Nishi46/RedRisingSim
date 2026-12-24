@@ -138,3 +138,25 @@ export function summarize(slot: SlotId, text: string | null): SlotSummary {
     unreadable: false,
   };
 }
+
+/** localStorage when the browser has a usable one; null in node, and when access throws (some private modes). */
+export function browserStorage(): SaveStorage | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const storage = window.localStorage;
+    storage.getItem(slotKey('auto'));
+    return storage;
+  } catch {
+    return null;
+  }
+}
+
+/** Reads a slot; a storage that can't be read reads as empty. */
+export function readSlot(storage: SaveStorage | null, slot: SlotId): string | null {
+  if (storage === null) return null;
+  try {
+    return storage.getItem(slotKey(slot));
+  } catch {
+    return null;
+  }
+}

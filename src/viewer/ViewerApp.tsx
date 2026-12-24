@@ -8,7 +8,9 @@ import { CrashBanner } from './panels/CrashBanner';
 import { Dock } from './panels/Dock';
 import { Inspector } from './panels/Inspector';
 import { Rail, RailToggle } from './panels/Rail';
+import { RunStrip } from './panels/RunStrip';
 import { Timeline } from './panels/Timeline';
+import type { RunSource } from './runs';
 import { StoreProvider, useViewer } from './StoreContext';
 import { NARROW, useDrawer, useDrawerEsc, useMediaQuery } from './responsive';
 import { WorldsStage } from './WorldsStage';
@@ -53,7 +55,7 @@ function Tabs() {
  * Below 1440 px the Inspector and the Rail are drawers over the view, and below 1024 px they are bottom sheets
  * (viewer.md § Responsive); the grid itself is .shell in app.css.
  */
-function Shell() {
+function Shell({ notice }: { notice?: string | undefined }) {
   const cinematic = useViewer((s) => s.view.cinematic);
   const selection = useViewer((s) => s.selection);
   const drawers = useDrawer();
@@ -67,6 +69,7 @@ function Shell() {
   return (
     <div className="flex h-full flex-col">
       <CrashBanner />
+      <RunStrip notice={notice} />
       <div className="shell" data-cinematic={cinematic || undefined}>
         <Timeline />
         {!cinematic && drawers && (
@@ -112,13 +115,17 @@ export interface ViewerAppProps {
   store: WorldStore;
   /** Run the playback timer (off in tests, which tick the store by hand). */
   playback?: boolean;
+  /** The player's saved games, for Open. */
+  runs?: RunSource;
+  /** Something to say on arrival: a link to a game that couldn't be opened. */
+  notice?: string | undefined;
 }
 
-export function ViewerApp({ store, playback = true }: ViewerAppProps) {
+export function ViewerApp({ store, playback = true, runs, notice }: ViewerAppProps) {
   useEffect(() => (playback ? startPlayback(store) : undefined), [store, playback]);
   return (
-    <StoreProvider store={store}>
-      <Shell />
+    <StoreProvider store={store} runs={runs ?? null}>
+      <Shell notice={notice} />
     </StoreProvider>
   );
 }

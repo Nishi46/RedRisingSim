@@ -12,6 +12,7 @@ export function HandOfFate() {
   const cursor = useViewer((s) => s.cursor);
   const maxSeasons = useViewer((s) => s.maxSeasons);
   const interventions = useViewer((s) => s.interventions);
+  const run = useViewer((s) => s.run);
   const addIntervention = useViewer((s) => s.addIntervention);
   const removeIntervention = useViewer((s) => s.removeIntervention);
   const [status, setStatus] = useState('');
@@ -34,6 +35,7 @@ export function HandOfFate() {
       history,
       cursor,
       maxSeasons,
+      played: run && { lastTurn: run.lastTurn, season: seasonLabel(run.lastTurn, startYear) },
       apply: (turn: number, action: Intervention) => {
         addIntervention(turn, action);
         if (latest) {
@@ -42,7 +44,7 @@ export function HandOfFate() {
         }
       },
     }),
-    [history, cursor, maxSeasons, addIntervention, latest, say],
+    [history, cursor, maxSeasons, run, startYear, addIntervention, latest, say],
   );
 
   const scheduled = useMemo(

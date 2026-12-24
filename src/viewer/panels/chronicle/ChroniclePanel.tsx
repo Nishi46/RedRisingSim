@@ -7,6 +7,7 @@ import { EVENT_TYPE_LABELS, eventTypeLabel, filterChronicle, nameOf } from '../.
 import { useViewer } from '../../StoreContext';
 import { currentState } from '../../worldStore';
 import { ChronicleList } from './ChronicleList';
+import { useHand } from './HandTag';
 
 const EVENT_TYPES = Object.keys(EVENT_TYPE_LABELS) as WorldEventType[];
 
@@ -30,6 +31,10 @@ export function ChroniclePanel() {
 
   const [type, setType] = useState<WorldEventType | ''>('');
   const [text, setText] = useState('');
+  const played = useViewer((s) => s.run !== null);
+  const [onlyYours, setOnlyYours] = useState(false);
+  const yours = played && onlyYours;
+  const hand = useHand();
 
   const events = useMemo(
     () =>
@@ -38,15 +43,16 @@ export function ChroniclePanel() {
         types: type === '' ? [] : [type],
         tags,
         text,
-      }),
-    [state, entity, type, tags, text],
+      }).filter((e) => !yours || hand.has(e.id)),
+    [state, entity, type, tags, text, yours, hand],
   );
 
-  const filtered = entity !== null || type !== '' || text.trim() !== '' || tags.length > 0;
+  const filtered = entity !== null || type !== '' || text.trim() !== '' || tags.length > 0 || yours;
   const clearFilters = () => {
     setEntity(null);
     setType('');
     setText('');
+    setOnlyYours(false);
     if (tags.length > 0) setFilters({ tags: [] });
   };
 
@@ -108,10 +114,23 @@ export function ChroniclePanel() {
                 setText(e.currentTarget.value);
               }}
             />
+            {played && (
+              <button
+                type="button"
+                className="btn px-2 py-1"
+                aria-pressed={onlyYours}
+                title="Only your story, and what came of it"
+                onClick={() => {
+                  setOnlyYours(!onlyYours);
+                }}
+              >
+                Yours
+              </button>
+            )}
           </div>
           {events.length === 0 ? (
             <p className="empty">
-              No events match.{' '}
+              {yours && hand.size === 0 ? 'Nothing of yours is in the chronicle yet.' : 'No events match.'}{' '}
               {filtered && (
                 <button type="button" className="text-accent underline" onClick={clearFilters}>
                   Clear filters
@@ -123,6 +142,7 @@ export function ChroniclePanel() {
               events={events}
               startYear={state.startYear}
               selectedId={pickedEvent}
+              hand={hand}
               onPick={(id) => {
                 select({ kind: 'event', id });
               }}

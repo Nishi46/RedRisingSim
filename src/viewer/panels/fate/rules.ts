@@ -24,12 +24,19 @@ export function describeIntervention(state: GameState, action: Intervention): st
 
 /**
  * The season field: a whole number from 0 to maxSeasons − 1. An intervention at maxSeasons would never apply, because
- * the store stops computing there.
+ * the store stops computing there. In a played game (`played`) the player's own seasons can't be changed.
  */
-export function validateSeason(raw: string, maxSeasons: number): { turn: number } | { error: string } {
+export function validateSeason(
+  raw: string,
+  maxSeasons: number,
+  played?: { lastTurn: number; season: string } | null,
+): { turn: number } | { error: string } {
   const last = maxSeasons - 1;
   const turn = /^\d+$/.test(raw.trim()) ? Number(raw.trim()) : Number.NaN;
   if (!Number.isInteger(turn) || turn > last) return { error: `Choose a season from 0 to ${String(last)}.` };
+  if (played && turn < played.lastTurn) {
+    return { error: `Your game runs to ${played.season}. Choose a season from ${String(played.lastTurn)} on.` };
+  }
   return { turn };
 }
 

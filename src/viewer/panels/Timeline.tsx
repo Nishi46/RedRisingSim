@@ -5,6 +5,7 @@ import { seasonLabel } from '../../sim';
 import { canStepBack, currentState, type Speed } from '../worldStore';
 import { seasonReadout } from '../format';
 import { useViewer } from '../StoreContext';
+import { OpenGame } from './OpenGame';
 import { SeedControl } from './SeedControl';
 import { ScrubberMarks } from './timeline/ScrubberMarks';
 
@@ -47,6 +48,7 @@ export function Timeline() {
       {!cinematic && (
         <>
           <SeedControl />
+          <OpenGame />
           <button className="btn" aria-label="Step back" disabled={!backOk} onClick={stepBack}>
             ◀
           </button>

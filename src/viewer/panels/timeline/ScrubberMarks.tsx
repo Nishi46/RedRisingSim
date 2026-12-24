@@ -6,7 +6,7 @@
 import { memo, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import type { GameState } from '../../../sim';
-import { notableEvents, timelineMarks, type MarkKind } from '../../selectors';
+import { isYours, notableEvents, timelineMarks, type MarkKind } from '../../selectors';
 import { useViewer } from '../../StoreContext';
 import type { WorldViewerState } from '../../worldStore';
 import { describeIntervention } from '../fate/rules';
@@ -24,6 +24,7 @@ const GLYPHS: Record<MarkKind, ReactNode> = {
   revolt: <path d="M5 1 L9 9 H1 Z" fill="currentColor" />,
   // Crossed blades.
   war_declared: <path d="M1.5 1.5 L8.5 8.5 M8.5 1.5 L1.5 8.5" stroke="currentColor" strokeWidth="2" />,
+  yours: <circle cx="5" cy="5" r="3.5" fill="currentColor" />,
   intervention: <path d="M5 1 L9 5 L5 9 L1 5 Z" fill="none" stroke="currentColor" strokeWidth="1.5" />,
 };
 
@@ -39,6 +40,7 @@ export const ScrubberMarks = memo(function ScrubberMarks() {
       return state ? notableEvents(state) : [];
     }),
   );
+  const yours = useViewer(useShallow((s) => (s.run ? (latest(s)?.chronicle.filter(isYours) ?? []) : [])));
   const log = useViewer((s) => s.interventions);
   const described = useViewer(
     useShallow((s) => {
@@ -73,11 +75,12 @@ export const ScrubberMarks = memo(function ScrubberMarks() {
       timelineMarks({
         events,
         interventions: log.map((i, n) => ({ turn: i.turn, text: described[n] ?? '' })),
+        yours,
         startYear,
         maxSeasons,
         bucket,
       }),
-    [events, log, described, startYear, maxSeasons, bucket],
+    [events, log, described, yours, startYear, maxSeasons, bucket],
   );
 
   // The mark that holds the tab stop: the last one focused, or the first.

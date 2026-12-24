@@ -7,6 +7,7 @@ import { seasonLabel, type GameState } from '../../../sim';
 import { causeSummary, traceCauses } from '../../selectors';
 import { useViewer } from '../../StoreContext';
 import { currentState } from '../../worldStore';
+import { HandTag, useHand } from './HandTag';
 
 export const DEPTH_STEP = 12;
 const INDENT_PX = 14;
@@ -14,6 +15,7 @@ const INDENT_PX = 14;
 function WhyTrace({ state, eventId, onPick }: { state: GameState; eventId: string; onPick: (id: string) => void }) {
   const [limit, setLimit] = useState(DEPTH_STEP);
   const rows = useMemo(() => traceCauses(state, eventId, limit), [state, eventId, limit]);
+  const hand = useHand();
   const summary = useMemo(() => causeSummary(state, eventId), [state, eventId]);
 
   if (rows.length === 0) {
@@ -46,6 +48,7 @@ function WhyTrace({ state, eventId, onPick }: { state: GameState; eventId: strin
                 {event.id}
               </span>{' '}
               <span className="font-mono text-[11px] text-text-faint">{seasonLabel(event.turn, state.startYear)}</span>{' '}
+              <HandTag hand={hand.get(event.id)} />
               {event.text}
               {repeated && (
                 <>

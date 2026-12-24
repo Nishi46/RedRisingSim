@@ -3,13 +3,30 @@
 
 import { createContext, useContext, type ReactNode } from 'react';
 import { useStore } from 'zustand';
+import type { RunSource } from './runs';
 import type { WorldStore, WorldViewerState } from './worldStore';
 
 const StoreContext = createContext<WorldStore | null>(null);
+const RunsContext = createContext<RunSource | null>(null);
 
-export function StoreProvider({ store, children }: { store: WorldStore; children: ReactNode }) {
-  return <StoreContext.Provider value={store}>{children}</StoreContext.Provider>;
+export function StoreProvider({
+  store,
+  runs = null,
+  children,
+}: {
+  store: WorldStore;
+  runs?: RunSource | null;
+  children: ReactNode;
+}) {
+  return (
+    <StoreContext.Provider value={store}>
+      <RunsContext.Provider value={runs}>{children}</RunsContext.Provider>
+    </StoreContext.Provider>
+  );
 }
+
+/** Where the player's games come from, or null where the viewer runs without any (most tests). */
+export const useRuns = (): RunSource | null => useContext(RunsContext);
 
 export function useWorldStore(): WorldStore {
   const store = useContext(StoreContext);

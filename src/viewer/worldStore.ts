@@ -18,6 +18,7 @@ import { DEFAULT_FILTERS as DEFAULT_GRAPH_FILTERS, type GraphFilters } from './g
 import { buildLayout } from './scene/layout';
 import { stopFor, stopForEvent } from './scene/navigation';
 import { LENSES, SYSTEM_STOP, type CameraStop, type Lens } from './scene/types';
+import type { OpenedRun } from './runs';
 import { eventEntities, eventTypeLabel } from './selectors';
 
 export { EDGE_TYPES, NODE_TYPES, type EdgeType, type NodeType } from './graph/types';
@@ -66,6 +67,17 @@ export interface Crash {
   message: string;
 }
 
+/** Seasons the timeline runs on after a played game's last one: ten years. */
+export const AFTER_RUN_SEASONS = 40;
+
+/** The played game on the timeline. Its seasons are fixed: only what comes after its last one is the viewer's. */
+export interface Run {
+  /** The save it came from, for the address bar; null for a file. */
+  slot: string | null;
+  name: string;
+  lastTurn: number;
+}
+
 export interface WorldViewerState extends Picked {
   seed: number;
   /** Index = turn. Never longer than maxSeasons + 1. */
@@ -76,6 +88,8 @@ export interface WorldViewerState extends Picked {
   filters: ViewerFilters;
   /** The input log, in the order the user added them. */
   interventions: readonly ScheduledIntervention[];
+  /** The played game being shown, or null for a world without a player. */
+  run: Run | null;
   /** The last turn the store will compute. */
   maxSeasons: number;
   view: ViewState;
@@ -83,6 +97,10 @@ export interface WorldViewerState extends Picked {
   crash: Crash | null;
 
   newSeed: (seed: number) => void;
+  /** Shows a played game, at its last season; the world goes on from there without the player. */
+  openRun: (run: OpenedRun) => void;
+  /** The same season of the same seed, as if the player had never lived. */
+  closeRun: () => void;
   stepForward: () => void;
   stepBack: () => void;
   scrubTo: (turn: number) => void;
@@ -192,7 +210,7 @@ const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, M
 export function createWorldStore({
   content,
   seed,
-  maxSeasons = DEFAULT_MAX_SEASONS,
+  maxSeasons: seedSeasons = DEFAULT_MAX_SEASONS,
   advance = advanceWorld,
 }: WorldStoreOptions): WorldStore {
   const fresh = (s: number) => ({
@@ -204,6 +222,8 @@ export function createWorldStore({
     selection: null,
     event: null,
     crash: null,
+    run: null as Run | null,
+    maxSeasons: seedSeasons,
   });
 
   return createStore<WorldViewerState>()((set, get) => {
@@ -212,7 +232,7 @@ export function createWorldStore({
      * playing at maxSeasons or at a crash.
      */
     const computeTo = (history: readonly GameState[], log: readonly ScheduledIntervention[], target: number) => {
-      const { seed: current, playing } = get();
+      const { seed: current, playing, maxSeasons } = get();
       const to = extendTo(history, log, target, advance);
       if (!to.crash) {
         set({
@@ -237,7 +257,7 @@ export function createWorldStore({
 
     /** Moves the cursor to `turn` (clamped), computing forward as needed; stops playing at maxSeasons. */
     const goTo = (turn: number) => {
-      const { history, interventions } = get();
+      const { history, interventions, maxSeasons } = get();
       computeTo(history, interventions, clamp(turn, 0, maxSeasons));
     };
 
@@ -255,13 +275,31 @@ export function createWorldStore({
       ...fresh(seed),
       speed: 1,
       filters: DEFAULT_FILTERS,
-      maxSeasons,
 
       view: DEFAULT_VIEW,
 
       newSeed: (s) => {
         // A new world: the camera goes home; the tab, lenses and cinematic mode are the viewer's, so they stay.
         set({ ...fresh(s), view: { ...get().view, stop: SYSTEM_STOP } });
+      },
+      openRun: ({ slot, seasons }) => {
+        const last = seasons[seasons.length - 1];
+        if (!last) return;
+        const lastTurn = seasons.length - 1;
+        set({
+          ...fresh(last.seed),
+          history: seasons,
+          cursor: lastTurn,
+          run: { slot, name: last.player?.name ?? '', lastTurn },
+          maxSeasons: Math.max(lastTurn, Math.min(seedSeasons, lastTurn + AFTER_RUN_SEASONS)),
+          view: { ...get().view, stop: SYSTEM_STOP },
+        });
+      },
+      closeRun: () => {
+        const { seed: current, cursor, run, view } = get();
+        if (!run) return;
+        set({ ...fresh(current), view: { ...view, stop: SYSTEM_STOP } });
+        goTo(cursor);
       },
       stepForward: () => {
         goTo(get().cursor + 1);
@@ -271,7 +309,7 @@ export function createWorldStore({
       },
       scrubTo: goTo,
       play: () => {
-        set({ playing: get().cursor < maxSeasons, crash: null });
+        set({ playing: get().cursor < get().maxSeasons, crash: null });
       },
       pause: () => {
         set({ playing: false });
@@ -303,7 +341,7 @@ export function createWorldStore({
         set({ filters: { ...get().filters, ...filters } });
       },
       addIntervention: (turn, action) => {
-        if (!Number.isInteger(turn) || turn < 0) return;
+        if (!Number.isInteger(turn) || turn < (get().run?.lastTurn ?? 0)) return;
         changeLog([...get().interventions, { turn, action }], turn);
       },
       removeIntervention: (index) => {

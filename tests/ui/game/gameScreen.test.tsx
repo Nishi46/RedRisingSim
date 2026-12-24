@@ -57,6 +57,7 @@ function fakeStore(over: Partial<GameUiState> = {}): GameStore {
     importSave: () => true,
     exportSave: () => null,
     refreshSlots: () => undefined,
+    slotOfGame: () => null,
     clearErrors: () => undefined,
     newGame: vi.fn(),
     choose: (i: number) => {

@@ -1,4 +1,5 @@
-// The marks on the timeline scrubber (viewer.md § Timeline): revolts, house falls, wars and interventions.
+// The marks on the timeline scrubber (viewer.md § Timeline): revolts, house falls, wars and interventions, and in a
+// played game the player's own story.
 //
 // Where a mark sits: an event of turn t happens while season t runs, and history[i] is the state at the START of
 // season i, so the event is first in the chronicle at cursor t + 1. A mark sits there and a click lands there. Its
@@ -7,13 +8,14 @@
 import { seasonLabel, type GameState, type WorldEvent, type WorldEventType } from '../../sim';
 
 /** In drawing order, top lane to bottom. */
-export const MARK_KINDS = ['house_fall', 'revolt', 'war_declared', 'intervention'] as const;
+export const MARK_KINDS = ['house_fall', 'revolt', 'war_declared', 'yours', 'intervention'] as const;
 export type MarkKind = (typeof MARK_KINDS)[number];
 
 const NOUNS: Record<MarkKind, readonly [one: string, many: string]> = {
   house_fall: ['House fall', 'house falls'],
   revolt: ['Revolt', 'revolts'],
   war_declared: ['War', 'wars'],
+  yours: ['Your story', 'moments of your story'],
   intervention: ['Intervention', 'interventions'],
 };
 
@@ -39,6 +41,8 @@ interface Dated {
 export interface TimelineMarksInput {
   events: readonly WorldEvent[];
   interventions: readonly Dated[];
+  /** What the player's cards wrote, in a played game. */
+  yours?: readonly Dated[];
   startYear: number;
   maxSeasons: number;
   /** Marks of one kind closer than this many seasons are merged. */
@@ -72,10 +76,11 @@ function labelFor(kind: MarkKind, items: readonly Dated[], startYear: number): s
  * after its first one. So marks of a kind are always at least a bucket apart, and stay put as the history grows.
  */
 export function timelineMarks(input: TimelineMarksInput): TimelineMark[] {
-  const { events, interventions, startYear, maxSeasons, bucket } = input;
+  const { events, interventions, yours = [], startYear, maxSeasons, bucket } = input;
   const marks: TimelineMark[] = [];
   for (const kind of MARK_KINDS) {
-    const dated: readonly Dated[] = kind === 'intervention' ? interventions : events.filter((e) => e.type === kind);
+    const dated: readonly Dated[] =
+      kind === 'intervention' ? interventions : kind === 'yours' ? yours : events.filter((e) => e.type === kind);
     const groups: { at: number; land: number; items: Dated[] }[] = [];
     for (const item of [...dated].sort((a, b) => a.turn - b.turn)) {
       const at = visibleFrom(item.turn, maxSeasons);

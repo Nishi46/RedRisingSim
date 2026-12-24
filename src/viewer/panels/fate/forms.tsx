@@ -18,6 +18,8 @@ export interface FateContext {
   history: readonly GameState[];
   cursor: number;
   maxSeasons: number;
+  /** The played game on the timeline, whose seasons stay as they were. */
+  played?: { lastTurn: number; season: string } | null;
   apply: (turn: number, action: Intervention) => void;
 }
 
@@ -158,7 +160,7 @@ function InterventionForm({
 
   const submit = (e: SyntheticEvent) => {
     e.preventDefault();
-    const parsed = validateSeason(seasonText, ctx.maxSeasons);
+    const parsed = validateSeason(seasonText, ctx.maxSeasons, ctx.played);
     if ('error' in parsed) {
       setError({ text: parsed.error, season: true });
       return;
@@ -193,7 +195,7 @@ function InterventionForm({
           <NumberField
             label="At season"
             value={seasonText}
-            min={0}
+            min={ctx.played?.lastTurn ?? 0}
             max={ctx.maxSeasons - 1}
             invalid={error?.season === true}
             onChange={(v) => {

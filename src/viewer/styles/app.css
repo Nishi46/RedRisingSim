@@ -415,6 +415,7 @@
   top: calc(50% + 11px);
   color: var(--color-war);
 }
+.scrubber-mark[data-kind='yours'],
 .scrubber-mark[data-kind='intervention'] {
   top: calc(50% + 20px);
   color: var(--color-accent);

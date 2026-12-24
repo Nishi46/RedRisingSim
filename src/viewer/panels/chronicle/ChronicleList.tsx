@@ -3,9 +3,11 @@
 // it renders the first FALLBACK_ROWS.
 
 import { useLayoutEffect, useRef, useState } from 'react';
-import { seasonLabel, type WorldEvent } from '../../../sim';
+import { seasonLabel, type EventId, type WorldEvent } from '../../../sim';
+import type { Hand } from '../../selectors';
 import { NARROW, useMediaQuery } from '../../responsive';
 import { EventTag } from './EventTag';
+import { HandTag } from './HandTag';
 
 const ROW_HEIGHT = 24;
 const NARROW_ROW_HEIGHT = 44;
@@ -16,10 +18,12 @@ export interface ChronicleListProps {
   events: readonly WorldEvent[];
   startYear: number;
   selectedId: string | null;
+  /** Whose doing each event is, in a played game. */
+  hand: ReadonlyMap<EventId, Hand>;
   onPick: (id: string) => void;
 }
 
-export function ChronicleList({ events, startYear, selectedId, onPick }: ChronicleListProps) {
+export function ChronicleList({ events, startYear, selectedId, hand, onPick }: ChronicleListProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [scrollTop, setScrollTop] = useState(0);
   const [viewport, setViewport] = useState(0);
@@ -77,7 +81,10 @@ export function ChronicleList({ events, startYear, selectedId, onPick }: Chronic
                 <EventTag type={event.type} />
                 <span className="font-mono text-[11px] text-text-faint">{event.id}</span>
                 <span className="font-mono text-[11px] text-text-faint">{seasonLabel(event.turn, startYear)}</span>
-                <span className="truncate max-lg:col-span-full">{event.text}</span>
+                <span className="truncate max-lg:col-span-full">
+                  <HandTag hand={hand.get(event.id)} />
+                  {event.text}
+                </span>
               </button>
             </li>
           );

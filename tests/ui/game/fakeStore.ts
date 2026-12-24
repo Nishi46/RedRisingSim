@@ -60,6 +60,7 @@ export function fakeStore(over: Partial<GameUiState> = {}): GameStore {
     importSave: vi.fn(() => true),
     exportSave: vi.fn(() => ({ fileName: 'red-rising-seed42-winter738.rrsim.json', text: '{"version":1}' })),
     refreshSlots: vi.fn(),
+    slotOfGame: () => null,
     clearErrors: vi.fn(() => {
       set({ saveError: null, loadError: null });
     }),

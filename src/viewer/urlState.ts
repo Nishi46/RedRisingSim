@@ -1,7 +1,8 @@
 // What you are looking at, kept in the address bar (ARCHITECTURE.md §10.3):
 // ?seed=42&turn=125&stop=loc_lykos&select=fac_augustus&event=we_01278&tab=ledgers
 // The seed and the turn rebuild the world exactly, so reloading or opening the link shows the same thing.
-// Interventions are not in it: a link always means the seed's untouched history.
+// Interventions are not in it: a link always means the seed's untouched history. A played game is ?run=auto&seed=7&turn=24:
+// it names one of this browser's saves (main.tsx opens it), and 'file' when it came from a file.
 
 import { placeList, buildLayout } from './scene/layout';
 import { stopKey } from './scene/navigation';
@@ -19,13 +20,17 @@ export function parseSeed(raw: string | null): number | null {
   return seed <= MAX_SEED ? seed : null;
 }
 
+/** The save a link opens ('auto', '1'…), or null. */
+export const runFromUrl = (search: string): string | null => new URLSearchParams(search).get('run');
+
 export const seedFromUrl = (search: string): number | null => parseSeed(new URLSearchParams(search).get('seed'));
 
 const TABS: readonly ViewerTab[] = ['worlds', 'ledgers', 'society', 'fate'];
 
 /** The query string for what the viewer shows. Defaults are left out, except the seed and the turn. */
-export function urlFor(s: Pick<WorldViewerState, 'seed' | 'cursor' | 'selection' | 'event' | 'view'>): string {
-  const q = new URLSearchParams({ seed: String(s.seed), turn: String(s.cursor) });
+export function urlFor(s: Pick<WorldViewerState, 'seed' | 'run' | 'cursor' | 'selection' | 'event' | 'view'>): string {
+  const world: Record<string, string> = s.run ? { run: s.run.slot ?? 'file' } : {};
+  const q = new URLSearchParams({ ...world, seed: String(s.seed), turn: String(s.cursor) });
   const { stop, tab } = s.view;
   // A Frame is made from its event, so without one there is nothing to come back to.
   if (stop.kind !== 'system' && (stop.kind !== 'frame' || s.event)) q.set('stop', stopKey(stop));

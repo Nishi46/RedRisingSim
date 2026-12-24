@@ -9,8 +9,10 @@
 
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import {
+  browserStorage,
   exportFileName,
   parseSave,
+  readSlot,
   serializeSave,
   slotKey,
   SLOTS,
@@ -135,6 +137,8 @@ export interface GameUiState {
   /** Re-reads the slots from storage (the title screen calls it on mount). */
   refreshSlots(): void;
   clearErrors(): void;
+  /** The slot that holds exactly the game on screen, or null: how the viewer can open it. */
+  slotOfGame: () => SlotId | null;
 }
 
 export type GameStore = StoreApi<GameUiState>;
@@ -176,32 +180,10 @@ const FRESH = {
   menuOpen: false,
 } as const satisfies Partial<GameUiState>;
 
-/** localStorage when the browser has a usable one; null in node, and when access throws (some private modes). */
-function defaultStorage(): SaveStorage | null {
-  if (typeof window === 'undefined') return null;
-  try {
-    const storage = window.localStorage;
-    storage.getItem(slotKey('auto'));
-    return storage;
-  } catch {
-    return null;
-  }
-}
-
-/** Reads a slot; a storage that can't be read reads as empty. */
-function readSlot(storage: SaveStorage | null, slot: SlotId): string | null {
-  if (storage === null) return null;
-  try {
-    return storage.getItem(slotKey(slot));
-  } catch {
-    return null;
-  }
-}
-
 export function createGameStore(options: GameStoreOptions): GameStore {
   const { content, events, player } = options;
   const players: readonly PlayerDef[] = [player, ...(options.others ?? [])];
-  const storage = options.storage ?? defaultStorage();
+  const storage = options.storage ?? browserStorage();
   const now = options.now ?? (() => new Date());
 
   const readSlots = (): SlotSummary[] => SLOTS.map((slot) => summarize(slot, readSlot(storage, slot)));
@@ -297,6 +279,23 @@ export function createGameStore(options: GameStoreOptions): GameStore {
       },
       clearErrors() {
         set({ saveError: null, loadError: null });
+      },
+
+      slotOfGame: () => {
+        const { game, choices } = get();
+        if (game === null) return null;
+        const same = (slot: SlotId): boolean => {
+          const parsed = parseSave(readSlot(storage, slot) ?? '');
+          if (!parsed.ok) return false;
+          const { file } = parsed;
+          return (
+            file.state.seed === game.seed &&
+            file.state.player?.name === game.player?.name &&
+            (file.state.player?.npc ?? null) === (game.player?.npc ?? null) &&
+            file.choices.join() === choices.join()
+          );
+        };
+        return SLOTS.find(same) ?? null;
       },
 
       newGame({ seed, name, npc = npcOf(player) }) {
