@@ -118,10 +118,16 @@ when the text is shown. A brace that isn't part of a variable is an error. Don't
 | `sameLocationAsPlayer: true` | be where the player is. |
 | `opinion: [20, 100]` | have an opinion of the player in this range, inclusive. |
 | `remembers: ['saved', 'owed']` | remember at least one of these kinds of thing the player did (see *Memory*). |
+| `newHead: { of: 'house' }` | have just become the head of a faction, and still be it (see below). |
 | `optional: true` | (not a filter) If nobody matches, the card is still eligible and the role stays unbound. |
 
 Each NPC plays at most one role on a card. Casting is seeded, so the same state always gives the same cast. If a required
 role can't be filled, the card isn't eligible.
+
+`newHead` casts whoever took a seat lately. `of` is `'patron'` (Act 3), a faction id (`'fac_sovereign'`), or `'house'`:
+any great house but the player's patron, never the throne or the Sons. `how: 'inherited'` or `'usurped'` narrows it, and
+`within` is how many seasons it stays news (default `NEW_HEAD_WITHIN`, 4). The card cites the event that seated them as
+its cause. The cards that use it are in `act2/heads.ts` and `act3/heads.ts`.
 
 Effects on an unbound optional role do nothing, and a `cast` condition on it is false. Tags come from
 `src/content/npcs.ts`, from the filler groups in `src/content/names.ts` (`'clan'`, `'garrison'`, …, and `'filler'`),
@@ -387,7 +393,7 @@ Errors:
 - a `remember` note that doesn't start `you ` in lowercase, has a `{template}`, or ends in a full stop;
 - a roll with no pass and no fail effects, or a `dc` that isn't a whole number from 2 to 20;
 - a location or faction id the world doesn't have (`loc`, `move`, `rep`, `faction`, `happened.at`, a role's `faction`,
-  `atWar`, `force`, `garrison`, `war`);
+  `atWar`, `force`, `garrison`, `war`, `newHead.of`);
 - a `war` start whose attacker and defender are written the same (`'patron'` against `'patron'` included);
 - a `sort` with no `enrol` in an event of the same act (or `'any'`);
 - a choice tagged `'redInstinct'` with no `player exposure` effect with `d` above 0 (roll branches count);

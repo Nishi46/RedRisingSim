@@ -8,6 +8,7 @@ import type { EventId, GameState, NpcId, PendingEvent } from '../types';
 import { castEvent } from './cast';
 import { evaluateAll, evaluateCondition, findHappened } from './conditions';
 import type { EventDef, EventKind } from './dsl';
+import { seatingOf } from './heads';
 import type { EventRegistry } from './registry';
 
 /** The card is open to be drawn on its own terms: act, unique, cooldown. Conditions and cast aren't checked here. */
@@ -44,19 +45,28 @@ export function weightOf(state: GameState, def: EventDef, cast: Readonly<Record<
   return w;
 }
 
-/** The chronicle events a card's top-level `happened` conditions matched: what a world reaction responds to. */
-export function causesOf(state: GameState, def: EventDef): EventId[] {
+/**
+ * The chronicle events a card responds to: those its top-level `happened` conditions matched, and those that seated the
+ * people its `newHead` roles cast.
+ */
+export function causesOf(state: GameState, def: EventDef, cast: Readonly<Record<string, NpcId>>): EventId[] {
   const out: EventId[] = [];
   for (const c of def.conditions ?? []) {
     if (c.k !== 'happened') continue;
     const id = findHappened(state, c);
     if (id !== null && !out.includes(id)) out.push(id);
   }
+  for (const role of Object.keys(def.cast ?? {}).sort()) {
+    const filter = def.cast?.[role]?.newHead;
+    const npc = cast[role];
+    const id = filter && npc ? seatingOf(state, npc, filter) : null;
+    if (id !== null && !out.includes(id)) out.push(id);
+  }
   return out;
 }
 
 export function pendingFor(state: GameState, def: EventDef, cast: Record<string, NpcId>): PendingEvent {
-  return { event: def.id, cast, turn: state.turn, causes: causesOf(state, def) };
+  return { event: def.id, cast, turn: state.turn, causes: causesOf(state, def, cast) };
 }
 
 interface Candidate {

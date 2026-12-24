@@ -369,6 +369,8 @@ export const ACT_STARTED_FLAG = 'act.started';
 export const actStartedFlag = (act: number): string => `${ACT_STARTED_FLAG}.${String(act)}`;
 /** How many seasons back a `happened` condition looks by default: 1 reaches the world tick that just ran. */
 export const HAPPENED_WITHIN = 1;
+/** How many seasons a head of a house counts as new, for a card's `newHead` cast filter. */
+export const NEW_HEAD_WITHIN = 4;
 
 // ---- Events: content lint (§8, scripts/lint-content.ts) ----
 /** An event id is dot-separated lowercase segments (letters, digits, _), at least two: 'a1.mine.cave_in', 'world.revolt'. */

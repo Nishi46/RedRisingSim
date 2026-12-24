@@ -57,6 +57,18 @@ export interface EventDef {
   trigger?: 'confrontation';
 }
 
+/**
+ * Whoever took a faction's seat lately and still holds it. 'house' is any great house but the player's patron (so never
+ * the throne or the Sons); 'patron' is the patron's, the throne for the fleet.
+ */
+export interface NewHead {
+  of: FacRef | 'house';
+  /** 'inherited': by a succession. 'usurped': by winning a dispute against a living head. Default: either. */
+  how?: 'inherited' | 'usurped';
+  /** Seasons back to look; default NEW_HEAD_WITHIN. */
+  within?: number;
+}
+
 export interface CastRole {
   /** Only this NPC, for a scene that is about one known person. */
   npc?: NpcId;
@@ -71,6 +83,8 @@ export interface CastRole {
   opinion?: [min: number, max: number];
   /** The NPC remembers at least one of these of the player (ticket 7.1). */
   remembers?: MemoryKind[];
+  /** The NPC has just become the head of a faction. The card cites the event that seated them as a cause. */
+  newHead?: NewHead;
   /** If no NPC matches, the event is still eligible and the role stays unbound. */
   optional?: boolean;
 }

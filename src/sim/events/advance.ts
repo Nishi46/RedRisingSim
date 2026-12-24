@@ -35,16 +35,24 @@ export interface PendingView {
   choices: ChoiceView[];
 }
 
+/** Told each season as it starts, before its card is drawn: one step can let several quiet seasons pass. */
+export type OnSeason = (state: GameState) => void;
+
 /** Starts play on a state with a player and no card: draws the first card, letting the world run until one is eligible. */
-export function startGame(state: GameState, events: EventRegistry): GameState {
+export function startGame(state: GameState, events: EventRegistry, onSeason?: OnSeason): GameState {
   requirePlayer(state, 'startGame');
   if (state.status !== 'playing') throw new Error(`startGame: the game has ended (${state.status})`);
   if (state.pending !== null) throw new Error(`startGame: a card is already waiting (${state.pending.event})`);
-  return drawSeasonOpener({ ...state, lastResult: null }, events);
+  return drawSeasonOpener({ ...state, lastResult: null }, events, onSeason);
 }
 
 /** Resolves the waiting card with the chosen option and moves the game to the next card or an ending. */
-export function advance(state: GameState, input: { choice: number }, events: EventRegistry): GameState {
+export function advance(
+  state: GameState,
+  input: { choice: number },
+  events: EventRegistry,
+  onSeason?: OnSeason,
+): GameState {
   if (state.status !== 'playing') throw new Error(`advance: the game has ended (${state.status})`);
   const pending = state.pending;
   if (pending === null) throw new Error('advance: there is no pending card to choose on');
@@ -101,7 +109,9 @@ export function advance(state: GameState, input: { choice: number }, events: Eve
     const second = drawWorldReaction(checked, events, checked.seasonCards + 1);
     if (second !== null) return show(checked, second, true);
   }
-  return drawSeasonOpener(gameTick(checked), events);
+  const next = gameTick(checked);
+  onSeason?.(next);
+  return drawSeasonOpener(next, events, onSeason);
 }
 
 /** The waiting card as the UI shows it, or null when there is none. */
@@ -183,7 +193,7 @@ function drawWorldReaction(state: GameState, events: EventRegistry, slot: number
 }
 
 /** The first card of the season; while none is eligible the world runs on, up to MAX_IDLE_SEASONS seasons. */
-function drawSeasonOpener(state: GameState, events: EventRegistry): GameState {
+function drawSeasonOpener(state: GameState, events: EventRegistry, onSeason?: OnSeason): GameState {
   let s: GameState = state.seasonCards === 0 ? state : { ...state, seasonCards: 0 };
   for (let idle = 0; ; idle++) {
     const card = drawCard(s, events, 1);
@@ -195,5 +205,6 @@ function drawSeasonOpener(state: GameState, events: EventRegistry): GameState {
       );
     }
     s = gameTick(s);
+    onSeason?.(s);
   }
 }
