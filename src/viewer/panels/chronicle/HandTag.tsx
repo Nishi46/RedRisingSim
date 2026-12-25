@@ -19,8 +19,9 @@ export function HandTag({ hand }: { hand: Hand | undefined }) {
   if (hand === undefined) return null;
   return (
     <>
-      <span className="font-mono text-[9.5px] font-semibold tracking-[0.08em] text-accent uppercase">
+      <span className="mr-0.5 inline-block rounded-panel border border-current px-1 font-mono text-[9.5px] leading-3.5 font-semibold tracking-[0.08em] text-event uppercase">
         {hand === 'you' ? 'You' : 'From you'}
+        <span className="sr-only">:</span>
       </span>{' '}
     </>
   );

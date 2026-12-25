@@ -1,10 +1,11 @@
 // The timeline bar (viewer.md § Timeline): brand, seed, transport, speed, scrubber and the season readout.
-// The marks on the scrubber are in timeline/ScrubberMarks. Not built yet: shortcuts beyond the native controls.
+// The marks on the scrubber are in timeline/ScrubberMarks, the keys in ../timelineKeys.
 
 import { seasonLabel } from '../../sim';
 import { canStepBack, currentState, type Speed } from '../worldStore';
 import { seasonReadout } from '../format';
 import { useViewer } from '../StoreContext';
+import { SEASON_ID } from '../timelineKeys';
 import { OpenGame } from './OpenGame';
 import { SeedControl } from './SeedControl';
 import { ScrubberMarks } from './timeline/ScrubberMarks';
@@ -18,6 +19,15 @@ function BrandMark() {
       <path d="M13 2 L24 22 H2 Z" fill="none" stroke="var(--color-accent)" strokeWidth="1.5" />
       <path d="M13 9 L19 20 H7 Z" fill="none" stroke="var(--color-accent)" strokeWidth="1" opacity="0.6" />
       <circle cx="13" cy="16" r="1.8" fill="var(--color-sons)" />
+    </svg>
+  );
+}
+
+/** ⏮ / ⏭, drawn: some systems show those characters as colour emoji. */
+function EndMark({ first = false }: { first?: boolean }) {
+  return (
+    <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" transform={first ? 'scale(-1 1)' : undefined}>
+      <path d="M0 1 L7 5 L0 9 Z M8 1 H9.5 V9 H8 Z" fill="currentColor" />
     </svg>
   );
 }
@@ -49,24 +59,68 @@ export function Timeline() {
         <>
           <SeedControl />
           <OpenGame />
-          <button className="btn" aria-label="Step back" disabled={!backOk} onClick={stepBack}>
-            ◀
-          </button>
         </>
       )}
-      <button
-        className="btn btn-primary"
-        aria-label={playing ? 'Pause' : 'Play'}
-        aria-pressed={playing}
-        onClick={togglePlay}
-      >
-        {playing ? '❚❚ Pause' : '▶ Play'}
-      </button>
+      <span className="inline-flex gap-3" role="group" aria-label="Playback">
+        {!cinematic && (
+          <span className="inline-flex">
+            <button
+              className="btn px-2.5"
+              aria-label="First season"
+              title="First season (Home)"
+              disabled={!backOk}
+              onClick={() => {
+                scrubTo(0);
+              }}
+            >
+              <EndMark first />
+            </button>
+            <button
+              className="btn -ml-px"
+              aria-label="Step back"
+              title="Back a season"
+              disabled={!backOk}
+              onClick={stepBack}
+            >
+              ◀
+            </button>
+          </span>
+        )}
+        <button
+          className="btn btn-primary"
+          aria-label={playing ? 'Pause' : 'Play'}
+          aria-pressed={playing}
+          onClick={togglePlay}
+        >
+          {playing ? '❚❚ Pause' : '▶ Play'}
+        </button>
+        {!cinematic && (
+          <span className="inline-flex">
+            <button
+              className="btn"
+              aria-label="Step forward"
+              title="On a season"
+              disabled={cursor >= maxSeasons}
+              onClick={stepForward}
+            >
+              ▶
+            </button>
+            <button
+              className="btn -ml-px px-2.5"
+              aria-label="Last computed season"
+              title="Last computed season (End)"
+              disabled={cursor >= computed}
+              onClick={() => {
+                scrubTo(computed);
+              }}
+            >
+              <EndMark />
+            </button>
+          </span>
+        )}
+      </span>
       {!cinematic && (
         <>
-          <button className="btn" aria-label="Step forward" disabled={cursor >= maxSeasons} onClick={stepForward}>
-            ▶
-          </button>
           <span className="inline-flex" role="group" aria-label="Speed">
             {SPEEDS.map((sp, i) => (
               <button
@@ -90,6 +144,7 @@ export function Timeline() {
               />
             </div>
             <input
+              id={SEASON_ID}
               className="scrubber"
               type="range"
               min={0}

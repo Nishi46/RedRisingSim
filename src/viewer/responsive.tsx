@@ -67,7 +67,7 @@ export function useDrawerEsc() {
       const drawer = open[open.length - 1];
       if (e.key !== 'Escape' || e.defaultPrevented || !drawer) return;
       const at = e.target instanceof Element ? e.target : null;
-      if (at?.closest(TYPING) && !drawer.root.current?.contains(at)) return;
+      if (at?.closest(`${TYPING}, [role=dialog]`) && !drawer.root.current?.contains(at)) return;
       e.preventDefault(); // tells the tooltip and the view that this press is spent
       drawer.close();
     };

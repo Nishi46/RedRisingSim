@@ -88,6 +88,7 @@ export const ScrubberMarks = memo(function ScrubberMarks() {
   const tabStop = marks.some((m) => m.id === current) ? current : marks[0]?.id;
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.shiftKey) return; // Shift+←/→ jump seasons (timelineKeys.ts)
     const all = Array.from(e.currentTarget.querySelectorAll('button'));
     const i = all.findIndex((b) => b === document.activeElement);
     const to = { ArrowLeft: Math.max(0, i - 1), ArrowRight: i + 1, Home: 0, End: all.length - 1 }[e.key];

@@ -3,6 +3,9 @@
 
 import type { GameState } from '../sim';
 
+/** What the address calls a game opened from a file: a reload can't open it again. */
+export const FILE_RUN = 'file';
+
 /** A game as the viewer shows it: every season from 0 to the one it stands in. */
 export interface OpenedRun {
   /** Which save it came from, for the address bar; null when it was a file. */

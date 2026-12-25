@@ -68,3 +68,8 @@ test('run: a link to a game this browser doesn’t have says so and shows the se
   await expect(page.getByText(/isn’t in this browser\. This is seed 42, without you/)).toBeVisible();
   await expect(page.getByTestId('season-readout')).toContainText('Summer 738');
 });
+
+test('run: a game opened from a file asks to be opened again after a reload', async ({ page }) => {
+  await page.goto('/?run=file&seed=42&turn=5');
+  await expect(page.getByText(/opened from a file has to be opened again\. This is seed 42/)).toBeVisible();
+});

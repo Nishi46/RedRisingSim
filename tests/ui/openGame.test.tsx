@@ -125,6 +125,47 @@ describe('opening a game', () => {
     expect(within(form).getByRole('alert').textContent).toContain(`Your game runs to ${lastSeason}`);
   });
 
+  it('closes when focus moves on, but not when it only leaves the page', () => {
+    setup(source());
+    openPanel();
+    const game = screen.getByRole('button', { name: /Darrow of Lykos/ });
+    fireEvent.blur(game, { relatedTarget: null });
+    expect(screen.queryByRole('dialog')).not.toBeNull();
+    fireEvent.blur(game, { relatedTarget: screen.getByRole('button', { name: 'Play' }) });
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('the strip hands focus to the season slider, and says what leaving drops', async () => {
+    const store = setup(source());
+    await openGame();
+    expect(screen.queryByText(/interventions? goes? too/)).toBeNull();
+    act(() => {
+      store.getState().addIntervention(last, { kind: 'setQuota', quota: 500 });
+    });
+    expect(screen.getByText('Without you, your 1 intervention goes too.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'See it without you' }));
+    expect(document.activeElement).toBe(screen.getByRole('slider', { name: 'Season' }));
+  });
+
+  it('in cinematic mode the strip hands focus to Play, the only control left', async () => {
+    const store = setup(source());
+    await openGame();
+    act(() => {
+      store.getState().toggleCinematic();
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'See it without you' }));
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Play' }));
+  });
+
+  it('the notice about a link goes for good once a game is opened', async () => {
+    const store = setup(source(), 'That saved game isn’t in this browser.');
+    await openGame();
+    act(() => {
+      store.getState().closeRun();
+    });
+    expect(screen.queryByText(/isn’t in this browser/)).toBeNull();
+  });
+
   it('shows why a linked game couldn’t be opened, until dismissed', () => {
     setup(source(), 'That saved game isn’t in this browser. This is seed 42, without you.');
     expect(screen.getByText(/isn’t in this browser/)).toBeTruthy();

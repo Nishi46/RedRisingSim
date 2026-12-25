@@ -8,6 +8,7 @@ import { placeList, buildLayout } from './scene/layout';
 import { stopKey } from './scene/navigation';
 import { SYSTEM_STOP, WORLDS, type CameraStop } from './scene/types';
 import { kindOf } from './selectors';
+import { FILE_RUN } from './runs';
 import { currentState, type ViewerTab, type WorldStore, type WorldViewerState } from './worldStore';
 
 export const MAX_SEED = 4_294_967_295;
@@ -29,7 +30,7 @@ const TABS: readonly ViewerTab[] = ['worlds', 'ledgers', 'society', 'fate'];
 
 /** The query string for what the viewer shows. Defaults are left out, except the seed and the turn. */
 export function urlFor(s: Pick<WorldViewerState, 'seed' | 'run' | 'cursor' | 'selection' | 'event' | 'view'>): string {
-  const world: Record<string, string> = s.run ? { run: s.run.slot ?? 'file' } : {};
+  const world: Record<string, string> = s.run ? { run: s.run.slot ?? FILE_RUN } : {};
   const q = new URLSearchParams({ ...world, seed: String(s.seed), turn: String(s.cursor) });
   const { stop, tab } = s.view;
   // A Frame is made from its event, so without one there is nothing to come back to.

@@ -68,7 +68,16 @@ export function Rail({ onClose }: { onClose?: (() => void) | undefined }) {
         <kbd className="kbd">Esc</kbd> up · <kbd className="kbd">F</kbd> cinematic · <kbd className="kbd">H</kbd> the
         system
       </p>
-      <p className="my-1 text-[11px] text-text-faint">Keys work while focus is in the Worlds view.</p>
+      <p className="my-1 text-[11.5px] text-text-muted">
+        <kbd className="kbd">Space</kbd> play · <kbd className="kbd">Shift</kbd>
+        <kbd className="kbd">←</kbd>
+        <kbd className="kbd">→</kbd> ten seasons · <kbd className="kbd">Home</kbd> <kbd className="kbd">End</kbd> first,
+        last
+      </p>
+      <p className="my-1 text-[11px] text-text-faint">
+        Keys work in the Worlds view and on the timeline, where <kbd className="kbd">←</kbd>{' '}
+        <kbd className="kbd">→</kbd> step a season.
+      </p>
     </aside>
   );
 }

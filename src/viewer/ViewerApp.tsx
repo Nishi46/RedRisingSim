@@ -13,6 +13,7 @@ import { Timeline } from './panels/Timeline';
 import type { RunSource } from './runs';
 import { StoreProvider, useViewer } from './StoreContext';
 import { NARROW, useDrawer, useDrawerEsc, useMediaQuery } from './responsive';
+import { useTimelineKeys } from './timelineKeys';
 import { WorldsStage } from './WorldsStage';
 import type { ViewerTab, WorldStore } from './worldStore';
 
@@ -60,6 +61,7 @@ function Shell({ notice }: { notice?: string | undefined }) {
   const selection = useViewer((s) => s.selection);
   const drawers = useDrawer();
   useDrawerEsc();
+  useTimelineKeys();
   const narrow = useMediaQuery(NARROW);
   const [railOpen, setRailOpen] = useState(false);
   // Closing the inspector keeps the selection. Every select() makes a new object, so picking anything, even the same

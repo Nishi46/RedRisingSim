@@ -65,7 +65,9 @@ From WORLD_BIBLE §1, §3 and §5, checked against outside sources where the bib
 - Speed: 1× / 4× / 16× seasons per tick.
 - Scrubber: a gold hairline. Computed seasons glow and seasons not yet computed are faint; the knob is a gold diamond. Marks above the line show revolts (`--sons`) and house falls (white), marks below show wars (`--war`), and outlined gold diamonds show interventions. Click a mark to jump to it.
 - Readout: "Summer 768 PCE" in Cinzel, with "DCCLXVIII · season 125 / 200" under it in mono.
-- Keyboard: Space play/pause · ←/→ step · Shift+←/→ ±10 · Home/End · Esc clears the selection.
+- Keyboard: Space play/pause · ←/→ step · Shift+←/→ ±10 · Home/End first / last computed season · Esc clears the
+  selection. Where each applies is in the [Keyboard map](#keyboard-map).
+- Below 1360 px the bar wraps and the scrubber takes a line of its own; at 1024–1199 px the readout shares it.
 
 ### The Worlds, flat fallback (shown only without WebGL; the main view is [Immersive Worlds](#immersive-worlds-the-3d-worlds-view))
 Not to scale: distances are compressed, and the gap to the Rim is marked with a break (⫽ "the Belt").
@@ -236,7 +238,7 @@ in the store, next to the selection, so "select" and "fly" are one action:
 
 ### Keyboard map
 **Scope.** The view's keys (←/→, H, F, Esc-goes-up) act only while focus is inside the Worlds view, or on nothing (the
-page body). They never fire in a text field, a select, a dialog (the Hand of Fate) or another panel, and never with
+page body). The season keys (Space, Shift+←/→, Home/End) act there and on the timeline. None of them fires in a text field, a select, a dialog (the Hand of Fate) or another panel, and never with
 Ctrl, ⌘ or Alt held. Backspace does nothing in the view: it's too easy to hit while typing elsewhere.
 
 | Key | Action |
@@ -247,7 +249,11 @@ Ctrl, ⌘ or Alt held. Backspace does nothing in the view: it's too easy to hit 
 | Esc | Closes the innermost thing first: an open dialog or drawer, then the tooltip. Only if nothing is open, and focus is in the view, it goes up one stop (Place → World → System; Frame → System). |
 | H | Home: the System stop |
 | F | Cinematic mode on/off |
-| Space (on the timeline) | Play / pause, as before |
+| Space | Play / pause, unless a button has focus: then it presses that button |
+| Shift+← / Shift+→ | Back / on ten seasons |
+| Home / End | The first season / the last computed one |
+| ← / → on the timeline | Back / on a season. In the Worlds view they walk the labels instead; on another tab with nothing focused they step seasons |
+| Esc at the System stop | Nothing left to back out of: clears the selection |
 
 **Focus after a stop change.** A keyboard move keeps focus with its subject: diving to a place focuses that place's
 label; Enter on a world focuses its first label; Esc from a place focuses that place's label at the World stop, and
@@ -360,23 +366,27 @@ choices are replayed from its seed; nothing is guessed, and a run whose cards ha
 - **From the game:** the end screen's **Watch this world go on** opens the run itself at its last season.
 - **The run strip** sits above the timeline, where the crash banner goes (both can show; the crash comes first). It is a
   glass bar with a gold hairline, never `--war`: "**Darrow of Lykos** · Spring 737 to Winter 743", then what the season
-  on the timeline is: "Your story is marked YOU." up to your last season, and after it "Your game stopped here. The
-  world goes on without you." Two buttons: **Your last season** (only when you're not on it) and **See it without you**,
+  on the timeline is: "Your story is marked YOU." up to your last season, and after it "Your game stopped before this
+  season. The world goes on without you." Two buttons: **Your last season** (only when you're not on it) and **See it without you**,
   which closes the game and shows the same season of the same seed as if you had never lived.
 - **The timeline** of a run ends ten years after its last season, so your seasons fill most of the line.
-- **YOU and FROM YOU:** in the Chronicle and the Why tree a row starts with a small gold mono tag. **YOU** is an entry
+- **YOU and FROM YOU:** in the Chronicle and the Why tree a row starts with a small outlined mono tag in
+  `--event`: it marks data, so it isn't gold. **YOU** is an entry
   one of your cards wrote; **FROM YOU** is a world event that has one of those among its causes, at any depth. The words
   carry it, not the colour. A **Yours** toggle by the filters shows only these rows; early in a
   game there may be none: "Nothing of yours is in the chronicle yet." It says your story, not your orders: a death your
   card brought is yours too, though you didn't wish it.
-- **On the scrubber** your entries are filled gold circles in the interventions' lane, merged like the other marks.
+- **On the scrubber** your entries are filled `--event` circles in the interventions' lane, merged like the other marks.
 - **Hand of Fate** works from your last season on. Before it the season field says "Your game runs to Winter 743. Choose
   a season from 24 on."
 - **Address bar:** `?run=auto&seed=7&turn=24`. If that slot is empty, or the game was opened from a file, a reload shows the seed
   on its own and a strip says why.
+- **Focus:** the panel closes when focus leaves it. The strip's buttons go away when used, so focus moves to the season
+  slider. If there are interventions, the strip says they go too when you leave.
 - **States:** no saves, unreadable save (left out of the list), replaying, refused ("This game was played with older
   cards, so its history can't be rebuilt."), run open, past the run's end, link to a missing game.
-- **Narrow:** the strip wraps, and below 1024 px the panel hangs from the whole timeline, edge to edge; buttons are 44 px tall below 1024 px, as everywhere.
+- **Narrow:** the strip wraps, and below 1024 px the panel hangs from the whole timeline, edge to edge; buttons are 44 px tall below 1024 px, as everywhere. The marks
+  on the scrubber stay small: the lanes have no room, and the slider, 44 px tall, reaches every season they do.
 
 ## Out of scope for Phase 2
 - Compare seeds (a stretch goal in §10.2)

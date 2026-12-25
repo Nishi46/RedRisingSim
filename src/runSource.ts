@@ -6,13 +6,19 @@ import { buildRegistry } from './sim';
 import { openRun, type RunError } from './store/run';
 import { browserStorage, readSlot, SLOTS, summarize } from './store/save';
 import { loadErrorText, slotLine, slotWhen } from './ui/game/saveCopy';
-import type { OpenResult, RunSource } from './viewer/runs';
+import { FILE_RUN, type OpenResult, type RunSource } from './viewer/runs';
+
+/** Long enough for "Replaying your game…" to reach the screen before the replay holds the page. */
+const PAINT_MS = 30;
 
 const errorText = (e: RunError): string =>
   e.k === 'changed' ? 'This game was played with older cards, so its history can’t be rebuilt.' : loadErrorText(e);
 
 async function replay(text: string, slot: string | null): Promise<OpenResult> {
-  const { events } = await import('./content/events');
+  const cards = await import('./content/events').catch(() => null);
+  if (!cards) return { ok: false, error: 'The story cards couldn’t be loaded. Reload the page and try again.' };
+  const { events } = cards;
+  await new Promise((resolve) => setTimeout(resolve, PAINT_MS));
   const result = openRun(text, {
     content: canonContent,
     events: buildRegistry(events),
@@ -32,16 +38,14 @@ export function browserRuns(): RunSource {
         return save ? [{ slot: String(slot), label: slotLine(save), note: slotWhen(slot, save) }] : [];
       }),
     open: async (name) => {
+      if (name === FILE_RUN) return { ok: false, error: 'A game opened from a file has to be opened again.' };
       const slot = SLOTS.find((s) => String(s) === name);
       const text = slot === undefined ? null : readSlot(storage, slot);
       return text === null ? { ok: false, error: 'That saved game isn’t in this browser.' } : replay(text, name);
     },
     openFile: async (file) => {
-      try {
-        return await replay(await file.text(), null);
-      } catch {
-        return { ok: false, error: 'That file couldn’t be read.' };
-      }
+      const text = await file.text().catch(() => null);
+      return text === null ? { ok: false, error: 'That file couldn’t be read.' } : replay(text, null);
     },
   };
 }

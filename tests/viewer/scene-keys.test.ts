@@ -6,6 +6,7 @@ const press = (key: string, more: Partial<KeyPress> = {}): KeyPress => ({
   ctrlKey: false,
   metaKey: false,
   altKey: false,
+  shiftKey: false,
   repeat: false,
   defaultPrevented: false,
   ...more,
@@ -31,6 +32,8 @@ describe('viewKey', () => {
   });
 
   it('a held key repeats only for the arrows', () => {
+    expect(viewKey(press('ArrowRight', { shiftKey: true }))).toBeNull(); // the timeline's jump
+    expect(viewKey(press('H', { shiftKey: true }))).toBe('home');
     expect(viewKey(press('Escape', { repeat: true }))).toBeNull();
     expect(viewKey(press('ArrowRight', { repeat: true }))).toBe('next');
   });

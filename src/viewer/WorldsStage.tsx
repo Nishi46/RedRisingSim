@@ -130,7 +130,8 @@ export function WorldsStage() {
       {worlds && (
         <p id="view-keys" hidden>
           Arrow keys move between labels, Enter goes to one, Escape goes up, H returns to the system, F is cinematic
-          mode.
+          mode. Space plays or pauses, Shift with the left or right arrow jumps ten seasons, and Home and End go to the
+          first and last computed seasons.
         </p>
       )}
       {worlds && cinematic && picked && <Inspector floating />}

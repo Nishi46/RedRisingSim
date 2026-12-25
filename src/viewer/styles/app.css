@@ -126,7 +126,8 @@
   button {
     cursor: pointer;
   }
-  button:disabled {
+  button:disabled,
+  .btn[aria-disabled='true'] {
     cursor: default;
     opacity: 0.4;
   }
@@ -170,7 +171,7 @@
         'dock dock' 246px / 40px minmax(0, 1fr);
     }
   }
-  @media (width < 75rem) {
+  @media (width < 85rem) {
     /* The timeline wraps. max-content, because a .panel in an auto row would shrink when the window is short. */
     .shell:not([data-cinematic]) {
       grid-template-rows: max-content minmax(0, 1fr) 246px;
@@ -256,7 +257,7 @@
     padding: 6px 10px;
     transition: border-color 150ms ease-out;
   }
-  .btn:hover:not(:disabled) {
+  .btn:hover:not(:disabled, [aria-disabled='true']) {
     border-color: var(--color-hairline-strong);
   }
   .btn[aria-pressed='true'] {
@@ -294,7 +295,7 @@
 
 /* The timeline wraps where one line would squeeze the scrubber: it gets a line to itself, with the readout beside the
    buttons. Outside the layers, so it wins over the flex utilities on the controls. */
-@media (width < 75rem) {
+@media (width < 85rem) {
   .timeline {
     flex-wrap: wrap;
     row-gap: 4px;
@@ -305,6 +306,16 @@
     order: 1;
     flex: 1 0 100%;
     min-height: 60px; /* room for the marks' lanes above and below the line */
+  }
+}
+
+/* 1024-1199px: the controls fill their line, so the readout sits beside the scrubber instead of taking a third one. */
+@media (64rem <= width < 75rem) {
+  .shell:not([data-cinematic]) .timeline > .scrubber-cell {
+    flex-basis: calc(100% - 220px);
+  }
+  .shell:not([data-cinematic]) .timeline > [data-testid='season-readout'] {
+    order: 1;
   }
 }
 
@@ -415,7 +426,10 @@
   top: calc(50% + 11px);
   color: var(--color-war);
 }
-.scrubber-mark[data-kind='yours'],
+.scrubber-mark[data-kind='yours'] {
+  top: calc(50% + 20px);
+  color: var(--color-event); /* data, so not gold */
+}
 .scrubber-mark[data-kind='intervention'] {
   top: calc(50% + 20px);
   color: var(--color-accent);
