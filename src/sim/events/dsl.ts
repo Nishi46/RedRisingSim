@@ -65,11 +65,18 @@ export interface NewHead {
   of: FacRef | 'house';
   /**
    * 'inherited': the last head died, and they succeeded or became regent. 'usurped': by winning a dispute against a
-   * living head. Default: any way, an heir whose regent gave way included.
+   * living head. 'of-age': the heir a regent held it for has grown up and taken it. Default: any way.
    */
-  how?: 'inherited' | 'usurped';
+  how?: 'inherited' | 'usurped' | 'of-age';
   /** Seasons back to look; default NEW_HEAD_WITHIN. */
   within?: number;
+}
+
+/** One side of a seat held for a child. Every role of a card with the same `of` gets the same seat's regent and heir. */
+export interface InRegency {
+  /** As for NewHead: 'house' is any great house but the player's patron. */
+  of: FacRef | 'house';
+  as: 'regent' | 'heir';
 }
 
 export interface CastRole {
@@ -88,6 +95,10 @@ export interface CastRole {
   remembers?: MemoryKind[];
   /** The NPC has just become the head of a faction. The card cites the event that seated them as a cause. */
   newHead?: NewHead;
+  /** The regent of a faction, or the child they hold it for. The card cites the regency as a cause. */
+  regency?: InRegency;
+  /** Inclusive range of ages. */
+  age?: [min: number, max: number];
   /** If no NPC matches, the event is still eligible and the role stays unbound. */
   optional?: boolean;
 }

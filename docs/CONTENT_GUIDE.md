@@ -119,16 +119,24 @@ when the text is shown. A brace that isn't part of a variable is an error. Don't
 | `opinion: [20, 100]` | have an opinion of the player in this range, inclusive. |
 | `remembers: ['saved', 'owed']` | remember at least one of these kinds of thing the player did (see *Memory*). |
 | `newHead: { of: 'house' }` | have just become the head of a faction, and still be it (see below). |
+| `regency: { of: 'fac_sovereign', as: 'heir' }` | be the regent, or the child heir, of a seat held in regency (see below). |
+| `age: [14, 15]` | be this old, inclusive. |
 | `optional: true` | (not a filter) If nobody matches, the card is still eligible and the role stays unbound. |
 
 Each NPC plays at most one role on a card. Casting is seeded, so the same state always gives the same cast. If a required
 role can't be filled, the card isn't eligible.
 
 `newHead` casts whoever took a seat lately. `of` is `'patron'` (Act 3), a faction id (`'fac_sovereign'`), or `'house'`:
-any great house but the player's patron, never the throne or the Sons. A regent counts too. `how: 'inherited'` (the last head died) or `'usurped'` narrows it: an heir who comes of age and
-takes over from a living regent is neither, so only cards without `how` cast them. And
+any great house but the player's patron, never the throne or the Sons. A regent counts too. `how` narrows it: `'inherited'` (the last
+head died), `'usurped'`, or `'of-age'` (the heir a regent held the seat for has grown up and taken it). And
 `within` is how many seasons it stays news (default `NEW_HEAD_WITHIN`, 4). The card cites the event that seated them as
 its cause. The cards that use it are in `act2/heads.ts` and `act3/heads.ts`.
+
+`regency` casts one side of a seat that a regent holds for a child: `as: 'regent'` or `as: 'heir'`, with `of` as for
+`newHead`. Two roles with the same `of` are always the regent and heir of the same seat, for as long as the regency
+lasts, and the card cites the event that began it. In play it is nearly always the throne, so write for
+`'fac_sovereign'`. An heir can be a baby: add an `age` if the child speaks. The cards are in `act2/regents.ts` and
+`act3/regents.ts`.
 
 Effects on an unbound optional role do nothing, and a `cast` condition on it is false. Tags come from
 `src/content/npcs.ts`, from the filler groups in `src/content/names.ts` (`'clan'`, `'garrison'`, …, and `'filler'`),

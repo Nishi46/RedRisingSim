@@ -233,8 +233,9 @@ export function lintEvents(defs: readonly EventDef[], world?: LintWorld): LintRe
     };
 
     for (const name of Object.keys(roles).sort()) {
-      const of = roles[name]?.newHead?.of;
-      if (of !== undefined && of !== 'house') checkFacRef(`cast role '${name}'`, of);
+      for (const of of [roles[name]?.newHead?.of, roles[name]?.regency?.of]) {
+        if (of !== undefined && of !== 'house') checkFacRef(`cast role '${name}'`, of);
+      }
     }
     for (const { where, node: c, required } of conditionsOf(def)) {
       switch (c.k) {

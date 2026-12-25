@@ -234,7 +234,8 @@ const oldGrudge: EventDef = {
   kind: 'ambient',
   unique: true,
   weight: CALLBACK_WEIGHT,
-  cast: { enemy: { color: ['gold'], notTags: [BLOOD_GRUDGE_TAG], remembers: ['wronged', 'betrayed'] } },
+  // Grown: a child heir whose regent you helped remembers it too (regents.ts), but isn't this enemy.
+  cast: { enemy: { color: ['gold'], age: [16, 200], notTags: [BLOOD_GRUDGE_TAG], remembers: ['wronged', 'betrayed'] } },
   conditions: [SWORN],
   title: 'An old grudge at court',
   text:

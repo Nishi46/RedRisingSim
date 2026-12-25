@@ -3,9 +3,9 @@
 // the event that seated them.
 
 import { NEW_HEAD_WITHIN } from '../constants';
-import type { EventId, Faction, GameState, NpcId, WorldEvent } from '../types';
+import type { EventId, FacId, Faction, GameState, NpcId, WorldEvent } from '../types';
 import { resolveFac } from './command';
-import type { NewHead } from './dsl';
+import type { InRegency, NewHead } from './dsl';
 
 const isUsurpation = (e: WorldEvent): boolean => e.type === 'dispute_ended' && e.tags.includes('usurped');
 
@@ -29,6 +29,19 @@ export function seatingOf(state: GameState, id: NpcId, filter: NewHead): EventId
     if (!e.refs.includes(id) || !led.some((f) => e.refs.includes(f.id))) continue;
     const how = usurped ? 'usurped' : e.tags.includes('of-age') ? 'of-age' : 'inherited';
     return filter.how === undefined || filter.how === how ? e.id : null;
+  }
+  return null;
+}
+
+/**
+ * Who fills this side of a regency the filter names, and the event that began it; null if no such seat is held for a
+ * child. The first by faction id, so a card's regent and heir are always of the same seat.
+ */
+export function regencyRole(state: GameState, filter: InRegency): { id: NpcId; event: EventId } | null {
+  for (const fac of Object.keys(state.world.factions).sort() as FacId[]) {
+    const f = state.world.factions[fac];
+    if (!f?.alive || !f.regency || !wanted(state, f, filter.of)) continue;
+    return { id: filter.as === 'regent' ? f.leader : f.regency.heir, event: f.regency.event };
   }
   return null;
 }

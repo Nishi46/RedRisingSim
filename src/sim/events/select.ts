@@ -8,7 +8,7 @@ import type { EventId, GameState, NpcId, PendingEvent } from '../types';
 import { castEvent } from './cast';
 import { evaluateAll, evaluateCondition, findHappened } from './conditions';
 import type { EventDef, EventKind } from './dsl';
-import { seatingOf } from './heads';
+import { regencyRole, seatingOf } from './heads';
 import type { EventRegistry } from './registry';
 
 /** The card is open to be drawn on its own terms: act, unique, cooldown. Conditions and cast aren't checked here. */
@@ -47,7 +47,7 @@ export function weightOf(state: GameState, def: EventDef, cast: Readonly<Record<
 
 /**
  * The chronicle events a card responds to: those its top-level `happened` conditions matched, and those that seated the
- * people its `newHead` roles cast.
+ * people its `newHead` roles cast, or began the regency of its `regency` roles.
  */
 export function causesOf(state: GameState, def: EventDef, cast: Readonly<Record<string, NpcId>>): EventId[] {
   const out: EventId[] = [];
@@ -57,10 +57,12 @@ export function causesOf(state: GameState, def: EventDef, cast: Readonly<Record<
     if (id !== null && !out.includes(id)) out.push(id);
   }
   for (const role of Object.keys(def.cast ?? {}).sort()) {
-    const filter = def.cast?.[role]?.newHead;
     const npc = cast[role];
-    const id = filter && npc ? seatingOf(state, npc, filter) : null;
-    if (id !== null && !out.includes(id)) out.push(id);
+    if (!npc) continue;
+    const { newHead, regency } = def.cast?.[role] ?? {};
+    const seated = newHead ? seatingOf(state, npc, newHead) : null;
+    const held = regency ? (regencyRole(state, regency)?.event ?? null) : null;
+    for (const id of [seated, held]) if (id !== null && !out.includes(id)) out.push(id);
   }
   return out;
 }
