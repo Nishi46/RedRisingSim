@@ -111,6 +111,16 @@ export interface Faction {
   alive: boolean;
   /** A disputed succession under way (Phase 6): the house takes no action until it ends. Unset means none. */
   dispute?: Dispute;
+  /** Its head is a regent, holding the seat until the heir comes of age. Unset means the head rules by right. */
+  regency?: Regency;
+}
+
+export interface Regency {
+  /** The child the seat is held for. */
+  heir: NpcId;
+  since: number;
+  /** The regency event. */
+  event: EventId;
 }
 
 /** A rival's claim against the head who just inherited: it ends DISPUTE_SEASONS after `since`. */
@@ -119,6 +129,8 @@ export interface Dispute {
   since: number;
   /** The succession_disputed event. */
   event: EventId;
+  /** The claimant is the heir a regent wouldn't yield to: the edge in the final roll is theirs. */
+  rightful?: true;
 }
 
 export interface Npc {
@@ -263,6 +275,9 @@ export type WorldEventType =
   // disputed successions (Phase 6): a rival contests the heir, and later wins the seat or is driven out
   | 'succession_disputed'
   | 'dispute_ended'
+  // regencies (Phase 6): a seat held for a child; regency_ended only when the last heir is gone, else a succession
+  | 'regency'
+  | 'regency_ended'
   // viewer (Phase 2)
   | 'intervention'
   // game layer: a line of the player's own story, or a change the player made to the world

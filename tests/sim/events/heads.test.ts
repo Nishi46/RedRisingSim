@@ -50,6 +50,17 @@ describe('the newHead cast filter', () => {
     expect(who(gameState(), { of: 'house' })).toEqual([]);
   });
 
+  it('finds a regent as someone who inherited, but not an heir who took over from a living one', () => {
+    const later = (type: 'regency' | 'succession', tags: string[]) =>
+      seated('inherited', 1, (d) => {
+        d.chronicle = [];
+        emit(d, { type, text: 'x', refs: ['fac_augustus', 'npc_nero', 'npc_adrius'], causes: [], tags });
+      });
+    expect(who(later('regency', []), { of: 'house', how: 'inherited' })).toEqual(['npc_adrius']);
+    expect(who(later('succession', ['of-age']), { of: 'house', how: 'inherited' })).toEqual([]);
+    expect(who(later('succession', ['of-age']), { of: 'house' })).toEqual(['npc_adrius']);
+  });
+
   it('finds the heir, and the usurper, by how they took the seat', () => {
     expect(who(seated('inherited'), { of: 'house' })).toEqual(['npc_adrius']);
     expect(who(seated('usurped'), { of: 'house' })).toEqual(['npc_adrius']);

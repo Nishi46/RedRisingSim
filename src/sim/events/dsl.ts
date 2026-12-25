@@ -63,7 +63,10 @@ export interface EventDef {
  */
 export interface NewHead {
   of: FacRef | 'house';
-  /** 'inherited': by a succession. 'usurped': by winning a dispute against a living head. Default: either. */
+  /**
+   * 'inherited': the last head died, and they succeeded or became regent. 'usurped': by winning a dispute against a
+   * living head. Default: any way, an heir whose regent gave way included.
+   */
   how?: 'inherited' | 'usurped';
   /** Seasons back to look; default NEW_HEAD_WITHIN. */
   within?: number;

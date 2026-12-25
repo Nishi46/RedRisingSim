@@ -14,6 +14,9 @@ import {
   DISPUTE_POWER_LOSS,
   DISPUTE_RESERVE_LOSS,
   DISPUTE_SEASONS,
+  INSTITUTE_LOCATION,
+  REGENCY_POWER_LOSS,
+  REGENT_REFUSE_MAX,
   SUCCESSION_MIN_AGE,
 } from '../../src/sim/constants';
 import type { GameState, NpcId, Trait } from '../../src/sim/types';
@@ -24,6 +27,7 @@ import {
   disputeChance,
   npcsTick,
   pickSuccessor,
+  regentRefuseChance,
   temperamentFromTraits,
 } from '../../src/sim/world/npcs';
 import { baseState, fixtureState, runSystem } from '../fixtures/world';
@@ -491,7 +495,7 @@ describe('bloodline', () => {
     const state = young((d) => {
       d.turn = 1;
       getNpc(d, 'npc_nero').alive = false;
-      getNpc(d, 'npc_adrius').age = SUCCESSION_MIN_AGE - 1;
+      getNpc(d, 'npc_adrius').alive = false; // no child of the blood either, or a regent would hold the seat
       d.npcs.npc_marcia = {
         ...getNpc(d, 'npc_nero'),
         id: 'npc_marcia',
@@ -646,5 +650,189 @@ describe('disputed succession', () => {
     expect(ended?.tags).toContain('held');
     expect(ended?.causes).toContain(death?.id);
     expect(getFaction(s.world, 'fac_augustus').dispute).toBeUndefined();
+  });
+});
+
+describe('regency', () => {
+  const kin = (d: GameState, id: NpcId, name: string, over: Partial<GameState['npcs'][NpcId]>) => {
+    d.npcs[id] = { ...getNpc(d, 'npc_nero'), id, name, alive: true, age: 40, ambition: 50, loyalty: 50, ...over };
+  };
+  /** Nero dead and Adrius, his blood, a child of `age`; Marcia au Falthe is the house's only adult Gold. */
+  const orphaned = (age = 10, marcia: Partial<GameState['npcs'][NpcId]> = {}, turn = 1): GameState =>
+    young((d) => {
+      d.turn = turn;
+      getNpc(d, 'npc_nero').alive = false;
+      getNpc(d, 'npc_adrius').age = age;
+      kin(d, 'npc_marcia', 'Marcia au Falthe', marcia);
+    });
+  /** The same with no adult of the house at all, and `spare` Golds of the throne besides its head. */
+  const childOnly = (spare: number): GameState =>
+    young((d) => {
+      d.turn = 1;
+      getNpc(d, 'npc_nero').alive = false;
+      getNpc(d, 'npc_adrius').age = 10;
+      const throne = Object.values(d.world.factions).find((f) => f.kind === 'throne');
+      if (!throne) throw new Error('no throne in the fixture');
+      for (const n of Object.values(d.npcs)) if (n.faction === throne.id && n.id !== throne.leader) n.faction = null;
+      for (let i = 0; i < spare; i++)
+        kin(d, `npc_spare${String(i)}`, `Spare${String(i)} au Lune`, { faction: throne.id, loyalty: 40 + i });
+    });
+  const house = (s: GameState) => getFaction(s.world, 'fac_augustus');
+  const ofAge = (s: GameState, turn: number): GameState =>
+    produce(s, (d) => {
+      d.turn = turn;
+      getNpc(d, 'npc_adrius').age = SUCCESSION_MIN_AGE;
+    });
+
+  it('an adult of the house holds the seat for a child of the blood, at a cost in power', () => {
+    const before = orphaned();
+    const s = runSystem(before, npcsTick);
+    const ev = eventsOf(s, 'regency')[0];
+    expect(house(s)).toMatchObject({ alive: true, leader: 'npc_marcia' });
+    expect(house(s).regency).toEqual({ heir: 'npc_adrius', since: 1, event: ev?.id });
+    expect(house(s).power).toBe(house(before).power - REGENCY_POWER_LOSS);
+    expect(ev?.refs).toEqual(expect.arrayContaining(['fac_augustus', 'npc_nero', 'npc_marcia', 'npc_adrius']));
+    expect(eventsOf(s, 'succession')).toEqual([]);
+    expect(eventsOf(s, 'succession_disputed')).toEqual([]);
+  });
+
+  it('cites the death that left the seat to a child', () => {
+    const s = produce(orphaned(), (d) => {
+      emit(d, { type: 'npc_death', text: 'Nero died.', refs: ['npc_nero', 'fac_augustus'], causes: [] });
+    });
+    const after = runSystem(s, npcsTick);
+    expect(eventsOf(after, 'regency')[0]?.causes).toEqual([eventsOf(after, 'npc_death')[0]?.id]);
+  });
+
+  it('with no adult in the house, the throne sends its most loyal Gold, and the house does not fall', () => {
+    const s = runSystem(childOnly(2), npcsTick);
+    expect(house(s)).toMatchObject({ alive: true, leader: 'npc_spare1' });
+    expect(getNpc(s, 'npc_spare1')).toMatchObject({
+      faction: 'fac_augustus',
+      location: getNpc(s, 'npc_adrius').location,
+    });
+    expect(eventsOf(s, 'regency')[0]?.tags).toContain('guardian');
+  });
+
+  it('no one sends their last heir: with nobody to spare, the house falls', () => {
+    const s = runSystem(childOnly(1), npcsTick);
+    expect(house(s).alive).toBe(false);
+    expect(house(s).regency).toBeUndefined();
+    expect(eventsOf(s, 'house_fall')[0]?.tags).toContain('no-heir');
+  });
+
+  it('when the throne can spare no one, a house that can sends the guardian', () => {
+    const s = runSystem(
+      produce(childOnly(1), (d) => {
+        kin(d, 'npc_lent', 'Lent au Bellona', { faction: 'fac_bellona', loyalty: 100 });
+        kin(d, 'npc_kept', 'Kept au Bellona', { faction: 'fac_bellona', loyalty: 10 });
+      }),
+      npcsTick,
+    );
+    expect(house(s)).toMatchObject({ alive: true, leader: 'npc_lent' });
+    expect(eventsOf(s, 'regency')[0]?.refs).toContain('fac_bellona');
+  });
+
+  it('a student at the Institute is never sent', () => {
+    const s = runSystem(
+      produce(childOnly(2), (d) => {
+        getNpc(d, 'npc_spare1').location = INSTITUTE_LOCATION;
+      }),
+      npcsTick,
+    );
+    expect(house(s).leader).toBe('npc_spare0');
+  });
+
+  it('a loyal regent yields the day the heir comes of age', () => {
+    const first = runSystem(orphaned(10, { ambition: 0, loyalty: 100 }), npcsTick);
+    expect(
+      house(
+        runSystem(
+          produce(first, (d) => void (d.turn = 2)),
+          npcsTick,
+        ),
+      ).regency,
+    ).toBeDefined();
+    const s = runSystem(ofAge(first, 9), npcsTick);
+    const ev = eventsOf(s, 'succession')[0];
+    expect(house(s).leader).toBe('npc_adrius');
+    expect(house(s).regency).toBeUndefined();
+    expect(ev?.tags).toContain('of-age');
+    expect(ev?.causes).toEqual([eventsOf(s, 'regency')[0]?.id]);
+    expect(getNpc(s, 'npc_marcia').faction).toBe('fac_augustus');
+  });
+
+  it('the chance to refuse grows with ambition and shrinks with loyalty', () => {
+    expect(regentRefuseChance({ ambition: 0, loyalty: 100 })).toBe(0);
+    expect(regentRefuseChance({ ambition: 80, loyalty: 40 })).toBeGreaterThan(
+      regentRefuseChance({ ambition: 60, loyalty: 40 }),
+    );
+    expect(regentRefuseChance({ ambition: 100, loyalty: 0 })).toBe(REGENT_REFUSE_MAX);
+  });
+
+  it('a regent who refuses is disputed by the heir, who wins the seat back or is driven out', () => {
+    const seen = new Set<string>();
+    for (let turn = 9; turn < 49; turn++) {
+      const first = runSystem(orphaned(10, { ambition: 100, loyalty: 0 }), npcsTick);
+      const refused = runSystem(ofAge(first, turn), npcsTick);
+      const disputed = eventsOf(refused, 'succession_disputed')[0];
+      if (!disputed) continue;
+      expect(disputed.causes).toEqual([eventsOf(refused, 'regency')[0]?.id]);
+      expect(house(refused).leader).toBe('npc_marcia');
+      expect(house(refused).regency).toBeUndefined();
+      expect(house(refused).dispute).toMatchObject({ claimant: 'npc_adrius', rightful: true });
+      const s = runSystem(ofAge(refused, turn + DISPUTE_SEASONS), npcsTick);
+      const ended = eventsOf(s, 'dispute_ended')[0];
+      expect(house(s).dispute).toBeUndefined();
+      const won = house(s).leader === 'npc_adrius';
+      seen.add(won ? 'reclaimed' : 'kept');
+      expect(ended?.tags).toEqual([won ? 'reclaimed' : 'kept']);
+      expect(getNpc(s, won ? 'npc_marcia' : 'npc_adrius').faction).toBeNull();
+      if (won) expect(eventsOf(s, 'succession')[0]?.causes).toEqual([ended?.id]);
+    }
+    expect(seen).toEqual(new Set(['reclaimed', 'kept']));
+  });
+
+  it('if the regent dies, another takes their place for the same heir', () => {
+    const first = runSystem(orphaned(), npcsTick);
+    const s = runSystem(
+      produce(first, (d) => {
+        d.turn = 3;
+        getNpc(d, 'npc_marcia').alive = false;
+        kin(d, 'npc_quintus', 'Quintus au Votum', {});
+      }),
+      npcsTick,
+    );
+    expect(house(s)).toMatchObject({ leader: 'npc_quintus', regency: { heir: 'npc_adrius', since: 3 } });
+    expect(eventsOf(s, 'regency')[1]?.causes).toContain(eventsOf(s, 'regency')[0]?.id);
+  });
+
+  it('if the heir dies, the next child of the blood follows; with none, the regent keeps the seat', () => {
+    const first = runSystem(orphaned(), npcsTick);
+    const dead = (more?: (d: GameState) => void) =>
+      runSystem(
+        produce(first, (d) => {
+          d.turn = 3;
+          getNpc(d, 'npc_adrius').alive = false;
+          more?.(d);
+        }),
+        npcsTick,
+      );
+    const next = dead((d) => {
+      kin(d, 'npc_livia', 'Livia au Augustus', { age: 6 });
+    });
+    expect(house(next)).toMatchObject({ leader: 'npc_marcia', regency: { heir: 'npc_livia' } });
+    const none = dead();
+    expect(house(none)).toMatchObject({ leader: 'npc_marcia' });
+    expect(house(none).regency).toBeUndefined();
+    expect(eventsOf(none, 'regency_ended')[0]?.causes).toContain(eventsOf(none, 'regency')[0]?.id);
+  });
+
+  it('an adult of the blood still comes before a child, and the rebellion has no regents', () => {
+    const s = produce(orphaned(), (d) => {
+      kin(d, 'npc_gaius', 'Gaius au Augustus', { ambition: 1 });
+    });
+    expect(house(runSystem(s, npcsTick)).leader).toBe('npc_gaius');
+    expect(eventsOf(runSystem(s, npcsTick), 'regency')).toEqual([]);
   });
 });

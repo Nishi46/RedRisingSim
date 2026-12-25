@@ -312,4 +312,12 @@ describe('succession in the faction inspector', () => {
     expect(stat(d, 'Heir')).toBe('none of age');
     expect(stat(d, 'Disputed by')).toBe('Tiberius au Bellona');
   });
+
+  it('names the child a regent holds the seat for', () => {
+    const s = fixtureState((d) => {
+      const f = d.world.factions.fac_augustus;
+      if (f) f.regency = { heir: 'npc_adrius', since: 0, event: 'we_00001' };
+    });
+    expect(stat(describeEntity(s, 'fac_augustus'), 'Regent for')).toBe('Adrius au Augustus');
+  });
 });

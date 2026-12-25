@@ -35,6 +35,8 @@ export const EVENT_TYPE_LABELS: Record<WorldEventType, string> = {
   succession: 'Succession',
   succession_disputed: 'Disputed succession',
   dispute_ended: 'Dispute ended',
+  regency: 'Regency',
+  regency_ended: 'Regency ended',
   intervention: 'Intervention',
   story: 'Story',
   suspicion: 'Suspicion',

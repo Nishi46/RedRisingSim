@@ -25,9 +25,10 @@ export function seatingOf(state: GameState, id: NpcId, filter: NewHead): EventId
     const e = state.chronicle[i];
     if (!e || e.turn < since) break;
     const usurped = isUsurpation(e);
-    if (e.type !== 'succession' && !usurped) continue;
+    if (e.type !== 'succession' && e.type !== 'regency' && !usurped) continue;
     if (!e.refs.includes(id) || !led.some((f) => e.refs.includes(f.id))) continue;
-    return filter.how === undefined || (filter.how === 'usurped') === usurped ? e.id : null;
+    const how = usurped ? 'usurped' : e.tags.includes('of-age') ? 'of-age' : 'inherited';
+    return filter.how === undefined || filter.how === how ? e.id : null;
   }
   return null;
 }

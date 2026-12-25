@@ -315,6 +315,13 @@ export const DISPUTE_RESERVE_LOSS = 0.1;
 export const DISPUTE_SEASONS = 3;
 /** Added to the heir's ambition in the final roll: the seat is theirs by right. */
 export const DISPUTE_HEIR_EDGE = 30;
+// Regencies (Phase 6). When the dead head's blood is only children, or a house's only Golds are, an adult holds the
+// seat until the eldest comes of age: the house's most ambitious, or a guardian from the throne or a friendly house.
+/** Power a house or throne loses when a child is left its heir. */
+export const REGENCY_POWER_LOSS = 5;
+/** A regent refuses to yield with chance REGENT_REFUSE_BASE + (ambition - loyalty) / 100, from 0 to REGENT_REFUSE_MAX. */
+export const REGENT_REFUSE_BASE = 0.2;
+export const REGENT_REFUSE_MAX = 0.8;
 /** Chance a new leader shifts the faction's temperament toward their traits. */
 export const TEMPERAMENT_SHIFT_CHANCE = 0.3;
 /** Traits that pull a faction toward a temperament when their bearer takes power. The first matching trait wins. */

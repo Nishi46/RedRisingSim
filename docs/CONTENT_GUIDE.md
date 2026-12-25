@@ -125,7 +125,8 @@ Each NPC plays at most one role on a card. Casting is seeded, so the same state 
 role can't be filled, the card isn't eligible.
 
 `newHead` casts whoever took a seat lately. `of` is `'patron'` (Act 3), a faction id (`'fac_sovereign'`), or `'house'`:
-any great house but the player's patron, never the throne or the Sons. `how: 'inherited'` or `'usurped'` narrows it, and
+any great house but the player's patron, never the throne or the Sons. A regent counts too. `how: 'inherited'` (the last head died) or `'usurped'` narrows it: an heir who comes of age and
+takes over from a living regent is neither, so only cards without `how` cast them. And
 `within` is how many seasons it stays news (default `NEW_HEAD_WITHIN`, 4). The card cites the event that seated them as
 its cause. The cards that use it are in `act2/heads.ts` and `act3/heads.ts`.
 

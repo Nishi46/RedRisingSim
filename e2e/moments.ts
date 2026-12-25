@@ -11,5 +11,5 @@ export const REVOLT_SHIPPED = 90.3;
 /** How the timeline reads that season. */
 export const REVOLT_READOUT = 'Winter 746 PCE';
 /** In this world House Raa falls during this season: it stands at its start and is gone at the start of the next. */
-export const RIM_FALL_SEED = 47;
-export const RIM_FALL_SEASON = 61;
+export const RIM_FALL_SEED = 162;
+export const RIM_FALL_SEASON = 96;

@@ -31,6 +31,7 @@ const TRACKED: WorldEventType[] = [
   'campaign_advance',
   'house_fall',
   'succession',
+  'regency',
   'lie_revealed',
   'peace',
   'quota_shortfall',
