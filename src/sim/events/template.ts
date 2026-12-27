@@ -3,9 +3,11 @@
 // render() fills them in; templateProblems() finds the ones that could fail, for the content linter.
 
 import { CLANS } from '../constants';
+import { rngFor } from '../rng';
 import type { GameState, NpcId } from '../types';
 import { playerClanTag } from './clan';
-import type { Effect, EventDef } from './dsl';
+import { evaluateAll } from './conditions';
+import type { Effect, EventContext, EventDef } from './dsl';
 
 export interface TemplateVar {
   root: string;
@@ -63,11 +65,23 @@ export function render(text: string, state: GameState, cast: Readonly<Record<str
   return text.replace(VAR, (raw: string, root: string, field: string) => value({ root, field, raw }, state, cast));
 }
 
+/**
+ * The waiting card's story text (EventDef.variants). Its own stream picks, so nothing else shifts, and the same state
+ * always shows the same words, after a reload or in a replay.
+ */
+export function cardText(def: EventDef, state: GameState, ctx: EventContext): string {
+  const variants = def.variants ?? [];
+  const fitting = variants.filter((v) => v.when !== undefined && evaluateAll(state, v.when, ctx));
+  const pool = fitting.length > 0 ? fitting : [def, ...variants.filter((v) => v.when === undefined)];
+  return render(rngFor(state, 'text', def.id).pick(pool).text, state, ctx.cast);
+}
+
 /** Every text an event can show, with where it was found. */
 function eventTexts(def: EventDef): { where: string; text: string }[] {
   const out: { where: string; text: string }[] = [
     { where: 'title', text: def.title },
     { where: 'text', text: def.text },
+    ...(def.variants ?? []).map((v, i) => ({ where: `variant ${String(i + 1)} text`, text: v.text })),
   ];
   const fromEffects = (effects: readonly Effect[], prefix: string): void => {
     effects.forEach((e, i) => {

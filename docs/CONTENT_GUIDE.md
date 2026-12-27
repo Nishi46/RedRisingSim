@@ -104,6 +104,27 @@ is still 100, the game ends as `exposed`. Health 0 still ends the game as `dead`
 Nothing else works. A role must be declared in `cast`. An **optional role can't be used in text**: it may be unbound
 when the text is shown. A brace that isn't part of a variable is an error. Don't name a role `player` or `here`.
 
+## Variants: other wordings of a card
+
+`variants` gives a card's `text` other wordings, so that the cards everyone meets don't read the same in every game:
+
+```ts
+variants: [
+  { text: 'The lift is late again…' },
+  { when: [{ k: 'remembers', role: 'friend', kinds: ['saved'] }], text: '{friend.firstName} still owes you a life…' },
+],
+```
+
+If any variant with a `when` has all its conditions met, one of those is shown. Otherwise `text` takes turns with the
+variants that have no `when`. The seed picks among equals, so a reload or a replay shows the same words.
+
+- **Same scene, same facts.** Every wording must lead to the same choices and results: who is there, what they want,
+  what is at stake. Read each choice and result against it. A variant can't add a promise the card doesn't keep.
+- **`when` must be earned.** The text has to use what the condition says (a memory, a fallen house, unrest at `here`).
+  Don't claim more than the condition proves: `remembers: ['saved']` doesn't say how, or when.
+- About the same length as `text`, in the same voice, and with no detail that would be false in some games.
+- A variant never uses an optional role, and titles, labels and results have no variants.
+
 ## Casting
 
 `cast` maps role names to filters. When the card is drawn, each role gets one living NPC that matches every filter:

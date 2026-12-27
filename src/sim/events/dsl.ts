@@ -29,6 +29,12 @@ export type WorldFact = 'atWar' | 'revoltActive' | 'quotaShortfall' | 'lieReveal
  */
 export type FacRef = FacId | 'patron' | 'patronEnemy';
 
+export interface TextVariant {
+  /** All must hold. Left out: always fits. */
+  when?: Condition[];
+  text: string;
+}
+
 export interface EventDef {
   /** e.g. 'a1.mine.cave_in' */
   id: string;
@@ -48,6 +54,11 @@ export interface EventDef {
   title: string;
   /** "{friend.name} drags you from the rubble…" */
   text: string;
+  /**
+   * Other wordings of `text`: the same scene, facts and choices. One whose conditions all hold is shown before the rest;
+   * otherwise `text` takes turns with the variants that have no conditions. The seed picks among equals (cardText).
+   */
+  variants?: TextVariant[];
   /** 2..4 */
   choices: ChoiceDef[];
   /**

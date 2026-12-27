@@ -13,7 +13,7 @@ import { applyEffects, newResolution, oddsWord } from './effects';
 import { clearConfronted, confrontationCard, CONFRONTED_FLAG, gameTick, noteSuspicion } from './exposure';
 import { lookupEvent, type EventRegistry } from './registry';
 import { castAndCheck, drawCard, eligibleOfKind, pendingFor, pickWeighted } from './select';
-import { render } from './template';
+import { cardText, render } from './template';
 
 export type OddsWord = ReturnType<typeof oddsWord>;
 
@@ -124,7 +124,7 @@ export function getPending(state: GameState, events: EventRegistry): PendingView
   return {
     event: def.id,
     title: render(def.title, state, ctx.cast),
-    text: render(def.text, state, ctx.cast),
+    text: cardText(def, state, ctx),
     choices: def.choices.map((c) => {
       const failing = firstFailing(state, c, ctx);
       const odds = c.effects.flatMap((e) => (e.k === 'roll' ? [oddsWord(player.stats[e.stat], e.dc)] : []));

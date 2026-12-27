@@ -80,6 +80,11 @@ function conditionsOf(def: EventDef): At<Condition>[] {
   (def.weightMods ?? []).forEach((m, i) => {
     walk(m.when, `weightMod ${String(i + 1)} when`, false);
   });
+  (def.variants ?? []).forEach((v, i) => {
+    (v.when ?? []).forEach((c, j) => {
+      walk(c, `variant ${String(i + 1)} when ${String(j + 1)}`, false);
+    });
+  });
   def.choices.forEach((ch, i) => {
     (ch.requires ?? []).forEach((c, j) => {
       walk(c, `choice ${String(i + 1)} requires ${String(j + 1)}`, false);
@@ -192,6 +197,14 @@ export function lintEvents(defs: readonly EventDef[], world?: LintWorld): LintRe
     if (n < EVENT_CHOICES_MIN || n > EVENT_CHOICES_MAX) {
       err('choices', `has ${String(n)}; a card needs ${String(EVENT_CHOICES_MIN)}..${String(EVENT_CHOICES_MAX)}`);
     }
+
+    const wordings = new Set([def.text]);
+    (def.variants ?? []).forEach((v, i) => {
+      const at = `variant ${String(i + 1)}`;
+      if (v.when?.length === 0) err(at, "has no conditions in 'when'; leave 'when' out");
+      if (wordings.has(v.text)) err(at, 'has the same text as the card or an earlier variant');
+      wordings.add(v.text);
+    });
 
     const roles = def.cast ?? {};
     for (const name of Object.keys(roles).sort()) {
