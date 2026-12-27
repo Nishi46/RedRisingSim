@@ -1,5 +1,5 @@
-import { CONFRONT_EXPOSURE, CONFRONT_RESET } from '../../../sim/constants';
-import type { CastRole, ChoiceDef, Condition, Effect, EventDef } from '../../../sim/events/dsl';
+import { CONFRONT_EXPOSURE, CONFRONT_RESET, SUSPICION_EXPOSURE } from '../../../sim/constants';
+import type { CastRole, ChoiceDef, Condition, Effect, EventDef, TextVariant } from '../../../sim/events/dsl';
 import type { FacId, FlagValue } from '../../../sim/types';
 
 // The Act 2 spine (docs/ACT2_STORY.md, "Spine (7 beats)"): Arrival → First trial and sorting → Faction forming →
@@ -56,6 +56,16 @@ const opinion = (role: string, d: number): Effect => ({ k: 'opinion', role, d })
 const story = (text: string, scope: 'world' | 'player' = 'player'): Effect => ({ k: 'chronicle', text, scope });
 const gate = (prev: string, done: string, from: number): Condition[] => [flag(prev), notFlag(done), fromSeason(from)];
 
+// What the text variants read about the run so far.
+const HURT: Condition = { k: 'player', field: 'health', op: '<', v: 45 };
+const DOWNCAST: Condition = { k: 'player', field: 'morale', op: '<', v: 35 };
+const SUSPECTED: Condition = { k: 'player', field: 'exposure', op: '>=', v: SUSPICION_EXPOSURE };
+/** Hanged at Lykos and cut down by the Sons: the original Red's second rope, or Darrow's own gallows. */
+const HANGED: Condition = { k: 'any', of: [flag('a1.cut_down'), flag('d1.hanged')] };
+const SANG = flag('a2.amb_sang');
+const IN_MARS: Condition = { k: 'flag', flag: 'a2.house', op: '==', v: 'mars' };
+const feels = (role: string, op: '<=' | '>=', v: number): Condition => ({ k: 'cast', role, field: 'opinion', op, v });
+
 // Who the act casts (tags from src/content/npcs.ts and the Institute's 'enrol' / 'sort').
 const ARES: CastRole = { tags: ['ares'] };
 const HANDLER: CastRole = { tags: ['etiquette-tutor'] };
@@ -88,6 +98,58 @@ export const arrival: readonly EventDef[] = [
       'the shuttle the Institute spreads over its valley, all forests and old stone, and on the mountain above it ' +
       'the Proctors’ halls float like something from a story. "The Golds will test you every hour," says ' +
       '{handler.firstName}. "Never hurry. Never thank a servant. And never, ever look at your hands."',
+    variants: [
+      {
+        text:
+          'The shuttle comes in low over the valley, and {handler.name} makes you recite it all again: the name, ' +
+          'the estate, the horse you learned to ride on. Under the glass the castles of the Institute stand ' +
+          'about in the forest, and the Proctors’ mountain hangs over them on nothing at all. He straightens ' +
+          'your collar, which was straight. "Slower," he says. "And do not thank me for any of this. A Gold ' +
+          'never thanks a servant."',
+      },
+      {
+        text:
+          'There is a bowl of fruit on the shuttle, and {handler.name} watches you not touch it. "Take one. Bite ' +
+          'it, and leave the rest. You have always had fruit," he says, and picks a thread off your collar. ' +
+          'Below, the Institute fills its valley from wall to wall, forest and river and old stone, and the ' +
+          'Proctors’ mountain floats above it with the lamps lit. The landing field is already full of Golds ' +
+          'your age. Not one of them looks nervous.',
+      },
+      {
+        when: [HANGED],
+        text:
+          'On paper you have been dead since the morning they hanged you at Lykos. {handler.name} turns your ' +
+          'collar up anyway, over a neck where the Carver left nothing to see, and you feel the rope there all ' +
+          'the same. Below the shuttle the Institute spreads out in its valley, with the Proctors’ mountain ' +
+          'afloat above it. "Nobody goes looking for the dead," he says. "Do not give anyone a reason to start."',
+      },
+      {
+        when: [HANGED],
+        text:
+          'Your hand goes to your throat as the shuttle drops, and {handler.name} moves it gently away. "That ' +
+          'never happened to you," he says. "It happened to a Red." He smooths the collar where your fingers ' +
+          'were. The valley comes up under the glass, forest and old stone, and over it, on a mountain that ' +
+          'touches nothing, the lamps of the Proctors are lit.',
+      },
+      {
+        when: [HURT],
+        text:
+          'You are not mended yet. The Carver’s work pulls when you sit and burns when you stand, and ' +
+          '{handler.name} sees you find that out all the way down to the landing field. "Golds do not limp," he ' +
+          'says, busy with your collar. "If something hurts, be bored by it." Outside is the Institute, a whole ' +
+          'valley of forest and old stone, and above it a mountain that floats, where the Proctors will be ' +
+          'watching how you walk.',
+      },
+      {
+        when: [DOWNCAST],
+        text:
+          'You have not said a word since the shuttle left the ground. {handler.name} lets the quiet run until ' +
+          'the landing field is in sight, then does up your collar himself, as if you were a child. Forest, old ' +
+          'stone, a mountain floating over the valley with the Proctors’ halls on it: you look at it all and ' +
+          'feel very little. "Be as wretched as you like," he says. "But do it the way they do. Look as if the ' +
+          'view has let you down."',
+      },
+    ],
     choices: [
       {
         label: 'Ask {handler.firstName} how to hide what you were',
@@ -151,6 +213,49 @@ const passage: EventDef = {
     'The applicants are led into a hall of white stone, two by two, and the doors are barred behind each pair. The ' +
     'Proctors watch from a gallery. The rule is simple and nobody says it aloud: one of each pair walks out. Your ' +
     'partner is a lanky boy from a minor house with a nervous laugh. He has worked it out too.',
+  variants: [
+    {
+      text:
+        'They count you off in twos at the door of a white stone hall and bar it behind each pair. In the ' +
+        'gallery the Proctors have brought wine. The boy across from you is all elbows, from a house so small he ' +
+        'has to explain where it is, and he laughs after everything he says. Then he looks from the barred door ' +
+        'to the gallery to you, and stops laughing. Two came in. One is going out.',
+    },
+    {
+      text:
+        '"I suppose we are partners," says the boy, and laughs, because he laughs when he is frightened. He is ' +
+        'tall and thin, and nobody up in the gallery has asked the name of his house twice. The hall is white ' +
+        'stone, scrubbed very clean. The door has been barred, the Proctors have taken their seats, and no one ' +
+        'has given you any instructions. He looks at the clean floor for a long time. He knows how many of you ' +
+        'will walk out.',
+    },
+    {
+      when: [HANGED],
+      text:
+        'The last time anyone stood and watched you die, it was Grays, and there was a rope. Today it is ' +
+        'Proctors. They lean on the rail of a gallery in a hall of white stone, and they have barred the door on ' +
+        'you and a lanky boy from a minor house, who laughs at nothing and keeps wiping his palms. One of each ' +
+        'pair walks out. Nobody has said so. The boy looks at the bar on the door, and then at you, and he has ' +
+        'understood it too.',
+    },
+    {
+      when: [HURT],
+      text:
+        'The door is barred, the Proctors lean on the gallery rail, and the rule needs no saying: one of each ' +
+        'pair walks out of this white hall. Your partner is a lanky boy from a minor house, laughing at nothing. ' +
+        'You are still sore from the Carver’s table, and you are standing with your weight on one leg. He ' +
+        'notices. You watch him stop laughing and begin to hope.',
+    },
+    {
+      when: [flag('a1.married')],
+      text:
+        'They pair you with a lanky boy from a minor house, who talks all the way down the white stone hall and ' +
+        'laughs at the end of every sentence. There is a girl, he says. They are promised. You danced at your ' +
+        'own wedding in a low tunnel, and you cannot tell him so. Then the door is barred behind you both, and ' +
+        'the Proctors come to the gallery rail, and he works out what it means that they only ever count the ' +
+        'students in twos. One walks out.',
+    },
+  ],
   choices: [
     {
       label: 'Kill him cleanly, the way a Gold would',
@@ -218,6 +323,39 @@ const passage: EventDef = {
 const sorted = (house: 'mars' | 'minerva' | 'drawn'): Effect => ({ k: 'sort', house });
 const sortingDone = set('a2.beat2');
 
+const SORTING_VARIANTS: TextVariant[] = [
+  {
+    text:
+      'They wake you in the dark and leave you on a plateau of blue ice with a day’s bread and no gloves. A ' +
+      'boy near you has eaten his already. On the ridge above, a dozen standards crack in the wind, a god on ' +
+      'each. The student on your other side has brothers who went through this. The Proctors do not care who ' +
+      'gets there first, he says. They are watching how. By tonight every one of you will belong to a house.',
+  },
+  {
+    text:
+      'Half the class is gone, and the half that is left stands on a frozen plateau not looking at each other. ' +
+      'You have a day’s food each and nothing to fight with but your hands. On the ridge the standards of a ' +
+      'dozen gods pull at their poles. The Proctors have come out to see who takes which, and how. They call ' +
+      'it a test. It stays a test until somebody says under his breath that this is where the houses choose.',
+  },
+  {
+    when: [{ k: 'rep', fac: 'fac_bellona', op: '>=', v: 10 }],
+    text:
+      'The scarred Bellona woman who watched you in the Passage has come out to watch again. She stands with ' +
+      'the Proctors at the edge of a frozen plateau, wrapped in furs, while the survivors stamp their feet and ' +
+      'count out a day’s food. A dozen standards flap on the ridge above, one for each god of the Institute. ' +
+      'How you take one, or don’t, decides which house will have you. She has her pen ready.',
+  },
+  {
+    when: [{ k: 'player', field: 'exposure', op: '>=', v: 15 }],
+    text:
+      'A Proctor walks along the line of survivors and stops in front of you a moment longer than the rest. It ' +
+      'is the first thing you have been afraid of all morning, and you are standing on a frozen plateau with ' +
+      'no gloves and a day’s food. Then he walks on. Above you a dozen standards flap on a ridge, one for each ' +
+      'god, and how you go about taking one will decide your house. You will be watched. You are already.',
+  },
+];
+
 const sorting: EventDef = {
   id: 'a2.spine.02_sorting',
   act: 2,
@@ -230,6 +368,7 @@ const sorting: EventDef = {
     'The survivors are taken to a frozen plateau with nothing but their hands and a day’s food. A dozen standards ' +
     'flap on a ridge above them, one for each god of the Institute. The Proctors call it a test. Everyone knows it ' +
     'is a sorting: how you take a standard, or don’t, decides which house will have you.',
+  variants: SORTING_VARIANTS,
   choices: [
     {
       label: 'Fight your way to the red standard of Mars',
@@ -348,6 +487,28 @@ const factionText = (rival: string): string =>
   'castle, the slaves, the whole valley. {friend.name} gathers the rest and promises them they will not have to ' +
   'eat the weak. Both fires are watching to see where you sit.';
 
+/** Turns in the run both versions with a rival and a friend can notice. */
+const factionVariants: TextVariant[] = [
+  {
+    when: [HURT],
+    text:
+      'You come in to supper holding your side, and the whole house sees it. It has split around two fires by ' +
+      'now. At {rival.name}’s, where the strongest have been promised the castle and the slaves and the valley, ' +
+      'they see someone who will not last. At {friend.name}’s, where the promise is only that nobody will be ' +
+      'left behind, they see someone to make room for. Both fires go quiet, and wait to find out which of them ' +
+      'is right about you.',
+  },
+  {
+    when: [SANG],
+    text:
+      'You keep waiting for somebody to say something about the song on the wall. Nobody does. The house has ' +
+      'only one subject now, and it is the two fires: {rival.name}’s, where the strongest sit and talk about the ' +
+      'castle, the slaves, the whole valley, and {friend.name}’s, for everyone who has worked out who the strong ' +
+      'would eat first. You stand between them with your bowl. If anyone here heard you sing, they are waiting ' +
+      'to see where you sit.',
+  },
+];
+
 const factions: EventDef[] = [
   {
     ...FACTIONS_BASE,
@@ -357,6 +518,25 @@ const factions: EventDef[] = [
     text:
       factionText('{rival.name}, broad as a door and with a laugh like a slap,') +
       ' When {rival.firstName} looks at you, it is the look of one miner sizing up another.',
+    variants: [
+      ...factionVariants,
+      {
+        text:
+          'Two weeks in, nobody in your house shares a pot any more. {rival.name} has the big fire. He feeds the ' +
+          'strong ones first, and tells them the castle is theirs, and the slaves, and after that the valley. ' +
+          '{friend.name} has the small one, where the rest eat whatever there is and nobody is sent away. You ' +
+          'come in from the cold with your bowl, and the talk stops at both. {rival.firstName} grins at you as ' +
+          'if the two of you were in on something.',
+      },
+      {
+        text:
+          '{rival.name} took a loaf off a smaller boy this morning, and this evening half the house is eating at ' +
+          'his fire. He promises them the castle, the slaves and the whole valley, and he looks like a man who ' +
+          'would take them. {friend.name} has the other fire, and the ones who are tired of being afraid. Nobody ' +
+          'asks you to choose. They have only left a space at each. {rival.firstName} drops onto his heels by ' +
+          'the coals to warm his hands, and glances up to see if you noticed.',
+      },
+    ],
     // Titus is a Carved Red himself: whichever fire you sit at, he knows his own kind.
     choices: factionChoices.map((c) => ({ ...c, effects: [{ k: 'reveal', role: 'rival' }, ...c.effects] })),
   },
@@ -366,6 +546,23 @@ const factions: EventDef[] = [
     cast: { rival: LEADER_MATE, friend: FRIEND_MATE },
     conditions: factionGate,
     text: factionText('{rival.name}, who has decided the house is theirs to lead,'),
+    variants: [
+      ...factionVariants,
+      {
+        text:
+          'Nobody voted. {rival.name} simply began giving orders, and by the second week the strongest had begun ' +
+          'taking them, with the castle and the slaves and the valley promised for later. {friend.name} gives no ' +
+          'orders and has the rest: the small, the slow, everyone who can guess who will go hungry first. There ' +
+          'are two fires tonight. The talk at both of them stops when you walk in.',
+      },
+      {
+        text:
+          'The house eats at two fires now. At the big one {rival.name} deals out tomorrow’s work and the ' +
+          'plunder to come: the castle, the slaves, in the end the whole valley. At the other {friend.name} ' +
+          'counts heads and makes the soup go round. For three nights you have eaten standing in the doorway, ' +
+          'and people have begun to remark on it. Tonight somebody at each fire has moved over.',
+      },
+    ],
     choices: factionChoices,
   },
   {
@@ -472,6 +669,29 @@ const betrayal: EventDef[] = [
     text:
       '{rival.name} has not forgiven you. You wake to a hand over your mouth and a blade at your throat, and across ' +
       'the dark hall {friend.name} is already sitting up.',
+    variants: [
+      {
+        text:
+          'It is the smell that wakes you, lamp oil and wet wool, and then a palm comes down flat on your mouth. ' +
+          '{rival.name} has come to settle things, with a blade laid along your throat. The fires are down to ' +
+          'coals. Across the hall, very slowly, {friend.name} has sat up.',
+      },
+      {
+        text:
+          'You dream that the roof is coming down, and wake with the weight still on your chest. It is ' +
+          '{rival.name}, one hand sealing your mouth, the edge of a knife under your jaw. Everyone else in the ' +
+          'hall is asleep, or pretending to be. Only {friend.name} is not pretending: a shape upright in the ' +
+          'dark, feeling about for a boot.',
+      },
+      {
+        when: [flag('a2.leader')],
+        text:
+          'You raised a band of your own under {rival.name}’s nose, and tonight comes the answer: a hand over ' +
+          'your mouth, a blade at your throat, a voice telling you softly that a house has room for one. Your ' +
+          'people sleep on around you. You never set a watch inside the hall. But on the far side of it ' +
+          '{friend.name} is sitting up, and is quite awake.',
+      },
+    ],
     choices: [
       fightInTheDark,
       {
@@ -608,6 +828,31 @@ const murderText = (victim: string): string =>
   `${victim} is found at dawn in the gorge below your camp with a broken neck. It was no fall. Every house knows ` +
   'yours is new and hungry, and the newest face in it is yours.';
 
+const murderVariants = (victim: string): TextVariant[] => [
+  {
+    text:
+      `The crows find the body before anyone else does, at the bottom of the gorge below your camp: ${victim}, ` +
+      'with a broken neck and not another mark. Nobody falls that neatly. By noon every house has sent someone ' +
+      'to look. They look at the gorge, and at your hungry camp, and then at you, whom none of them had heard of ' +
+      'before this year.',
+  },
+  {
+    text:
+      `Your own sentries carry the body up out of the gorge on a cloak. It is ${victim}, neck broken, cold since ` +
+      'before midnight. A fall would have broken more than that. Watchers from the other houses are already ' +
+      'lined up along the far edge, and they have made up their minds about yours. It is new, it is hungry, and ' +
+      'you are the one in it nobody can vouch for.',
+  },
+  {
+    when: [SUSPECTED],
+    text:
+      `There was talk about you before this. Now there is a body to go with it: ${victim}, found at dawn in the ` +
+      'gorge below your camp with a broken neck, and no fall did that. The other houses do not have to look far ' +
+      'for a story. They have been telling one about you for weeks, the newest face in a new and hungry house, ' +
+      'and all it lacked was an ending.',
+  },
+];
+
 const murdered: Effect[] = [
   { k: 'kill', role: 'victim', cause: 'was found dead in a gorge at the Institute' },
   story('{victim.name} was murdered at the Institute, and {player.name} was suspected.', 'world'),
@@ -621,6 +866,7 @@ const murder: EventDef[] = [
     conditions: betrayalGate,
     title: 'A body in the gorge',
     text: murderText('{victim.name} of another house'),
+    variants: murderVariants('{victim.name} of another house'),
     choices: murderChoices(murdered, true),
   },
   {
@@ -630,6 +876,7 @@ const murder: EventDef[] = [
     conditions: betrayalGate,
     title: 'A body in the gorge',
     text: murderText('{victim.name} of another house'),
+    variants: murderVariants('{victim.name} of another house'),
     choices: murderChoices(murdered, false),
   },
   {
@@ -638,6 +885,7 @@ const murder: EventDef[] = [
     conditions: betrayalGate,
     title: 'A body in the gorge',
     text: murderText('A student of another house'),
+    variants: murderVariants('a student of another house'),
     choices: murderChoices([], false),
   },
 ];
@@ -734,6 +982,55 @@ const siege: EventDef[] = [
       'Snow comes early, and the war game stops being a game. {enemy.name} holds a castle on the high ridge with ' +
       'food for a winter and a house that would die for them. Your house has nothing but the cold and the order ' +
       'to take it.',
+    variants: [
+      {
+        text:
+          'The snow is early this year, and so is the hunger. On the high ridge {enemy.name} has a castle with ' +
+          'smoke coming out of every chimney and a granary full to the beams, and when the wind is wrong you can ' +
+          'smell the bread. The Proctors want it taken. Nobody up there will hand it over. They would sooner die ' +
+          'on that wall than have to tell {enemy.firstName} they lost it.',
+      },
+      {
+        text:
+          'By the time the pass closes, people have stopped calling it a game. {enemy.name} got a winter’s food ' +
+          'up to the castle on the high ridge before the snow came down, and has a house that sings on the walls ' +
+          'at night. Yours sleeps in heaps for the warmth. This morning the order came from Olympus, and it was ' +
+          'five words long: take it before the thaw.',
+      },
+      {
+        when: [IN_MARS],
+        text:
+          'Somebody has tied the wolf banner of Mars to a dead pine, to give the house something to look at ' +
+          'besides the ridge. Up there {enemy.name} has walls, a winter’s food, and people who would die for the ' +
+          'place. Down here there are snares with nothing in them. The snow came early, the game has stopped ' +
+          'being one, and the order is to take the castle.',
+      },
+      {
+        when: [IN_MARS],
+        text:
+          'Nobody was going to give Mars a quiet winter. The snow comes early, the deer go, and the order ' +
+          'arrives from Olympus while your house is boiling its belts: {enemy.name}’s castle, the one on the ' +
+          'high ridge, with the full granary and the garrison that will not run. Take it. The wolf on your ' +
+          'banner has looked hungry since the first trial. Now the rest of you match.',
+      },
+      {
+        when: [flag('a2.leader')],
+        text:
+          'They look at you when the bread runs out. That is what it means to have people. The snow has come ' +
+          'early, {enemy.name} holds the castle on the high ridge with a winter’s food and a house that would ' +
+          'die for it, and the order is to take it. Round the fire everyone has an opinion about walls. At the ' +
+          'edge of the light the slaves you took are listening too. Then the talk runs out, and they all turn ' +
+          'and wait for yours.',
+      },
+      {
+        when: [HURT],
+        text:
+          'You are in no state for a winter. The cold has found every place you were ever hurt, and you have ' +
+          'stopped sitting down where people can see you get up again. The snow is early. {enemy.name} is on the ' +
+          'high ridge, in a castle with food to last and a house that would die for it, and the order has come ' +
+          'to take the place. Your house counts who is fit to climb. It counts you, and you let it.',
+      },
+    ],
     choices: [...siegeChoices(true)],
   },
   {
@@ -827,6 +1124,32 @@ const unmasking: EventDef[] = [
       `{watcher.name} corners you behind the stables. He has seen ${PROOF}. Then he pulls back his own hair and ` +
       'shows you the same pale line. "I know what you are," he says, "because I know what I am. The question is ' +
       'what you are worth to me."',
+    variants: [
+      {
+        text:
+          '{watcher.name} is leaning on the wall behind the stables when you come round it, and he does not ' +
+          `move. He goes through what he has seen like a man checking a load: ${PROOF}. You are measuring the ` +
+          'distance to his throat when he bends his head and parts his own hair. The same pale line. The same ' +
+          'work. "So that makes two of us," he says. "What is the other one worth to me? Think before you ' +
+          'answer."',
+      },
+      {
+        when: [feels('watcher', '>=', 50)],
+        text:
+          '{watcher.name} has been easy with you lately, and it was a mistake to get used to it. Behind the ' +
+          'stables he takes you by the back of the neck, almost kindly, and tells you what he has seen: ' +
+          `${PROOF}. Then he pulls back his own hair, so that you can look at the same line. "I like you," he ` +
+          'says. "I know what we are. I would still like to know what you are worth to me."',
+      },
+      {
+        when: [feels('watcher', '<=', -25)],
+        text:
+          '{watcher.name} has never hidden that he hates you, so it is the smile that worries you. He has you ' +
+          `between the stable wall and the midden before you hear him. He has seen ${PROOF}. He pulls back his ` +
+          'own hair to show you the same mark, and he is still smiling. "One of us is going to be useful to the ' +
+          'other," he says. "I know what I am worth. Tell me about you."',
+      },
+    ],
     choices: [
       {
         label: 'Make the sign of Ares',
@@ -860,6 +1183,39 @@ const unmasking: EventDef[] = [
     text:
       `{watcher.name} has been watching you since the first fire. Now {watcher.firstName} has proof: ${PROOF}. ` +
       '"I could take this to the Proctors," comes the soft voice. "Or I could keep it. Make me an offer."',
+    variants: [
+      {
+        text:
+          '{watcher.name} waits until the others have gone up to the wall, then sits down across from you as if ' +
+          `for a game of chess. Two pieces go on the board, very quietly: ${PROOF}. "You must have wondered who ` +
+          'was awake," says {watcher.firstName}. "The Proctors would pay well for this. I thought I would ask ' +
+          'first what you pay."',
+      },
+      {
+        when: [feels('watcher', '>=', 15)],
+        text:
+          'You had begun to think of {watcher.name} as safe. "I wish I had not seen it," says ' +
+          `{watcher.firstName}, and sounds as if that might be true. Then you are told what: ${PROOF}. "I ought ` +
+          'to take it to the Proctors. I would rather not. So make it worth my while, and we can both go on as ' +
+          'we were."',
+      },
+      {
+        when: [feels('watcher', '<=', -25)],
+        text:
+          '{watcher.name} has waited all year for this and does not mean to hurry it. First the door is shut. ' +
+          `Then the lamp is turned up. Then you hear what {watcher.firstName} has: ${PROOF}. "The Proctors would ` +
+          'have you off the mountain by nightfall," comes the soft voice. "I would enjoy that. So you will have ' +
+          'to offer me something I would enjoy more."',
+      },
+      {
+        when: [SANG],
+        text:
+          'It was the song that did it, {watcher.name} tells you. There was talk of someone singing on the wall, ' +
+          'an ugly little tune from nowhere, and after that {watcher.firstName} took to sleeping lightly and ' +
+          `looking closely. Now there is more than a tune: ${PROOF}. "I could go to the Proctors," says ` +
+          '{watcher.firstName}. "I have not made up my mind. Help me make it up."',
+      },
+    ],
     choices: unmaskChoices,
   },
   {
@@ -938,6 +1294,47 @@ const confrontation: EventDef = {
   text:
     'The Proctors summon you to Olympus in front of the whole class. Someone has told them everything: the slang, ' +
     'the scars, the mercy, the songs. They do not ask whether it is true. They ask you to explain why it is not.',
+  variants: [
+    {
+      text:
+        'They stand you in the middle of the floor on Olympus, with the whole class on the benches and the ' +
+        'Proctors in a half ring above. A Proctor you do not know reads from a page: words you used, scars ' +
+        'somebody saw, a kindness, a tune. It takes him a long time. Then he turns the page over to show that ' +
+        'the other side is blank. "This side is yours," he says. "Tell us how none of it is so."',
+    },
+    {
+      when: [flag('a2.ares_saved')],
+      text:
+        'Olympus again, and the whole class on the benches again. The last charge died of laughter. This one has ' +
+        'been written down, the slang and the scars and the mercy and the songs, with a clerk to take your ' +
+        'answer, and none of the Proctors is smiling. They do not ask whether it is true. They ask you to ' +
+        'explain why it is not, and to take your time.',
+    },
+    {
+      when: [SANG, notFlag('a2.ares_saved')],
+      text:
+        'They begin with the song. Somebody heard you on the wall that night and remembered enough of it to say ' +
+        'the words aloud, and hearing them on Olympus, in front of the whole class, in that accent, is worse ' +
+        'than you would have guessed. After that the rest comes easily: the slang, the scars, the mercy. The ' +
+        'Proctors do not ask whether it is true. They ask you to explain why it is not.',
+    },
+    {
+      when: [flag('a2.beat6'), notFlag('a2.ares_saved')],
+      text:
+        'You had let yourself think the worst of it was over. The summons comes at breakfast, in front of ' +
+        'everyone, and everyone is told to come along. On Olympus the Proctors have the whole of it: the slang, ' +
+        'the scars, the mercy, the songs. Somebody has been thorough. "We are not asking whether this is true," ' +
+        'one of them says. "We are asking you why it is not."',
+    },
+    {
+      when: [{ k: 'world', field: 'lieRevealed', v: true }, notFlag('a2.ares_saved')],
+      text:
+        'Since the Sons’ broadcast the Golds have been looking for Reds in every corner, and somebody has told ' +
+        'the Proctors to look at you. They do it on Olympus, with the whole class watching. The slang is read ' +
+        'out, and the scars, and the mercy, and the songs. A year ago they might have laughed. Now they ask you ' +
+        'to explain why it is not true, and they lean forward to hear how you say it.',
+    },
+  ],
   choices: [
     {
       label: 'Play the offended heir',
@@ -1075,7 +1472,7 @@ const refuseAll: ChoiceDef = {
     { k: 'setAct', act: 3 },
   ],
   resultText:
-    'You turn every house down, to the Proctors’ open astonishment. That night the Sons pull you out through ' +
+    'You will wear no house’s colours, to the Proctors’ open astonishment. That night the Sons pull you out through ' +
     'the kitchens. A Peerless Scarred with no patron is worth more to Ares than they know: a Gold nobody owns.',
 };
 
@@ -1094,6 +1491,39 @@ const placement: EventDef[] = [
     text:
       'The year is over. The survivors of the 542nd stand scarred and clean on Olympus while the great houses ' +
       'look them over like horses at a fair. The lords who have heard of you come forward one by one.',
+    variants: [
+      {
+        text:
+          'The year is over, and what is left of the 542nd waits in rows on Olympus, scrubbed and scarred. The ' +
+          'lords of the great houses walk along the rows with their hands behind their backs. They stop where ' +
+          'they know a face, to laugh and shake hands. Then, to your surprise, they stop at yours. They have ' +
+          'heard of you. They have brought terms.',
+      },
+      {
+        when: [flag('a2.offers')],
+        text:
+          'You walk back along the line to where you began. The great houses have seen what they came to see, ' +
+          'and the lords at this end are looking at other survivors now. One of them glances round when your ' +
+          'shadow falls across him. Whatever was on offer here is still on offer. It will not be for much longer.',
+      },
+      {
+        when: [flag('a2.leader'), notFlag('a2.offers')],
+        text:
+          'The year is over, and the lords of the great houses go along the rows on Olympus, turning the ' +
+          'survivors of the 542nd this way and that. You held people together this winter, people who had no ' +
+          'reason to follow you, and it seems that is a thing lords can smell. They do not ask who your father ' +
+          'is. They ask how many of yours came through alive. Then, one by one, they come forward and name what ' +
+          'they would give you.',
+      },
+      {
+        when: [DOWNCAST, notFlag('a2.offers')],
+        text:
+          'You count the rows on Olympus and get a smaller number than you expected, so you count again. This is ' +
+          'the 542nd: scarred, washed, stood up straight. The great houses go up and down in front of you, ' +
+          'looking for bargains. A lord stops and says your name, and then another does, and you have to ' +
+          'remember to look pleased. The year is over. You wait to feel something about it.',
+      },
+    ],
     choices: [
       accept(AUGUSTUS),
       accept(BELLONA),
@@ -1112,6 +1542,13 @@ const placement: EventDef[] = [
     conditions: [flag('a2.offers'), notFlag('a2.placed')],
     title: 'Placement',
     text: 'Further along the line, other lords are waiting their turn, and they have heard of you too.',
+    variants: [
+      {
+        text:
+          'The lords who do not push to the front have been waiting further down the line. One of them says your ' +
+          'name before you can give it. They have heard of you here too.',
+      },
+    ],
     choices: [
       accept(TELEMANUS),
       accept(JULII),
@@ -1133,6 +1570,23 @@ const placement: EventDef[] = [
       'The year is over. The survivors of the 542nd stand scarred and clean on Olympus while the great houses ' +
       'look them over. None of them stops in front of you. You lived through the Institute without a name worth ' +
       'buying.',
+    variants: [
+      {
+        text:
+          'The lords of the great houses take their time. They stop for the heirs and the old names, they laugh, ' +
+          'they clap shoulders, and a year’s worth of children is bought and sold before the wine is warm. None ' +
+          'of them stops for you. One reads the scar on your cheek, looks for a name to go with it, and moves ' +
+          'on. You survived the Institute. So did everyone else in the row.',
+      },
+      {
+        when: [flag('a2.ares_saved')],
+        text:
+          'The year is over, and the great houses have come to Olympus to look over the survivors. When they ' +
+          'reach you there is a pause, and someone murmurs in a lord’s ear. The charge against you was laughed ' +
+          'out of this hall. It seems they remember the laugh, and also that there was a charge. The lord nods ' +
+          'to you, quite politely, and walks on to the next in line. So do the rest.',
+      },
+    ],
     choices: [
       {
         label: 'Take the Sovereign’s fleet, which takes anyone Scarred',
@@ -1151,8 +1605,8 @@ const placement: EventDef[] = [
   },
 ];
 
-/** Darrow's own first trial (darrow/later.ts) keeps this one's title and text. */
-export const SORTING_SCENE = { title: sorting.title, text: sorting.text } as const;
+/** Darrow's own first trial (darrow/later.ts) keeps this one's title, text and variants. */
+export const SORTING_SCENE = { title: sorting.title, text: sorting.text, variants: SORTING_VARIANTS };
 
 export const act2Spine: readonly EventDef[] = [
   ...arrival,

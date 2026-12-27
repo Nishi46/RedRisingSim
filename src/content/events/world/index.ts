@@ -1,4 +1,4 @@
-import type { CastRole, EventDef } from '../../../sim/events/dsl';
+import type { CastRole, Condition, EventDef } from '../../../sim/events/dsl';
 
 // World reactions (docs/ACT1_STORY.md, "World reactions"): cards that answer what the last world tick did, each gated
 // by a `happened` condition so the shown card cites that chronicle event as its cause. They are `act: 'any'`, but every
@@ -9,6 +9,21 @@ import type { CastRole, EventDef } from '../../../sim/events/dsl';
 const neighbour: CastRole = { color: ['red'], tags: ['clan'], sameLocationAsPlayer: true };
 /** One of the player's own family, if any is still alive beside them. Optional, so never named in text. */
 const kin: CastRole = { color: ['red'], tags: ['player-family'], sameLocationAsPlayer: true, optional: true };
+
+// For variants.
+const warOn: Condition = { k: 'world', field: 'atWar', v: true };
+/** The player once gave someone's name to the Grays: the original Red, or Darrow. */
+const informed: Condition = {
+  k: 'any',
+  of: [
+    { k: 'flag', flag: 'a1.informed' },
+    { k: 'flag', flag: 'd1.informed' },
+  ],
+};
+const goodTurn: Condition = { k: 'remembers', role: 'neighbour', kinds: ['saved', 'owed', 'spared'] };
+const givenUp: Condition = { k: 'remembers', role: 'neighbour', kinds: ['betrayed'] };
+/** Nothing between the player and the neighbour, so the wordings about the world don't crowd out the rarer ones. */
+const strangers: Condition = { k: 'not', c: { k: 'any', of: [goodTurn, givenUp] } };
 
 const revolt: EventDef = {
   id: 'world.revolt',
@@ -78,6 +93,62 @@ const crackdown: EventDef = {
   conditions: [{ k: 'happened', type: 'crackdown', at: 'here' }],
   title: 'Curfew in {here.name}',
   text: 'The Grays have locked the tunnels down. Curfew at the second bell, beatings for anyone caught out. Tonight they are taking people from their bunks, and {neighbour.firstName} is on their list.',
+  variants: [
+    {
+      text:
+        'Nobody in {here.name} is allowed out after the second bell. A boy who went for water last night ' +
+        'came home with a broken hand. Now the Grays are going from bunk to bunk, taking people away by ' +
+        'lamplight. Somebody has seen their list. {neighbour.firstName} is on it.',
+    },
+    {
+      text:
+        'The tunnels of {here.name} are locked, and after the second bell the Grays beat anyone they catch ' +
+        'out. Tonight they have come for people in their bunks, with a list. {neighbour.firstName} stands in ' +
+        'front of you, asking whether you heard any names. You did.',
+    },
+    {
+      when: [informed, strangers],
+      text:
+        'You gave the Grays a name once. Now they have a whole list. {here.name} is under curfew from the ' +
+        'second bell, with a beating for anyone caught out, and tonight people are being pulled from their ' +
+        'bunks. {neighbour.firstName} is to be one of them. This time it was not your doing.',
+    },
+    {
+      when: [warOn, strangers],
+      text:
+        '"We are at war," a sergeant tells the whole of {here.name}, as if the clans had started it. There ' +
+        'will be a curfew from the second bell, and a baton for anyone who misses it. Then the Grays unfold ' +
+        'a list and begin with the bunks. {neighbour.firstName}’s name is on it.',
+    },
+    {
+      when: [warOn, strangers],
+      text:
+        'There is a war on, far over your heads, and the Grays of {here.name} have brought some of it down ' +
+        'with them. Curfew at the second bell. Anyone late is beaten where they stand. Tonight they are ' +
+        'emptying bunks from a list, and {neighbour.firstName} is on it.',
+    },
+    {
+      when: [{ k: 'happened', type: 'npc_death', at: 'here' }, strangers],
+      text:
+        'There has been a death in {here.name}, and the clans got no evening to sit with it. The Grays have ' +
+        'locked the tunnels. They beat whoever is out after the second bell, and tonight they are emptying ' +
+        'bunks. {neighbour.firstName} is on their list.',
+    },
+    {
+      when: [goodTurn],
+      text:
+        '{neighbour.firstName} remembers what you did, and comes to your door first. The tunnels of ' +
+        '{here.name} are locked down, with a beating for anyone out after the second bell, and the Grays are ' +
+        'taking people from their bunks. "I’m on the list," says {neighbour.firstName}.',
+    },
+    {
+      when: [givenUp],
+      text:
+        '{neighbour.firstName} is on the Grays’ list tonight. You gave that name up yourself once, and ' +
+        'neither of you has forgotten. The tunnels of {here.name} are locked, anyone out after the second ' +
+        'bell is beaten, and people are being pulled from their bunks.',
+    },
+  ],
   choices: [
     {
       label: 'Hide {neighbour.firstName} in your family’s bunk',
@@ -146,6 +217,34 @@ const quotaRaised: EventDef = {
   conditions: [{ k: 'happened', type: 'quota_raised' }],
   title: 'The quota goes up',
   text: 'The speakers in {here.name} announce it at shift change: the helium quota is raised. Longer shifts, same rations. {neighbour.firstName} spits on the floor.',
+  variants: [
+    {
+      text:
+        'They do it over the speakers, at shift change, when {here.name} is too tired to shout. The helium ' +
+        'quota is raised. Longer shifts, and not a word about rations. "Say it again," {neighbour.firstName} ' +
+        'tells the speaker. "Slower."',
+    },
+    {
+      text:
+        'A clerk paints a new number on the board by the lift while the speakers of {here.name} read it out. ' +
+        'The helium quota is up. The shifts will be longer, the rations will not. {neighbour.firstName} ' +
+        'watches the paint dry.',
+    },
+    {
+      when: [warOn],
+      text:
+        'The speakers of {here.name} do not say the word war. They say the helium quota is raised, the ' +
+        'shifts will be longer, the rations will stay the same. {neighbour.firstName} says the word for ' +
+        'them, and spits.',
+    },
+    {
+      when: [{ k: 'happened', type: 'quota_shortfall', at: 'here', within: 2 }],
+      text:
+        'It is not long since {here.name} was punished for a missed quota. Now the speakers announce the ' +
+        'cure: a bigger quota. Longer shifts, same rations. {neighbour.firstName} starts to laugh, and it ' +
+        'takes a while to stop.',
+    },
+  ],
   choices: [
     {
       label: 'Work the longer shifts',
@@ -199,6 +298,39 @@ const warDeclared: EventDef = {
   conditions: [{ k: 'happened', type: 'war_declared' }],
   title: 'The Grays march out',
   text: 'Word comes down that the great houses are at war. Half the Grays of {here.name} are loaded onto shuttles. The guard posts in the old tunnels stand empty.',
+  variants: [
+    {
+      text:
+        'Half the Grays of {here.name} are going up the lift with their packs on. The great houses are at ' +
+        'war, somebody says. By the end of the shift the guard posts in the old tunnels are empty, and ' +
+        'everyone has noticed.',
+    },
+    {
+      text:
+        'The holo shows banners: the great houses are at war. In {here.name} it is quieter than that. Half ' +
+        'the Grays are gone in the shuttles, and at the posts in the old tunnels the lamps burn with nobody ' +
+        'under them.',
+    },
+    {
+      when: [{ k: 'happened', type: 'crackdown', at: 'here' }],
+      text:
+        'There are hardly Grays enough left in {here.name} to keep up a crackdown. Half of them went up to ' +
+        'the shuttles this morning, because the great houses are at war. The guard posts in the old tunnels ' +
+        'stand empty.',
+    },
+    {
+      when: [{ k: 'happened', type: 'crackdown', at: 'here' }],
+      text:
+        'The Grays of {here.name} had only just locked you in, and now half of them are marching out to the ' +
+        'shuttles. The great houses are at war. Nobody has been left at the guard posts in the old tunnels.',
+    },
+    {
+      when: [{ k: 'not', c: { k: 'atWar', fac: 'fac_augustus' } }],
+      text:
+        'The great houses are at war, but not House Augustus, so it ought to be nothing to {here.name}. Half ' +
+        'the Grays are loaded onto shuttles all the same. The guard posts in the old tunnels stand empty.',
+    },
+  ],
   choices: [
     {
       label: 'Explore the sealed tunnels while no one watches',
@@ -250,6 +382,14 @@ const succession: EventDef = {
   conditions: [{ k: 'happened', type: 'succession' }],
   title: 'A new master',
   text: 'News trickles down from the Grays’ gossip: a great house has a new lord. In {here.name} everyone wonders whether the new one will be harder or softer. {neighbour.firstName} says they are all the same.',
+  variants: [
+    {
+      text:
+        'One Gray tells another, and by the end of the shift all of {here.name} has it: a great house has a ' +
+        'new lord. People try to work out what it will cost them. {neighbour.firstName} says the soup will ' +
+        'taste the same.',
+    },
+  ],
   choices: [
     {
       label: 'Drink to the old lord’s death with the clan',

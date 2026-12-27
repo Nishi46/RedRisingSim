@@ -124,6 +124,23 @@ const deannasSilence: EventDef = {
   text:
     '{mother.firstName} is cutting down an old shirt to make two small ones. You know the shirt. In all the years since they hanged your father she has not spoken his ' +
     'name, and here are his elbows, worn through, on her knee.',
+  variants: [
+    {
+      when: [flag('d1.knows_dance')],
+      text:
+        '{mother.firstName} is cutting down an old shirt of your father’s to make two small ones. You sit across ' +
+        'from her with your boots off, and you don’t notice what your feet are doing until her scissors stop. ' +
+        'She has not said his name in all the years since they hanged him, and she doesn’t say it now. She is ' +
+        'looking at your heels.',
+    },
+    {
+      when: [flag('d1.hanged')],
+      text:
+        '{mother.firstName} has seen a husband hanged, and then a son. The son came home, and sits at her table ' +
+        'under another man’s name. Tonight she is cutting down your father’s old shirt to make two small ones, ' +
+        'and she has got as far as the elbows, where he wore it through. She has not spoken his name in years.',
+    },
+  ],
   choices: [
     {
       label: 'Ask her what he was like when he danced',
@@ -162,7 +179,7 @@ const ventShaft: EventDef = {
   title: 'Cold air',
   text:
     'Off the ninth gallery there is a vent shaft too narrow for a grown man. You were never supposed to notice that you ' +
-    'have got too big for it. If you put your face to the bars, the air that comes down is cold, and smells of something you can’t name.',
+    'have got too big for it. If you put your face to the bars, the air that comes down is cold, and smells of somewhere else.',
   choices: [
     {
       label: 'Try to climb it one last time',
@@ -183,7 +200,7 @@ const ventShaft: EventDef = {
     {
       label: 'Stand and breathe it until the bell',
       effects: [morale(4), health(3)],
-      resultText: 'Wet leaves, though you have never smelled a leaf. You stand there missing something you never had.',
+      resultText: 'Wet leaves, from a long way up. You stand there missing something you never had.',
     },
     {
       label: 'Stuff it with rags: the draught feeds the fires',
@@ -202,6 +219,23 @@ const gammaBrawl: EventDef = {
   text:
     'Four Gammas have come to the Lambda still with a bottle of the real stuff, Laurel stuff, to share. Perhaps they mean ' +
     'it kindly. One of them says it’s a shame about your tally. The bench goes over backwards, and you never do find out.',
+  variants: [
+    {
+      text:
+        'Four Gammas have carried a bottle the whole length of the common to share it with the Lambda still. It ' +
+        'is Laurel stuff, with a label on it. "To your next quarter," says the tallest, and somebody behind you ' +
+        'asks him what he means by that. He starts to explain about your tally. He is still explaining when the ' +
+        'bench goes over.',
+    },
+    {
+      when: [{ k: 'world', field: 'quotaShortfall', v: true }],
+      text:
+        'The quota has been missed, and nobody in the Lambda still has eaten well since. Now four Gammas are ' +
+        'standing in the door with a bottle of the real stuff, Laurel stuff. There is plenty to go round, one of ' +
+        'them says. He may even mean it. Then he says he was sorry to hear about Lambda’s tally, and the bench ' +
+        'goes over backwards.',
+    },
+  ],
   choices: [
     {
       label: 'Get into the middle of it',
@@ -246,6 +280,22 @@ const eosFlower: EventDef = {
   text:
     'There is a flower in Eo’s hair, red as a cut. It is called haemanthus, she says, and it bleeds if you break it. She ' +
     'won’t tell you where she got it. She has worn it past two Grays already, and she is far too pleased about it.',
+  variants: [
+    {
+      when: [flag('d1.garden')],
+      text:
+        'There is a flower in Eo’s hair, red as a cut, and you know where it grew. She has been up the shaft ' +
+        'again without you. "Haemanthus," she says. "It bleeds if you break it." She has walked it past two ' +
+        'Grays already. When you look at the door she only turns her head, so that you can see it better.',
+    },
+    {
+      when: [flag('d1.refused_eo'), notFlag('d1.garden')],
+      text:
+        'There is a flower in Eo’s hair, red as a cut. You ask where she got it. "Somewhere that isn’t worth my ' +
+        'life," she says, quite pleasantly, and goes on combing round it. It is called haemanthus, and it bleeds ' +
+        'if you break it. She has worn it past two Grays already today.',
+    },
+  ],
   choices: [
     {
       label: 'Wear one yourself',
@@ -291,6 +341,24 @@ const dalesAnniversary: EventDef = {
   text:
     'It is the day they hanged your father, and {uncle.firstName} is drunk by noon, as he is every year. This time he is ' +
     'up on a bench in the common, telling anyone who will listen what his brother died for. Two Grays have begun to listen.',
+  variants: [
+    {
+      when: [flag('d1.knows_dance')],
+      text:
+        'It is the day they hanged your father, and {uncle.firstName} is drunk by noon, as he is every year. He ' +
+        'is up on a bench in the common, telling people what his brother died for, and his boots have started to ' +
+        'show them. You know those steps now. You know which one comes next. So, by the look of them, do the two ' +
+        'Grays at the door.',
+    },
+    {
+      when: [{ k: 'remembers', role: 'uncle', kinds: ['betrayed'] }],
+      text:
+        '{uncle.firstName} has had nothing to say to you since you gave the Grays his name. Today he is up on a ' +
+        'bench in the common, drunk by noon, telling everyone else. It is the day they hanged your father. He is ' +
+        'explaining what his brother died for, and when he sees you at the back he says it louder. Two Grays ' +
+        'have begun to listen.',
+    },
+  ],
   choices: [
     {
       label: 'Carry him home over your shoulder',
@@ -341,6 +409,21 @@ const danceInTheDark: EventDef = {
   text:
     'The power goes at Lambda’s end of the common, and in the dark somebody starts to clap. It is an old beat and a slow ' +
     'one. Nobody will be able to say afterwards who danced, or what.',
+  variants: [
+    {
+      text:
+        'Every lamp at Lambda’s end of the common goes out at once. Someone swears. Then a pair of hands starts ' +
+        'to clap, slowly, in a time that everybody over thirty knows and nobody has taught you. Feet begin to ' +
+        'move. The Grays can’t hang a man for what they didn’t see.',
+    },
+    {
+      when: [flag('d1.knows_dance')],
+      text:
+        'The power goes at Lambda’s end of the common, and in the dark somebody starts to clap. Your heels know ' +
+        'it before you do. It is the beat you learned in a dead gallery with rags round your boots. All round ' +
+        'you people have begun to move, and nobody will be able to say who.',
+    },
+  ],
   choices: [
     {
       label: 'Dance your father’s dance',

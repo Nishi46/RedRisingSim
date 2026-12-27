@@ -32,6 +32,10 @@ const learns = (role: string): Effect[] => [
   { k: 'npcTag', role, tag: KEEPER_TAG },
 ];
 
+// What the text variants read about the run so far.
+const HURT: Condition = { k: 'player', field: 'health', op: '<', v: 45 };
+const feels = (role: string, op: '<=' | '>=', v: number): Condition => ({ k: 'cast', role, field: 'opinion', op, v });
+
 /** The class is at the Institute: the spine's Arrival has run 'enrol'. */
 const AT_INSTITUTE = flag('a2.beat1');
 /** The first trial has sorted the class: housemates, house leaders and the house Proctor exist. */
@@ -61,6 +65,21 @@ const duelLesson: EventDef = {
   conditions: [AT_INSTITUTE],
   title: 'Blades at dawn',
   text: 'The arms master pairs you with {opponent.name} on the frosted sand. Practice blades, real bruises. Half the class has come to watch.',
+  variants: [
+    {
+      text:
+        'There is frost on the sand and half the class along the rail with their breath smoking. The arms master ' +
+        'walks down the line, points at {opponent.name}, points at you, and throws down two practice blades. ' +
+        '"Bruises are allowed," he says. "So is learning something."',
+    },
+    {
+      when: [SUSPECTED],
+      text:
+        'More people than usual have come down to the sand this morning, and they have not come to see ' +
+        '{opponent.name}, who drew the other practice blade. They want to see how you move. The arms master ' +
+        'wants to see it too. He lets the frost settle and the talk die before he gives the word.',
+    },
+  ],
   choices: [
     {
       label: 'Fight to win',
@@ -148,6 +167,21 @@ const wildHorse: EventDef = {
   conditions: [AT_INSTITUTE],
   title: 'A horse that will not be broken',
   text: 'Each student is given a horse from the wild herd and a week to ride it. Yours is a scarred grey that has thrown three riders already.',
+  variants: [
+    {
+      text:
+        'The herd has been driven down off the hills, and every student draws one and has a week to ride it. You ' +
+        'draw a grey with old scars across its chest. Three riders have tried it before you, and it threw them ' +
+        'all. Where you come from, the only thing that size with a temper was a drill.',
+    },
+    {
+      when: [HURT],
+      text:
+        'A week to ride a horse from the wild herd, the Proctors say, and yours is the scarred grey that has ' +
+        'thrown three riders already. You are still nursing the last thing that went wrong. The grey looks at ' +
+        'the way you are standing, and you look at the way it is standing. It has been hurt before as well.',
+    },
+  ],
   choices: [
     {
       label: 'Break it by strength',
@@ -197,6 +231,30 @@ const nightWatch: EventDef = {
   conditions: [AT_INSTITUTE, SORTED],
   title: 'The night watch',
   text: 'You stand the long watch on the wall with {mate.name}. Wind, stars, the fires of another house far off. {mate.firstName} wants to talk.',
+  variants: [
+    {
+      text:
+        'The long watch is two people on a wall, one brazier, and a great deal of dark. Tonight the other one is ' +
+        '{mate.name}. Far off, another house’s fires are going out one by one. {mate.firstName} has been working ' +
+        'up to saying something since midnight. You can hear it coming.',
+    },
+    {
+      when: [feels('mate', '<=', -10)],
+      text:
+        'Whoever drew up the watch has a sense of humour. It is you and {mate.name} on the wall until dawn, with ' +
+        'one brazier between you, and the two of you are not friends. An hour goes by. Another house’s fires ' +
+        'burn far off under the stars. Then {mate.firstName} moves closer to the coals and, of all things, ' +
+        'starts to talk.',
+    },
+    {
+      when: [SUSPECTED],
+      text:
+        '{mate.name} asked to share your watch tonight, and you have been wondering why since the gate was ' +
+        'barred. There is wind, there are stars, there are the fires of another house a long way off. "People ' +
+        'say things about you," says {mate.firstName} at last, holding both hands to the brazier. "I would ' +
+        'sooner hear it from you. Talk to me."',
+    },
+  ],
   choices: [
     {
       label: 'Talk, and let {mate.firstName} do most of it',
@@ -336,6 +394,30 @@ const feast: EventDef = {
   conditions: [AT_INSTITUTE],
   title: 'A feast on Olympus',
   text: 'The Proctors feast the class. Seven forks, a bird stuffed inside a bird, wine the colour of old blood. Your tutor never covered half of this.',
+  variants: [
+    {
+      text:
+        'Seven forks. You count them twice while a Proctor makes a speech. Then the covers come off, and there ' +
+        'is a bird with another bird inside it, and wine so dark it looks black in the cup. All along the table ' +
+        'the class is reaching for things without looking. Your lessons never got as far as the second bird.',
+    },
+    {
+      when: [HURT],
+      text:
+        'The smell reaches you on the stair, and your knees nearly go. You have not been well, and you have not ' +
+        'been fed, and here on Olympus the Proctors have laid out a bird stuffed inside a bird, seven forks to a ' +
+        'place, and wine the colour of old blood. The others sit down as if it were any supper. You look at the ' +
+        'forks, and try to remember which one your tutor started with.',
+    },
+    {
+      when: [flag('a2.beat5')],
+      text:
+        'A few weeks ago there were people in this hall who would have fought you for a boiled root. Now the ' +
+        'Proctors have them up to Olympus for a feast, seven forks each, a bird stuffed inside a bird, and the ' +
+        'siege is something to tell stories about. Everyone has remembered their manners. You are still trying ' +
+        'to remember a tutor’s lessons, and he never covered half of this.',
+    },
+  ],
   choices: [
     {
       label: 'Watch the others and do what they do, a beat behind',
@@ -858,6 +940,28 @@ const forbiddenSong: EventDef = {
   conditions: [AT_INSTITUTE],
   title: 'A song you must not sing',
   text: 'After a bad day, alone on the wall, a song from the mines rises in your throat: the one about the valley, the one they hang Reds for.',
+  variants: [
+    {
+      text:
+        'You have the wall to yourself tonight, which after a day like this is a mercy. The wind drops. And ' +
+        'there it is, under your breath before you have noticed, the old song about the valley. You stop after ' +
+        'three notes and look behind you. In the mines there is a rope for anyone who sings the rest.',
+    },
+    {
+      when: [flag('d1.eo_dead'), { k: 'not', c: flag('d1.eo_lost') }],
+      text:
+        'It has been a bad day, and you have come up on the wall to be alone with it. So of course she is here. ' +
+        'Eo’s song is in your throat, the one about the valley, the one they hanged her for. You are wearing a ' +
+        'Gold’s face on a Gold’s wall. It would be the stupidest thing you have ever done.',
+    },
+    {
+      when: [flag('a1.knows_song'), { k: 'playing', npc: null }],
+      text:
+        'Your mother taught you the song about the valley with her mouth against your ear, so that nobody ' +
+        'outside the door would hear. Reds hang for it. You have not thought of it in months, and tonight, after ' +
+        'a bad day, alone on the wall, you find that you have every word. It is already in your throat.',
+    },
+  ],
   choices: [
     {
       label: 'Sing it, softly',
@@ -934,6 +1038,23 @@ const warNews: EventDef = {
   conditions: [AT_INSTITUTE, { k: 'world', field: 'atWar', v: true }],
   title: 'News of war',
   text: 'A Proctor reads the dispatches aloud: the great houses whose children sleep beside you are at war. By supper the class has split along family lines, and everyone wants to know which side you are on.',
+  variants: [
+    {
+      text:
+        'The dispatches are read out at breakfast, after the bread and before the weapons drill. They are mostly ' +
+        'names: ships, towns, somebody’s cousin. The houses fighting this war have children at your table, and ' +
+        'by evening those children have moved their chairs. Someone asks you which side you are on. Several ' +
+        'other people stop chewing.',
+    },
+    {
+      when: [flag('a2.beat5')],
+      text:
+        'After the siege, half the class thinks it knows what the word means. Then a Proctor reads out the ' +
+        'dispatches, and it is the real thing: great houses at war, with fleets, and their sons and daughters ' +
+        'asleep in the same halls here. Nobody shouts. By supper they have sorted themselves by family, down ' +
+        'both sides of the room, and there is nobody left in the middle except you.',
+    },
+  ],
   choices: [
     {
       label: 'Hold forth on the strategy of it',

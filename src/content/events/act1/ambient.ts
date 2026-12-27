@@ -17,6 +17,20 @@ const sonsTrust: Condition = { k: 'rep', fac: 'fac_sons', op: '>=', v: 20 };
  */
 const ORIGINAL_ONLY: Condition = { k: 'playing', npc: null };
 
+// For variants. `a1.*` flags are the original Red's unless Darrow's cards set them too (a1.sons_contact, a1.knows_song);
+// where he has his own, both are asked.
+const flag = (f: string): Condition => ({ k: 'flag', flag: f });
+const either = (...of: Condition[]): Condition => ({ k: 'any', of });
+const not = (c: Condition): Condition => ({ k: 'not', c });
+const warOn: Condition = { k: 'world', field: 'atWar', v: true };
+const crackdownLately: Condition = { k: 'happened', type: 'crackdown', at: 'here', within: 2 };
+const knowsLaurel = either(flag('a1.knows_laurel'), flag('d1.knows_laurel'));
+const informed = either(flag('a1.informed'), flag('d1.informed'));
+/** The tragedy has happened, and the original Red is still in Lykos (joining the Sons moves them to Yorkton). */
+const bereavedInLykos: Condition[] = [flag('a1.beat4'), not(flag('a1.joined'))];
+/** Hurt enough that a shift is hard and a day in bed is a gift. */
+const hurt: Condition = { k: 'player', field: 'health', op: '<', v: 60 };
+
 /** A Red of the clans who works beside the player. Twenty of them at the start, so this role almost always casts. */
 const clansfolk = { color: ['red' as const], tags: ['clan'], sameLocationAsPlayer: true };
 
@@ -30,6 +44,24 @@ const gasPocket: EventDef = {
   weight: 10,
   title: 'Gas in the seam',
   text: 'Your drill bites into soft rock and a thin hiss starts. The air tastes of rotten eggs. The rest of the crew is two bends back.',
+  variants: [
+    {
+      text:
+        'Rotten eggs, faint, and then not faint. Something is hissing out of the soft rock under your drill. ' +
+        'You look round for the crew. They are two bends back.',
+    },
+    {
+      text:
+        'The drill goes in too easily. You have time to think that, and then the rock starts to hiss. The ' +
+        'stink of rotten eggs comes a breath later. The crew is two bends back.',
+    },
+    {
+      when: [warOn],
+      text:
+        'The foreman wants the carts faster, because of the war. So you are drilling fast when the bit hits ' +
+        'soft rock and a thin hiss starts. Rotten eggs. The crew is two bends back.',
+    },
+  ],
   choices: [
     {
       label: 'Seal the crack and warn the crew',
@@ -78,6 +110,24 @@ const drillJam: EventDef = {
   weight: 10,
   title: 'The drill jams',
   text: 'Halfway down the shaft the drill grinds, shudders and stops. Smoke curls from the housing.',
+  variants: [
+    {
+      text:
+        'The drill has coughed since the start of the shift. Halfway down the shaft it screams once and ' +
+        'locks solid, smoking.',
+    },
+    {
+      text:
+        'The drill stops dead halfway down the shaft. Smoke curls from the housing. The crew looks at it, ' +
+        'and then at you.',
+    },
+    {
+      when: [crackdownLately],
+      text:
+        'With the crackdown on, it is a bad time to stand idle. Halfway down the shaft the drill grinds, ' +
+        'smokes and stops anyway.',
+    },
+  ],
   choices: [
     {
       label: 'Open the housing and fix it yourself',
@@ -127,6 +177,18 @@ const pitviper: EventDef = {
   cast: { mate: clansfolk },
   title: 'Pitviper',
   text: 'A pitviper uncoils from a crack beside {mate.firstName}, who has frozen with one hand on the cart.',
+  variants: [
+    {
+      text:
+        '"Don’t," you say, and {mate.firstName} doesn’t. One hand on the cart, not breathing. A pitviper is ' +
+        'coming out of the crack beside that hand.',
+    },
+    {
+      text:
+        'It looks like a loose cable until it lifts its head. {mate.firstName} has seen the pitviper too, ' +
+        'and stands frozen, one hand on the cart.',
+    },
+  ],
   choices: [
     {
       label: 'Cut it in half with the drill',
@@ -189,6 +251,24 @@ const stolenCart: EventDef = {
   cast: { thief: clansfolk },
   title: 'A full cart goes missing',
   text: "Your crew's full cart is gone from the lift. You catch {thief.firstName} of another clan pushing it toward their own tally.",
+  variants: [
+    {
+      text:
+        'It took your crew most of a shift to fill that cart. Now {thief.firstName} of another clan is ' +
+        'leaning into it, halfway down the tunnel from the lift, headed for their own tally.',
+    },
+    {
+      text:
+        'You find your crew’s cart by the squeal of its bad wheel. It is still full. {thief.firstName}, from ' +
+        'another clan, is pushing it toward their own tally.',
+    },
+    {
+      when: [{ k: 'happened', type: 'quota_raised', within: 4 }],
+      text:
+        'Since the quota went up, nobody leaves a full cart alone. Your crew did. You catch ' +
+        '{thief.firstName} of another clan pushing it away from the lift, toward their own tally.',
+    },
+  ],
   choices: [
     {
       label: 'Take it back by force',
@@ -298,6 +378,30 @@ const doubleShift: EventDef = {
   ],
   title: 'Double shift',
   text: 'The foreman posts it at the lift: {player.clan} works a double shift. The extra yield goes on Gamma tally, not yours.',
+  variants: [
+    {
+      text:
+        '"All of you," says the foreman, before anyone asks which crew. {player.clan} works a double shift. ' +
+        'The notice at the lift says where the extra yield goes: on Gamma’s tally.',
+    },
+    {
+      text:
+        'Someone has chalked a 2 beside {player.clan} on the board at the lift: a double shift, the extra to ' +
+        'count for Gamma. A boy rubs it out. The foreman chalks it in again, larger.',
+    },
+    {
+      when: [knowsLaurel],
+      text:
+        '{player.clan} works a double shift, the extra yield to Gamma’s tally. At the lift people curse ' +
+        'Gamma. You know why Gamma is let win. The curses are part of it.',
+    },
+    {
+      when: [hurt],
+      text:
+        'You read the notice at the lift twice. {player.clan}, double shift, the extra yield to Gamma’s ' +
+        'tally. You still hurt from the shifts you have already done.',
+    },
+  ],
   choices: [
     {
       label: 'Work it and keep your head down',
@@ -550,6 +654,25 @@ const restDay: EventDef = {
   weightMods: [{ when: { k: 'player', field: 'health', op: '<', v: 40 }, mul: 2 }],
   title: 'A rest day',
   text: 'The lifts are down for repair, and for once the whole clan has a day with no shift. The common smells of boiled roots.',
+  variants: [
+    {
+      text:
+        'Something in the lift house has burned through, so there is no shift for anyone in the clan. People ' +
+        'stand about the common with bowls of boiled roots, not sure what to do.',
+    },
+    {
+      when: [hurt],
+      text:
+        'You hear it lying down: the lifts are broken, and the whole clan has a day with no shift. ' +
+        'Everything that hurts can go on hurting in bed. The common smells of boiled roots.',
+    },
+    {
+      when: [...bereavedInLykos],
+      text:
+        'The lifts are down, and the whole clan has a day to notice who is not here. Roots are boiling in ' +
+        'the common. People sit closer together on the benches than they used to.',
+    },
+  ],
   choices: [
     {
       label: 'Sleep the whole day',
@@ -584,6 +707,25 @@ const funeralDance: EventDef = {
   weightMods: [{ when: { k: 'happened', type: 'npc_death', at: 'here', within: 2 }, mul: 3 }],
   title: 'The funeral dance',
   text: 'An old digger of the clan is gone. The clans gather in the common to dance for the dead, the way they always have.',
+  variants: [
+    {
+      text:
+        'An old digger of the clan has died, and only of age, which is rare enough to repeat. The clans make ' +
+        'their long lines in the common. Nobody has to call the steps.',
+    },
+    {
+      when: [...bereavedInLykos],
+      text:
+        'The clans have come to the common to dance for an old digger. You have a death of your own to dance ' +
+        'for. The line opens, and there is a space in it your size.',
+    },
+    {
+      when: [{ k: 'happened', type: 'npc_death', at: 'here', within: 2 }],
+      text:
+        'The deaths are coming close together in {here.name}. This dance is for an old digger. The clans ' +
+        'find their places quickly, like people who have had practice.',
+    },
+  ],
   choices: [
     {
       label: 'Join the dance',
@@ -727,6 +869,19 @@ const almostKind: EventDef = {
   cast: { guard: { color: ['gray'], tags: ['garrison'], sameLocationAsPlayer: true } },
   title: 'A Gray with a canteen',
   text: 'After a long shift a Gray named {guard.firstName} holds out a canteen of clean water. Nobody is watching.',
+  variants: [
+    {
+      text:
+        'You are so dry after the shift that you take it for a joke: a Gray named {guard.firstName}, alone ' +
+        'in the tunnel, holding out a canteen of clean water.',
+    },
+    {
+      when: [crackdownLately],
+      text:
+        'Since the crackdown people notice who talks to Grays. But the tunnel is empty, and a Gray named ' +
+        '{guard.firstName} is holding out a canteen of clean water.',
+    },
+  ],
   choices: [
     {
       label: 'Drink, and thank {guard.firstName} by name',
@@ -818,6 +973,25 @@ const randomSearch: EventDef = {
   cast: { guard: { color: ['gray'], tags: ['garrison'], sameLocationAsPlayer: true } },
   title: 'Search at the lift',
   text: 'Grays stop everyone at the lift and turn out pockets. {guard.firstName} waves you to the wall.',
+  variants: [
+    {
+      text:
+        'The line at the lift has stopped. Grays are turning out pockets. {guard.firstName} looks along the ' +
+        'faces and points you to the wall.',
+    },
+    {
+      when: [crackdownLately],
+      text:
+        'The crackdown has reached the lift. Every pocket gets turned out. {guard.firstName} is too bored to ' +
+        'speak, and jerks a thumb at the wall.',
+    },
+    {
+      when: [flag('a1.sons_contact')],
+      text:
+        'The Grays at the lift want to see your pockets. What you would hate them to find is in your head. ' +
+        '{guard.firstName} waves you to the wall.',
+    },
+  ],
   choices: [
     {
       label: 'Stand still and take it',
@@ -873,6 +1047,30 @@ const slogan: EventDef = {
   weightMods: sonsWeights,
   title: 'Words on the wall',
   text: 'Someone has scratched words into the tunnel wall by the lift, deep enough to last: BREAK THE CHAINS. A broken chain is drawn beside it.',
+  variants: [
+    {
+      text:
+        'People are walking past the wall by the lift very carefully, without looking at it. So you look. ' +
+        'BREAK THE CHAINS, cut deep into the rock, and beside it a chain with one link snapped.',
+    },
+    {
+      text:
+        'It was not there when you went down. BREAK THE CHAINS, gouged deep into the tunnel wall by the ' +
+        'lift. Whoever did it stayed long enough to draw a broken chain beside the words.',
+    },
+    {
+      when: [informed],
+      text:
+        'There are words cut into the wall by the lift, and for a moment you are sure they are about you and ' +
+        'the Grays. They are not. BREAK THE CHAINS, they say, and beside them is a broken chain.',
+    },
+    {
+      when: [flag('a1.sons_contact')],
+      text:
+        'You can think of one person who might have done this, so you keep your face still. BREAK THE ' +
+        'CHAINS, says the tunnel wall by the lift, cut deep enough to last, with a broken chain beside it.',
+    },
+  ],
   choices: [
     {
       label: 'Scrape it off before the Grays see',
@@ -977,6 +1175,25 @@ const codedSong: EventDef = {
   weightMods: sonsWeights,
   title: 'A song with a wrong verse',
   text: 'An old digger hums a work song you know, but the third verse is new. The words fall on odd beats, as if they mean something else.',
+  variants: [
+    {
+      text:
+        'You have known this song since you could walk, and so has the old digger humming it. Two verses go ' +
+        'where they always go. The third is new, and its words come down in the wrong places.',
+    },
+    {
+      when: [flag('a1.joined')],
+      text:
+        'You did not expect a mine song in Yorkton. An old digger is humming one that every crew in Lykos ' +
+        'knows, until the third verse. The new words land on odd beats, as if they meant something else.',
+    },
+    {
+      when: [flag('a1.knows_song'), not(flag('a1.joined'))],
+      text:
+        'You know one song already that could hang you, and it has taught you to listen. The old digger is ' +
+        'only humming a work song. But the third verse is new, and its words fall on odd beats.',
+    },
+  ],
   choices: [
     {
       label: 'Learn the new verse',
@@ -1022,6 +1239,19 @@ const narolDrunk: EventDef = {
   conditions: [ORIGINAL_ONLY],
   title: 'Loose talk at the still',
   text: '{talker.firstName} of Lambda is drunk at the mushroom still and talking too loud about Ares, and about what is above the dirt.',
+  variants: [
+    {
+      text:
+        'Somebody is drunk at the mushroom still and telling the whole room about Ares, and about what is ' +
+        'really up there above the dirt. It is {talker.firstName} of Lambda.',
+    },
+    {
+      when: [{ k: 'remembers', role: 'talker', kinds: ['betrayed'] }],
+      text:
+        '{talker.firstName} of Lambda is drunk at the mushroom still, talking too loud about Ares and what ' +
+        'is above the dirt. You gave him up to the Grays once. You could do it again.',
+    },
+  ],
   choices: [
     {
       label: 'Get {talker.firstName} home before a Gray hears',

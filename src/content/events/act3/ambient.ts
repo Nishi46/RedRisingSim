@@ -1151,6 +1151,22 @@ const sonsMessage: EventDef = {
   text:
     'Your morning bread has a slip of paper baked into it. The Sons want troop numbers, ship names, the dates of ' +
     'the next movement. The paper dissolves on your tongue.',
+  variants: [
+    {
+      text:
+        'You bite down on paper. The Sons bake small and write smaller: troop numbers, ship names, the date of ' +
+        'the next movement, as soon as you can. You read it behind your napkin. It has gone to paste on your ' +
+        'tongue before anyone at the table looks up.',
+    },
+    {
+      when: [{ k: 'flag', flag: TRUST_FLAG, op: '<=', v: 1 }],
+      text:
+        'There is a slip of paper in your morning bread, and no greeting on it. The Sons have not had a good ' +
+        'word for you lately. They want troop numbers, ship names, the dates of the next movement, and they want ' +
+        'them from you because nobody else of theirs is standing where you are. The paper dissolves on your ' +
+        'tongue.',
+    },
+  ],
   choices: [
     {
       label: 'Send everything they ask for',
@@ -1472,6 +1488,22 @@ const lieutenantAlibi: EventDef = {
   text:
     'An officer of the house is asking where you were on a certain night. {lieutenant.name} heard, and comes to you ' +
     'first. “I can say you were inspecting the pickets with me. All night.”',
+  variants: [
+    {
+      text:
+        '{lieutenant.name} shuts the door before speaking, which is not like {lieutenant.firstName}. An officer ' +
+        'has been round the barracks, asking about you and one particular night. “It was the night we walked the ' +
+        'pickets,” says your lieutenant, looking at the wall behind you. You did not walk the pickets. “All ' +
+        'night, as I remember it.”',
+    },
+    {
+      when: [{ k: 'cast', role: 'lieutenant', field: 'opinion', op: '>=', v: 15 }],
+      text:
+        'Somebody is asking where you were on a certain night, and {lieutenant.name} has come straight from the ' +
+        'somebody to you. There is no question in it, and no price. “You were with me, inspecting the pickets, ' +
+        'until it got light. I have told the others to remember it the same way. I only need you to say yes.”',
+    },
+  ],
   choices: [
     {
       label: 'Accept {lieutenant.firstName}’s word',

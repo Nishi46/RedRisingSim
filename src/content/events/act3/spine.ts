@@ -7,7 +7,7 @@ import {
   TRUST_FLAG,
   TRUST_MAX,
 } from '../../../sim/constants';
-import type { CastRole, ChoiceDef, Condition, Effect, EventDef, FacRef } from '../../../sim/events/dsl';
+import type { CastRole, ChoiceDef, Condition, Effect, EventDef, FacRef, TextVariant } from '../../../sim/events/dsl';
 import type { FacId, FlagValue, LocId } from '../../../sim/types';
 import { BLOOD_GRUDGE_TAG } from '../darrow/tags';
 
@@ -96,6 +96,15 @@ const story = (text: string, scope: 'world' | 'player' = 'player'): Effect => ({
 const gate = (prev: string, done: string, from: number): Condition[] => [flag(prev), notFlag(done), fromSeason(from)];
 const optional = (r: CastRole): CastRole => ({ ...r, optional: true });
 const isSons = flagIs(PATRON_FLAG, 'sons');
+
+// What the text variants read about the run so far.
+const DOWNCAST: Condition = { k: 'player', field: 'morale', op: '<', v: 35 };
+/** Hanged at Lykos and cut down by the Sons: the original Red's second rope, or Darrow's own gallows. */
+const HANGED: Condition = { k: 'any', of: [flag('a1.cut_down'), flag('d1.hanged')] };
+/** Ares has already laughed one accusation away, on Olympus (Act 2). */
+const ARES_SPENT = flag('a2.ares_saved');
+const SONS_DOUBT: Condition = { k: 'flag', flag: TRUST_FLAG, op: '<=', v: 1 };
+const feels = (role: string, op: '<=' | '>=', v: number): Condition => ({ k: 'cast', role, field: 'opinion', op, v });
 
 /** A step on the Sons' trust ladder: 'bump' adds to the flag, kept in 0..TRUST_MAX. */
 interface Rung {
@@ -249,6 +258,15 @@ const houseOaths: EventDef[] = HOUSES.flatMap((h, i): EventDef[] => {
         `They bring you to ${h.hall} in a car with the house’s sigil on its doors. {lord.name} speaks for ${h.name} ` +
         'and receives you in front of the whole household. The scar on your cheek is the only thing about you anyone ' +
         'here respects. "You are ours now," says {lord.firstName}. "Swear it."',
+      variants: [
+        {
+          text:
+            `They bring you to ${h.hall}, and the whole household is drawn up to look at you, down to the cooks. ` +
+            '{lord.name} walks once around you, the way you would walk around a horse, and stops at the scar on ' +
+            'your cheek. "Good," says {lord.firstName}. "That is what we paid for. The rest of you we will find ' +
+            `out about. You belong to ${h.name} now. Say so."`,
+        },
+      ],
       choices: houseOathChoices(h, true),
     },
     {
@@ -315,6 +333,16 @@ const fleetOaths: EventDef[] = [
       `${FLEET_TEXT} {legate.name} of the Grimmus household, whose name makes admirals stand straighter, takes your ` +
       'oath on the flagship’s deck. "The Sovereign does not care who your father was," says {legate.firstName}. ' +
       '"Neither do I. Swear, and be useful."',
+    variants: [
+      {
+        text:
+          'From the shuttle the Sovereign’s fleet looks like a second set of stars, until the docks at Phobos ' +
+          'turn and you see the guns. The Peerless no great house would bid for end up here sooner or later. ' +
+          '{legate.name} of the Grimmus household is waiting on the flagship’s deck, holding your record from ' +
+          'the Institute, still sealed. "I have not opened it," says {legate.firstName}. "I would rather see for ' +
+          'myself. Swear, and show me."',
+      },
+    ],
     choices: fleetOathChoices(true),
   },
   {
@@ -356,7 +384,7 @@ const sonsOathChoices = (who: 'ares' | 'none'): ChoiceDef[] => {
 };
 
 const SONS_TEXT =
-  'You refused every house, and the Sons pulled you out through the kitchens. Now you are back in Yorkton, in a ' +
+  'You left Olympus with no house, and the Sons pulled you out through the kitchens. Now you are back in Yorkton, in a ' +
   'cellar under a dyer’s shop, a Gold among Reds who flinch when you move too fast.';
 
 const sonsOaths: EventDef[] = [
@@ -368,6 +396,33 @@ const sonsOaths: EventDef[] = [
     text:
       `${SONS_TEXT} {ares.name} sits on a crate with his boots up, grinning. "A Gold nobody owns," he says. "Do ` +
       'you know how rare that is? Swear to me, and I will spend you wisely."',
+    variants: [
+      {
+        text:
+          'The dye has got into the cellar walls, so the lamplight comes back blue. You are in Yorkton again, ' +
+          'under a dyer’s shop. Somebody has found you a chair, and nobody will stand within arm’s reach of it. ' +
+          'They are Reds, and you are the biggest Gold they have ever been shut in with. {ares.name} has his ' +
+          'boots up on a crate and is enjoying himself. "A Peerless with no lord," he says. "I have waited years ' +
+          'for one. Swear to me, and I will not waste you."',
+      },
+      {
+        when: [ARES_SPENT],
+        text:
+          '"You owe me a joke," says {ares.name}. He has his boots up on a crate in a cellar in Yorkton, under a ' +
+          'dyer’s shop, and the Reds along the wall are watching your hands. "I had a good one saved, and I ' +
+          'spent it on Olympus, getting you off that floor." He is grinning, but he lets you see that he has ' +
+          'counted the cost. "Never mind. A Gold nobody owns is worth it. Swear to me, and start paying it back."',
+      },
+      {
+        when: [DOWNCAST],
+        text:
+          'You thought that coming back would feel like coming home. The cellar under the dyer’s shop in Yorkton ' +
+          'is full of your own people, and when you reach for the water jug three of them flinch. {ares.name} ' +
+          'sees it from his crate, and sees your face. "That part does not get better," he says, and for once ' +
+          'the grin is a small one. "Some of the rest does. A Gold nobody owns can go anywhere. Swear to me, and ' +
+          'I will give you somewhere to go."',
+      },
+    ],
     choices: sonsOathChoices('ares'),
   },
   {
@@ -566,6 +621,25 @@ const RIOT_TEXT =
   'barricaded the lifts, and your patron wants it open by the end of the week. How is up to you. It will be written ' +
   'down either way.';
 
+/** `end` is who waits for the order; the plain card has nobody. */
+const riotVariants = (end: string): TextVariant[] => [
+  {
+    text:
+      'They give you thirty lancers, a map and five days. On the map the lowColor quarter of {here.name} is ' +
+      'shaded in, with the lifts crossed out: the people who live there have stopped work and piled carts and ' +
+      'bed frames across the doors. Your patron does not say how you are to clear it. The order says only that ' +
+      `the report will carry your name.${end}`,
+  },
+  {
+    when: [{ k: 'atWar', fac: 'patron' }],
+    text:
+      'Your patron is at war and has no patience to spare for a strike. The lowColor quarter of {here.name} has ' +
+      'downed tools and barricaded the lifts, and it has picked the worst week of the year to do it. So it is ' +
+      'yours, your first command: thirty lancers, the end of the week, and no advice. Somebody will write down ' +
+      `how you did it.${end}`,
+  },
+];
+
 const command2: EventDef[] = rungs((r) => [
   {
     ...COMMAND_BASE,
@@ -575,6 +649,24 @@ const command2: EventDef[] = rungs((r) => [
     text:
       `${RAID_TEXT} The cell gives you {lieutenant.name} and four others, and the order from Ares is short: bring ` +
       'them back, and the rifles too.',
+    variants: [
+      {
+        text:
+          'The armoury at {here.name} is a low building with two guards and a card game. You have walked past it ' +
+          'three times this week, and been saluted every time. Ares wants the rifles inside. The cell is lending ' +
+          'you {lieutenant.name} and four more, all of them good and none of them happy about your face, and the ' +
+          'order that comes with them is one line long: bring back the rifles, and bring back my people.',
+      },
+      {
+        when: [{ k: 'flag', flag: TRUST_FLAG, op: '<=', v: 2 }],
+        text:
+          'The Sons are not wholly sure of you, so your first command is a test, and everybody is polite enough ' +
+          'not to say it. The garrison at {here.name} has a full armoury and a lazy watch, and Ares wants the ' +
+          'rifles. You are to have {lieutenant.name} and four others. You are to bring them all back. ' +
+          '{lieutenant.firstName} looks you over slowly, from the good boots to the gold hair, and asks what the ' +
+          'plan is.',
+      },
+    ],
     choices: sonsRaidChoices(r, true),
   },
   {
@@ -590,6 +682,10 @@ const command2: EventDef[] = rungs((r) => [
     cast: { lieutenant: GRAY_SERGEANT },
     conditions: commandGate,
     text: `${RIOT_TEXT} Your sergeant, a scarred Gray called {lieutenant.name}, waits to hear what kind of Gold you are.`,
+    variants: riotVariants(
+      ' {lieutenant.name}, your sergeant, a scarred Gray, has seen other officers given jobs like this one, and ' +
+        'waits to see how you mean to do it.',
+    ),
     choices: goldRiotChoices(r, true),
   },
   {
@@ -597,6 +693,7 @@ const command2: EventDef[] = rungs((r) => [
     id: 'a3.spine.02_command_z',
     conditions: commandGate,
     text: RIOT_TEXT,
+    variants: riotVariants(''),
     choices: goldRiotChoices(r, false),
   },
 ]);
@@ -664,7 +761,7 @@ const courtChoices = (rival: boolean, friend: boolean): ChoiceDef[] => {
       effects: [courted, ...marks, opinion('friend', 10), exposure(-5), morale(5)],
       resultText:
         '{friend.firstName} vouches for you to every lord who asks, with a grin that dares them to doubt it. You ' +
-        'owe a debt now, to someone who does not know what you are.',
+        'owe a debt now, and {friend.firstName} will not forget it.',
     });
   }
   out.push({
@@ -683,6 +780,63 @@ const courtText = (rival: boolean, friend: boolean): string =>
   (rival ? ' {rival.name} is here too, and has been asking questions about you in quiet corners.' : '') +
   (friend ? ' {friend.name} catches your eye across the hall and raises a cup.' : '');
 
+/** The same feast in other words, and for a guest with no house behind them. */
+const FEAST_AGAIN =
+  'For three days nobody leaves the hall. The candles are changed and the plates are changed, and the Pinks who ' +
+  'change them keep their eyes on the floor. You have a chair at the high table because of the scar on your ' +
+  'cheek, and you have learned already that where a chair stands is an insult to somebody.';
+const FEAST_UNOWNED =
+  'No house sent you to this feast. You came in on a scar and a good coat, and the scar did the talking: a place ' +
+  'at the high table, a Pink for your cup who will not look at you, three days of toasts under a thousand ' +
+  'candles. Everyone else here belongs to somebody. Sooner or later they all ask who you belong to.';
+
+/** Who is there is said in every wording: `rival` and `friend` are the lines for them, when the card casts them. */
+const courtVariants = (rival: boolean, friend: boolean): TextVariant[] => {
+  const say = (feast: string, rivalLine: string, friendLine: string): string =>
+    feast + (rival ? rivalLine : '') + (friend ? friendLine : '');
+  const ASKS =
+    ' {rival.name} is four places down, asking people about you, and taking care to look bored by the answers.';
+  const CUP = ' Across the hall {friend.name} has seen you, and lifts a cup.';
+  const alone = !rival && !friend ? ' You look for a face you know, and the ones you knew are dead.' : '';
+  const out: TextVariant[] = [
+    { text: say(FEAST_AGAIN, ASKS, CUP) + alone },
+    { when: [isSons], text: say(FEAST_UNOWNED, ASKS, CUP) + alone },
+  ];
+  if (rival) {
+    out.push(
+      {
+        when: [feels('rival', '>=', 50)],
+        text: say(
+          FEAST_AGAIN,
+          ' {rival.name} embraces you like family on the first night, and then goes round the tables, asking everyone ' +
+            'else what they know about you.',
+          CUP,
+        ),
+      },
+      {
+        when: [feels('rival', '<=', -25)],
+        text: say(
+          FEAST,
+          ' {rival.name} is here too, still hates you, and does not trouble to be quiet about it: who are your people, ' +
+            'and has anybody ever met them?',
+          CUP,
+        ),
+      },
+    );
+  }
+  if (friend) {
+    out.push({
+      when: [{ k: 'remembers', role: 'friend', kinds: ['owed'] }],
+      text: say(
+        FEAST,
+        ' {rival.name} has been round the hall already, asking questions about you.',
+        ' {friend.name}, who does not forget a good turn, stands up to raise a cup to you, so that people will see it.',
+      ),
+    });
+  }
+  return out;
+};
+
 const courtCards: EventDef[] = [];
 const courtLetter = (): string => String.fromCharCode('a'.charCodeAt(0) + courtCards.length);
 for (const rival of RIVALS) {
@@ -693,6 +847,7 @@ for (const rival of RIVALS) {
       cast: { rival, friend },
       conditions: courtGate,
       text: courtText(true, true),
+      variants: courtVariants(true, true),
       choices: courtChoices(true, true),
     });
   }
@@ -704,6 +859,7 @@ for (const rival of RIVALS) {
     cast: { rival },
     conditions: courtGate,
     text: courtText(true, false),
+    variants: courtVariants(true, false),
     choices: courtChoices(true, false),
   });
 }
@@ -714,6 +870,7 @@ for (const friend of FRIENDS) {
     cast: { friend },
     conditions: courtGate,
     text: courtText(false, true),
+    variants: courtVariants(false, true),
     choices: courtChoices(false, true),
   });
 }
@@ -722,6 +879,7 @@ courtCards.push({
   id: 'a3.spine.03_court_z',
   conditions: courtGate,
   text: `${courtText(false, false)} Nobody you know is left alive to share it with.`,
+  variants: courtVariants(false, false),
   choices: courtChoices(false, false),
 });
 
@@ -744,6 +902,24 @@ const sonsWar = (r: Rung): EventDef => ({
     'Word comes down from Ares: a use for a Gold nobody owns. Augustus and Bellona hate each other already. The ' +
     'Sons want them bleeding each other white, and too busy to look down. An insult at the right table, a convoy ' +
     'burned under the wrong colours. The choice is yours.',
+  variants: [
+    {
+      text:
+        'The order comes down from Ares inside a dyer’s account book, between the indigo and the lye. House ' +
+        'Augustus and House Bellona have hated each other for as long as anyone in the cell can remember, and ' +
+        'the Sons would like them to stop talking about it and begin. Two ways are pencilled in the margin: the ' +
+        'wrong words at the right table, or a convoy burned under somebody else’s flag. You are the only one ' +
+        'here who could pass for either house.',
+    },
+    {
+      when: [SONS_DOUBT],
+      text:
+        'Orders reach you slowly now. The cell talks in the other room, and stops, and then somebody comes in to ' +
+        'tell you. This one is from Ares: Augustus and Bellona hate each other, and the Sons want them at war ' +
+        'and bleeding, too busy to look down. It could be done with an insult, or with a burned convoy and the ' +
+        'wrong colours left in the ash. It needs a Gold. They would use another one if they had one.',
+    },
+  ],
   choices: [
     {
       label: 'Forge the insult that starts their war',
@@ -1011,6 +1187,7 @@ interface Price {
   fac: FacId;
   /** The card's text after the opening line. */
   text: string;
+  variants: TextVariant[];
   /** The order, in the obey label: 'Give the order, and watch the ropes'. */
   obey: string;
   obeyText: string;
@@ -1087,6 +1264,23 @@ const housePrice = (h: House): Price => ({
     `${h.name}’s helium comes up through Lykos, and Lykos has stopped digging. The order comes sealed: ` +
     'the strike leaders are to hang in the township common, where the whole shift can see, and the officer who ' +
     'signs it is to be you. Somebody wants to know what their new Peerless is made of.',
+  variants: [
+    {
+      text:
+        'The order is one page, already written out, and all it lacks is a name. Lykos has put down its drills, ' +
+        `${h.name} is losing helium by the hour, and the strike leaders are to hang in the township common with ` +
+        'the whole shift made to watch. There were older officers to ask. They have asked you, and someone has ' +
+        'come along with it to see your hand while you sign.',
+    },
+    {
+      when: [HANGED],
+      text:
+        'You know the common at Lykos. You have seen it from the scaffold, with the rope already on. Now Lykos ' +
+        `has stopped digging, ${h.name} wants its helium, and there are strike leaders to be hanged on the same ` +
+        'spot. The order comes sealed. The officer who signs it is to be you, because somebody would like to ' +
+        'know what their new Peerless is made of.',
+    },
+  ],
   obey: 'Sign the order, and watch the ropes',
   obeyText:
     'You watch, because a Gold who looks away is a Gold who is noticed. You know two of the faces. You will know ' +
@@ -1113,6 +1307,16 @@ const fleetPrice: Price = {
     'A Red boy from the lower decks has been caught with a Sons’ sigil scratched inside his locker. He is from a ' +
     'Martian mine, like you, and he is fifteen. The legate wants him put out of the airlock in front of the crew, ' +
     'and wants you to give the word.',
+  variants: [
+    {
+      text:
+        'They found it when they turned out the lockers on the lower decks: a Sons’ sigil, scratched small on ' +
+        'the inside of the door, where only the boy who slept beside it would see. He is Red, he is fifteen, and ' +
+        'he is out of a mine on Mars, like you. He looks at every officer in the passage in turn, and he looks ' +
+        'at you no longer than the rest. The legate wants the airlock, with the crew drawn up to watch, and ' +
+        'wants the word to be yours.',
+    },
+  ],
   obey: 'Give the word, and watch the airlock',
   obeyText:
     'The crew watches you, and you watch the boy, because that is what an officer does. It is quick. It is ' +
@@ -1145,6 +1349,7 @@ const goldPrices = (r: Rung): EventDef[] => [
         { k: 'faction', fac: h.fac, field: 'alive', op: '==', v: true },
       ],
       text: p.text,
+      variants: p.variants,
       choices: goldPriceChoices(r, p),
     };
   }),
@@ -1157,6 +1362,7 @@ const goldPrices = (r: Rung): EventDef[] => [
       { k: 'faction', fac: 'fac_sovereign', field: 'alive', op: '==', v: true },
     ],
     text: fleetPrice.text,
+    variants: fleetPrice.variants,
     choices: goldPriceChoices(r, fleetPrice),
   },
 ];
@@ -1171,6 +1377,23 @@ const sonsPrice = (r: Rung): EventDef => ({
     'The Sons have a bomb under the floor of a Gold feast in {here.name}, and the order from Ares is the hardest ' +
     'yet: do nothing. The Pinks and Browns who serve the feast will be in the hall when it goes. If they are sent ' +
     'home, the Golds will smell it. The cause needs the Golds dead more than it needs the servants alive.',
+  variants: [
+    {
+      text:
+        'There is a bomb under the floor of a Gold feast in {here.name}, and for once Ares asks nothing of you. ' +
+        'That is the order: nothing. The Pinks who carry the plates are not to be warned, or the Browns who ' +
+        'carry the coals, because a feast that loses its servants is a feast the Golds walk out of. The cause ' +
+        'can spare them, it says. You read it twice, looking for the line where somebody is sorry.',
+    },
+    {
+      when: [SONS_DOUBT],
+      text:
+        'The cell tells you late, and watches your face while it tells you. There is a bomb under the floor of a ' +
+        'Gold feast in {here.name}. The Pinks and Browns who serve will be in the hall when it goes, since ' +
+        'sending them home would warn the Golds, and Ares has decided the cause can bear it. Your part is to do ' +
+        'nothing. You have been told, you suspect, so that they can see whether you will.',
+    },
+  ],
   choices: [
     {
       label: 'Let it happen',
@@ -1277,7 +1500,7 @@ const WATCHERS: readonly { key: string; role: CastRole; who: string }[] = [
   {
     key: 'gold',
     role: { color: ['gold'], tags: ['filler'], notTags: ['born'] },
-    who: '{watcher.name}, a Gold of the court with a grudge',
+    who: '{watcher.name}, a Gold of the court with a grudge,',
   },
 ];
 
@@ -1369,6 +1592,33 @@ const discoveryChoices = (keeper: boolean): ChoiceDef[] => {
   return out;
 };
 
+const discoveryVariants = (watcher: (typeof WATCHERS)[number], keeper: boolean): TextVariant[] => {
+  const seen = keeper ? ' {keeper.name} has seen it too, from the window, and is looking at you.' : '';
+  const out: TextVariant[] = [
+    {
+      text:
+        `{watcher.name} waits for a quiet corner of the room, and shows you ${PROOF3}. "You will want to know ` +
+        `who else has seen this," says {watcher.firstName}, squaring the edges. "Nobody. So far."${seen}`,
+    },
+    {
+      when: [feels('watcher', '>=', 15)],
+      text:
+        `You had almost begun to like {watcher.name}. Now {watcher.firstName} is holding ${PROOF3}. The hand ` +
+        'that holds it stays low, where the rest of the room cannot see. "I have not shown it to anyone. I ' +
+        `wanted to watch your face first."${seen}`,
+    },
+  ];
+  if (watcher.key === 'rival') {
+    out.push({
+      when: [feels('watcher', '<=', -25)],
+      text:
+        `{watcher.name} has wanted something like this for a long time, and now has ${PROOF3}. "I could have ` +
+        `sent it on this morning," says {watcher.firstName}. "But then I would have missed this part."${seen}`,
+    });
+  }
+  return out;
+};
+
 const discoveryCards: EventDef[] = [];
 for (const [w, watcher] of WATCHERS.entries()) {
   for (const [k, keeper] of [...KEEPERS, null].entries()) {
@@ -1381,6 +1631,7 @@ for (const [w, watcher] of WATCHERS.entries()) {
       text:
         `${watcher.who} has ${PROOF3}. "I have not shown it to anyone," says {watcher.firstName}. "Yet."` +
         (keeper ? ' Across the room, {keeper.name} has seen the file too.' : ''),
+      variants: discoveryVariants(watcher, keeper !== null),
       choices: discoveryChoices(keeper !== null),
     });
   }
@@ -1446,6 +1697,49 @@ const CONFRONT_BASE = {
     'they are listening for an accent.',
 } as const;
 
+/** `end` names the keeper at the side of the hall, or nobody. */
+const confrontVariants = (end: string): TextVariant[] => [
+  {
+    text:
+      'The doors are shut before you have crossed the floor. On a long table somebody has set out your life in ' +
+      'order: a file, a list of odd words, the names of people you were kind to, a drawing of the scar under ' +
+      'your hair. The Golds along the walls keep their hands off their blades. They would like you to talk, and ' +
+      `they do not much mind what about. They are listening to the vowels.${end}`,
+  },
+  {
+    when: [isSons],
+    text:
+      'You have no house to send for, and they know it. The Golds of {here.name} have you in a hall with the ' +
+      'doors shut, and one of them is reading aloud: the file, the slang, the mercies, the scar under your hair. ' +
+      '"And no patron," he finishes. "We asked everywhere. Nobody could tell us whose you were." No blade has ' +
+      `been drawn yet. They want to hear you explain, and they want to hear your accent while you do it.${end}`,
+  },
+  {
+    when: [isSons],
+    text:
+      '"Who speaks for this one?" somebody asks, and the hall in {here.name} stays quiet, because no house does. ' +
+      'The doors are shut. You have heard the charge now from end to end, the slang and the mercies and the file ' +
+      'and the scar under your hair, and it is a good one. Nobody has reached for a blade. They are waiting for ' +
+      `you to explain yourself, with their heads a little to one side, like people trying to place a tune.${end}`,
+  },
+  {
+    when: [notFlag('a3.beat1')],
+    text:
+      'You have the scar and you have not yet sworn to anyone, and that is as far as you get. They shut the ' +
+      'doors on you before you can leave the Institute behind. Everything has been saved up and laid out in one ' +
+      'place, the slang, the mercies, the scar under your hair, and a file to keep it all in. Nobody draws a ' +
+      `blade. They ask you to explain, and they are listening for an accent.${end}`,
+  },
+  {
+    when: [ARES_SPENT],
+    text:
+      'You have stood on a floor like this before, on Olympus, and that time somebody laughed. Nobody is going ' +
+      'to laugh today. The doors are shut, and this court has the file as well as the slang, and the mercies, ' +
+      'and the scar under your hair. They ask you to explain, quite civilly, with their blades still at their ' +
+      `belts. Then they stop talking, all of them at once, so as not to miss a word of how you say it.${end}`,
+  },
+];
+
 const confrontRolls: ChoiceDef[] = [
   {
     label: 'Stand on your rank, and dare them',
@@ -1495,6 +1789,7 @@ const confrontCards: EventDef[] = [
     cast: { keeper: keeperRole(k.tag) },
     conditions: [keeperKnows, notFlag('a3.keeper_saved')],
     text: `${CONFRONT_BASE.text} At the side of the hall, {keeper.name} catches your eye.`,
+    variants: confrontVariants(' {keeper.name} is standing at the side of the hall, and catches your eye.'),
     choices: [
       ...confrontRolls,
       {
@@ -1513,7 +1808,7 @@ const confrontCards: EventDef[] = [
       },
     ],
   })),
-  { ...CONFRONT_BASE, id: 'a3.spine.confront_z', choices: confrontRolls },
+  { ...CONFRONT_BASE, id: 'a3.spine.confront_z', variants: confrontVariants(''), choices: confrontRolls },
 ];
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -1646,7 +1941,7 @@ const WAYS: readonly Way[] = [
       'them, and you are hanged from the wall above, in the face they gave you.',
   },
   {
-    label: 'Broadcast the truth from your patron’s own towers',
+    label: 'Broadcast the truth from the Golds’ own towers',
     stat: 'bearing',
     needsSons: false,
     extra: [lykos('resentment', -10), { k: 'loc', loc: 'loc_yorkton', field: 'unrest', d: 15 }],
@@ -1756,6 +2051,37 @@ const WORLD_NOW = {
   quiet: 'Below, the mines are quiet. For now.',
 };
 
+/** `now` is the card's own three lines: who follows, what the Sons say, and what the mines are doing. */
+const strikeVariants = (now: string): TextVariant[] => [
+  {
+    text:
+      `You have a rank now, and people who wait to hear what you will do with it. ${now} There will not be a ` +
+      'better night than this one, and there may not be another. You look at the face in the dark glass, the one ' +
+      'they gave you. What was it all for?',
+  },
+  {
+    when: [isSons],
+    text:
+      'The Sons put you among the Golds with a stolen face and nobody’s name behind it, and you have made ' +
+      `something of that. ${now} No lord has ever owned you. No one is going to order you to do this, either. ` +
+      'What was it all for?',
+  },
+  {
+    when: [flag('a3.keeper_saved')],
+    text:
+      'Once already you have stood accused behind shut doors, and walked out on somebody else’s word. That word ' +
+      'has been spent. What you have left is a rank, a command, and a face that people are starting to look at ' +
+      `twice. ${now} You could wait. You have a fair idea of how waiting ends. What was it all for?`,
+  },
+  {
+    when: [HANGED],
+    text:
+      'They hanged you at Lykos, and everything since has been extra: the face, the rank, the command, every ' +
+      `morning you woke up in it. You have tried to spend it well. ${now} You catch yourself with a hand at your ` +
+      'throat, where there is no mark. What was it all for?',
+  },
+];
+
 const strikeCards: EventDef[] = [];
 for (const c of STRIKE.command) {
   for (const t of STRIKE.trust) {
@@ -1770,6 +2096,7 @@ for (const c of STRIKE.command) {
         text:
           'Everything you have built is in your hands: a rank, a command, a patron’s trust, a face. ' +
           `${MUSTER[c.key]} ${CALL[t.key]} ${ripe ? WORLD_NOW.ripe : WORLD_NOW.quiet} What was it all for?`,
+        variants: strikeVariants(`${MUSTER[c.key]} ${CALL[t.key]} ${ripe ? WORLD_NOW.ripe : WORLD_NOW.quiet}`),
         choices: [...ways, t.key === 'alone' ? knifeChoice(c.key) : keepPower],
       });
     }

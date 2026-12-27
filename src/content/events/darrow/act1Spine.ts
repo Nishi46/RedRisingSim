@@ -1,4 +1,4 @@
-import type { CastRole, ChoiceDef, Condition, Effect, EventDef } from '../../../sim/events/dsl';
+import type { CastRole, ChoiceDef, Condition, Effect, EventDef, TextVariant } from '../../../sim/events/dsl';
 import {
   BEAT_FROM,
   BELOVED,
@@ -66,6 +66,12 @@ const world = (text: string): Effect => ({ k: 'chronicle', scope: 'world', text 
 const personal = (text: string): Effect => ({ k: 'chronicle', text });
 const witnessed = (role: string, note: string): Effect => ({ k: 'remember', role, kind: 'witnessed', note });
 
+/**
+ * withCellFallback, but the stranger's copy drops the variants: they are written for the canon contact (and his "he").
+ */
+const withStranger = (def: EventDef, role: string, strangerText: string): EventDef[] =>
+  withCellFallback(def, role, strangerText).map((d) => (d.id === def.id ? d : { ...d, variants: [] }));
+
 const UNCLE: CastRole = { color: ['red'], tags: ['uncle', 'player-family'] };
 const DIO: CastRole = { color: ['red'], tags: ['eo-family'] };
 
@@ -111,6 +117,31 @@ const laurel: EventDef[] = [
     text:
       LAUREL_TEXT +
       'Gamma does not even look surprised. {uncle.firstName}, your father’s brother, laughs into his cup until he coughs.',
+    variants: [
+      {
+        text:
+          'There is still grit in your teeth when the magistrate climbs up with the tally. You spent ten hours in ' +
+          'the gas seam under the ninth gallery, where no other Helldiver will take a clipDrill, and by your count ' +
+          'it is enough to win. The Laurel goes to Gamma. The prize boxes are already stacked on their side of the ' +
+          'common hall. {uncle.firstName}, your father’s brother, raises his cup to the boxes and drinks it dry.',
+      },
+      {
+        text:
+          'Nobody else in Lykos will drill the seam below the ninth gallery. There is good ore in it, and gas ' +
+          'behind the ore. You gave it ten hours, and all that time you were spending the prize in your head: ' +
+          'sugar, a second blanket, a lamp that works. Now the magistrate reads the tally in the common hall, and ' +
+          'the Laurel is Gamma’s. {uncle.firstName}, your father’s brother, has been watching your face. "Everyone ' +
+          'does it once, boy," he says into his cup.',
+      },
+      {
+        text:
+          'The magistrate reads the tally from the bottom up, and he likes to take his time. When he gets to ' +
+          'second place he says Lambda, and your whole clan goes quiet around you. You dug that haul out of the ' +
+          'gas below the ninth gallery, ten hours on the clipDrill in a seam no other Helldiver will touch. First ' +
+          'is Gamma. "Well," says {uncle.firstName}, your father’s brother, reaching for the bottle, "you made him ' +
+          'say our name."',
+      },
+    ],
     choices: [
       pushTheDrill,
       {
@@ -164,6 +195,9 @@ const gardenGate: Condition[] = [flag('d1.beat1'), notFlag('d1.beat2'), fromTurn
 const gardenDone: Effect[] = [set('d1.beat2'), set('a1.beat2')];
 const learnDance: Effect[] = [set('d1.knows_dance')];
 
+/** By beat 2 only a bad injury brings him this low: the gas pocket costs 15 of his 85. */
+const HURT_BY_THE_DRILL = 70;
+
 const GARDEN_TEXT =
   'Eo wakes you after the last bell with a finger on your lips. She has found a loose grate, and behind it a vent ' +
   'shaft that goes up past every level you know. "There’s soil at the top," she whispers. "Things grow in it that ' +
@@ -212,6 +246,42 @@ const garden: EventDef[] = [
     conditions: gardenGate,
     title: 'The loose grate',
     text: GARDEN_TEXT,
+    variants: [
+      {
+        text:
+          '"Carry your boots," Eo whispers. The last bell went an hour ago, and she is kneeling by an open grate ' +
+          'with her lamp turned low. The shaft behind it climbs past every level you have ever worked. She has ' +
+          'been to the top of it alone, and come back for you. "It’s a garden," she says. "Nobody eats any of it. ' +
+          'They keep it just to have it." In half a year of marriage she has never asked you for anything with ' +
+          'that look on her face.',
+      },
+      {
+        text:
+          'You wake because Eo’s side of the bed is cold. She is sitting by the wall with a floor grate in her ' +
+          'lap, and there is a hole where the grate should be. It is a vent shaft, she says. It goes up and up, ' +
+          'and at the end of it things are growing that the Golds keep for themselves. She holds out her palm to ' +
+          'the lamp. There is dark earth in the lines of it. "Half a year you’ve been my husband," she says, "and ' +
+          'I’ve never had anything to show you. Come and see."',
+      },
+      {
+        when: [flag('d1.knows_laurel')],
+        text:
+          'You have not slept well since {uncle.firstName} told you how the Laurel works. Tonight Eo is awake too. ' +
+          'She has found a loose grate, and behind it a vent shaft that climbs past every level you know. "There’s ' +
+          'a garden up there," she whispers. "Nobody eats what’s in it. They keep it from us, the same as they ' +
+          'keep everything." You have been married half a year, and you have not told her what you know about the ' +
+          'prize. She looks at you as if you had.',
+      },
+      {
+        when: [{ k: 'player', field: 'health', op: '<=', v: HURT_BY_THE_DRILL }],
+        text:
+          'You sleep on your good side now, so Eo has to climb over you to put a finger on your lips. She has ' +
+          'found a loose grate, she says, and a shaft behind it that goes up past every level you know. There is ' +
+          'soil at the top, with things growing in it that nobody eats. She looks to see whether your dressing has ' +
+          'held, and her hand stays there. "This is what you give them," she whispers. "Come and see what they ' +
+          'keep." You have been married half a year.',
+      },
+    ],
     choices: [
       goWithHer,
       refuseGarden,
@@ -301,7 +371,7 @@ const shareWhatHeKnows = (what: string, needs: string, resultText: string): Choi
 });
 
 const whispers: EventDef[] = [
-  ...withCellFallback(
+  ...withStranger(
     {
       ...SPINE,
       id: 'd1.spine.03_whispers',
@@ -312,6 +382,45 @@ const whispers: EventDef[] = [
         '{contact.firstName} is drinking alone, or pretending to. He pushes the bench out with his foot. "Your father used ' +
         'to ask me what a chain is afraid of," he says. He is watching your hands and not your face. "I never had the ' +
         'answer for him. Do you?"',
+      variants: [
+        {
+          text:
+            'The still is nearly empty, and {contact.firstName} has not gone home, so neither have you. He turns his ' +
+            'cup a quarter round on the table, and then another quarter. "Riddle for you," he says. "It’s one of ' +
+            'your father’s. What is a chain afraid of?" He asks it lightly enough. He has stopped blinking.',
+        },
+        {
+          text:
+            '{contact.firstName} sits down across from you, fills one cup to the brim and doesn’t drink from it. ' +
+            'That is how you know to pay attention. "Your father had a question he used to try on people," he says. ' +
+            '"What is a chain afraid of? You could tell a lot about a man from what he said." He slides the cup to ' +
+            'the middle of the table and waits.',
+        },
+        {
+          when: [flag('d1.knows_dance')],
+          text:
+            '{contact.firstName} has looked at you differently since he taught you the dance. Tonight he pushes out ' +
+            'the bench with his foot and fills a cup for you. "You’ve got Dale’s heels," he says. "I’ve been ' +
+            'wondering what else you’ve got. He used to ask me what a chain is afraid of. I never could tell him. ' +
+            'Could you?" He leaves his hand on the cup.',
+        },
+        {
+          when: [flag('d1.knows_laurel')],
+          text:
+            '{contact.firstName} waits until the men at the next table are singing. "You’ve kept quiet about what I ' +
+            'told you," he says. "The Laurel. I listened for it, and I never heard it come back." He tops up a cup ' +
+            'that is already full. "So here’s another. Your father used to ask what a chain is afraid of. What would ' +
+            'you have told him?"',
+        },
+        {
+          when: [{ k: 'remembers', role: 'contact', kinds: ['saved'] }],
+          text:
+            '{contact.firstName} pours for you and then for himself, and puts the bottle away under the bench. "I ' +
+            'owe you," he says, "and I’ve nothing in the house worth giving." He looks at the door, and then at your ' +
+            'hands. "I’ve a question of your father’s, though. What is a chain afraid of? Take your time. It’s worth ' +
+            'more than it sounds."',
+        },
+      ],
       choices: [
         { label: 'Give him the answer Ares would', effects: [set('d1.beat3'), answerCode] },
         shareWhatHeKnows(
@@ -324,7 +433,7 @@ const whispers: EventDef[] = [
         {
           label: 'Say you don’t know any riddles',
           effects: [set('d1.whispers_ignored')],
-          resultText: '"No," says {contact.firstName}. "Nor did he, the first time I asked."',
+          resultText: '"No," says {contact.firstName}. "Nor did I, the first time he asked me."',
         },
       ],
     },
@@ -333,7 +442,7 @@ const whispers: EventDef[] = [
       'bench. "Dale’s boy," comes the voice, low. "Your father used to ask what a chain is afraid of. Did he ever tell ' +
       'you the answer?"',
   ),
-  ...withCellFallback(
+  ...withStranger(
     {
       ...SPINE,
       id: 'd1.spine.03_whispers_again',
@@ -341,9 +450,25 @@ const whispers: EventDef[] = [
       conditions: [flag('d1.whispers_ignored'), notFlag('d1.beat3'), fromTurn(BEAT_FROM.whispersAgain)],
       title: 'No more riddles',
       text:
-        '{contact.firstName} falls in beside you on the long walk back from the face, stone sober. "I’ll say it plain, ' +
+        '{contact.firstName} sits down across from you at the still, stone sober. "I’ll say it plain, ' +
         'once. There are people who mean to end this. I’m one. I buried my brother and I’d rather not bury his son, so ' +
         'tell me no if it’s no."',
+      variants: [
+        {
+          text:
+            '{contact.firstName} finds you at the still and puts his palm flat over his own cup. He hasn’t touched ' +
+            'it. "No riddle this time," he says. "There are people who mean to finish all this, and I’m with them. ' +
+            'I’ve already put your father in the ground. I’d as soon stop there. So if it’s no, say no."',
+        },
+        {
+          when: [{ k: 'happened', type: 'crackdown', at: 'here' }],
+          text:
+            '{contact.firstName} lets the patrol go past the still before he sits down with you. There are more ' +
+            'patrols since the crackdown. "That’s them frightened," he says, "and I know people who mean to give ' +
+            'them cause. I’m one of them. I buried my brother, and I don’t want to bury you. Tell me no if it’s no, ' +
+            'and I’ll finish my drink and go home."',
+        },
+      ],
       choices: [
         { label: 'Tell him it isn’t no', effects: [set('d1.beat3'), answerCode] },
         report,
@@ -355,7 +480,7 @@ const whispers: EventDef[] = [
       ],
     },
     'contact',
-    '{contact.name} falls in beside you on the long walk back from the face. "I’ll say it plain, once. There are people ' +
+    '{contact.name} sits down across from you at the still. "I’ll say it plain, once. There are people ' +
       'who mean to end this. Your father should have lived to meet them. Tell me no if it’s no."',
   ),
 ];
@@ -370,7 +495,7 @@ const CELL_RESULTS: Readonly<Record<string, string>> = {
     '"A clan that can count," you say, and tell it back: who is fed, and why, and who is meant to hate them. ' +
     '{contact.firstName} puts the cup down, and tells you where to leave word if you ever need more than talk.',
   'Say you don’t know any riddles': '"No," says {contact.firstName}. "Think about it, though."',
-  'Tell him no': '{contact.firstName} nods and drops back into the dark. Nobody asks again.',
+  'Tell him no': '{contact.firstName} nods and leaves you the table. Nobody asks again.',
 };
 const forStranger = (c: ChoiceDef): ChoiceDef => {
   const resultText = CELL_RESULTS[c.label] ?? c.resultText;
@@ -417,6 +542,7 @@ interface SongSetting {
   key: string;
   title: string;
   text: string;
+  variants: TextVariant[];
   conditions: Condition[];
   sings: string;
   stopped: string;
@@ -437,6 +563,16 @@ const SONG_SETTINGS: readonly SongSetting[] = [
       'For walking where Reds may not walk, the magistrate gives her the lash, in the common hall, with every clan called ' +
       'to watch. She stands at the post very straight. You know that look. She isn’t bracing for the whip. She is ' +
       'getting her breath, and what she means to do with it is a hanging crime.',
+    variants: [
+      {
+        text:
+          'It turns out that the lamp saw one of you. The Grays come to your door at shift change and ask for Eo ' +
+          'by name, and there is grass seed in the hem of her dress when they turn it up to look. She walked where ' +
+          'Reds may not walk. That is the lash, and the clans are called to the common hall to hear it counted. At ' +
+          'the post she rolls her shoulders and fills her lungs, slowly, all the way down. You have heard what she ' +
+          'does with a breath like that. They hang people for it.',
+      },
+    ],
     sings:
       'You hold her eye and nod. It is the hardest thing you have ever done. Eo sings. The whip falls twice and then the ' +
       'man holding it forgets to.' +
@@ -457,6 +593,33 @@ const SONG_SETTINGS: readonly SongSetting[] = [
       'common to watch an old driller hang for it. Beside you Eo is humming under her breath, and it takes you a ' +
       'moment to know the tune. "Somebody should sing him out," she says. "Somebody should have sung for your father." ' +
       'She has already let go of your hand.',
+    variants: [
+      {
+        text:
+          'It has been a bad season in Lykos, so somebody has to hang, and the magistrate has picked a driller too ' +
+          'old to be missed at the face. The man looks more puzzled than afraid. "He has nobody," Eo says beside ' +
+          'you. "Listen. Nobody is even crying for him." She used to hold your hand at these. Now she is folding ' +
+          'up her headscarf, very small, the way she does before she starts on something hard, and under her ' +
+          'breath she is trying a note.',
+      },
+      {
+        when: [flag('d1.refused_eo'), notFlag('d1.garden')],
+        text:
+          'Eo has not said a word about the grate since the night you told her no. Now the clans stand in the ' +
+          'common to watch an old driller hang, because it has been a bad season and the magistrate wants it to ' +
+          'end with a rope. "You said a garden wasn’t worth my life," she says, with her eyes on the old man. "I ' +
+          'asked you what was." She has begun to hum. It takes you a moment to know the tune, and by then she has ' +
+          'let go of your hand.',
+      },
+      {
+        when: [flag('d1.garden')],
+        text:
+          'Since the garden you have caught Eo humming over the washing, and each time she has smiled and stopped. ' +
+          'She doesn’t stop now. The clans have been called to the common to see an old driller hanged for Lykos’s ' +
+          'bad season, and she is humming it just loudly enough for you. "I gave you all the verses," she says. ' +
+          '"It’s a waste, keeping them for the two of us." She has already let go of your hand.',
+      },
+    ],
     sings:
       'You let her go. She walks out to the foot of the gallows, small and straight, and sings the old man out of the ' +
       'world. They hang him in the second verse. They have the rope on her before the last.' +
@@ -477,6 +640,24 @@ const SONG_SETTINGS: readonly SongSetting[] = [
       'They are hanging a boy of Gamma for a stolen tin of burn cream. It is such a small thing that half the hall came ' +
       'expecting a flogging. Eo has come with her hair combed and her good dress on. You understand slowly, and then all ' +
       'at once. She has been waiting for a hanging small enough to make everyone ashamed.',
+    variants: [
+      {
+        text:
+          'It is one tin of burn cream. The magistrate holds it up, so that the back of the hall can see what a ' +
+          'boy of Gamma is going to hang for. Somebody laughs, and then nobody does. Eo put on her good dress this ' +
+          'morning and combed out her hair, and you had meant to ask her why. You look round at all those people ' +
+          'studying their boots, and you don’t need to ask. She has been waiting for a hanging as small as this.',
+      },
+      {
+        when: [flag('d1.knows_dance')],
+        text:
+          '"You have your father’s dance now," Eo said this morning, doing up her good dress. "All I’ve got is a ' +
+          'song." You thought she was teasing. Now you are in the common hall with her, and they have brought out ' +
+          'a boy of Gamma to hang him for a stolen tin of burn cream. It is such a small thing that people can’t ' +
+          'look at each other. Eo has combed her hair. She is looking at every one of them in turn, and she has ' +
+          'gone very calm.',
+      },
+    ],
     sings:
       'She asks you with her eyes, and you let her ask, and you do not say no. Eo sings for a thief she never met. The ' +
       'Grays are so surprised that she gets nearly to the end.' +
@@ -496,6 +677,7 @@ const eosSong: EventDef[] = SONG_SETTINGS.map((s) => ({
   conditions: [...songGate, ...s.conditions],
   title: s.title,
   text: s.text,
+  variants: s.variants,
   choices: [
     { label: 'Let her sing', effects: [songDone, ...eoHangs], resultText: s.sings },
     {
@@ -552,6 +734,31 @@ const burial: EventDef = {
     'The law says she stays up until she falls. The hall empties. The Grays leave two men and a lamp, because two has ' +
     'always been enough. She weighs nothing. She is turning a little in the draught from the vents, and there is still ' +
     'earth to be had, if a man knew where to dig.',
+  variants: [
+    {
+      text:
+        'People go past with their eyes down, and some of them touch your sleeve. Then there is only a lamp, and ' +
+        'two Grays, and Eo. The law leaves her where she is until she falls, so that everyone who goes on shift ' +
+        'must walk by her. One of her shoes has come off. Somewhere in all this rock there must be earth enough ' +
+        'to cover one small person.',
+    },
+    {
+      when: [flag('d1.garden')],
+      text:
+        'The magistrate says that she stays up until she falls, and then he goes to his supper. Two Grays stay ' +
+        'behind with a lamp. You look at the hem of her dress, because that is a part of her you can look at. ' +
+        'There is a shaft that goes up to a garden, where she sang to you once in the grass. There is earth at ' +
+        'the top of it. She weighs so little, and you know the way.',
+    },
+    {
+      when: [flag('d1.refused_eo'), notFlag('d1.garden')],
+      text:
+        'By law she hangs there until she falls. The clans go home without talking. Two Grays settle down on a ' +
+        'crate with a lamp between them. She asked you once to come and see a place with soil in it, and you ' +
+        'told her that no garden was worth her life. You know where the grate is. You could carry her that far. ' +
+        'She has never weighed anything.',
+    },
+  ],
   choices: [
     {
       label: 'Cut her down and bury her',
@@ -588,13 +795,21 @@ const burial: EventDef = {
 };
 
 /** Dio's secret: told at Lykos, or sent to Yorkton if he was hanged (beat 5's waiting cards). */
-const child = (id: string, dio: CastRole, conditions: Condition[], text: string, choices: ChoiceDef[]): EventDef => ({
+const child = (
+  id: string,
+  dio: CastRole,
+  conditions: Condition[],
+  text: string,
+  choices: ChoiceDef[],
+  variants: TextVariant[] = [],
+): EventDef => ({
   ...SPINE,
   id,
   cast: { dio },
   conditions: [flag('d1.eo_dead'), notFlag('d1.knows_child'), ...conditions],
   title: 'What Dio knew',
   text,
+  variants,
   choices,
 });
 const knowsChild: Effect[] = [
@@ -620,6 +835,23 @@ const dioAtLykos = child(
       label: 'Say nothing at all',
       effects: [...knowsChild, witnessed('dio', 'you had no words when they told you about the child')],
       resultText: 'She waits a while, then goes. You sit and count the months. You can’t stop counting them.',
+    },
+  ],
+  [
+    {
+      text:
+        '{dio.firstName} has brought you a loaf, and she won’t put it down. She is fourteen, and she has her ' +
+        'sister’s chin. "There’s a thing I’m not supposed to say," she tells the loaf. "She was saving it for a ' +
+        'good day. She wanted to be the one." Then she looks up and says it fast, to have it over. Eo was going ' +
+        'to have a child.',
+    },
+    {
+      when: [flag('d1.hanged')],
+      text:
+        'Out in the tunnels {dio.firstName} calls you by the dead man’s name you came home under. In here, with ' +
+        'the door shut, she uses your own. She is fourteen, and she has carried this since before the gallows. ' +
+        '"Eo made me promise," she says. "She was going to tell you on a better day. I don’t think there’s going ' +
+        'to be one." Eo was carrying a child.',
     },
   ],
 );
@@ -769,12 +1001,31 @@ const WAKE =
   ' Then nothing. Then, absurdly, a ceiling: pipes, a yellow lamp, the smell of oil. Your throat is a hot wire. Someone says, ' +
   '"He’s back," and someone else says, "Tell Ares."';
 
-const ROPES: readonly { key: string; text: string; name: string; named: string }[] = [
+const ROPES: readonly { key: string; text: string; variants?: TextVariant[]; name: string; named: string }[] = [
   {
     key: 'burial',
     text:
       'They hang you where they hanged her. It seems almost kind. The magistrate reads your name, and your father’s, for ' +
       'the lesson in it.',
+    variants: [
+      {
+        text:
+          'They have not even changed the rope. There is one long red hair caught in it. The magistrate reads your ' +
+          'name, and your father’s in front of it, so that everyone can see how it runs in a family.',
+      },
+      {
+        when: [flag('d1.knows_dance')],
+        text:
+          'Your father was hanged for a dance, and Eo for a song. The magistrate reads out his name with yours. ' +
+          'You find that your heel is tapping at the boards, and the Gray with the rope is looking at it.',
+      },
+      {
+        when: [{ k: 'player', field: 'health', op: '<', v: 60 }],
+        text:
+          'They hang you where they hanged her. You are not well enough to stand for it, so two Grays have to hold ' +
+          'you upright. The magistrate reads your name, and your father’s, for the lesson in it.',
+      },
+    ],
     name: 'Say her name',
     named: '"Eo," you say, and the floor goes. ',
   },
@@ -806,6 +1057,7 @@ const rope: EventDef[] = ROPES.map((r) => ({
   conditions: [{ k: 'flag', flag: 'd1.condemned', op: '==', v: r.key }, notFlag('d1.hanged')],
   title: 'Your own rope',
   text: r.text,
+  variants: r.variants ?? [],
   choices: [
     { label: r.name, effects: [...hanged, morale(3)], resultText: r.named + PULL + WAKE },
     {
@@ -844,9 +1096,39 @@ const SAFEHOUSE_HOLO =
   'broadcast. "Everyone knows now," {leader.firstName} says. "And the lifts still go down in the morning. So knowing was ' +
   'never going to be enough. We need a man who can get in among them."';
 
+/** The Lie's version only. He has been hanged, and the shutter opens on the surface for the first time. */
+const SAFEHOUSE_VARIANTS: TextVariant[] = [
+  {
+    text:
+      'You wake up angry, which they tell you is usual. The rope was drugged, and so were you. {leader.name} ' +
+      'of the Sons of Ares, a man with a dragging leg, holds the cup until you can hold it for yourself. Then ' +
+      'he folds back the shutter and stands aside. You were taught that there was nothing out there you could ' +
+      'breathe. You see a wet street, a tree, a woman swearing at a cart. "How long has it been like this?" ' +
+      'you ask him. "Longer than any of your family has been alive," says {leader.firstName}.',
+  },
+  {
+    when: [flag('d1.garden')],
+    text:
+      'The rope was drugged, and so were you, and it takes a day before you can hold a cup. A man with a ' +
+      'dragging leg sits it out with you: {leader.name}, of the Sons of Ares. Then he opens the shutter. It is ' +
+      'night, and there is a city out there with no roof on it. Above the city there are lights. You saw them ' +
+      'once before, through the glass over a garden, and took them for lamps. "Stars," says ' +
+      '{leader.firstName}. "Your father was born under them. Nobody told him either."',
+  },
+  {
+    when: [flag('d1.eo_lives')],
+    text:
+      'The rope was drugged, and so were you. When you can hold a cup you ask what happened to Eo. "She walked ' +
+      'home," says the man beside the bed. "They had hanged somebody. They were satisfied." He is ' +
+      '{leader.name}, of the Sons of Ares, and he drags one leg as he goes to the shutter. You were always ' +
+      'told that there was only poison outside. There is a city, and rain coming down on it, and trees. "It ' +
+      'has been like this for generations," {leader.firstName} says. "You were never told."',
+  },
+];
+
 const safehouse: EventDef[] = [false, true].flatMap((revealed) => {
   const body = revealed ? SAFEHOUSE_HOLO : SAFEHOUSE_LIE;
-  return withCellFallback(
+  return withStranger(
     {
       ...SPINE,
       id: `d1.spine.05_safehouse${revealed ? '_holo' : ''}`,
@@ -857,6 +1139,7 @@ const safehouse: EventDef[] = [false, true].flatMap((revealed) => {
         'The rope was drugged, and so were you. It takes a day before you can hold a cup. A man with a dragging leg and a ' +
         'patient face has sat by you for all of it. {leader.name}' +
         body,
+      variants: revealed ? [] : SAFEHOUSE_VARIANTS,
       choices: safehouseChoices,
     },
     'leader',
@@ -876,12 +1159,18 @@ interface EoState {
   conditions: Condition[];
   /** The recruitment scene's first lines: with Narol, and with a stranger of the Sons. */
   opening?: { narol: string; stranger: string };
+  /** Whole other wordings of the recruitment scene with Narol, before the broadcast. */
+  variants?: TextVariant[];
   again: string;
+  againVariants?: TextVariant[];
   quiet: Effect;
 }
 
 const quiet = (text: string): Effect => ({ k: 'end', status: 'quiet', text });
 const eoLiving: Record<string, CastRole> = { eo: BELOVED };
+
+/** It was Narol he reported to the Grays, at beat 3. */
+const betrayed: Condition = { k: 'remembers', role: 'sons', kinds: ['betrayed'] };
 
 const EO_STATES: readonly EoState[] = [
   {
@@ -909,6 +1198,27 @@ const EO_STATES: readonly EoState[] = [
         'that is on no map. {sons.name} is at the end of it, and greets her first. She was one of them before she was your ' +
         'wife. "You took my way," she tells you. "So find another."',
     },
+    variants: [
+      {
+        text:
+          '"Get up," Eo says. Since the gallows you could count the words she has given you on your fingers. She ' +
+          'goes ahead with the lamp, down a tunnel that is on no map, to where {sons.firstName} is waiting for ' +
+          'her, and you understand that she was one of them long before she was your wife. "You took my way," she ' +
+          'says. "Find another." There is a slot cut in the rock, with light in it. You put your eye to it and see ' +
+          'a river, and a road, and washing on a line. "They told us it was dust," says {sons.firstName}. "Come ' +
+          'and help us tell the rest."',
+      },
+      {
+        when: [betrayed],
+        text:
+          'Eo has hardly spoken to you since the gallows, so when she says, "Come on, then," you come. She takes ' +
+          'you by a tunnel that is on no map. {sons.firstName} is at the end of it. He has not looked at you since ' +
+          'you gave the Grays his name, and he doesn’t now. He greets Eo like one of his own, which she is, and ' +
+          'has been since before you married her. "You took my way," she tells you. "So find another." There is a ' +
+          'slot cut in the rock. Through it you see a river and a wood, and a child dragging a kite. "The air was ' +
+          'never poison," {sons.firstName} says, to the wall. "They only said so."',
+      },
+    ],
     again: 'Eo is there too. She looks at the wall, as if she knows already what you will say.',
     quiet: quiet(
       'You go back down, and so does she. You and Eo grow old in the dark. She keeps your house and raises your children ' +
@@ -928,7 +1238,42 @@ const EO_STATES: readonly EoState[] = [
         '{sons.name} is sitting on Eo’s side of the table when you come home. "Up," comes the word. "There’s something she ' +
         'would have wanted you to see." You are led into a tunnel that is on no map.',
     },
+    variants: [
+      {
+        text:
+          '{sons.firstName} is in your doorway with your boots in his hand. He has not had a drop, and that ' +
+          'frightens you more than the hour does. He walks you down a dead gallery and through a gap you would ' +
+          'have sworn was solid rock, and then up, for a long time. At the top somebody has cut a slot. You look ' +
+          'through it at a hillside, and wind going over the grass. "They tell us every morning that it’s dust," ' +
+          'he says. "Eo would have stood here all night. Come and help us tell the others."',
+      },
+      {
+        when: [betrayed],
+        text:
+          '{sons.firstName} has not spoken to you since you gave the Grays his name. Tonight he is sitting on Eo’s ' +
+          'side of the table. "This isn’t for you," he says. "It’s for her. Get up." He takes you by a tunnel that ' +
+          'is on no map, and at the top there is a slot cut in the rock, with light in it. You see a river through ' +
+          'it, and a wood, and a child dragging a kite. "They never needed our helium to breathe up there," he ' +
+          'says. "She’d have wanted you to see it."',
+      },
+    ],
     again: 'There is an empty place beside you, and both of you look at it.',
+    againVariants: [
+      {
+        when: [flag('d1.hanged')],
+        text:
+          '{sons.firstName} has never slipped in front of the others and used your own name. Tonight, outside your ' +
+          'door, he does. "Darrow. You were told they’d ask once more. I’m the one they sent." It has been another ' +
+          'bad week. He looks at Eo’s side of the table, and then at the floor.',
+      },
+      {
+        when: [{ k: 'happened', type: 'riot', at: 'here' }],
+        text:
+          'There has been a riot, and {sons.firstName} still has some of the smoke on his face. "You were told ' +
+          'there’d be one more asking," he says at your door. "I’d have waited for a quiet night, if I thought ' +
+          'we’d get one." He won’t take Eo’s place at the table, and you don’t offer it.',
+      },
+    ],
     quiet: quietLife,
   },
 ];
@@ -977,7 +1322,7 @@ const recruitment: EventDef[] = EO_STATES.flatMap((s) => {
   if (opening === undefined) return [];
   return [false, true].flatMap((revealed) => {
     const body = revealed ? RECRUIT_HOLO : RECRUIT_LIE;
-    return withCellFallback(
+    return withStranger(
       {
         ...SPINE,
         id: `d1.spine.05_recruitment${s.key}${revealed ? '_holo' : ''}`,
@@ -992,6 +1337,7 @@ const recruitment: EventDef[] = EO_STATES.flatMap((s) => {
         ],
         title: revealed ? 'After the broadcast' : 'The slot in the rock',
         text: opening.narol + body,
+        variants: revealed ? [] : (s.variants ?? []),
         choices: [
           joinSons,
           trustChoice(s, [set('d1.sons_refused')]),
@@ -1010,7 +1356,7 @@ const recruitment: EventDef[] = EO_STATES.flatMap((s) => {
 });
 
 const recruitmentAgain: EventDef[] = EO_STATES.flatMap((s) =>
-  withCellFallback(
+  withStranger(
     {
       ...SPINE,
       id: `d1.spine.05_recruitment_again${s.key}`,
@@ -1031,7 +1377,8 @@ const recruitmentAgain: EventDef[] = EO_STATES.flatMap((s) =>
         ...s.conditions,
       ],
       title: 'The last time of asking',
-      text: `Lykos has had another bad week, and {sons.firstName} is outside your door at the end of it. "I said once more. This is once more." ${s.again}`,
+      text: `Lykos has had another bad week, and {sons.firstName} is outside your door at the end of it. "You were told once more. This is once more." ${s.again}`,
+      variants: s.againVariants ?? [],
       choices: [joinSons, trustChoice(s, [s.quiet]), { label: 'Go back to the drill', effects: [s.quiet] }],
     },
     'sons',
@@ -1051,6 +1398,22 @@ const sky: EventDef = {
   text:
     'The Sons let you out at night with a hood up and a minder behind you. There is no roof. You keep one hand on the wall ' +
     'and look at your boots, because when you look up your stomach drops as if the lift cable had gone.',
+  variants: [
+    {
+      text:
+        'Your minder opens the back door on a street at night and tells you to keep your hood up. You get four ' +
+        'steps. Over the roofs there is nothing, and over that there is more of it, and your body has spent ' +
+        'sixteen years learning what a drop that size means. You find that you have both hands on the wall.',
+    },
+    {
+      when: [flag('d1.hanged')],
+      text:
+        'A hanged man can’t be seen out walking, so the Sons wait until dark, and give you a hood, a minder, and ' +
+        'a scarf for the mark on your neck. All your life there has been rock just above your head, and now ' +
+        'there isn’t. You go along with one hand on the wall, like somebody’s grandfather, and look at your ' +
+        'boots.',
+    },
+  ],
   choices: [
     {
       label: 'Let go of the wall',
@@ -1161,6 +1524,8 @@ interface CarvingState {
   cast: Record<string, CastRole>;
   conditions: Condition[];
   text: string;
+  /** Whole other wordings of the card with Dancer. */
+  variants: TextVariant[];
   choice: ChoiceDef;
 }
 
@@ -1170,8 +1535,27 @@ const CARVING_STATES: readonly CarvingState[] = [
     cast: { eo: optional(BELOVED) },
     conditions: [flag('d1.eo_dead'), notFlag('d1.eo_lost')],
     text:
-      ' On the wall somebody has pinned a still from a holo: a girl at the foot of a gallows with her mouth open, singing. ' +
+      ' On the wall somebody has pinned a still from a holo: a girl with her mouth open, singing, and a crowd behind her. ' +
       'They all know her face here. None of them ever heard her snore.',
+    variants: [
+      {
+        text:
+          '"We want to put you in their school," says {leader.firstName}, "with their own children, as one of ' +
+          'them." It sounds simple until the Carver comes in, a Violet with beautiful hands, and starts to list ' +
+          'what will have to be changed. He begins at the feet. It is a long time before he gets to the eyes. You ' +
+          'listen to the water running under the steel floor. On the wall there is a still from a holo: a girl, ' +
+          'singing. You would like to tell somebody that she burned every pot she ever cooked in.',
+      },
+      {
+        when: [notFlag('d1.condemned')],
+        text:
+          'There is a still from a holo pinned up in the Carver’s workshop, a girl with her mouth ' +
+          'open, singing. They all want to tell you how brave she was. You walked past her for nine days, and you ' +
+          'don’t tell them. {leader.firstName} gives you the plan in a few words. The Golds have a school for the ' +
+          'best of their children, and the Sons will send one of their own. Bone, skin and eyes will have to be ' +
+          'made new. The Carver, a Violet with beautiful hands, has already begun to measure you.',
+      },
+    ],
     choice: {
       label: 'Say her last words, and lie down',
       effects: [morale(8), rep('fac_sons', 5), ...underTheKnife],
@@ -1187,6 +1571,25 @@ const CARVING_STATES: readonly CarvingState[] = [
     text:
       ' They have done one thing for you that they swear they never do. Eo is here, smuggled up from Lykos in an ore car, ' +
       'black to the elbows. You have an hour. She already knows what they will make of you.',
+    variants: [
+      {
+        text:
+          'They have brought Eo up from Lykos in an ore car, black to the elbows, and the Sons swear that they ' +
+          'never do this for anyone. You have an hour. She has had it all from {leader.firstName} already: the ' +
+          'Golds’ school, and the Red they mean to send there, and how much of him will have to be made again ' +
+          'first. The Carver is a Violet with beautiful hands. He walks round you, looking for where to start. Eo ' +
+          'walks round you the other way.',
+      },
+      {
+        when: [flag('d1.eo_silenced')],
+        text:
+          'You stopped Eo’s song, and she has never said that she forgives you for it. She has come anyway, up ' +
+          'from Lykos in an ore car, black to the elbows, and you have an hour. {leader.firstName} explains it to ' +
+          'you both. The Golds have a school for the best of their children, and the Sons will send a Red there, ' +
+          'made over in bone and skin and eyes. The Carver, a Violet with beautiful hands, is waiting by the steel ' +
+          'table. "So that’s the other way you found," says Eo.',
+      },
+    ],
     choice: {
       label: 'Ask Eo to look at you, so that somebody remembers',
       effects: [
@@ -1207,6 +1610,7 @@ const CARVING_STATES: readonly CarvingState[] = [
     text:
       ' You think of Eo, who would have asked better questions than you. The mine had her in the end, as it has everyone. ' +
       'You would like it not to have the next one.',
+    variants: [],
     choice: {
       label: 'Lie down for Eo’s sake',
       effects: [morale(5), ...underTheKnife],
@@ -1216,7 +1620,7 @@ const CARVING_STATES: readonly CarvingState[] = [
 ];
 
 const carving: EventDef[] = CARVING_STATES.flatMap((s) =>
-  withCellFallback(
+  withStranger(
     {
       ...SPINE,
       id: `d1.spine.06_carving${s.key}`,
@@ -1224,6 +1628,7 @@ const carving: EventDef[] = CARVING_STATES.flatMap((s) =>
       conditions: [flag('d1.joined'), notFlag('d1.carving'), fromTurn(BEAT_FROM.carving), ...s.conditions],
       title: 'The Carver’s table',
       text: `The workshop is under Yorkton, all steel and running water. {leader.firstName}${CARVING_PLAN}${s.text}`,
+      variants: s.variants,
       choices: [
         s.choice,
         {
@@ -1252,6 +1657,29 @@ const mirror: EventDef = {
   text:
     'They take the mirrors out of the room before they take off the bandages, and then you make them bring one back. He is ' +
     'very tall. He is the most beautiful thing you have ever seen, and you have hated that face since you were four years old.',
+  variants: [
+    {
+      text:
+        'Nobody will say what you look like, so you ask for a mirror, and go on asking until they are tired of ' +
+        'you. The boy in it could buy Lykos. He is very tall, and very beautiful, and he has a mouth made for ' +
+        'giving orders. You have wanted to hit that face all your life. You see him flinch.',
+    },
+    {
+      when: [flag('d1.hanged')],
+      text:
+        'When the bandages come off you ask for the mirror they have hidden, and look for the mark of the rope. ' +
+        'The Carver has taken that too. There is a smooth throat, and above it the most beautiful face you have ' +
+        'ever seen. You have hated it since you were four years old. Nobody would dare to hang this one.',
+    },
+    {
+      when: [{ k: 'cast', role: 'eo', field: 'alive', op: '==', v: true }],
+      text:
+        'You make them bring back the mirror. The Gold in it is very tall, and so beautiful that you want to ' +
+        'step out of his way. You go over him slowly for one thing that Eo would know if she met it on a stair. ' +
+        'Even the frown is wrong. You have hated that face since you were four years old, and she has hated it ' +
+        'as long.',
+    },
+  ],
   choices: [
     {
       label: 'Hold up your hands',
@@ -1277,6 +1705,23 @@ const lessons: EventDef = {
     'You ate with your fingers until you were sixteen. Now a patient Pink tutor lays out eleven pieces of silver and waits. ' +
     'You must learn to walk as if doors were a courtesy, to be bored by fruit, to say a servant’s name as if you had just ' +
     'made it up. You must never, ever say thank you.',
+  variants: [
+    {
+      text:
+        '"Again," says the Pink tutor, and you come through the door again. You came in as if somebody might ' +
+        'stop you. A Gold has never been stopped. There are eleven pieces of silver to learn after that, and how ' +
+        'to leave good food on a plate, and how to look at a servant and see a table. The worst is the smallest. ' +
+        'Someone fills your glass, and you must not say thank you.',
+    },
+    {
+      when: [flag('d1.knows_dance')],
+      text:
+        'It is your feet that give you away. The Pink tutor hears it before he sees it, and makes you cross the ' +
+        'room again. "You land on your heel. Where did you learn that?" You say you don’t know. It is your ' +
+        'father’s, and it has to go, with the bowing and the eating with your fingers. By evening you can walk ' +
+        'as if doors were a courtesy. You still thank the servants.',
+    },
+  ],
 };
 
 export const darrowAct1Spine: readonly EventDef[] = [

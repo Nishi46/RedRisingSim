@@ -98,6 +98,11 @@ describe('the Act 2 ambient pool', () => {
       choices: [
         { label: 'Arrive', effects: [{ k: 'enrol' }, { k: 'flag', flag: 'a2.beat1', v: true }] },
         { label: 'Be sorted', effects: [{ k: 'sort', house: 'drawn' }] },
+        // Read by the text variants: the siege, and Darrow's Act 1 (Eo hanged for her song, or lost before it).
+        {
+          label: 'Look back',
+          effects: ['a2.beat5', 'd1.eo_dead', 'd1.eo_lost'].map((f) => ({ k: 'flag', flag: f, v: true })),
+        },
       ],
     };
     const { errors, warnings } = lintEvents([...act1Events, spine, ...act2Ambient], lintWorldOf(fresh()));

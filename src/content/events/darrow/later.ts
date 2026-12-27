@@ -1,5 +1,5 @@
 import { KEEPER_SAFE_OPINION, TRUST_MAX, TRUST_FLAG } from '../../../sim/constants';
-import type { CastRole, Condition, Effect, EventDef } from '../../../sim/events/dsl';
+import type { CastRole, Condition, Effect, EventDef, TextVariant } from '../../../sim/events/dsl';
 import type { FacId, FlagValue } from '../../../sim/types';
 import { arrival, BEAT_FROM as ACT2_FROM, passageDone, SORTING_SCENE } from '../act2/spine';
 import { KEEPER_TAG } from '../act2/ambient';
@@ -74,11 +74,35 @@ const SHE_SANG: Condition[] = [flag('d1.eo_dead'), notFlag('d1.eo_lost')];
 
 const PASSAGE = 'a2.darrow.01_passage';
 
+/** For the farewell with his tutor. They come on top of whatever other wordings the shared card has. */
+const FAREWELL = 'a2.spine.01_arrival_a_handler';
+const FAREWELL_VARIANTS: TextVariant[] = [
+  {
+    when: [EO_LIVES],
+    text:
+      '{handler.name} rides with you as far as the landing field, and has not once mentioned Eo. You have not ' +
+      'asked. He taught you that himself: the boy you are now has no wife, and has never been near a mine. ' +
+      'Below the shuttle the Institute lies along its valley, forests and old stone, with the Proctors’ halls ' +
+      'floating over the mountain. He does up your collar. "Never hurry," says {handler.firstName}. "Never ' +
+      'thank a servant. And when you miss something, never let them see you look for it."',
+  },
+  {
+    when: [{ k: 'flag', flag: 'd1.condemned', op: '==', v: 'burial' }],
+    text:
+      '"Stop touching your neck," says {handler.name}. There is no mark there any more. Your hand goes to it ' +
+      'all the same, whenever you think of nothing. He rides with you as far as the landing field and does up ' +
+      'your collar to the top. Below the shuttle is the Institute, a whole valley of forest and old stone, and ' +
+      'the Proctors’ halls float above the mountain. "They will test you every hour," says ' +
+      '{handler.firstName}. "Never hurry. Never thank a servant. Give your hands something to hold."',
+  },
+];
+
 /** The shared farewells while Julian lives (enrolling brings him to the Institute), leading to his Passage. */
 const arrivals: EventDef[] = arrival.map((def) => ({
   ...def,
   id: def.id.replace('a2.spine.', 'a2.darrow.'),
   cast: { ...def.cast, julian: JULIAN },
+  variants: [...(def.variants ?? []), ...(def.id === FAREWELL ? FAREWELL_VARIANTS : [])],
   choices: def.choices.map((c) => ({
     ...c,
     effects: c.effects.map((e): Effect => (e.k === 'chain' ? { ...e, event: PASSAGE } : e)),
@@ -105,6 +129,25 @@ const passage: EventDef = {
     'who held a gate this morning for a Brown with a crate, and apologised to you for talking so much. The door is ' +
     'barred behind you both. One of each pair walks out. He looks at the door, then at you, and you watch him do the ' +
     'sum. "I keep getting the same answer," {julian.firstName} says. "Do you?"',
+  variants: [
+    {
+      text:
+        '{julian.name} talked all through breakfast this morning, about horses, and then went red and said he ' +
+        'was sorry. Now his name is beside yours on a list, and the list has been sealed, so that no house will ' +
+        'ever know who drew whom. The door is barred. There are Proctors in the gallery. One of each pair walks ' +
+        'out. "There are two of us," {julian.firstName} says slowly, "and they only want…" He stops, and goes ' +
+        'back to the beginning, as if he might have dropped a number somewhere.',
+    },
+    {
+      when: [flag('d1.hanged')],
+      text:
+        'You have heard your name read out before a killing once already. This time they read another with it, ' +
+        '{julian.name}, and then they seal the list, so that no house is ever told who drew whom. He is the one ' +
+        'who held a gate this morning for a Brown with a crate. The door is barred behind you both, and one of ' +
+        'each pair walks out. At Lykos you knew all the faces in the crowd. Here there is only ' +
+        '{julian.firstName}, looking from the door to you, doing a sum. "It doesn’t come out," he tells you.',
+    },
+  ],
   choices: [
     {
       label: 'End it while he is still counting',
@@ -179,6 +222,24 @@ const sorting: EventDef = {
   cast: { ares: ARES },
   conditions: [flag('a2.beat1'), notFlag('a2.beat2'), fromSeason(ACT2_FROM.sorting)],
   ...SORTING_SCENE,
+  variants: [
+    {
+      text:
+        'They give each of you a day’s bread and no gloves, and leave you on a frozen plateau with the ridge ' +
+        'above you. There are a dozen standards along the top of it, one for each god. A test, say the Proctors. ' +
+        '"They’re choosing," says a girl who has not stopped shivering since the shuttle set down. "It isn’t ' +
+        'only who gets up there. It’s how." She looks at your bread, and then, quickly, at the ridge.',
+    },
+    {
+      when: [{ k: 'player', field: 'health', op: '<', v: 60 }],
+      text:
+        'You have not finished mending, and you take care not to let it show in how you stand. The plateau is ' +
+        'frozen, and they have left the survivors on it with a day’s food each and nothing else. A dozen ' +
+        'standards flap on the ridge, one for each god of the Institute. How you take one, or don’t, will decide ' +
+        'which house has you. The others are looking one another over for the weak. You look back until they try ' +
+        'somebody else.',
+    },
+  ],
   choices: [
     {
       label: 'Fight your way to the red standard of Mars',
@@ -252,6 +313,32 @@ const twoNames: EventDef = {
     '{cassius.name} is waiting at the ford, alone, holding a strip of paper flat against the wind. It has been torn ' +
     'from the Proctors’ sealed list: two names on one line, his brother’s and yours. Somebody wanted him to have it. ' +
     '"I asked everyone who saw him last," says {cassius.firstName}. "I asked you. You told me you were sorry."',
+  variants: [
+    {
+      text:
+        'The Proctors sealed that list so that nobody would ever have to have this conversation. {cassius.name} ' +
+        'is standing at the ford, alone, with a strip torn out of it: two names on one line, his brother’s and ' +
+        'yours. Somebody sent it to him. He has folded and unfolded it until the paper has gone soft. "You told ' +
+        'me you were sorry," {cassius.firstName} says. "I thanked you."',
+    },
+    {
+      when: [{ k: 'flag', flag: 'a2.house', op: '==', v: 'minerva' }],
+      text:
+        '{cassius.name} has come to the ford without his house, and he is not wearing the red of Mars. He holds ' +
+        'out a strip of paper to you across the water. It is torn from the Proctors’ sealed list, and somebody ' +
+        'wanted him to have it: two names on one line, his brother’s and yours. "I asked my own house first," ' +
+        'says {cassius.firstName}. "I nearly fought one of them over it. Then I asked you, and you told me you ' +
+        'were sorry."',
+    },
+    {
+      when: [{ k: 'player', field: 'exposure', op: '>=', v: 50 }],
+      text:
+        '"They say you are hiding something," says {cassius.name}. He is alone at the ford. "I told them ' +
+        'everyone here is." He has a strip of paper with him, torn from the Proctors’ sealed list, that somebody ' +
+        'wanted him to have. There are two names on one line of it, his brother’s and yours. "I asked you about ' +
+        'him," {cassius.firstName} says. "You looked me in the face, and you told me you were sorry."',
+    },
+  ],
   choices: [
     {
       label: 'Tell him how it was, all of it',
@@ -409,6 +496,25 @@ const eoCarries: EventDef = {
     'walks all the way around you, looking for the join. "They send me farther now," she says. "Lykos to Yorkton, ' +
     'Yorkton to you." She did not ask you first. Then she finds the one thing the Carver left alone, the way you ' +
     'stand, and stops looking.',
+  variants: [
+    {
+      text:
+        'You have a sentence ready for the Sons’ new courier, and you forget it when the hood comes down. ' +
+        '{eo.firstName} looks at your face for a while, politely, as if it belonged to somebody she had been ' +
+        'told about. "Lykos to Yorkton," she says, "and Yorkton to you. They trust me with the long roads now." ' +
+        'She has not asked whether you mind. She makes you walk to the window and back. Halfway there she says, ' +
+        '"There you are," and shuts the door.',
+    },
+    {
+      when: [flag('d1.eo_silenced')],
+      text:
+        'The Sons’ courier shuts the door before she puts back her hood, and it is {eo.firstName}. She goes all ' +
+        'the way round you, looking for the join. "You stopped me doing one thing," she says, "so I found ' +
+        'another. Lykos to Yorkton. Yorkton to you." She isn’t asking what you think of it. She did not ask you ' +
+        'the first time either. Then you shift your feet, and she knows the way you stand, and for a moment she ' +
+        'forgets to be angry.',
+    },
+  ],
   choices: [
     {
       label: 'Give her something worth carrying',
@@ -614,6 +720,23 @@ const cassiusFiles: EventDef[] = [
       '{cassius.name} comes alone, in mourning grey, and lays a sealed file on your table. "Somebody thinks this will ' +
       'ruin you," says {cassius.firstName}. "They sold it to the one man who would pay the most." The seal is whole. ' +
       '"I have not read it. I did not want to win that way. You owe me a brother."',
+    variants: [
+      {
+        text:
+          '{cassius.name} will not sit down. He has come alone, in mourning grey, and he puts a sealed file on ' +
+          'your table and squares it to the edge with one finger. "I paid a great deal for that," says ' +
+          '{cassius.firstName}. "I am told it will finish you. I have not opened it. If I ruined you with a piece ' +
+          'of paper, I would still not have done anything about Julian. You owe me a brother."',
+      },
+      {
+        when: [{ k: 'player', field: 'exposure', op: '>=', v: 70 }],
+        text:
+          '"Everyone is guessing about you," says {cassius.name}, "and I am told that this is the answer." He is ' +
+          'alone, and in mourning grey. The file he lays on your table is still sealed. "They brought it to the ' +
+          'man who would pay most for it. They were right about that. I have not read it." {cassius.firstName} ' +
+          'looks at you for the first time. "I did not want to win that way. You owe me a brother."',
+      },
+    ],
     choices: [
       {
         label: 'Meet him in the circle',
@@ -779,6 +902,24 @@ const eves: EventDef[] = [
       'It begins in the servants’ yard, after the lamps are out: one voice, a kitchen girl’s, not a good one. Then a ' +
       'second. By the third line the whole dark yard has it. Nobody here ever met Eo of Lykos. They have her song, the ' +
       'one that is forbidden, and they have it right, down to the place where she always took a breath.',
+    variants: [
+      {
+        text:
+          'You are bent over the maps when you hear it, and for a moment you think you are only tired. The lamps ' +
+          'are out in the servants’ yard. Somebody down there has started a song that people hang for, and a ' +
+          'second voice has come in under the first, and then the rest of them. They have never met Eo of Lykos. ' +
+          'They learned it from a few seconds of holo, and passed it on, and they have even kept the place where ' +
+          'she had to stop for breath.',
+      },
+      {
+        when: [flag('d1.garden')],
+        text:
+          'She sang it to you in the grass, all the verses, when there was nobody but you to ' +
+          'hear it. Tonight it comes up from the servants’ yard in the dark. A kitchen girl begins, not ' +
+          'very well, and by the third line the whole yard is with her. None of them ever met Eo of Lykos. They ' +
+          'have her song, though, and they take a breath where she took it.',
+      },
+    ],
     choices: [
       {
         label: 'Send the watch to the far wall, and let them finish',
@@ -815,6 +956,31 @@ const titusTruce: EventDef = {
     '{titus.firstName} is waiting where the tunnel under the keep runs low, sitting on his heels the way no Gold ever ' +
     'sits. He has a knife and he is not using it. "I could have you flayed with one word," he says. He says it in ' +
     'the accent of the mines.',
+  variants: [
+    {
+      text:
+        'You smell the torch before you see it, down in the low tunnel under the keep, and then ' +
+        '{titus.firstName}, on his heels beside it, turning a knife over and over. "I’ve been working out how ' +
+        'I’d tell them," he says. "It only takes the one word. They’d have the skin off you before dark." You ' +
+        'have not heard that accent since the mines.',
+    },
+    {
+      when: [{ k: 'player', field: 'exposure', op: '>=', v: 70 }],
+      text:
+        'They are talking about you all over the Institute now, and {titus.firstName} has been listening. He is ' +
+        'waiting where the tunnel under the keep runs low, sitting on his heels, with a knife he isn’t using. ' +
+        '"They have everything but the word," he says, in the accent of the mines. "I’ve got the word. They ' +
+        'would flay you for it."',
+    },
+    {
+      when: [{ k: 'cast', role: 'titus', field: 'opinion', op: '<=', v: -30 }],
+      text:
+        '{titus.firstName} doesn’t get up when you come into the low tunnel under the keep. He is sitting on his ' +
+        'heels, as they do at the face, with a knife across his knees, and he has stopped troubling to hide how ' +
+        'he hates you. "You walk about up there as if you were born to it," he says, in the accent of the mines. ' +
+        '"One word from me and they’d flay you."',
+    },
+  ],
   choices: [
     {
       label: 'Ask what they would find if they cut him open too',

@@ -1,5 +1,5 @@
-import type { CastRole, ChoiceDef, Condition, Effect, EventDef } from '../../../sim/events/dsl';
-import type { FlagValue } from '../../../sim/types';
+import type { CastRole, ChoiceDef, Condition, Effect, EventDef, TextVariant } from '../../../sim/events/dsl';
+import type { FlagValue, MemoryKind } from '../../../sim/types';
 
 // The Act 1 spine (docs/ACT1_STORY.md, "Spine (6 beats)"): Quota day → Family → Whispers of the Sons → Tragedy →
 // Recruitment → Carving. Each beat sets the next one's flag and waits for a minimum season. The world runs the NPCs
@@ -42,6 +42,16 @@ export const gone = (role: string): Condition => ({
 export const morale = (d: number): Effect => ({ k: 'player', field: 'morale', d });
 export const health = (d: number): Effect => ({ k: 'player', field: 'health', d });
 
+// For variants: what the world or the player's own past adds to a card.
+const crackdownJustNow: Condition = { k: 'happened', type: 'crackdown', at: 'here' };
+const warOn: Condition = { k: 'world', field: 'atWar', v: true };
+const not = (c: Condition): Condition => ({ k: 'not', c });
+const remembers = (role: string, ...kinds: MemoryKind[]): Condition => ({ k: 'remembers', role, kinds });
+/** Hurt enough to feel it on a night at home (the player starts at 80). */
+const SORE_BELOW = 70;
+/** Hurt enough, after the Carving, for the new bones to be the first thing they notice. */
+const ACHING_BELOW = 50;
+
 const LYKOS_KILLINGS_WITHIN = 2;
 const atLykosLately = (type: 'quota_shortfall' | 'riot' | 'revolt'): Condition => ({
   k: 'happened',
@@ -65,9 +75,15 @@ const ANY_CELL: CastRole = { color: ['red'], tags: ['sons-cell'] };
 
 /**
  * The card as written (with `role` cast as the canon NPC), plus a '_cell' copy where `role` is any Red of a Sons cell
- * and which only fires when nobody fits the canon role. `cellText` replaces the text in the copy.
+ * and which only fires when nobody fits the canon role. `cellText` replaces the text in the copy, and `cellVariants` its
+ * variants: pass them (or []) when the card's own say something only the canon NPC makes true.
  */
-export function withCellFallback(def: EventDef, role: string, cellText: string): EventDef[] {
+export function withCellFallback(
+  def: EventDef,
+  role: string,
+  cellText: string,
+  cellVariants: TextVariant[] = def.variants ?? [],
+): EventDef[] {
   const canon = def.cast?.[role];
   if (canon === undefined) throw new Error(`${def.id}: no role '${role}' to give a fallback`);
   return [
@@ -76,6 +92,7 @@ export function withCellFallback(def: EventDef, role: string, cellText: string):
       ...def,
       id: `${def.id}_cell`,
       text: cellText,
+      variants: cellVariants,
       cast: { ...def.cast, [role]: ANY_CELL, usual: optional(canon) },
       conditions: [...(def.conditions ?? []), gone('usual')],
     },
@@ -97,6 +114,30 @@ const quotaDay: EventDef = {
     'The whole of Lykos packs the common hall for the Laurel. The holo crackles, the magistrate reads the tally, ' +
     'and the prize goes to Gamma again: extra food, extra smokes, the best seams. Omicron came close. ' +
     'Omicron always comes close. This quarter your clan eats less. Beside you, {brother.firstName} spits on the floor.',
+  variants: [
+    {
+      text:
+        'The magistrate likes to read slowly. He starts with the clans that fell furthest short and works ' +
+        'his way up, and all of Lykos stands in the common hall to hear it. Omicron is second. The extra ' +
+        'food, the extra smokes and the best seams go to Gamma, and your clan’s rations are cut for the ' +
+        'quarter. Beside you {brother.firstName} says a word your mother would slap him for.',
+    },
+    {
+      text:
+        'Gamma have brought sacks to the common hall. That is how sure they are. The holo crackles, the ' +
+        'magistrate reads the tally down to the last cart, and the Laurel goes where it always goes, and the ' +
+        'food and the smokes and the best seams go with it. Omicron missed it by a little. You will eat less ' +
+        'until the next one. {brother.firstName} counts something on his fingers, gets to the end and starts ' +
+        'again.',
+    },
+    {
+      text:
+        '"Omicron," says the magistrate, and for a breath your whole clan stops moving. Then he reads out ' +
+        'how many carts you were short. It isn’t many. The Laurel is Gamma’s again, with the extra food, the ' +
+        'smokes and the best seams, and the crowd in the common hall starts to push for the doors. Your ' +
+        'rations go down tomorrow. {brother.firstName} has not moved. He is still looking at the holo.',
+    },
+  ],
   choices: [
     {
       label: 'Work the deep seam with {brother.firstName} to close the gap',
@@ -184,6 +225,38 @@ const family: EventDef[] = [
       'Dinner is thin soup and good company. {mother.firstName} hums at the stove, a tune the Grays have banned, ' +
       'too low for the walls to hear. {beloved.firstName} sits close and talks about the surface: wind, open ' +
       'sky, a whole planet waiting for people like you. Then she looks at you as if you might answer.',
+    variants: [
+      {
+        text:
+          '{mother.firstName} thins the soup twice and thinks you did not see. She hums while she does it, ' +
+          'low, the tune the Grays have banned. {beloved.firstName} has her feet against yours under the ' +
+          'table. "When they open the surface," she says, "what do you think the wind will smell of?" She ' +
+          'wants a real answer.',
+      },
+      {
+        text:
+          '{beloved.firstName} draws a line across the table with a wet spoon. This is the ground, she says, ' +
+          'and here is us, under it. Above the line she draws a tree, because somebody once told her about ' +
+          'trees. {mother.firstName} ladles out thin soup around the drawing and hums a tune the Grays have ' +
+          'banned as if nobody had ever hanged for it. {beloved.firstName} looks up from the tree, at you.',
+      },
+      {
+        when: [flag('a1.knows_laurel')],
+        text:
+          'You have kept the elder’s secret since Laurel day: Gamma wins because somebody decided it should. ' +
+          'It makes the soup taste thinner. {mother.firstName} hums at the stove, a tune the Grays have ' +
+          'banned. {beloved.firstName} talks about the surface, the wind and the open sky, and how the ones ' +
+          'who dig hardest will see it first. She believes it. She asks what you think.',
+      },
+      {
+        when: [{ k: 'player', field: 'health', op: '<', v: SORE_BELOW }],
+        text:
+          'Sitting down hurts, so you do it slowly. {mother.firstName} sees, says nothing and fills your bowl ' +
+          'higher than her own. Then she goes back to the stove and hums the tune the Grays have banned. ' +
+          '{beloved.firstName} leans against your good side and talks about the surface: a sky with no roof on ' +
+          'it, wind, a whole planet with room for you. "You’d like it," she says. "Wouldn’t you?"',
+      },
+    ],
     choices: [marry, hush, learnSong],
   },
   {
@@ -280,6 +353,48 @@ const whispersFirst: EventDef = {
   text:
     '{contact.name} from Lambda drops his clawdrill beside you on the lift and leaves it there a moment too long. ' +
     '"Heard Ares broke a chain somewhere," he says, to nobody. It sounds like a joke. It sounds like a question.',
+  variants: [
+    {
+      text:
+        'Halfway up, the lift stops for no reason, as it does. {contact.name} of Lambda has set his ' +
+        'clawdrill down against your boot and seems in no hurry to move it. "They say Ares broke a chain ' +
+        'somewhere," he tells the wall. Then he looks at you for a little too long, and away.',
+    },
+    {
+      text:
+        'Only one person on the lift is talking. {contact.name}, from Lambda, has put his clawdrill down ' +
+        'beside you and is telling a story about a foreman. He breaks off in the middle. "Ares broke a ' +
+        'chain, I heard," he says, in quite a different voice. Nobody laughs. He waits to see what you do.',
+    },
+    {
+      when: [crackdownJustNow, not(remembers('contact', 'saved', 'betrayed'))],
+      text:
+        '"Bad season," says {contact.name} of Lambda. It is as much as anyone says on the lift since the ' +
+        'crackdown. He has set his clawdrill down beside you, and he does not pick it up again. "Heard Ares ' +
+        'broke a chain somewhere." He might be joking. He might be asking you something.',
+    },
+    {
+      when: [crackdownJustNow, not(remembers('contact', 'saved', 'betrayed'))],
+      text:
+        'Nobody talks on the lift since the crackdown. {contact.name} of Lambda lets his clawdrill down ' +
+        'beside you and leaves it there, and when he speaks it is so low that you could pretend you missed ' +
+        'it. "Heard Ares broke a chain somewhere." You did not miss it.',
+    },
+    {
+      when: [remembers('contact', 'saved')],
+      text:
+        'You did {contact.name} of Lambda a good turn once, and he has made no speech about it. Today, on ' +
+        'the lift, he puts his clawdrill down next to you and leaves it there too long. "Heard Ares broke a ' +
+        'chain somewhere," he says, to nobody. It is a strange way to say thank you, if that is what it is.',
+    },
+    {
+      when: [remembers('contact', 'betrayed')],
+      text:
+        'The last person you expect beside you on the lift is {contact.name} of Lambda, after you gave him ' +
+        'up to the Grays. He sets his clawdrill down. "Heard Ares broke a chain somewhere," he says, without ' +
+        'turning his head. It could be a joke. It could be a test.',
+    },
+  ],
   choices: [
     {
       label: 'Answer the way a friend of Ares would',
@@ -317,7 +432,22 @@ const whispersAgain: EventDef = {
   title: 'The question again',
   text:
     '{contact.name} finds you at the water line. No jokes this time. "Ares needs people who can keep their mouths ' +
-    'shut and their eyes open. I think you’re one. Am I wrong?"',
+    'shut and their eyes open. I think you’re one. Am I right?"',
+  variants: [
+    {
+      text:
+        'At the water line {contact.name} takes the place behind you and waits until the pipe is loud. "I’ll ' +
+        'say it plainly this time. Ares needs people who can watch and keep quiet. I think you can do both. ' +
+        'Do you want to?"',
+    },
+    {
+      when: [crackdownJustNow],
+      text:
+        'Since the crackdown there is a Gray at the head of the water line. {contact.name} joins it anyway, ' +
+        'right behind you, and talks to your back. "I’m not joking now. Ares needs people who can keep their ' +
+        'eyes open and their mouths shut. Are you one?"',
+    },
+  ],
   choices: [
     { label: 'Say yes', effects: [set('a1.beat3'), ...answerCode] },
     report,
@@ -336,12 +466,13 @@ const whispers: EventDef[] = [
     'A Red you know only by sight, {contact.name}, drops a clawdrill beside you on the lift and leaves it there a ' +
       'moment too long. "Heard Ares broke a chain somewhere," comes the murmur, to nobody. It sounds like a joke. ' +
       'It sounds like a question.',
+    [],
   ),
   ...withCellFallback(
     whispersAgain,
     'contact',
     '{contact.name} finds you at the water line. No jokes this time. "Ares needs people who can keep their mouths ' +
-      'shut and their eyes open. I think you’re one. Am I wrong?"',
+      'shut and their eyes open. I think you’re one. Am I right?"',
   ),
 ];
 
@@ -392,6 +523,8 @@ interface Setting {
   title: string;
   /** Text before the victim's sentence. */
   text: string;
+  /** Other wordings of `text`, each followed by the same sentence. */
+  variants?: TextVariant[];
   conditions: Condition[];
   choices: (witness: Witness) => ChoiceDef[];
 }
@@ -495,7 +628,6 @@ function gallowsChoices(hangman: string, witness: Witness): ChoiceDef[] {
 const rising = atLykosLately('revolt');
 const riot = atLykosLately('riot');
 const shortfall = atLykosLately('quota_shortfall');
-const not = (c: Condition): Condition => ({ k: 'not', c });
 
 const SETTINGS: readonly Setting[] = [
   {
@@ -522,6 +654,28 @@ const SETTINGS: readonly Setting[] = [
     text:
       'The quota fell short again, and the magistrate needs a culprit before the Golds ask why. The Grays walk ' +
       'the Omicron tunnels at shift change and pick one name. They call it sabotage. Everyone knows it is a lesson.',
+    variants: [
+      {
+        text:
+          'The magistrate would rather answer to the Golds for a saboteur than for a shortfall, and this ' +
+          'quarter there is a shortfall. So there has to be a saboteur. At shift change the Grays stop the ' +
+          'Omicron crews, walk down the line without hurrying, and put a hand on one shoulder.',
+      },
+      {
+        when: [flag('a1.informed')],
+        text:
+          'The quota fell short again, and the magistrate needs a culprit. You gave the Grays a name once, and ' +
+          'they gave you a ration chit for it. This time they bring their own. They walk the Omicron tunnels ' +
+          'at shift change to collect a saboteur.',
+      },
+      {
+        when: [flag('a1.knows_laurel')],
+        text:
+          'The tally is written before the first cart moves. You have known that since the elder told you. Now ' +
+          'you learn that a verdict can be, too. The quota fell short, the magistrate wants a saboteur to show ' +
+          'the Golds, and the Grays come down the Omicron tunnels at shift change with the name already chosen.',
+      },
+    ],
     conditions: [shortfall, not(riot), not(rising)],
     choices: (w) => gallowsChoices('the magistrate’s order', w),
   },
@@ -531,6 +685,21 @@ const SETTINGS: readonly Setting[] = [
     text:
       'The alarm comes from the deep seam: a cave-in at the face. The crew was pushed past the safe depth to ' +
       'make the quarter’s numbers. By the time you get there the dust is settling over one of the crew.',
+    variants: [
+      {
+        text:
+          'You feel it in your feet before you hear the alarm. The deep seam has come down. The crew was ' +
+          'working past the safe depth, because the quarter’s numbers needed it, and at the face there is more ' +
+          'dust than air. Your lamp finds one of them, caught under the edge of the fall.',
+      },
+      {
+        when: [warOn],
+        text:
+          'Somebody has to dig the helium for the war. That is what the foreman said when he sent a crew past ' +
+          'the safe depth. Now the alarm is going in the deep seam: a cave-in at the face. You run all the ' +
+          'way. The dust is settling when you get there, over one of the crew.',
+      },
+    ],
     conditions: [not(shortfall), not(riot), not(rising)],
     choices: (witness) => [
       {
@@ -591,6 +760,7 @@ const tragedy: EventDef[] = SETTINGS.flatMap((s) =>
     conditions: [...tragedyGate, ...s.conditions, ...v.when],
     title: s.title,
     text: `${s.text} It is ${v.who}`,
+    variants: (s.variants ?? []).map((t) => ({ ...t, text: `${t.text} It is ${v.who}` })),
     choices: s.choices(v.key === 'clan' ? noWitness : witnessedBy('other')),
   })),
 );
@@ -657,6 +827,42 @@ const recruitment: EventDef = {
     '{sons.name} takes you through a tunnel that is not on any map, up and up, to a window cut in the rock. ' +
     'Outside there are trees. Rivers. Children playing in the open air. "Mars has been green for generations," ' +
     'he says. "They lied to us. Every quota, every Laurel, every hanging, for a lie. Help us end it."',
+  variants: [
+    {
+      text:
+        '"Mind your head," says {sons.name}. The tunnel is not on any map, and it climbs for the best part ' +
+        'of an hour. At the end somebody has cut a window in the rock, and he stands aside so that you can ' +
+        'have it to yourself. A river. Trees. Two children running about in the open air. "It’s been like ' +
+        'that for generations," he says. "They lied to us. Every quota and every rope was for that lie. Help ' +
+        'us end it."',
+    },
+    {
+      when: [flag('a1.sons_contact'), not(remembers('sons', 'betrayed'))],
+      text:
+        '{sons.name} knows where you stand, so he does not waste words. He takes you into a tunnel that is ' +
+        'not on any map and up it, a long way, to a window cut in the rock. "Go on. Look." There are trees ' +
+        'outside. There is a river, and children playing under no roof at all. "It’s been green for ' +
+        'generations. They lied, and they hanged us to keep the lie. I didn’t bring you up here to be sad ' +
+        'about it. Help us end it."',
+    },
+    {
+      when: [remembers('sons', 'betrayed')],
+      text:
+        'When {sons.name} steps out of the dark after your shift, you think it is because you gave him up to ' +
+        'the Grays. He lets you think so all the way up a tunnel that is not on any map. At the top is a ' +
+        'window cut in the rock, and outside it trees, rivers, children in the open air. "Green for ' +
+        'generations," he says. "That’s what those Grays are guarding. That’s who you talked to. They lied ' +
+        'to every one of us. Help us end it."',
+    },
+    {
+      when: [flag('a1.knows_laurel')],
+      text:
+        'You thought the Laurel was the lie. {sons.name} leads you up through a tunnel that is not on any ' +
+        'map, to a window cut in the rock, and shows you the rest of it. Trees. Rivers. Children playing in ' +
+        'the open air. "Mars has been green for generations," he says. "The Laurel only keeps us from ' +
+        'asking. Help us end it."',
+    },
+  ],
   choices: [join(JOIN_TEXT), winTrust([set('a1.sons_refused')]), refuseFirst],
 };
 
@@ -699,6 +905,42 @@ const recruitmentAgain: EventDef = {
   text:
     '{sons.name} is waiting outside your door after another bad week in Lykos. "This is the last time I ask. ' +
     'Come and fight, or go back to the drill and never think of us again."',
+  variants: [
+    {
+      text:
+        'Somebody is sitting on your step when you come off shift. {sons.name} gets up slowly. It has been ' +
+        'another bad week in Lykos. "I won’t come back after this," he says. "Come and fight, or go back to ' +
+        'the drill and forget us."',
+    },
+    {
+      when: [{ k: 'happened', type: 'riot', at: 'here' }],
+      text:
+        'You can still smell the riot when you open your door. {sons.name} is leaning on the wall outside. ' +
+        '"That was people with empty hands," he says. "I won’t ask after today. Come and fight, or go back ' +
+        'to the drill and never think of us again."',
+    },
+    {
+      when: [flag('a1.cut_down')],
+      text:
+        'You answer to another name down here now. {sons.name}, outside your door, uses the old one. ' +
+        '"They’ve hanged you once, so I won’t tell you it’s safe. This is the last time I ask. Come and ' +
+        'fight, or go back to the drill and stay dead."',
+    },
+    {
+      when: [remembers('sons', 'betrayed')],
+      text:
+        '{sons.name} is outside your door, with his back to the wall. He has not forgotten who gave him to ' +
+        'the Grays. "It’s been a bad enough week that I’m asking even you," he says. "One last time. Come ' +
+        'and fight, or go back to the drill."',
+    },
+    {
+      when: [{ k: 'happened', type: 'npc_death', at: 'here' }],
+      text:
+        'There has been another death in Lykos, and the news reaches your door just ahead of {sons.name}. "I ' +
+        'had a speech," he says. "I’m tired of it. This is the last time I ask. Come and fight, or go back ' +
+        'to the drill and never think of us again."',
+    },
+  ],
   choices: [join(JOIN_TEXT), winTrust([quietLife]), { label: 'Go back to the drill', effects: [quietLife] }],
 };
 
@@ -714,6 +956,16 @@ const recruitmentGallows: EventDef = {
     'They hang you at dawn. The rope bites, the world goes red and then black. You wake on a table in a room ' +
     'that smells of oil, with a raw throat and a stranger’s face over yours. "The Grays saw you swing," says ' +
     'the stranger. "As far as the Society knows, you’re dead. That makes you very useful to the Sons of Ares."',
+  variants: [
+    {
+      text:
+        'Dawn, the common hall, the rope. You remember the noise of the crowd better than the pain. Then ' +
+        'there is a smell of oil and a hard table under you, and somebody you have never seen is holding a ' +
+        'lamp to your eyes. "Don’t try to shout, your throat’s a mess," says the stranger. "The Grays ' +
+        'watched you die. They’ve written it down. The Sons of Ares have work for someone who’s been written ' +
+        'down as dead."',
+    },
+  ],
   choices: [
     {
       label: 'Ask what they need you for',
@@ -741,7 +993,7 @@ const RECRUIT_CELL_TEXT =
   'They lied to us. Every quota, every Laurel, every hanging, for a lie. Help us end it."';
 
 const recruit: EventDef[] = [
-  ...withCellFallback(recruitment, 'sons', RECRUIT_CELL_TEXT),
+  ...withCellFallback(recruitment, 'sons', RECRUIT_CELL_TEXT, []),
   ...withCellFallback(
     recruitmentHolo,
     'sons',
@@ -754,6 +1006,7 @@ const recruit: EventDef[] = [
     'sons',
     '{sons.name} of the Sons of Ares is waiting outside your door after another bad week in Lykos. "This is the ' +
       'last time we ask. Come and fight, or go back to the drill and never think of us again."',
+    [],
   ),
   recruitmentGallows,
 ];
@@ -780,6 +1033,39 @@ const carving: EventDef = {
     'A workshop under Yorkton, all steel and humming tanks. {leader.name} lays it out plainly: the Golds can’t ' +
     'be beaten from below. So the Sons will put a Red among them. You. The Carver, a Violet with quick hands and a ' +
     'price for everything, is already laying out the knives.',
+  variants: [
+    {
+      text:
+        'The workshop under Yorkton has drains in the floor. You notice those before the tanks, or the ' +
+        'steel, or the Violet choosing knives at the far bench: the Carver, who has quick hands and has ' +
+        'already named a price. {leader.name} is explaining. The Golds can’t be beaten from below, so the ' +
+        'Sons will put a Red in among them. It takes you a moment to understand which Red.',
+    },
+    {
+      when: [flag('a1.cut_down')],
+      text:
+        'The Carver, a Violet with quick hands and a price for everything, tips your chin back and looks at ' +
+        'the mark the rope left. "That can go first," he says. {leader.name} tells you the rest, among the ' +
+        'humming tanks under Yorkton. The Golds can’t be beaten from below. The Sons need a Red to walk ' +
+        'among them, and who better than one they have already hanged?',
+    },
+    {
+      when: [flag('a1.sons_refused'), notFlag('a1.cut_down')],
+      text:
+        'The Sons had to ask you twice, so {leader.name} makes sure you hear all of it now. The Golds can’t ' +
+        'be beaten from below. A Red will have to go up and live among them, as one of them, and the Red is ' +
+        'you. All this in a workshop under Yorkton, over the hum of the tanks, while a Violet with quick ' +
+        'hands lays out knives in order of size. That is the Carver. He is not cheap.',
+    },
+    {
+      when: [flag('a1.informed'), notFlag('a1.cut_down')],
+      text:
+        '"You gave someone’s name away once," says {leader.name}. "So listen to all of this before you lie ' +
+        'down." The Golds can’t be beaten from below. The Sons are going to put a Red among them, with a ' +
+        'Gold’s face, and it will be you, and one name in the wrong ear will kill you. Behind the humming ' +
+        'tanks the Carver, a Violet with quick hands, goes on setting out his knives.',
+    },
+  ],
   choices: [
     {
       label: 'Lie down and bite the strap',
@@ -806,6 +1092,28 @@ const carvingMirror: EventDef = {
   text:
     'When the bandages come off, someone holds up a mirror. A stranger looks back: tall, golden-skinned, with ' +
     'eyes like hot metal. Your hands are smooth. The scars of the mine are gone.',
+  variants: [
+    {
+      text:
+        'The last bandage comes away in one long strip, and nobody says anything. Then they give you the ' +
+        'mirror. The Gold in it is very tall, with eyes like hot metal. You touch your cheek, and so does ' +
+        'the Gold. The hand is smooth. Every scar the mine gave you is gone.',
+    },
+    {
+      when: [flag('a1.cut_down')],
+      text:
+        'When the bandages come off, your hand goes to your throat. There is no rope mark. Somebody holds up ' +
+        'a mirror, and the throat belongs to a stranger, tall and golden, with eyes like hot metal. The ' +
+        'scars of the mine are gone too. Nothing here says you were ever hanged.',
+    },
+    {
+      when: [flag('a1.knows_song')],
+      text:
+        'While they cut the bandages off, you hum a line of the forbidden song, to find out whether that is ' +
+        'still yours. Then someone holds up a mirror. A tall golden stranger with eyes like hot metal is ' +
+        'humming it. The hands are smooth, without one scar from the mine.',
+    },
+  ],
   choices: [
     {
       label: 'Look for yourself in the gold',
@@ -859,6 +1167,33 @@ export const carvingLessons: EventDef = {
   ],
 };
 
+/** Darrow's lessons are built from `carvingLessons` with a text of their own, so the variants go on this copy. */
+const lessonsOfTheOriginal: EventDef = {
+  ...carvingLessons,
+  variants: [
+    {
+      text:
+        'The first lesson is how to come through a door. It takes the Pink tutor three mornings to be ' +
+        'satisfied, because you keep looking round to see whether you are allowed. After doors come forks, ' +
+        'and vowels, and the small cold look a Gold gives a servant. You practise that one on an empty chair.',
+    },
+    {
+      text:
+        '"Again," says the tutor, a Pink with no end of patience. So you pick up the fork again. You cross ' +
+        'the room again. You ask for wine from a servant who is not there, and then you learn the harder ' +
+        'part, which is to ask without seeing that anyone is standing in front of you.',
+    },
+    {
+      when: [{ k: 'player', field: 'health', op: '<', v: ACHING_BELOW }],
+      text:
+        'The new bones ache in the mornings. The Pink tutor is sorry to hear it, and says a Gold does not ' +
+        'hold on to the wall, or thank anyone for a chair. You were raised to bow, and your back keeps ' +
+        'trying to. You straighten it, lift the fork the way you were shown, and look through the servant at ' +
+        'the door as if there were only a door.',
+    },
+  ],
+};
+
 const carvingScene: EventDef[] = [
   ...withCellFallback(
     carving,
@@ -868,7 +1203,7 @@ const carvingScene: EventDef[] = [
       'with quick hands and a price for everything, is already laying out the knives.',
   ),
   carvingMirror,
-  carvingLessons,
+  lessonsOfTheOriginal,
 ];
 
 export const act1Spine: readonly EventDef[] = [
