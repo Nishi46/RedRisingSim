@@ -1,6 +1,8 @@
 # Phase 7: Claude narration (design)
 
-Status: **draft, waiting for approval. Nothing is built.** Replaces the sketch in ARCHITECTURE.md §14 once approved.
+Status: **shelved (27 December 2026). Nothing is built.** It needs a paid Claude API account, so we wrote card variants
+instead (CONTENT_GUIDE.md, "Variants"): other wordings, picked by the player's run, with no API. This design is kept in
+case that changes.
 
 ## What it does
 

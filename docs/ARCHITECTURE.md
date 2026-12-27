@@ -611,6 +611,9 @@ Branching: `main` (always green) and `feature/<slug>` per ticket, with PRs even 
 
 ## 14. Phase 7 — the Claude narrative layer (optional)
 
+**Shelved.** It needs a paid API account. Card variants (CONTENT_GUIDE.md, "Variants") do the job without one; the newer
+design is in `docs/NARRATION.md`. The sketch below is kept for the record.
+
 ```
 Browser ──POST /api/narrate { eventId, renderedText, castDigest, worldDigest, tone }──▶ Serverless fn ──▶ Claude API
         ◀────────────── { text } (or 4xx/5xx → UI keeps templated text) ──────────────

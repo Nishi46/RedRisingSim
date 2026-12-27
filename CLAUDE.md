@@ -14,7 +14,7 @@ Phases 0 and 1 are done: the canon world is typed data in `src/content/`, and th
 
 ## Build order
 
-The world comes first: it must run and stay explainable with no player (`npm run simulate`, the viewer at `/`), and the game is built on top of it. Sections of ARCHITECTURE.md marked *(game, later)* (event DSL, acts and Passing, game UI) describe code that now exists. Only the Claude narrative layer (§14, Phase 7) is **not built**; don't scaffold it early.
+The world comes first: it must run and stay explainable with no player (`npm run simulate`, the viewer at `/`), and the game is built on top of it. Sections of ARCHITECTURE.md marked *(game, later)* (event DSL, acts and Passing, game UI) describe code that now exists. Only the Claude narrative layer (§14, Phase 7) is **not built**: it is shelved because it needs a paid API, and card `variants` (`docs/CONTENT_GUIDE.md`) replaced it.
 
 ## Commands
 
