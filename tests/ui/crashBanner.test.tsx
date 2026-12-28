@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { canonContent } from '../../src/content';
 import { advanceWorld } from '../../src/sim';
@@ -114,7 +114,10 @@ describe('the crash banner', () => {
     const field = await within(banner()).findByRole<HTMLTextAreaElement>('textbox', { name: /copy it by hand/i });
     expect(field.readOnly).toBe(true);
     expect(JSON.parse(field.value)).toMatchObject({ seed: 42, season: 1 });
-    expect(document.activeElement).toBe(field);
+    // The field takes the focus in an effect, which can run just after it appears.
+    await waitFor(() => {
+      expect(document.activeElement).toBe(field);
+    });
     expect(field.selectionEnd - field.selectionStart).toBe(field.value.length);
   });
 });
