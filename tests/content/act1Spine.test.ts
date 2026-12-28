@@ -4,6 +4,7 @@
 
 import { produce } from 'immer';
 import { describe, expect, it } from 'vitest';
+import { act1Events } from '../../src/content/events/act1';
 import { act1Spine, BEAT_FROM } from '../../src/content/events/act1/spine';
 import { canonContent, lykosRed } from '../../src/content/index';
 import {
@@ -143,8 +144,9 @@ describe('the Act 1 spine', () => {
           const prev = beats[i - 1] ?? 1;
           expect(b === prev || b === prev + 1).toBe(true);
         });
-        // The faked hanging is chained straight from the gallows, in the tragedy's season.
-        const gated = shown.filter((s) => s.event !== 'a1.spine.05_recruitment_gallows');
+        // The faked hanging is chained straight from the gallows, in the tragedy's season, and the wait in Yorkton
+        // starts the season after joining.
+        const gated = shown.filter((s) => !/05_(recruitment_gallows|wait_)/.test(s.event));
         for (const s of gated) expect(s.turn).toBeGreaterThanOrEqual(minTurn[beatOf(s.event)] ?? 0);
       }
     }
@@ -335,6 +337,49 @@ describe('beat 5: recruitment', () => {
     );
     expect(view?.choices.find((c) => c.label === 'Go with them')?.enabled).toBe(false);
     expect(view?.choices.find((c) => c.label.startsWith('Swear'))?.enabled).toBe(true);
+  });
+});
+
+describe('waiting in Yorkton for the Carving', () => {
+  const full = buildRegistry([...act1Events, actTwoRest]);
+  /** The cards shown from the first season after joining until the Carver's table. */
+  function waitFrom(turn: number, flags: string[], mutate?: (d: GameState) => void): string[] {
+    let s = startGame(
+      storyAt(42, turn, [...BEFORE_RECRUITING, 'a1.joined', ...flags], (d) => {
+        if (d.player) d.player.location = 'loc_yorkton';
+        mutate?.(d);
+      }),
+      full,
+    );
+    const shown: string[] = [];
+    while (s.pending !== null && !s.pending.event.startsWith('a1.spine.06_')) {
+      shown.push(s.pending.event);
+      s = advance(s, { choice: firstEnabled(getPending(s, full) as PendingView, s) }, full);
+    }
+    return shown;
+  }
+
+  it('fills even the longest wait with Yorkton cards, never one of the mines', () => {
+    // The earliest anyone joins is the tragedy's own season, so the wait starts the season after.
+    const longest = BEAT_FROM.carving - BEAT_FROM.tragedy - 1;
+    for (const flags of [[], ['a1.cut_down'], ['a1.married'], ['a1.informed'], ['a1.cut_down', 'a1.informed']]) {
+      for (const orphan of [false, true]) {
+        const shown = waitFrom(BEAT_FROM.tragedy + 1, flags, (d) => {
+          if (orphan) killNpc(d, 'npc_sorcha');
+        });
+        expect(shown).toHaveLength(longest);
+        expect(new Set(shown).size).toBe(longest);
+        for (const e of shown) expect(e).toMatch(/^a1\.spine\.05_wait_/);
+      }
+    }
+  });
+
+  it('opens with home for the hanged and the widowed, and with the informer’s past for an informer', () => {
+    const first = (flags: string[]) => waitFrom(BEAT_FROM.carving - 1, flags)[0];
+    expect(first(['a1.cut_down'])).toBe('a1.spine.05_wait_1_home');
+    expect(first(['a1.married'])).toBe('a1.spine.05_wait_1_home');
+    expect(first(['a1.informed'])).toBe('a1.spine.05_wait_2_informer');
+    expect(first([])).toBe('a1.spine.05_wait_3_sky');
   });
 });
 

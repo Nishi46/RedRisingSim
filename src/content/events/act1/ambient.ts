@@ -1182,13 +1182,7 @@ const codedSong: EventDef = {
         'where they always go. The third is new, and its words come down in the wrong places.',
     },
     {
-      when: [flag('a1.joined')],
-      text:
-        'You did not expect a mine song in Yorkton. An old digger is humming one that every crew in Lykos ' +
-        'knows, until the third verse. The new words land on odd beats, as if they meant something else.',
-    },
-    {
-      when: [flag('a1.knows_song'), not(flag('a1.joined'))],
+      when: [flag('a1.knows_song')],
       text:
         'You know one song already that could hang you, and it has taught you to listen. The old digger is ' +
         'only humming a work song. But the third verse is new, and its words fall on odd beats.',

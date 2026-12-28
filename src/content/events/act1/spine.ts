@@ -1012,6 +1012,189 @@ const recruit: EventDef[] = [
 ];
 
 // ---------------------------------------------------------------------------------------------------------------
+// Waiting in Yorkton: spine cards for the seasons between joining and the Carving, so no card of the mines comes there.
+// One card opens each season and the longest wait is three (hanged at the tragedy), so the three cards with nothing but
+// the gate (sky, cellar, names) always cover it.
+
+const waitGate: Condition[] = [flag('a1.joined'), { k: 'turn', op: '<', v: BEAT_FROM.carving }];
+const sonsRep = (d: number): Effect => ({ k: 'rep', fac: 'fac_sons', d });
+
+const waiting: EventDef[] = [
+  {
+    id: 'a1.spine.05_wait_1_home',
+    act: 1,
+    kind: 'spine',
+    unique: true,
+    cast: { mother: MOTHER },
+    conditions: [...waitGate, { k: 'any', of: [flag('a1.cut_down'), flag('a1.married')] }],
+    title: 'What they tell her',
+    text:
+      'The Sons have a runner who goes down to Lykos with the salt carts. She is lacing her boots when she asks what she ' +
+      'should say to {mother.firstName}. Your mother has heard that you are gone, and nobody has told her where. She has ' +
+      'had enough bad news this year to believe the worst of it.',
+    variants: [
+      {
+        when: [flag('a1.cut_down')],
+        text:
+          '"Your mother was there," says the runner who goes down to Lykos with the salt carts. "At the rope. She stood ' +
+          'at the front." She lets you have a moment with that. {mother.firstName} thinks you are dead, along with all ' +
+          'of Lykos, and it keeps you safe that she does. The runner leaves tonight. She wants to know if there is a ' +
+          'message.',
+      },
+    ],
+    choices: [
+      {
+        label: 'Send word that you are alive',
+        effects: [morale(8), { k: 'opinion', role: 'mother', d: 5 }, sonsRep(-3)],
+        resultText:
+          'The runner is back in nine days. "She slapped me," she says. "Then she fed me." The Sons are not pleased. One ' +
+          'more person knows.',
+      },
+      {
+        label: 'Send your rations, and no name',
+        effects: [morale(3), health(-3)],
+        resultText:
+          'A twist of salt, a heel of real cheese. The runner says {mother.firstName} turned the cloth over twice, looking ' +
+          'for a mark, and then sat down.',
+      },
+      {
+        label: 'Let her grieve. It is safer',
+        effects: [morale(-6), sonsRep(5)],
+        resultText: 'The runner nods, and does not say that it was the right answer. She ties her other boot.',
+      },
+    ],
+  },
+  {
+    id: 'a1.spine.05_wait_2_informer',
+    act: 1,
+    kind: 'spine',
+    unique: true,
+    conditions: [...waitGate, flag('a1.informed')],
+    title: 'The one who talked',
+    text:
+      'Nobody in the Yorkton cell sits next to you. On the fourth night a cup is set down in front of you, and the ' +
+      'whole table waits to see you drink. They know you gave a name to the Grays once. They have not said what is in ' +
+      'the cup.',
+    choices: [
+      {
+        label: 'Drink it',
+        effects: [morale(3), sonsRep(5)],
+        resultText: 'It is only bad beer. Somebody laughs, and somebody else moves up to make room on the bench.',
+      },
+      {
+        label: 'Tell them the name you gave, and why',
+        effects: [morale(-4), sonsRep(8)],
+        resultText:
+          'You say it all, and you don’t make it sound better than it was. Nobody forgives you. But they stop whispering ' +
+          'when you come in.',
+      },
+      {
+        label: 'Push the cup away',
+        effects: [morale(-2), sonsRep(-3)],
+        resultText:
+          '"Careful," says a woman at the end of the table. "Good. Careful is something." Nobody else speaks.',
+      },
+    ],
+  },
+  {
+    id: 'a1.spine.05_wait_3_sky',
+    act: 1,
+    kind: 'spine',
+    unique: true,
+    conditions: waitGate,
+    title: 'Weather',
+    text:
+      'You wake because something is hitting the skylight. You are under the bed before you know it, with your arms over ' +
+      'your head, waiting for the roof to follow. It doesn’t. It goes on, very lightly, all over the city. In the next ' +
+      'bed somebody says, half asleep, "It’s rain. Go and look."',
+    variants: [
+      {
+        text:
+          'They warned you about the sky, and they were right. Nobody warned you about the wind. It comes round the ' +
+          'corner of a street in Yorkton and puts its hand on your face, and you stop dead, because in Lykos moving air ' +
+          'means a door has opened that should be shut.',
+      },
+      {
+        when: [flag('a1.knows_song')],
+        text:
+          'There is a valley in the song your mother taught you. You always took it for somewhere the dead go. From the ' +
+          'roof of the safe house in Yorkton you can see one, a real one, a long way off, with a river in it and ' +
+          'smoke going up from somebody’s supper.',
+      },
+      {
+        when: [warOn],
+        text:
+          'At dusk the lights go up over Yorkton in a long line, one behind another, and you think they are beautiful. ' +
+          'You say so. "Troop ships," says your minder. "There’s a war on." You go on watching. You have never seen ' +
+          'anything so high up, and it is full of people going to die.',
+      },
+    ],
+    choices: [
+      {
+        label: 'Stay out in it as long as they let you',
+        effects: [morale(6)],
+        resultText: 'Your minder gives you a quarter of an hour, and then, not looking at you, another.',
+      },
+      {
+        label: 'Think of everyone who has never seen it',
+        effects: [morale(-3), sonsRep(5)],
+        resultText:
+          'You count them, clan by clan, until you lose your place. When you go in, you ask the Sons when you can start.',
+      },
+    ],
+  },
+  {
+    id: 'a1.spine.05_wait_4_cellar',
+    act: 1,
+    kind: 'spine',
+    unique: true,
+    conditions: waitGate,
+    title: 'White bread',
+    text:
+      'The safe house is a baker’s, and you live under the ovens. There is as much bread as you want. For the first week ' +
+      'you hide half of every loaf in your blanket. Nobody mentions it. A man comes on the seventh day to look at your ' +
+      'hands and your teeth, writes something down, and will not say what it is for.',
+    choices: [
+      {
+        label: 'Eat, and get your strength back',
+        effects: [health(8)],
+        resultText: 'Your ribs go in. On the ninth day you find an old crust in the blanket and give it to the birds.',
+      },
+      {
+        label: 'Ask the man what he is measuring you for',
+        effects: [morale(-2), sonsRep(3)],
+        resultText: '"Whether you’ll live through it," he says. He seems to think that is a kind answer.',
+      },
+    ],
+  },
+  {
+    id: 'a1.spine.05_wait_5_names',
+    act: 1,
+    kind: 'spine',
+    unique: true,
+    conditions: waitGate,
+    title: 'The wall of names',
+    text:
+      'At the back of the cellar, behind the flour, the Sons have written names on the bricks. Some have a mine beside ' +
+      'them and some have a date. The chalk is on a string. Nobody tells you to add one. They only leave the lamp there, ' +
+      'and go upstairs.',
+    choices: [
+      {
+        label: 'Write the name of the one you lost',
+        effects: [morale(5)],
+        resultText: 'Your letters are bad. You go over them twice, so that they will last.',
+      },
+      {
+        label: 'Read all of them',
+        effects: [morale(-2), sonsRep(4)],
+        resultText:
+          'It takes most of the night. There are four from Lykos. You knew one, and had been told he ran away.',
+      },
+    ],
+  },
+];
+
+// ---------------------------------------------------------------------------------------------------------------
 // Beat 6: Carving (the pain → the mirror → the lessons; ends Act 1)
 
 // The mirror and the lessons are only reached by the chain: a1.carving keeps them from being drawn on their own.
@@ -1212,5 +1395,6 @@ export const act1Spine: readonly EventDef[] = [
   ...whispers,
   ...tragedy,
   ...recruit,
+  ...waiting,
   ...carvingScene,
 ];

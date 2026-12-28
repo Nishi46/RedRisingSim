@@ -70,6 +70,8 @@ The Sons come for the player: through Narol, or Harmony if he's gone. If the pla
 - *Join* (flag `a1.joined`; move to Yorkton).
 - *Refuse* (the Sons come back once, after more of the world's cruelty; a second refusal leads to `end: quiet`, "you go back down into the dark": the player lives out a life in the mines, an ending rather than a defeat).
 
+**The wait in Yorkton** (`a1.spine.05_wait_*`). The seasons between joining and the Carving (three at most, if the player is hanged at the tragedy) have their own cards, so nothing from the mines comes there: word of home (hanged or widowed), what an informer owes, the open sky, the cellar, and the wall of names. The last three have no cast or extra conditions, so there is always one left.
+
 ### 6. Carving (`a1.spine.06_carving`, in Yorkton, turn ≥ 11)
 Mickey's workshop. Dancer explains the plan: a Red among the Golds.
 - Short chain of cards: the pain, the first look in the mirror, Matteo's lessons (bearing roll: sets starting bearing for Act 2).
