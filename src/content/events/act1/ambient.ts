@@ -323,6 +323,14 @@ const helldiverRace: EventDef = {
   cast: { racer: { color: ['red'], tags: ['lambda', 'helldiver'], sameLocationAsPlayer: true } },
   title: 'A race in the deep seam',
   text: 'The young Helldivers race to the bottom of a new shaft. {racer.firstName} of Lambda leads, fast and reckless.',
+  variants: [
+    {
+      text:
+        'They have opened a new shaft, and nobody has told the young Helldivers to stay out of it, so by the end ' +
+        'of the shift they are lined up along the lip. The bottom is a long way down. {racer.firstName} of Lambda' +
+        ' goes first, and does not look before jumping.',
+    },
+  ],
   choices: [
     {
       label: 'Race them',
@@ -462,6 +470,14 @@ const sorchaCough: EventDef = {
   cast: { mother: { color: ['red'], tags: ['player-family', 'parent'], sameLocationAsPlayer: true } },
   title: "{mother.firstName}'s cough",
   text: '{mother.firstName} coughs through the night again, the deep wet cough of the gear rooms. In the morning she says it is nothing.',
+  variants: [
+    {
+      text:
+        'You wake because the coughing has stopped. {mother.firstName} is sitting on the edge of the bunk with a ' +
+        'rag held to her mouth, waiting for the next one. It is the gear rooms that do it. She sees you looking. ' +
+        '"Dust," she says. "Go back to sleep."',
+    },
+  ],
   choices: [
     {
       label: 'Trade your ration for medicine',
@@ -508,6 +524,14 @@ const tadhgDare: EventDef = {
   conditions: [ORIGINAL_ONLY],
   title: "{brother.firstName}'s dare",
   text: '{brother.firstName} grins and points up the dry shaft. Climb it to the vent grate and touch the cold air, he says. He did it at your age.',
+  variants: [
+    {
+      text:
+        '{brother.firstName} has been smiling at you all through supper, and that is never good. It is the dry ' +
+        'shaft again. There is a grate at the top where the air comes in cold. "I touched it when I was your ' +
+        'age," says {brother.firstName}. "I only cried the once."',
+    },
+  ],
   choices: [
     {
       label: 'Take the dare',
@@ -567,6 +591,14 @@ const clanWedding: EventDef = {
   cast: { groom: clansfolk },
   title: 'A wedding in the common',
   text: '{groom.firstName} is getting married. There is fermented mushroom drink, a fiddle with three strings, and the whole tunnel is invited.',
+  variants: [
+    {
+      text:
+        'Somebody has hung lamps all down the tunnel, so it must be a wedding. It is {groom.firstName}’s. The ' +
+        'fiddle is short of a string and nobody can hear it anyway. They have been brewing the mushroom drink for' +
+        ' a month, and it has begun to eat the barrel.',
+    },
+  ],
   choices: [
     {
       label: 'Dance until your legs give out',
@@ -608,6 +640,13 @@ const clanBirth: EventDef = {
   cast: { mother: clansfolk },
   title: 'A new child',
   text: '{mother.firstName} has given birth in the night. The baby is small and loud. Half the tunnel comes to look.',
+  variants: [
+    {
+      text:
+        'There is a queue at {mother.firstName}’s door, and for once it isn’t for rations. The baby came in the ' +
+        'night, very small and very angry. The old women are already arguing over whose nose it has.',
+    },
+  ],
   choices: [
     {
       label: 'Bring part of your ration as a gift',
@@ -763,6 +802,14 @@ const redFlower: EventDef = {
   conditions: [ORIGINAL_ONLY],
   title: 'A red flower',
   text: 'A red flower grows in the vent gardens, the colour of a fresh cut. {beloved.firstName} once said it was the only beautiful thing down here.',
+  variants: [
+    {
+      text:
+        'You take the long way home, through the vent gardens, and there among the grey beds is one red flower. ' +
+        '{beloved.firstName} stopped here once, on a bad day, and said there was nothing else down here worth ' +
+        'looking at.',
+    },
+  ],
   choices: [
     {
       label: 'Pick one for {beloved.firstName}',
@@ -812,6 +859,14 @@ const rationAudit: EventDef = {
   cast: { clerk: { color: ['copper'], tags: ['administrator'], sameLocationAsPlayer: true } },
   title: 'Ration audit',
   text: '{clerk.firstName}, a Copper clerk with a data pad, goes door to door counting what each family has left.',
+  variants: [
+    {
+      text:
+        'You can hear the clerk coming, door by door: a knock, a silence, the click of a stylus. ' +
+        '{clerk.firstName} is counting what each family has left to eat. It is not so that anyone can be given ' +
+        'more.',
+    },
+  ],
   choices: [
     {
       label: 'Show everything and hope',
@@ -926,6 +981,14 @@ const podginusTax: EventDef = {
   cast: { magistrate: { color: ['copper'], tags: ['mine-magistrate'], sameLocationAsPlayer: true } },
   title: "The magistrate's levy",
   text: '{magistrate.name} announces a new levy over the speakers: a fee on lamp oil, for the upkeep of the lamps.',
+  variants: [
+    {
+      text:
+        'The speakers cough, and it is {magistrate.name}, who has been thinking about the lamps. Lamps wear out. ' +
+        'Somebody must pay for that. From today there is a fee on the oil, and the clans who sit in the dark may ' +
+        'pay it too.',
+    },
+  ],
   choices: [
     {
       label: 'Pay it',
@@ -1120,6 +1183,14 @@ const missingMiner: EventDef = {
   cast: { friend: clansfolk },
   title: 'An empty bunk',
   text: "{friend.firstName}'s cousin did not come up from the deep shift. No body, no cave-in. Just gone. {friend.firstName} is asking everyone.",
+  variants: [
+    {
+      text:
+        'There is a bunk in the next row with the blanket still folded. It belongs to {friend.firstName}’s ' +
+        'cousin, who went down with the deep shift and did not come up with it. No rockfall, no gas, no body. ' +
+        '{friend.firstName} has asked everyone twice and has started again at the beginning.',
+    },
+  ],
   choices: [
     {
       label: 'Search the old tunnels with {friend.firstName}',

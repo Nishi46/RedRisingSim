@@ -128,6 +128,14 @@ const starvationMarch: EventDef = {
   conditions: [AT_INSTITUTE],
   title: 'The hungry road',
   text: 'Three days across the highlands with no rations, to teach the class what hunger is. Your classmates complain by the first noon. You have been hungrier than this most of your life.',
+  variants: [
+    {
+      text:
+        'They take the food out of your packs at the gate, and point at the hills. Three days, the Proctors say. ' +
+        'By noon somebody is asking what one does about being hungry, as if there were a servant for it. You know' +
+        ' this feeling. You grew up with it.',
+    },
+  ],
   choices: [
     {
       label: 'March on and say nothing',
@@ -296,6 +304,14 @@ const stolenRation: EventDef = {
   conditions: [AT_INSTITUTE],
   title: 'A stolen ration',
   text: 'Your day of bread is gone from your pack. You find the crumbs on {thief.name}, who is thinner than a Gold should be and does not look away.',
+  variants: [
+    {
+      text:
+        'You put your hand in your pack for the day’s bread and find the cloth it was wrapped in. {thief.name} is' +
+        ' sitting against the wall with crumbs down the front of a good shirt. Under the shirt you could count ' +
+        'the ribs. {thief.firstName} looks straight back at you.',
+    },
+  ],
   choices: [
     {
       label: 'Beat it back out of {thief.firstName}',
@@ -345,6 +361,14 @@ const winterCrossing: EventDef = {
   conditions: [AT_INSTITUTE],
   title: 'The winter crossing',
   text: 'The Proctors have sent winter down on the valley. The house must cross a frozen river before the next storm, and the ice groans under the first step.',
+  variants: [
+    {
+      text:
+        'The river was running yesterday. Then the Proctors sent the cold, and now it lies there white and quite ' +
+        'silent, with another storm coming up the valley behind you. The house has to be on the far bank before ' +
+        'it arrives. Someone puts a boot on the ice, and the whole river groans.',
+    },
+  ],
   choices: [
     {
       label: 'Cross by night, when the ice is hardest',
@@ -465,6 +489,14 @@ const sovereignToast: EventDef = {
   conditions: [AT_INSTITUTE],
   title: 'To the Sovereign',
   text: 'A Proctor raises his cup to the Sovereign and the Society she keeps: every Color in its place, forever. The whole hall rises. So must you.',
+  variants: [
+    {
+      text:
+        'Benches scrape. A Proctor is on his feet with his cup held high, and the hall gets up with him. "The ' +
+        'Sovereign," he says, "and the Society she keeps. Every Color in its place, forever." Down the long ' +
+        'tables a hundred cups go up. The one in your hand has to go up too.',
+    },
+  ],
   choices: [
     {
       label: 'Drink deep and shout it louder than anyone',
@@ -503,6 +535,14 @@ const goldSlang: EventDef = {
   conditions: [AT_INSTITUTE],
   title: 'Words you never learned',
   text: 'Around the fire the class trades jokes in a slang of its own: old schoolroom words, names for kinds of cowardice, insults shaped like compliments. They look at you, waiting for yours.',
+  variants: [
+    {
+      text:
+        'Somebody calls somebody else a thing you have never heard, and everyone round the fire falls about. They' +
+        ' all had the same schoolrooms, and the same words for a coward, and they can make an insult sound like a' +
+        ' birthday wish. Then it is your turn. They are waiting.',
+    },
+  ],
   choices: [
     {
       label: 'Laugh as if you understood every word',
@@ -542,6 +582,14 @@ const pinkServant: EventDef = {
   conditions: [AT_INSTITUTE],
   title: 'A servant who looks too long',
   text: 'The Pink pouring the wine has a bruise under her powder. When she fills your cup she looks at you a moment longer than a servant should, as if she knows something.',
+  variants: [
+    {
+      text:
+        'The Pink has poured for the whole table without once lifting her eyes. At your cup she lifts them. There' +
+        ' is powder on her cheek, and a bruise beneath it. It is only a moment. It is a moment longer than any ' +
+        'servant looks at a Gold.',
+    },
+  ],
   choices: [
     {
       label: 'Look through her, as a Gold would',
@@ -581,6 +629,14 @@ const proctorChess: EventDef = {
   conditions: [AT_INSTITUTE, SORTED],
   title: 'A game with the Proctor',
   text: '{proctor.name} sets out a chessboard in the cold hall and waves you to the other chair. "Play. I learn more about a student from one game than from a year of trials."',
+  variants: [
+    {
+      text:
+        'There are two chairs in the cold hall, and a board between them with the pieces already set. ' +
+        '{proctor.name} is in one of the chairs. "A year of trials tells me what a student can do," says ' +
+        '{proctor.firstName}. "One game tells me what they are. Sit."',
+    },
+  ],
   choices: [
     {
       label: 'Play to win',
@@ -627,6 +683,14 @@ const familyCrest: EventDef = {
   conditions: [AT_INSTITUTE],
   title: 'Whose crest is this?',
   text: 'A classmate holds up a ring engraved with a crest and makes a game of it: name the house, its seat and its war dead. Everyone else gets theirs right. Yours is a mystery.',
+  variants: [
+    {
+      text:
+        'The ring comes round the circle from hand to hand. It has a crest cut into it, and the game is to say ' +
+        'whose: the house, the seat, the ones who died in its wars. They have known these things since the ' +
+        'nursery. The ring reaches you, still warm. You have never seen the crest in your life.',
+    },
+  ],
   choices: [
     {
       label: 'Bluff a name with confidence',
@@ -677,6 +741,14 @@ const challenge: EventDef = {
   conditions: [AT_INSTITUTE, SORTED],
   title: 'A challenge',
   text: '{rival.name} throws a gauntlet at your feet in front of the whole house. "You eat our food and give no orders. Prove you belong here."',
+  variants: [
+    {
+      text:
+        'Supper stops when the gauntlet lands. It has come down among the bread, in front of your place, and ' +
+        '{rival.name} is standing over it with one bare hand. "I have watched you eat for weeks," ' +
+        '{rival.firstName} tells the whole house. "I would like to see what we are feeding."',
+    },
+  ],
   choices: [
     {
       label: 'Accept, and fight it fairly',
@@ -726,6 +798,14 @@ const debt: EventDef = {
   conditions: [AT_INSTITUTE, SORTED],
   title: 'A debt called in',
   text: '{creditor.name} pulled you from the river last month. Now {creditor.firstName} wants it paid: tell the Proctor that the two of you were together on the night a horse went missing.',
+  variants: [
+    {
+      text:
+        '"You remember the river," says {creditor.name}. You do. You remember a hand in your collar, last month, ' +
+        'and the bank coming up to meet you. Now a horse has gone missing in the night, the Proctor is asking ' +
+        'questions, and {creditor.firstName} would like the two of you to have been together.',
+    },
+  ],
   choices: [
     {
       label: 'Lie for {creditor.firstName}',
@@ -767,6 +847,15 @@ const firesideSecret: EventDef = {
   conditions: [AT_INSTITUTE, SORTED],
   title: 'A secret at the fire',
   text: 'The others are asleep. {friend.name} stares into the embers and says, quietly, that their father would rather they died here than came home second. Then {friend.firstName} waits for a secret in return.',
+  variants: [
+    {
+      text:
+        'One by one they have all gone to sleep, except {friend.name}. The fire is nearly out. "My father said ' +
+        'that if I came second I needn’t come home," {friend.firstName} tells the embers. "He wasn’t angry. He ' +
+        'said it at breakfast." There is a silence after that, about the size of a secret, and it is yours to ' +
+        'fill.',
+    },
+  ],
   choices: [
     {
       label: 'Give a true one: you were not born to this',
@@ -807,6 +896,14 @@ const giftWithStrings: EventDef = {
   conditions: [AT_INSTITUTE, SORTED],
   title: 'A gift with strings',
   text: 'A runner brings you a fine knife wrapped in silk, from {giver.name}, who leads another house. The note says only: "Friends are worth more than enemies. Tell me where your house sleeps."',
+  variants: [
+    {
+      text:
+        'The runner will not say who he is from until you have unwrapped it. It is silk, and inside the silk is a' +
+        ' knife far better than yours. It comes from {giver.name}, who leads another house and has written you a ' +
+        'note: "Friends are worth more than enemies. Tell me where your house sleeps."',
+    },
+  ],
   choices: [
     {
       label: 'Keep the knife, and send back lies',
@@ -846,6 +943,14 @@ const woundTended: EventDef = {
   conditions: [AT_INSTITUTE, SORTED],
   title: 'A wound tended',
   text: 'A cut on your back has gone bad. {healer.name} offers to clean it. Under the new skin the Carvers gave you, an old mine scar runs where no Gold would have one.',
+  variants: [
+    {
+      text:
+        'The cut on your back has begun to smell. You can’t reach it, and {healer.name} has noticed you trying. ' +
+        '"Take off the shirt," says {healer.firstName}, holding a bowl of hot water. There is an old mine scar ' +
+        'down there, under the skin the Carvers gave you. No Gold ever came by one like it.',
+    },
+  ],
   choices: [
     {
       label: 'Let {healer.firstName} tend it',
@@ -896,6 +1001,14 @@ const betrayalRumour: EventDef = {
   conditions: [AT_INSTITUTE, SORTED],
   title: 'A rumour of betrayal',
   text: 'Word goes round the house that {suspect.name} has been meeting a runner from another house at night. Some say it is you they will sell.',
+  variants: [
+    {
+      text:
+        'Three people have told you, and each of them made you swear not to say who. {suspect.name} goes out at ' +
+        'night. {suspect.firstName} meets a runner from another house, by the wall, and something is being sold. ' +
+        'The third one thought that it might be you.',
+    },
+  ],
   choices: [
     {
       label: 'Confront {suspect.firstName} openly',
@@ -996,6 +1109,14 @@ const houseGifts: EventDef = {
   conditions: [AT_INSTITUTE, { k: 'faction', fac: 'fac_bellona', field: 'alive', op: '==', v: true }],
   title: 'Gifts from Bellona',
   text: 'A ship of House Bellona drops crates for {heir.name}: furs, wine, honeyed figs. {heir.firstName} is generous with them, and holds out a box to you.',
+  variants: [
+    {
+      text:
+        'The ship is in Bellona colours, and it does not even land. It leaves crates in the yard for ' +
+        '{heir.name}, with furs in them, and wine, and figs in honey. {heir.firstName} opens everything at once ' +
+        'and gives it away with both hands. One of the boxes is being held out to you.',
+    },
+  ],
   choices: [
     {
       label: 'Accept graciously, as one heir to another',
@@ -1141,6 +1262,15 @@ const sponsorTest: EventDef = {
   conditions: [AT_INSTITUTE, { k: 'faction', fac: 'fac_augustus', field: 'alive', op: '==', v: true }],
   title: 'An envoy of Augustus',
   text: "An envoy of House Augustus comes to watch the class, looking for students worth a patron's name after the year. Today she is watching you.",
+  variants: [
+    {
+      text:
+        'There is a stranger on the wall this morning, in the colours of House Augustus, with a glass of ' +
+        'something hot. She has come to see who in the class might be worth a patron’s name when the year is ' +
+        'done. She has looked at everyone else already. Now she has settled her elbows on the stone and is ' +
+        'looking at you.',
+    },
+  ],
   choices: [
     {
       label: 'Show her your strength',
@@ -1188,6 +1318,14 @@ const proctorBribe: EventDef = {
   conditions: [AT_INSTITUTE],
   title: "A Proctor's bargain",
   text: '{proctor.name} catches you alone. A word about the next trial, where the food will be and where the traps, in return for a little information about your classmates. Who talks in their sleep, who plans what.',
+  variants: [
+    {
+      text:
+        '"Walk with me," says {proctor.name}, on a stair where nobody else is. It seems there is to be another ' +
+        'trial. It seems a person might be told where the food will be, and where the traps. All it would take is' +
+        ' a little talk about your classmates: what they plan, and what they say in their sleep.',
+    },
+  ],
   choices: [
     {
       label: 'Inform',
@@ -1228,6 +1366,14 @@ const lykosLetter: EventDef = {
   conditions: [AT_INSTITUTE],
   title: 'A letter from Lykos',
   text: 'A Sons courier, dressed as a Brown porter, presses a scrap of paper into your hand and walks on. The handwriting is from home. Letters like this hang people.',
+  variants: [
+    {
+      text:
+        'The Brown porter bumps into you, begs your pardon, and is gone round the corner before you find what is ' +
+        'in your hand. It is a scrap of paper, folded small. You know that writing. It comes from home, by way of' +
+        ' the Sons, and it could hang you, and the porter, and whoever held the pen.',
+    },
+  ],
   choices: [
     {
       label: 'Burn it unread',
@@ -1273,6 +1419,15 @@ const proctorQuestion: EventDef = {
   conditions: [AT_INSTITUTE, SORTED, SUSPECTED],
   title: 'A question from the Proctor',
   text: '{proctor.name} falls into step beside you. "Tell me about the estate you grew up on. The name of your first tutor. Your mother\'s favourite horse." The questions are friendly. The eyes are not.',
+  variants: [
+    {
+      text:
+        'You had thought you were alone on the wall. "I am trying to picture it," says {proctor.name}, leaning ' +
+        'beside you. "Your family’s estate. Who taught you your letters there? What did your mother call that ' +
+        'horse she was so fond of?" It is said the way one passes the time. {proctor.firstName} is watching your ' +
+        'mouth.',
+    },
+  ],
   choices: [
     {
       label: 'Answer with the cover story, calm and bored',
@@ -1321,6 +1476,14 @@ const servantsWhisper: EventDef = {
   conditions: [AT_INSTITUTE, SUSPECTED],
   title: 'The servants whisper',
   text: 'The lowColors who serve the castle fall silent when you pass now. A Brown cook makes a small sign against bad luck. Servants talk to servants, and servants serve the Proctors.',
+  variants: [
+    {
+      text:
+        'There was talk in the kitchen until you put your head round the door. Now there is only the pot. The ' +
+        'Brown cook has two fingers crossed against bad luck, down by her apron, where she thinks you can’t see. ' +
+        'The people who wash your cups also wash the Proctors’.',
+    },
+  ],
   choices: [
     {
       label: 'Buy their silence with your rations and your furs',
@@ -1351,6 +1514,14 @@ const otherHouseRumour: EventDef = {
   conditions: [AT_INSTITUTE, SORTED, SUSPECTED],
   title: 'A rumour in another house',
   text: 'A captured scout tells you what they say in the house of {leader.name}: that there is a lowborn in your house, something mongrel under the gold. {leader.firstName} is telling it to anyone who will listen.',
+  variants: [
+    {
+      text:
+        'The scout you caught is happy to talk, and what he talks about is you. Not by name. {leader.name} has ' +
+        'been telling the other house that yours has a lowborn in it, a mongrel with a coat of gold. ' +
+        '{leader.firstName} tells it at supper, he says. It gets a laugh every time.',
+    },
+  ],
   choices: [
     {
       label: 'Challenge {leader.firstName} to answer for it',
@@ -1460,6 +1631,14 @@ const aresWarning: EventDef = {
   conditions: [AT_INSTITUTE, SUSPECTED],
   title: 'A warning',
   text: '{ares.name} finds you by the stables, chewing on a stalk of grass. "The Proctors are talking about you, and not kindly. I can only lose so many reports before someone notices me losing them."',
+  variants: [
+    {
+      text:
+        '{ares.name} is in the stable, looking a horse in the teeth. "That’s three reports on you this month," he' +
+        ' says, without turning round. "I dropped one in the river. I left one in a coat. The Proctors are ' +
+        'starting to think I’m careless, and after that they’ll think something else."',
+    },
+  ],
   choices: [
     {
       label: 'Ask him to quiet them anyway',
@@ -1492,6 +1671,14 @@ const keeperPrice: EventDef = {
   conditions: [AT_INSTITUTE, { k: 'cast', role: 'keeper', field: 'knowsSecret', op: '==', v: true }],
   title: 'The price of silence',
   text: '{keeper.name} knows what you are, and has not told anyone yet. "Yet" hangs in the air between you. {keeper.firstName} is waiting to see what you will offer.',
+  variants: [
+    {
+      text:
+        'You have begun to notice how often {keeper.name} is in the room. {keeper.firstName} knows what you are. ' +
+        'Nobody else has been told, so far, and it is the "so far" that has come to stand between you. Today ' +
+        '{keeper.firstName} shuts the door and waits, like somebody at a market stall.',
+    },
+  ],
   choices: [
     {
       label: 'Give {keeper.firstName} what is wanted: your share of everything, for a while',

@@ -34,6 +34,14 @@ const revolt: EventDef = {
   conditions: [{ k: 'happened', type: 'revolt', at: 'here' }],
   title: '{here.name} rises',
   text: 'The clans have risen. Drills are turned on the Gray posts, and the lift is burning. {neighbour.firstName} runs past with a pick and shouts for you to come.',
+  variants: [
+    {
+      text:
+        'It starts with a sound you have never heard, all the drills in {here.name} running at once, and none of ' +
+        'them at the rock. The Gray posts are going down. There is smoke from the lift. {neighbour.firstName} ' +
+        'goes by at a run, with a pick, and turns round to shout: "What are you waiting for?"',
+    },
+  ],
   choices: [
     {
       label: 'Join the rising',
@@ -438,6 +446,15 @@ const lieRevealed: EventDef = {
   conditions: [{ k: 'happened', type: 'lie_revealed', at: 'here' }],
   title: 'The broadcast',
   text: 'Every holo in {here.name} shows the same thing: cities under an open sky, green fields, people who were never told about the mines. The surface was ready generations ago. {neighbour.firstName} is weeping.',
+  variants: [
+    {
+      text:
+        'The holo in the common shows a city, and you wait for the voice to say that it is Luna. It says that it ' +
+        'is Mars. There is grass. There are people out walking in the open air, and their grandparents did the ' +
+        'same. All over {here.name} the clans are standing under the screens with their mouths open. ' +
+        '{neighbour.firstName} has started to cry.',
+    },
+  ],
   choices: [
     {
       label: 'Push up the shaft to see the sky for yourself',

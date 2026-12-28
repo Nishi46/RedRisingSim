@@ -104,6 +104,15 @@ const deserter: EventDef = {
   text:
     'Your sentries drag {deserter.name} back through the gate at dawn, caught on the road with a stolen ration bag. ' +
     'The law is plain: a deserter hangs, and the whole company watches. Every face in the yard turns to you.',
+  variants: [
+    {
+      text:
+        'They have tied {deserter.name} to the gatepost by the time you come down. It was the sentries on the ' +
+        'dawn road who made the catch, and there was a bag of stolen rations with it. For desertion the law has ' +
+        'one answer, and it wants the whole company there to see. They are already falling in. They are looking ' +
+        'at you.',
+    },
+  ],
   choices: [
     {
       label: 'Hang {deserter.firstName}, as the law says',
@@ -161,6 +170,14 @@ const mutiny: EventDef = {
   text:
     'The pay is two months late and the men know whose name is on the orders. {ringleader.name} has been talking ' +
     'at the cookfires after dark. Your sergeant thinks it will be knives within the week.',
+  variants: [
+    {
+      text:
+        'Your sergeant shuts the door before speaking. It is two months since the men were paid, and it is your ' +
+        'name they see at the bottom of the orders. There is talk at the cookfires, after dark, and most of the ' +
+        'talking is done by {ringleader.name}. “This week,” says your sergeant. “With knives, I should think.”',
+    },
+  ],
   choices: [
     {
       label: 'Make an example of {ringleader.firstName}',
@@ -260,6 +277,14 @@ const lieutenantFamily: EventDef = {
   conditions: [SWORN, COMMANDING],
   title: 'A lieutenant’s family',
   text: `{lieutenant.name} stands at your tent flap and does not quite meet your eyes. {lieutenant.firstName} ${FAMILY_TEXT}`,
+  variants: [
+    {
+      text:
+        '“It is nothing,” says {lieutenant.name}, and goes on standing there. It is the fever. It has reached the' +
+        ' low quarter, and the street where {lieutenant.firstName}’s mother lives, with three small girls. The ' +
+        'Grays have closed it at both ends. They would open it for a Gold.',
+    },
+  ],
   choices: familyChoices('lieutenant'),
 };
 
@@ -273,6 +298,14 @@ const soldierFamily: EventDef = {
   conditions: [SWORN, COMMANDING, not({ k: 'cast', role: 'lieutenant', field: 'alive', op: '==', v: true })],
   title: 'A soldier’s family',
   text: `{soldier.name} stands at your tent flap and does not quite meet your eyes. {soldier.firstName} ${FAMILY_TEXT}`,
+  variants: [
+    {
+      text:
+        '“It is nothing,” says {soldier.name}, and goes on standing there. It is the fever. It has reached the ' +
+        'low quarter, and the street where {soldier.firstName}’s mother lives, with three small girls. The Grays ' +
+        'have closed it at both ends. They would open it for a Gold.',
+    },
+  ],
   choices: familyChoices('soldier'),
 };
 
@@ -286,6 +319,14 @@ const shortage: EventDef = {
   text:
     'The supply barge never came. Your quartermaster counts nine days of rations, if nobody eats much. The nearest ' +
     'township is Red, and its granary is full.',
+  variants: [
+    {
+      text:
+        'The quartermaster has done the sum three times, and shows you the slate so that you can do it too. ' +
+        'Without the barge, there are nine days of food, and those are small days. There is no word of the barge.' +
+        ' There is a township over the hill, a Red one, with a granary full to the door.',
+    },
+  ],
   choices: [
     {
       label: 'Requisition the township’s granary',
@@ -327,6 +368,15 @@ const obsidianOath: EventDef = {
   text:
     'A band of Obsidians is sent to your command from the southern ice. Their chief, a head taller than any man in ' +
     'your camp, kneels in the mud and swears by gods you have never heard of to die for you.',
+  variants: [
+    {
+      text:
+        'They come off the transport stooping, because it was not built for them: Obsidians, out of the southern ' +
+        'ice, for your command. The biggest walks up to you, and the camp goes quiet. Then he gets down on both ' +
+        'knees in the mud. He is still nearly your height. He is promising, by one god after another, to die for ' +
+        'you.',
+    },
+  ],
   choices: [
     {
       label: 'Accept the oath without looking at him, as a Gold does',
@@ -369,6 +419,15 @@ const drunkCaptain: EventDef = {
   text:
     'The captain of your transport is drunk by noon and brilliant by midnight, and the ship is all he has. His crew ' +
     'would mutiny for him. Your officers want him relieved before he flies you into a moon.',
+  variants: [
+    {
+      text:
+        'Your officers have come in a body, which means they have been rehearsing. It is about the captain of the' +
+        ' transport. He was asleep on the chart table at noon. Last night he threaded a debris field that had two' +
+        ' other pilots praying. He has no home but that ship, and his crew would cut throats to keep him in it. ' +
+        '“One day he will hit a moon,” your officers say.',
+    },
+  ],
   choices: [
     {
       label: 'Relieve him in front of the crew',
@@ -418,6 +477,14 @@ const pressGang: EventDef = {
   text:
     'Orders from above: fill the ranks from the lowColor quarters. Every boy over fourteen. The sergeants have done ' +
     'this before and have brought the chains.',
+  variants: [
+    {
+      text:
+        'The order is one line long. The ranks are thin, and the lowColor quarters are full of boys, so everyone ' +
+        'over fourteen is to be taken. When you look up from it, the sergeants are waiting in the yard. Nobody ' +
+        'had to tell them what to bring. You can hear the chains.',
+    },
+  ],
   choices: [
     {
       label: 'Carry out the levy',
@@ -473,6 +540,14 @@ const duel: EventDef = {
   text:
     '{challenger.name}, who was at the Institute in your year, says something at dinner about Peerless whose ' +
     'families nobody has ever met. Then waits. The whole table waits.',
+  variants: [
+    {
+      text:
+        '“I looked for your people in the register,” says {challenger.name}, across the fish. “One likes to know ' +
+        'who one was at the Institute with. It is a very thorough register.” Somebody puts down a fork. ' +
+        '{challenger.firstName} smiles, and goes on looking at you, and the whole table looks too.',
+    },
+  ],
   choices: [
     {
       label: 'Call {challenger.firstName} out, and fight',
@@ -525,6 +600,15 @@ const pinkGossip: EventDef = {
   text:
     'A Pink of the household finds you in a quiet gallery. She knows who sleeps where, who owes whom, and who has ' +
     'been asking questions about you. Everything she knows is for sale.',
+  variants: [
+    {
+      text:
+        '“You walk like someone who is being followed,” says a voice in the quiet gallery. It is one of the Pinks' +
+        ' of the household, sitting in a window with her shoes off. She hears everything: the beds, the debts, ' +
+        'the names of the people who have been asking about you. She will sell you any of it. She says so quite ' +
+        'pleasantly.',
+    },
+  ],
   choices: [
     {
       label: 'Pay for the names of whoever is asking',
@@ -574,6 +658,14 @@ const senatorBribe: EventDef = {
   text:
     'A senator of the Society catches your sleeve after a council. A heavy purse, a soft voice: all he asks is that ' +
     'you mention his name kindly to the house you serve.',
+  variants: [
+    {
+      text:
+        'The council is over, and you are nearly at the door when a hand closes on your sleeve. It belongs to a ' +
+        'senator. In his other hand is a purse, and he lets you feel the weight of it. He wants so little. If his' +
+        ' name should come up, in the house you serve, somebody might say it kindly.',
+    },
+  ],
   choices: [
     {
       label: 'Take it, and hand it over to the house',
@@ -612,6 +704,14 @@ const sovereignGift: EventDef = {
   text:
     'A courier in the Sovereign’s colours brings a box of black wood: a ring of Luna’s red gold, and a card in her ' +
     'own hand. The Sovereign has heard of you. Everyone at court knows it by evening.',
+  variants: [
+    {
+      text:
+        'Everyone at court has found a reason to be in the corridor. The courier wears the Sovereign’s colours, ' +
+        'and the black box is for you. Inside is a ring, in the red gold they only have on Luna, and a card. She ' +
+        'has written it herself. It says that she has heard of you, and does not say what.',
+    },
+  ],
   choices: [
     {
       label: 'Wear it at court, where everyone can see',
@@ -687,6 +787,14 @@ const silverLoan: EventDef = {
   text:
     'A Silver banker offers credit on easy terms, the way Silvers do when they think a Gold is rising. He also keeps ' +
     'very good books on who owes what to whom.',
+  variants: [
+    {
+      text:
+        'The Silver has brought his own chair. He thinks you are going to rise, he says, and he likes to be ' +
+        'early. You could have as much as you wanted, on terms so easy that they make you look for the hook. ' +
+        'There is a ledger under his arm. Half the court is in it.',
+    },
+  ],
   choices: [
     {
       label: 'Borrow, and arm your men properly',
@@ -728,6 +836,14 @@ const inspection: EventDef = {
   text:
     'The Board of Quality Control is assessing every officer at court: blood, bone density, old wounds. A Yellow ' +
     'doctor with cold hands is working down the list. Your name is on it.',
+  variants: [
+    {
+      text:
+        'There is a queue of officers outside the infirmary, with their collars undone, making jokes. The Board ' +
+        'of Quality Control has come to assess the court. A Yellow doctor blows on her cold hands and calls the ' +
+        'next name: blood, bones, old wounds and how you got them. Yours is further down the list.',
+    },
+  ],
   choices: [
     {
       label: 'Submit with a Gold’s boredom',
@@ -773,6 +889,14 @@ const houseWars: EventDef = {
   text:
     'The dispatches come in every evening now: the house you serve is at war, and the war is going the way wars go. ' +
     'At the war table, every officer is asked what they would do.',
+  variants: [
+    {
+      text:
+        'There is a map on the war table with the house you serve on one side of it and a great many small flags ' +
+        'on the other. The evening’s dispatches have moved some of the flags. They have not moved them the right ' +
+        'way. Someone begins going round the table, officer by officer: “And what would you do?”',
+    },
+  ],
   choices: [
     {
       label: 'Ask to be sent to the front',
@@ -813,6 +937,14 @@ const rimEnvoys: EventDef = {
   text:
     'Envoys of the Moon Lords come in through the court, tall and pale and openly scornful of the Core. They want ' +
     'friends among the young Peerless, and they are not careful who hears them say so.',
+  variants: [
+    {
+      text:
+        'You hear the Moon Lords’ envoys before you see them, because they do not lower their voices. The food is' +
+        ' too soft here, and so are the people. They are very tall, and pale as candles. But they have come all ' +
+        'the way from the Rim for friends, and it is the young Peerless they are looking at.',
+    },
+  ],
   choices: [
     {
       label: 'Host them, and talk history and poetry',
@@ -871,6 +1003,14 @@ const revoltHome: EventDef = {
   text:
     'The reports come to court as news from nowhere: unrest in a mining colony called Lykos, Reds in the tunnels, ' +
     'a garrison hard pressed. The officers laugh about it over wine. You know every street they are laughing about.',
+  variants: [
+    {
+      text:
+        '“Where is Lykos?” somebody asks, and somebody else says that it’s a hole, and they all laugh and pass ' +
+        'the wine. The Reds are up in the tunnels there. The garrison is asking for help. An officer has spread a' +
+        ' plan of the place on the table, and has it upside down. You could draw it for him in the dark.',
+    },
+  ],
   choices: [
     {
       label: 'Volunteer to put it down',
@@ -923,6 +1063,14 @@ const lieBroadcast: EventDef = {
   text:
     'The court watches the season’s broadcast from the mines: brave Red pioneers, sacrificing for the Martians of ' +
     'tomorrow, a girl singing in the dark. The Golds around you find it touching. Some of them weep.',
+  variants: [
+    {
+      text:
+        'They dim the lamps for it, as they do every season. There are the brave Red pioneers, digging so that ' +
+        'others may one day live on Mars. There is a girl, singing to them in the dark. Round you the Golds have ' +
+        'gone quiet and soft. The one beside you is feeling for a handkerchief.',
+    },
+  ],
   choices: [
     {
       label: 'Raise your glass with them to the pioneers',
@@ -973,6 +1121,14 @@ const famine: EventDef = {
   text:
     'The quotas went up and the food shipments did not. In the Martian mines, Reds are starving on half rations. At ' +
     'court it comes up as a line in a report about helium yields.',
+  variants: [
+    {
+      text:
+        'It is the fourth item in the report, under helium yields. Quotas have been raised in the Martian mines. ' +
+        'Food shipments have not. The Reds are on half rations, and some of them are not living on it, and this ' +
+        'is expected to affect output. Someone turns the page.',
+    },
+  ],
   choices: [
     {
       label: 'Send grain, and lose it in the accounts',
@@ -1020,6 +1176,15 @@ const fallenHeirs: EventDef = {
   text:
     'A great house has fallen, its lands gone to others. Its children are at court now, without a name worth ' +
     'anything, begging places from the houses that ate theirs.',
+  variants: [
+    {
+      text:
+        'You do not recognise them at first, without the servants. A few months ago theirs was one of the great ' +
+        'houses. It has fallen, and its lands have been shared out, and here are its children, in last year’s ' +
+        'clothes, going from one lord to the next to ask for a place. Some of those lords are wearing their ' +
+        'mother’s rings.',
+    },
+  ],
   choices: [
     {
       label: 'Take one into your service',
@@ -1061,6 +1226,14 @@ const oldSongs: EventDef = {
   text:
     'A Red girl scrubbing the floor of the gallery is humming under her breath. You know the tune. Every child in ' +
     'the deep mines knows it. Your feet stop on their own.',
+  variants: [
+    {
+      text:
+        'It is hardly a sound at all, only breath with a tune in it, in time with the brush. A Red girl is on her' +
+        ' knees, scrubbing the gallery floor. She does not know that she is doing it. You were sung to sleep with' +
+        ' that, in the deep mines, like everyone else. You find that you have stopped walking.',
+    },
+  ],
   choices: [
     {
       label: 'Walk past, as Golds walk past Reds',
@@ -1102,6 +1275,15 @@ const scarAches: EventDef = {
   text:
     'The cold has got into the Carver’s work. The seams along your spine ache, and your hands, remade for a Gold, ' +
     'cramp the way a digger’s do. You catch yourself rubbing them in council.',
+  variants: [
+    {
+      text:
+        'It begins in your hands, halfway through the council. The Carver made them for a Gold, but in the cold ' +
+        'they remember, and close up like a digger’s at the end of a shift. Then the long seams down your back ' +
+        'begin. You are rubbing your knuckles under the table before you notice, and you may not have been the ' +
+        'first to notice.',
+    },
+  ],
   choices: [
     {
       label: 'Hide the pain behind a Gold’s face',
@@ -1246,6 +1428,14 @@ const keeperRequest: EventDef = {
   conditions: [SWORN, { k: 'cast', role: 'keeper', field: 'knowsSecret', op: '==', v: true }],
   title: 'A keeper’s request',
   text: `{keeper.name} ${KEEPER_TEXT}`,
+  variants: [
+    {
+      text:
+        '{keeper.name} never mentions it, and that is how you know it is about to be mentioned. ' +
+        '{keeper.firstName} knows what you are. Nobody has heard it from that quarter, not once. And now there is' +
+        ' a small thing you could do: a post for a cousin, a debt paid off, one name taken off a list.',
+    },
+  ],
   choices: keeperChoices(),
 };
 
@@ -1263,6 +1453,14 @@ const aresRequest: EventDef = {
   ],
   title: 'A keeper’s request',
   text: `{keeper.name} ${KEEPER_TEXT}`,
+  variants: [
+    {
+      text:
+        '{keeper.name} never mentions it, and that is how you know it is about to be mentioned. ' +
+        '{keeper.firstName} knows what you are. Nobody has heard it from that quarter, not once. And now there is' +
+        ' a small thing you could do: a post for a cousin, a debt paid off, one name taken off a list.',
+    },
+  ],
   choices: keeperChoices(),
 };
 
@@ -1277,6 +1475,15 @@ const carverDebt: EventDef = {
   text:
     'A note in {carver.name}’s elegant hand: your eyes will fade without fresh pigment, and the seams need work. ' +
     'Also, the bill for your face was never quite settled.',
+  variants: [
+    {
+      text:
+        'No one else you know writes so beautifully about money. {carver.name} hopes that you are well. ' +
+        '{carver.firstName} reminds you that the pigment in your eyes was never meant to last, and that seams are' +
+        ' like any others and want looking to. There is a figure at the bottom. It is what you still owe for your' +
+        ' face.',
+    },
+  ],
   choices: [
     {
       label: 'Pay {carver.firstName}, and go under the knife again',
@@ -1320,6 +1527,14 @@ const rivalDossier: EventDef = {
   text:
     '{rival.name} has been collecting things: a servant’s story, a doctor’s note, a slip of the tongue at dinner. ' +
     'The file is thin yet. It is getting thicker.',
+  variants: [
+    {
+      text:
+        'A clerk lets you see it for the length of one breath, for a price. It is a file. It has your name on it,' +
+        ' in {rival.name}’s hand. There is something a servant said, and something from a doctor, and a word you ' +
+        'once used at dinner. There are not many pages yet. There is a great deal of room left in the folder.',
+    },
+  ],
   choices: [
     {
       label: 'Steal the file and burn it',
@@ -1383,6 +1598,15 @@ const spymaster: EventDef = {
   text:
     'A spymaster invites you to supper, alone. Excellent wine, and questions: your estate, ' +
     'your tutors, the year you spent abroad. He smiles at every answer.',
+  variants: [
+    {
+      text:
+        'The table is laid for two. The spymaster pours for you himself, and it is the best wine you have ever ' +
+        'tasted. Then he would love to hear about your estate. And your tutors, what were they like? And that ' +
+        'year abroad? He never writes anything down. He only smiles, each time, as if you had given him a ' +
+        'present.',
+    },
+  ],
   choices: [
     {
       label: 'Answer with the cover story, easy and bored',
@@ -1423,6 +1647,14 @@ const servantsTalk: EventDef = {
   text:
     'Your servants fall silent when you come in. A Brown cook makes a sign against bad luck behind your back. ' +
     'Servants talk to servants, and some servants talk to spymasters.',
+  variants: [
+    {
+      text:
+        'Your bath is hot, your boots are clean, and nobody in your rooms will look at you. They stop talking ' +
+        'when the door opens. You catch the Brown cook in the mirror, making the sign against bad luck at your ' +
+        'back. There are people at court who pay for what servants say. They pay quite well.',
+    },
+  ],
   choices: [
     {
       label: 'Buy their silence with your men’s pay',
@@ -1454,6 +1686,14 @@ const friendCovers: EventDef = {
   text:
     '{friend.name} has heard the rumours, and does not believe them. “Say the word,” {friend.firstName} says, “and I ' +
     'will swear you were with me every night they ask about.”',
+  variants: [
+    {
+      text:
+        '“I hit someone for you this morning,” says {friend.name}, looking rather pleased about it. It was over ' +
+        'what they are all saying. {friend.firstName} does not believe a word of it. “They want to know where you' +
+        ' were on certain nights. You were with me. I will swear to every one of them. You only have to ask.”',
+    },
+  ],
   choices: [
     {
       label: 'Let {friend.firstName} vouch for you',

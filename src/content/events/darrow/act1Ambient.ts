@@ -28,6 +28,14 @@ const kieransChildren: EventDef = {
   text:
     '{brother.firstName} has a double shift and his wife is ill, so you have the children. They want the story about the ' +
     'Helldiver who dug so deep that he came out in the sky. They have found the hole in it. "What did he stand on?" asks the smallest.',
+  variants: [
+    {
+      text:
+        '{brother.firstName}’s wife is ill, and {brother.firstName} is on his second shift, and there is a small ' +
+        'foot in your ribs. All of his children are in your bunk. They want the Helldiver who dug down and down ' +
+        'until he came out in the sky. The smallest has been thinking about it. "Then what did he stand on?"',
+    },
+  ],
   choices: [
     {
       label: 'Give them your supper, and the story again',
@@ -78,6 +86,15 @@ const loransJokes: EventDef = {
   text:
     '{cousin.firstName} is doing the magistrate again, with a soup pot for a belly. The whole bench is crying with ' +
     'laughter. He has his back to the door, so he is the last one to see the Gray standing in it.',
+  variants: [
+    {
+      text:
+        'You can tell from the noise that {cousin.firstName} has got hold of the soup pot. He has it up his ' +
+        'shirt, he is the magistrate, and he is fining a bench for being sat on. Men are wiping their eyes. Then,' +
+        ' from the door end, the laughing stops, a row at a time. There is a Gray there. {cousin.firstName} has ' +
+        'his back to him, and thinks they need another joke.',
+    },
+  ],
   choices: [
     {
       label: 'Knock over the still, loudly',
@@ -180,6 +197,14 @@ const ventShaft: EventDef = {
   text:
     'Off the ninth gallery there is a vent shaft too narrow for a grown man. You were never supposed to notice that you ' +
     'have got too big for it. If you put your face to the bars, the air that comes down is cold, and smells of somewhere else.',
+  variants: [
+    {
+      text:
+        'You used to be able to get your shoulders into it. It is only a vent shaft, off the ninth gallery, with ' +
+        'bars across, and at some point you grew. But the cold still comes down it. You lay your face against the' +
+        ' bars. It smells of something that is not stone, or people, or oil, and you have never found out what.',
+    },
+  ],
   choices: [
     {
       label: 'Try to climb it one last time',
@@ -456,6 +481,14 @@ const helldivers: EventDef = {
   text:
     'Omicron has a Helldiver of its own, {rival.firstName}, who is three years older than you and says he is faster. There ' +
     'is a new shaft, a dead lift, and nobody on watch. He spits on his palms.',
+  variants: [
+    {
+      text:
+        '"They say you’re quick," says {rival.firstName}. "For your age." He is Omicron’s Helldiver, and he has ' +
+        'three years on you and likes to mention it. Behind him is the new shaft. The lift is dead and the watch ' +
+        'has gone to supper. {rival.firstName} spits on his palms, and nods at the hole.',
+    },
+  ],
   choices: [
     {
       label: 'Race him to the bottom',
