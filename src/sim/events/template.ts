@@ -41,6 +41,8 @@ function clanName(state: GameState): string {
   return (tag === null ? undefined : CLANS[tag]?.place) ?? 'the clan';
 }
 
+const firstNameOf = (name: string): string => name.split(' ')[0] ?? name;
+
 function value(v: TemplateVar, state: GameState, cast: Readonly<Record<string, NpcId>>): string {
   if (!fieldsOf(v.root).includes(v.field)) {
     throw new Error(`Template variable ${v.raw}: '${v.root}' has no field '${v.field}'`);
@@ -57,7 +59,14 @@ function value(v: TemplateVar, state: GameState, cast: Readonly<Record<string, N
   if (id === undefined) throw new Error(`Template variable ${v.raw}: role '${v.root}' is not bound`);
   const npc = state.npcs[id];
   if (!npc) throw new Error(`Template variable ${v.raw}: role '${v.root}' is bound to unknown NPC ${id}`);
-  return v.field === 'firstName' ? (npc.name.split(' ')[0] ?? npc.name) : npc.name;
+  if (v.field !== 'firstName') return npc.name;
+  const first = firstNameOf(npc.name);
+  // Two people on one card can share a first name; then only the whole name tells them apart.
+  const shared = Object.values(cast).some((other) => {
+    const name = other === id ? undefined : state.npcs[other]?.name;
+    return name !== undefined && firstNameOf(name) === first;
+  });
+  return shared ? npc.name : first;
 }
 
 /** The text with every variable filled in. Throws, naming the variable, on one it can't fill. */
@@ -66,14 +75,35 @@ export function render(text: string, state: GameState, cast: Readonly<Record<str
 }
 
 /**
- * The waiting card's story text (EventDef.variants). Its own stream picks, so nothing else shifts, and the same state
- * always shows the same words, after a reload or in a replay.
+ * Which wording a card about to be shown gets (0 is `text`, n is variant n), from the state before the draw is recorded.
+ * The variants whose conditions hold come first, then the plain ones; a card that comes back in a later season moves on
+ * to words it hasn't shown, and starts over when there are none. One that a chain brings back in the same season keeps
+ * to the words that fit. Its own stream picks among equals, so nothing else shifts.
  */
+export function nextWording(def: EventDef, state: GameState, ctx: EventContext): number {
+  const fitting: number[] = [];
+  const plain = [0];
+  (def.variants ?? []).forEach((v, i) => {
+    if (v.when === undefined) plain.push(i + 1);
+    else if (evaluateAll(state, v.when, ctx)) fitting.push(i + 1);
+  });
+  const record = state.eventHistory[def.id];
+  const shown = record?.words ?? [];
+  const rng = rngFor(state, 'text', def.id);
+  const first = fitting.length > 0 ? fitting : plain;
+  const groups = record?.lastFired === state.turn ? [first] : [first, plain];
+  for (const group of groups) {
+    const fresh = group.filter((i) => !shown.includes(i));
+    if (fresh.length > 0) return rng.pick(fresh);
+  }
+  const oldest = Math.min(...first.map((i) => shown.lastIndexOf(i)));
+  return shown[oldest] ?? 0;
+}
+
+/** The waiting card's story text (EventDef.variants), as drawn: the same words after a reload or in a replay. */
 export function cardText(def: EventDef, state: GameState, ctx: EventContext): string {
-  const variants = def.variants ?? [];
-  const fitting = variants.filter((v) => v.when !== undefined && evaluateAll(state, v.when, ctx));
-  const pool = fitting.length > 0 ? fitting : [def, ...variants.filter((v) => v.when === undefined)];
-  return render(rngFor(state, 'text', def.id).pick(pool).text, state, ctx.cast);
+  const wording = state.eventHistory[def.id]?.words?.at(-1) ?? nextWording(def, state, ctx);
+  return render(def.variants?.[wording - 1]?.text ?? def.text, state, ctx.cast);
 }
 
 /** Every text an event can show, with where it was found. */

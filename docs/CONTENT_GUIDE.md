@@ -99,7 +99,7 @@ is still 100, the game ends as `exposed`. Health 0 still ends the game as `dead`
 | `{player.clan}` | The player's clan, "Omicron" or "Lambda" ("the clan" if their family has none). |
 | `{here.name}` | The name of the player's location. |
 | `{role.name}` | The full name of the NPC cast in `role`: `{friend.name}` → "Kieran". |
-| `{role.firstName}` | The first word of that name: "Timony cu Podginus" → "Timony". |
+| `{role.firstName}` | The first word of that name: "Timony cu Podginus" → "Timony". The whole name if someone else on the card shares it. |
 
 Nothing else works. A role must be declared in `cast`. An **optional role can't be used in text**: it may be unbound
 when the text is shown. A brace that isn't part of a variable is an error. Don't name a role `player` or `here`.
@@ -116,7 +116,10 @@ variants: [
 ```
 
 If any variant with a `when` has all its conditions met, one of those is shown. Otherwise `text` takes turns with the
-variants that have no `when`. The seed picks among equals, so a reload or a replay shows the same words.
+variants that have no `when`. When a card comes back in a later season it moves on to words it hasn't shown, the plain ones
+included, so `text` must stay true even while a variant's conditions hold. A card that a chain brings back in the same
+season keeps to the variants that fit. The seed picks among equals and the draw records the choice
+(`eventHistory[id].words`), so a reload or a replay shows the same words.
 
 - **Same scene, same facts.** Every wording must lead to the same choices and results: who is there, what they want,
   what is at stake. Read each choice and result against it. A variant can't add a promise the card doesn't keep.

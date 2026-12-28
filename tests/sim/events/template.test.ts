@@ -47,6 +47,20 @@ describe('render', () => {
     expect(render('{friend.firstName}', s, cast)).toBe('Mara');
   });
 
+  it('gives the whole name when someone else on the card has the same first name', () => {
+    const twins = gameState((d) => {
+      const lord = d.npcs[cast.lord];
+      const friend = d.npcs[cast.friend];
+      if (!lord || !friend) throw new Error('no cast');
+      lord.name = 'Quintus au Junii';
+      friend.name = 'Quintus au Caecilii';
+    });
+    expect(render('Back {lord.firstName}', twins, cast)).toBe('Back Quintus au Junii');
+    expect(render('Back {friend.firstName}', twins, cast)).toBe('Back Quintus au Caecilii');
+    expect(render('Back {lord.firstName}', twins, { lord: cast.lord })).toBe('Back Quintus');
+    expect(render('Back {lord.firstName}', twins, { lord: cast.lord, same: cast.lord })).toBe('Back Quintus');
+  });
+
   it('leaves text with no variables, and lone braces, as is', () => {
     expect(render('Dig { deeper }.', s, cast)).toBe('Dig { deeper }.');
   });

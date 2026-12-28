@@ -2039,7 +2039,7 @@ const knifeChoice = (cmd: CommandBand): ChoiceDef => ({
 const MUSTER: Record<CommandBand, string> = {
   low: 'A handful of soldiers would follow you anywhere. A handful is not many.',
   mid: 'A company would follow you into fire, and has.',
-  high: 'Ships and lancers and whole garrisons answer to your name before your patron’s.',
+  high: 'Ships and lancers and whole garrisons answer to your name before any lord’s.',
 };
 const CALL: Record<TrustBand, string> = {
   alone: 'The Sons send no word. If you strike, you strike alone, and they may come for you whether you strike or not.',

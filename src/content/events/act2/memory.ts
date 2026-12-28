@@ -31,7 +31,7 @@ const drainageGang: EventDef = {
   kind: 'ambient',
   unique: true,
   weight: CALLBACK_WEIGHT,
-  cast: { friend: { color: ['red'], notTags: ['wife'], remembers: ['saved', 'owed', 'spared'] } },
+  cast: { friend: { color: ['red'], notTags: ['player-family'], remembers: ['saved', 'owed', 'spared'] } },
   conditions: [AT_INSTITUTE],
   title: 'The drainage gang',
   text:
@@ -123,8 +123,8 @@ const theyStillTalk: EventDef = {
   title: 'They still talk about it',
   text:
     'A scrap of paper reaches you through a servant who will not meet your eye, in a hand you know: ' +
-    '{kin.firstName}’s. {player.clan} still talks about what you did on the day the clan lost one of its own, it says. ' +
-    'The Grays cannot stop the talk. {kin.firstName} is proud of you, wherever you are.',
+    '{kin.firstName}’s. {player.clan} still talks about the day the clan lost one of its own, it says. ' +
+    'The Grays cannot stop the talk. {kin.firstName} thinks of you, wherever you are.',
   choices: [
     {
       label: 'Burn it, and keep the words',

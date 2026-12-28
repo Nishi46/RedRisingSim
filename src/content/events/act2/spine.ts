@@ -979,13 +979,13 @@ const siege: EventDef[] = [
     conditions: gate('a2.beat4', 'a2.beat5', BEAT_FROM.siege),
     title: 'The siege',
     text:
-      'Snow comes early, and the war game stops being a game. {enemy.name} holds a castle on the high ridge with ' +
+      'Olympus turns the sky over the valley to snow, and the war game stops being a game. {enemy.name} holds a castle on the high ridge with ' +
       'food for a winter and a house that would die for them. Your house has nothing but the cold and the order ' +
       'to take it.',
     variants: [
       {
         text:
-          'The snow is early this year, and so is the hunger. On the high ridge {enemy.name} has a castle with ' +
+          'The Proctors have sent the snow, and the hunger came with it. On the high ridge {enemy.name} has a castle with ' +
           'smoke coming out of every chimney and a granary full to the beams, and when the wind is wrong you can ' +
           'smell the bread. The Proctors want it taken. Nobody up there will hand it over. They would sooner die ' +
           'on that wall than have to tell {enemy.firstName} they lost it.',
@@ -1002,13 +1002,13 @@ const siege: EventDef[] = [
         text:
           'Somebody has tied the wolf banner of Mars to a dead pine, to give the house something to look at ' +
           'besides the ridge. Up there {enemy.name} has walls, a winter’s food, and people who would die for the ' +
-          'place. Down here there are snares with nothing in them. The snow came early, the game has stopped ' +
+          'place. Down here there are snares with nothing in them. Olympus has sent snow, the game has stopped ' +
           'being one, and the order is to take the castle.',
       },
       {
         when: [IN_MARS],
         text:
-          'Nobody was going to give Mars a quiet winter. The snow comes early, the deer go, and the order ' +
+          'Nobody was going to give Mars a quiet year. Olympus sends down the snow, the deer go, and the order ' +
           'arrives from Olympus while your house is boiling its belts: {enemy.name}’s castle, the one on the ' +
           'high ridge, with the full granary and the garrison that will not run. Take it. The wolf on your ' +
           'banner has looked hungry since the first trial. Now the rest of you match.',
@@ -1016,8 +1016,8 @@ const siege: EventDef[] = [
       {
         when: [flag('a2.leader')],
         text:
-          'They look at you when the bread runs out. That is what it means to have people. The snow has come ' +
-          'early, {enemy.name} holds the castle on the high ridge with a winter’s food and a house that would ' +
+          'They look at you when the bread runs out. That is what it means to have people. Olympus has sent ' +
+          'the snow, {enemy.name} holds the castle on the high ridge with a winter’s food and a house that would ' +
           'die for it, and the order is to take it. Round the fire everyone has an opinion about walls. At the ' +
           'edge of the light the slaves you took are listening too. Then the talk runs out, and they all turn ' +
           'and wait for yours.',
@@ -1026,7 +1026,7 @@ const siege: EventDef[] = [
         when: [HURT],
         text:
           'You are in no state for a winter. The cold has found every place you were ever hurt, and you have ' +
-          'stopped sitting down where people can see you get up again. The snow is early. {enemy.name} is on the ' +
+          'stopped sitting down where people can see you get up again. The snow is Olympus’s idea. {enemy.name} is on the ' +
           'high ridge, in a castle with food to last and a house that would die for it, and the order has come ' +
           'to take the place. Your house counts who is fit to climb. It counts you, and you let it.',
       },
@@ -1042,7 +1042,7 @@ const siege: EventDef[] = [
     conditions: gate('a2.beat4', 'a2.beat5', BEAT_FROM.siege),
     title: 'The siege',
     text:
-      'Snow comes early, and the war game stops being a game. A leaderless house holds a castle on the high ridge ' +
+      'Olympus turns the sky over the valley to snow, and the war game stops being a game. A leaderless house holds a castle on the high ridge ' +
       'with food for a winter. Your house has nothing but the cold and the order to take it.',
     choices: siegeChoices(false),
   },

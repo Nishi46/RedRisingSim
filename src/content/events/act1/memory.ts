@@ -25,7 +25,7 @@ const debtRepaid: EventDef = {
   kind: 'ambient',
   unique: true,
   weight: CALLBACK_WEIGHT,
-  cast: { friend: nearbyRed(['saved', 'owed']) },
+  cast: { friend: { ...nearbyRed(['saved', 'owed']), notTags: ['player-family'] } },
   title: 'Paid back',
   text:
     'At the end of a long shift {friend.firstName} falls into step beside you on the lift and pushes a cloth bundle ' +

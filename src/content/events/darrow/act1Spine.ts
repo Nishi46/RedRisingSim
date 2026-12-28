@@ -622,7 +622,7 @@ const SONG_SETTINGS: readonly SongSetting[] = [
     ],
     sings:
       'You let her go. She walks out to the foot of the gallows, small and straight, and sings the old man out of the ' +
-      'world. They hang him in the second verse. They have the rope on her before the last.' +
+      'world. They hang him in the second verse, and she does not stop.' +
       SONG_END,
     stopped:
       'You catch her wrist and say the one thing you have: "They will make me watch." It stops her. The old man hangs in ' +

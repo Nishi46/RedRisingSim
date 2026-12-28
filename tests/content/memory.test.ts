@@ -170,6 +170,20 @@ function resolve(s: GameState, def: EventDef, label: RegExp): GameState {
 
 const memoriesOf = (s: GameState, id: NpcId) => s.npcs[id]?.memories ?? [];
 
+describe('the player’s own family', () => {
+  it('is never cast as a near stranger from Lykos', () => {
+    const strangers = {
+      'a1.memory.debt_repaid': 'friend',
+      'a2.memory.drainage_gang': 'friend',
+      'a3.memory.petition': 'petitioner',
+      'a3.memory.gallows_face': 'prisoner',
+    };
+    for (const [id, role] of Object.entries(strangers)) {
+      expect(callbacks.find((d) => d.id === id)?.cast?.[role]?.notTags, id).toContain('player-family');
+    }
+  });
+});
+
 describe('Act 1: a clansfolk repays a kindness', () => {
   const s = fresh();
   const here = s.player?.location;

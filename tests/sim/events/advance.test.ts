@@ -143,6 +143,17 @@ describe('advance: resolving a choice', () => {
   });
 });
 
+describe('advance: the wording a card shows', () => {
+  it('is recorded when the card is drawn, and only for a card with variants', () => {
+    const worded: EventDef = { ...commonDay, variants: [{ text: 'Another common day.' }] };
+    const s = startGame(s0, reg(worded));
+    const words = s.eventHistory[worded.id]?.words ?? [];
+    expect(words).toHaveLength(1);
+    expect(getPending(s, reg(worded))?.text).toBe([worded.text, 'Another common day.'][words[0] ?? -1]);
+    expect(startGame(s0, reg(commonDay)).eventHistory[commonDay.id]).not.toHaveProperty('words');
+  });
+});
+
 describe('advance: chains', () => {
   const r = reg(spineTwo, chainCard, commonDay);
   const ready = showing({ ...s0, turn: 2, flags: { 't.beat1': true } }, spineTwo);

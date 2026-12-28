@@ -13,7 +13,7 @@ import { applyEffects, newResolution, oddsWord } from './effects';
 import { clearConfronted, confrontationCard, CONFRONTED_FLAG, gameTick, noteSuspicion } from './exposure';
 import { lookupEvent, type EventRegistry } from './registry';
 import { castAndCheck, drawCard, eligibleOfKind, pendingFor, pickWeighted } from './select';
-import { cardText, render } from './template';
+import { cardText, nextWording, render } from './template';
 
 export type OddsWord = ReturnType<typeof oddsWord>;
 
@@ -101,13 +101,13 @@ export function advance(
   // Exposure at the top brings the confrontation once, as a last chance, before it ends the game (ticket 5.1).
   const confrontation = ended === 'exposed' ? confrontationCard(checked, events) : null;
   if (confrontation !== null) {
-    return show({ ...checked, flags: { ...checked.flags, [CONFRONTED_FLAG]: true } }, confrontation, false);
+    return show({ ...checked, flags: { ...checked.flags, [CONFRONTED_FLAG]: true } }, events, confrontation, false);
   }
   if (ended !== null) return { ...checked, status: ended };
 
   if (checked.seasonCards < CARDS_PER_SEASON_MAX) {
     const second = drawWorldReaction(checked, events, checked.seasonCards + 1);
-    if (second !== null) return show(checked, second, true);
+    if (second !== null) return show(checked, events, second, true);
   }
   const next = gameTick(checked);
   onSeason?.(next);
@@ -165,13 +165,19 @@ function endStatus(state: GameState): GameStatus | null {
   return null;
 }
 
-/** Puts the card up and records it as fired. A chained card doesn't take a new slot of the season. */
-function show(state: GameState, card: PendingEvent, newSlot: boolean): GameState {
+/** Puts the card up and records it as fired, with the wording it shows. A chained card doesn't take a new slot of the season. */
+function show(state: GameState, events: EventRegistry, card: PendingEvent, newSlot: boolean): GameState {
+  const def = lookupEvent(events, card.event, 'show');
+  const record = state.eventHistory[card.event];
+  const words = def.variants ? [...(record?.words ?? []), nextWording(def, state, contextOf(card))] : undefined;
   return produce(state, (draft) => {
     draft.pending = card;
     if (newSlot) draft.seasonCards += 1;
-    const record = draft.eventHistory[card.event];
-    draft.eventHistory[card.event] = { lastFired: draft.turn, count: (record?.count ?? 0) + 1 };
+    draft.eventHistory[card.event] = {
+      lastFired: draft.turn,
+      count: (record?.count ?? 0) + 1,
+      ...(words ? { words } : {}),
+    };
   });
 }
 
@@ -182,7 +188,7 @@ function drawChain(state: GameState, events: EventRegistry, id: string, from: st
   if (cast === null) {
     throw new Error(`Content error: ${from} chains to ${def.id}, but its conditions or cast fail in this state`);
   }
-  return show(state, pendingFor(state, def, cast), false);
+  return show(state, events, pendingFor(state, def, cast), false);
 }
 
 /** An eligible world card not shown this season, weighted, or null. */
@@ -197,7 +203,7 @@ function drawSeasonOpener(state: GameState, events: EventRegistry, onSeason?: On
   let s: GameState = state.seasonCards === 0 ? state : { ...state, seasonCards: 0 };
   for (let idle = 0; ; idle++) {
     const card = drawCard(s, events, 1);
-    if (card !== null) return show(s, card, true);
+    if (card !== null) return show(s, events, card, true);
     if (idle >= MAX_IDLE_SEASONS) {
       throw new Error(
         `No eligible event card for ${String(MAX_IDLE_SEASONS)} seasons (turn ${String(s.turn)}, act ${String(s.act)}): ` +

@@ -162,7 +162,7 @@ const wildHorse: EventDef = {
   id: 'a2.train.wild_horse',
   act: 2,
   kind: 'ambient',
-  cooldown: 6,
+  unique: true,
   weight: 9,
   conditions: [AT_INSTITUTE],
   title: 'A horse that will not be broken',
@@ -344,7 +344,7 @@ const winterCrossing: EventDef = {
   weight: 8,
   conditions: [AT_INSTITUTE],
   title: 'The winter crossing',
-  text: 'Snow comes early to the valley. The house must cross a frozen river before the next storm, and the ice groans under the first step.',
+  text: 'The Proctors have sent winter down on the valley. The house must cross a frozen river before the next storm, and the ice groans under the first step.',
   choices: [
     {
       label: 'Cross by night, when the ice is hardest',

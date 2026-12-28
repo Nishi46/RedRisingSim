@@ -567,6 +567,8 @@ export interface CardResult {
 export interface EventRecord {
   lastFired: number;
   count: number;
+  /** The wording shown each time, in order: 0 is `text`, n is variant n. Only for cards with variants. */
+  words?: number[];
 }
 
 export interface GameState {

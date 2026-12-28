@@ -32,7 +32,7 @@ const petition: EventDef = {
   kind: 'ambient',
   unique: true,
   weight: CALLBACK_WEIGHT,
-  cast: { petitioner: { color: ['red'], remembers: ['saved', 'owed', 'spared'] } },
+  cast: { petitioner: { color: ['red'], notTags: ['player-family'], remembers: ['saved', 'owed', 'spared'] } },
   conditions: [SWORN],
   title: 'A petition from Lykos',
   text:
@@ -83,7 +83,7 @@ const gallowsFace: EventDef = {
   kind: 'ambient',
   unique: true,
   weight: CALLBACK_WEIGHT,
-  cast: { prisoner: { color: ['red'], notTags: ['wife'], remembers: ['betrayed', 'wronged'] } },
+  cast: { prisoner: { color: ['red'], notTags: ['player-family'], remembers: ['betrayed', 'wronged'] } },
   conditions: [SWORN],
   title: 'A face at the gallows',
   text:

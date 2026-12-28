@@ -293,7 +293,7 @@ const shortage: EventDef = {
       resultText: 'Your men eat. The township does not. A Gold who takes what he needs is not a Gold anyone suspects.',
     },
     {
-      label: 'Write to the house you serve, and wait',
+      label: 'Write up the chain for supplies, and wait',
       effects: [
         {
           k: 'roll',
@@ -694,10 +694,10 @@ const silverLoan: EventDef = {
       resultText: 'New rifles, new boots, and a debt that will follow you for years.',
     },
     {
-      label: 'Borrow for the house’s war',
+      label: 'Borrow for the war',
       requires: [{ k: 'atWar', fac: 'patron' }],
       effects: [force('patron', 'reserve', 5), command(3), exposure(-3)],
-      resultText: 'The house gets its men and remembers who found the money.',
+      resultText: 'The men are paid for, and those above you remember who found the money.',
     },
     {
       label: 'Ask to see whose debts he holds',
@@ -726,7 +726,7 @@ const inspection: EventDef = {
   conditions: [SWORN],
   title: 'The Board of Quality Control',
   text:
-    'The Board of Quality Control is assessing the officers of the house: blood, bone density, old wounds. A Yellow ' +
+    'The Board of Quality Control is assessing every officer at court: blood, bone density, old wounds. A Yellow ' +
     'doctor with cold hands is working down the list. Your name is on it.',
   choices: [
     {
@@ -768,7 +768,7 @@ const houseWars: EventDef = {
     { when: { k: 'happened', type: 'war_declared', within: 2 }, mul: 3 },
     { when: { k: 'happened', type: 'battle', within: 2 }, mul: 2 },
   ],
-  conditions: [SWORN, { k: 'atWar', fac: 'patron' }],
+  conditions: [SWORN, SERVES_GOLD, { k: 'atWar', fac: 'patron' }],
   title: 'Dispatches from the front',
   text:
     'The dispatches come in every evening now: the house you serve is at war, and the war is going the way wars go. ' +
@@ -829,7 +829,7 @@ const rimEnvoys: EventDef = {
       ],
     },
     {
-      label: 'Spy on them for the house you serve',
+      label: 'Set a man to watch their door',
       effects: [
         {
           k: 'roll',
@@ -837,8 +837,7 @@ const rimEnvoys: EventDef = {
           dc: 9,
           pass: [force('patron', 'power', 2), exposure(-6), command(3)],
           fail: [rep('fac_rim', -6)],
-          passText:
-            'You learn what they offered to whom. The house is grateful, and grateful houses do not ask questions.',
+          passText: 'You learn what they offered to whom, and pass it up. The grateful do not ask questions.',
           failText: 'They catch your man at their door and send him back with a polite note.',
         },
       ],
@@ -976,7 +975,7 @@ const famine: EventDef = {
     'court it comes up as a line in a report about helium yields.',
   choices: [
     {
-      label: 'Send grain from the house’s stores',
+      label: 'Send grain, and lose it in the accounts',
       tags: ['redInstinct'],
       effects: [exposure(6), force('patron', 'wealth', -4), lykos('unrest', -6), morale(6), TRUST_UP],
       resultText: 'The grain goes down the lifts. A steward asks, very politely, why a Peerless cares what Reds eat.',
@@ -1028,7 +1027,7 @@ const fallenHeirs: EventDef = {
       resultText: 'A Gold who has lost everything makes a fierce officer, and a grateful one.',
     },
     {
-      label: 'Hand them to the house you serve, as hostages',
+      label: 'Hand them over as hostages',
       effects: [force('patron', 'power', 2), exposure(-6), morale(-5)],
       resultText: 'Ruthless, useful and admired. You know what it is to be a pawn. You make them one anyway.',
     },
@@ -1382,7 +1381,7 @@ const spymaster: EventDef = {
   conditions: [SWORN, SUSPECTED],
   title: 'The spymaster’s questions',
   text:
-    'The spymaster of the house you serve invites you to supper, alone. Excellent wine, and questions: your estate, ' +
+    'A spymaster invites you to supper, alone. Excellent wine, and questions: your estate, ' +
     'your tutors, the year you spent abroad. He smiles at every answer.',
   choices: [
     {
@@ -1405,10 +1404,10 @@ const spymaster: EventDef = {
       resultText: 'A Brown footman is questioned, and dismissed, and never seen again. The spymaster thanks you.',
     },
     {
-      label: 'Volunteer for the most dangerous post the house has',
+      label: 'Volunteer for the most dangerous post there is',
       effects: [exposure(-8), health(-12), command(4)],
       resultText:
-        'You spend a season where the fighting is worst. Nobody asks a Gold who bleeds for the house where they were born.',
+        'You spend a season where the fighting is worst. Nobody asks a Gold who bleeds like that where they were born.',
     },
   ],
 };
@@ -1486,7 +1485,7 @@ const lieutenantAlibi: EventDef = {
   conditions: [SWORN, COMMANDING, SUSPECTED],
   title: 'Your lieutenant’s word',
   text:
-    'An officer of the house is asking where you were on a certain night. {lieutenant.name} heard, and comes to you ' +
+    'An officer is asking where you were on a certain night. {lieutenant.name} heard, and comes to you ' +
     'first. “I can say you were inspecting the pickets with me. All night.”',
   variants: [
     {

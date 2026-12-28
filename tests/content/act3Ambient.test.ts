@@ -417,3 +417,12 @@ describe('Act 3 plays on the ambient pool alone', () => {
     expect(run().state).toEqual(a.state);
   });
 });
+
+describe('for a player who serves only the Sons', () => {
+  it('no card speaks of the house they serve', () => {
+    const servesGold = JSON.stringify({ k: 'not', c: { k: 'flag', flag: PATRON_FLAG, op: '==', v: 'sons' } });
+    const open = act3Ambient.filter((d) => !JSON.stringify(d.conditions).includes(servesGold));
+    expect(open.length).toBeLessThan(act3Ambient.length);
+    for (const def of open) expect(JSON.stringify(def), def.id).not.toMatch(/house you serve|bleeds for the house/);
+  });
+});
