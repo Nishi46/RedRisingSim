@@ -2,11 +2,11 @@
 // on the canon one. With the switch off the world must not know the books exist.
 
 import { describe, expect, it } from 'vitest';
-import { canonContent, darrow, lykosRed } from '../../src/content';
-import { advanceWorld, causeTree, newGame, runWorld, seasonLabel } from '../../src/sim';
-import { actStartedFlag, CANON_LATE, CANON_SHIELD, CANON_STEER } from '../../src/sim/constants';
-import type { CanonBeat, CanonBook, GameState, WorldEvent } from '../../src/sim/types';
-import { canonProgress, canonShield, canonSteer } from '../../src/sim/world/canon';
+import { canonContent, darrow, heir, lykosRed } from '../../src/content';
+import { advanceWorld, causeTree, newGame, runWorld, seasonLabel, type PlayerDef } from '../../src/sim';
+import { actStartedFlag, CANON_LATE, CANON_SHIELD, CANON_STEER, HEIR_NPC } from '../../src/sim/constants';
+import type { CanonBeat, CanonBook, GameState, InOneGame, WorldEvent } from '../../src/sim/types';
+import { canonProgress, canonShield, canonSteer, windowOf } from '../../src/sim/world/canon';
 import { canonTick, seasonChance } from '../../src/sim/world/canonTick';
 import { scoreOptions } from '../../src/sim/world/factionAI';
 import { npcsTick } from '../../src/sim/world/npcs';
@@ -130,6 +130,63 @@ describe('the pull', () => {
     expect(status(playing(beat()))).toEqual(['yours']);
     expect(runSystem(playing(beat({ inGame: true })), canonTick).chronicle).toHaveLength(1);
     expect(runSystem(playing(beat({ inGame: true }), 'npc_nero'), canonTick).chronicle).toEqual([]);
+  });
+});
+
+describe('a beat that runs in the game of one player only', () => {
+  const none: CanonBeat['needs'] = [];
+  const line = { type: 'infiltrate' as const, text: 'It came.', refs: [] };
+  const mine = (b: Partial<CanonBeat>, one: Partial<InOneGame> = {}): CanonBeat =>
+    beat({ needs: none, does: [], line, alike: [], ...b, inGame: { playing: HEIR_NPC, ...one } });
+  const played = (turn: number, b: CanonBook, def: PlayerDef = heir, edit?: (d: GameState) => void): GameState =>
+    at(turn, b, (d) => {
+      d.player = newGame({ seed: 1, content: canonContent, player: def }).player;
+      edit?.(d);
+    });
+  const texts = (s: GameState): string[] => runSystem(s, canonTick).chronicle.map((e) => e.text);
+
+  it('is that player’s, and the world’s; everybody else’s story covers it', () => {
+    const b = book(mine({}));
+    expect(texts(played(7, b))).toEqual(['It came.']);
+    expect(texts(at(7, b))).toEqual(['It came.']);
+    for (const def of [lykosRed, darrow]) {
+      expect(texts(played(7, b, def))).toEqual([]);
+      expect(status(played(7, b, def))).toEqual(['yours']);
+    }
+  });
+
+  it('goes there as it says it does', () => {
+    const other = { ...line, text: 'It came another way.' };
+    const b = book(mine({ chance: 0 }, { chance: 1, line: other }));
+    expect(texts(played(7, b))).toEqual(['It came another way.']);
+    expect(texts(at(7, b))).toEqual([]);
+    const act: CanonBeat['needs'] = [{ k: 'act', is: 2 }];
+    expect(texts(played(7, book(mine({}, { needs: act }))))).toEqual([]);
+    expect(texts(played(7, book(mine({}, { needs: act })), heir, (d) => void (d.act = 2)))).toEqual(['It came.']);
+    const tagged: CanonBeat['needs'] = [{ k: 'tagged', npc: 'npc_nero', tag: 'x' }];
+    expect(texts(played(7, book(mine({}, { needs: tagged }))))).toEqual([]);
+    expect(texts(played(7, book(mine({}, { needs: tagged })), heir, (d) => d.npcs.npc_nero?.tags.push('x')))).toEqual([
+      'It came.',
+    ]);
+  });
+
+  it('may wait for a flag, whatever its window', () => {
+    const b = book(mine({}, { flag: 'f' }));
+    expect(status(played(7, b))).toEqual(['yours']);
+    expect(texts(played(7, b))).toEqual([]);
+    expect(texts(played(30, b, heir, (d) => void (d.flags.f = true)))).toEqual(['It came.']);
+  });
+
+  it('opens late if the beat it trails came late, and stays open as long as ever', () => {
+    const lead = beat({ until: 5, inGame: true });
+    const b = book(lead, mine({ from: 4, until: 6, after: ['nero'] }, { trails: 'nero' }));
+    const windowAt = (diedAt: number): { from: number; until: number } =>
+      windowOf(
+        played(12, b, heir, (d) => d.chronicle.push(died(diedAt))),
+        b.beats[1] ?? lead,
+      );
+    expect(windowAt(5)).toMatchObject({ from: 4, until: 6 });
+    expect(windowAt(9)).toMatchObject({ from: 10, until: 12 });
   });
 });
 
@@ -337,7 +394,9 @@ describe('the books’ beats', () => {
 
   it('name only people, places and factions that exist, in windows and chains that make sense', () => {
     const s = world(1);
-    const real = (id: string): boolean => id in s.npcs || id in s.world.factions || id in s.world.locations;
+    // The heir is in their own game only.
+    const real = (id: string): boolean =>
+      id === HEIR_NPC || id in s.npcs || id in s.world.factions || id in s.world.locations;
     const seen: string[] = [];
     for (const b of book737.beats) {
       expect(seen, b.id).not.toContain(b.id);
@@ -376,13 +435,13 @@ describe('the books’ beats', () => {
     expect(book737.beats.map((b) => b.id)).toEqual(
       'eo carved julian institute lancer summit lorn rain triumph ares rim rising ilium luna mustang'.split(' '),
     );
-    expect(book737.beats.filter((b) => b.inGame).map((b) => b.id)).toEqual(
+    expect(book737.beats.filter((b) => b.inGame === true).map((b) => b.id)).toEqual(
       'summit lorn rain triumph ares rim'.split(' '),
     );
   });
 
   it('push only the great houses’ story in a game, and never the character being played', () => {
-    const mine = new Set(book737.beats.filter((b) => b.inGame).map((b) => `canon:${b.id}`));
+    const mine = new Set(book737.beats.filter((b) => b.inGame === true).map((b) => `canon:${b.id}`));
     const seen = new Set<string>();
     for (const player of [darrow, lykosRed])
       for (let seed = 1; seed <= 15; seed++) {
@@ -399,7 +458,8 @@ describe('the books’ beats', () => {
           if (played) expect(e.refs).not.toContain(played);
           seen.add(tag);
         }
-        for (const p of canonProgress(s, book737)) if (!p.beat.inGame) expect(p.status, p.beat.id).toBe('yours');
+        for (const p of canonProgress(s, book737))
+          if (p.beat.inGame !== true) expect(p.status, p.beat.id).toBe('yours');
       }
     expect([...seen].sort()).toEqual([...mine].sort());
   }, 30_000);

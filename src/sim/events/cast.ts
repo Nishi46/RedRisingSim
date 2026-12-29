@@ -8,13 +8,14 @@ import { rngFor } from '../rng';
 import type { GameState, NpcId } from '../types';
 import type { CastRole, EventDef } from './dsl';
 import { regencyRole, seatingOf } from './heads';
+import { isSpokenFor, publicFace } from './mask';
 import { remembersAny } from './memory';
 
 function needsPlayer(role: CastRole): boolean {
   return role.sameLocationAsPlayer === true || role.opinion !== undefined;
 }
 
-/** Living NPCs that match every filter of the role and aren't taken, sorted by id; never the one the player is. */
+/** Living NPCs that pass every filter of the role, as the world sees them, and aren't taken, sorted by id; never the one the player is. */
 export function castCandidates(state: GameState, role: CastRole, taken: Iterable<NpcId> = []): NpcId[] {
   const player = state.player;
   if (needsPlayer(role) && player === null) {
@@ -23,9 +24,12 @@ export function castCandidates(state: GameState, role: CastRole, taken: Iterable
   const takenSet = new Set(taken);
   const out: NpcId[] = [];
   for (const id of Object.keys(state.npcs).sort() as NpcId[]) {
-    const npc = state.npcs[id];
-    if (!npc?.alive || takenSet.has(id) || player?.npc === id) continue;
+    const record = state.npcs[id];
+    if (!record?.alive || takenSet.has(id) || player?.npc === id) continue;
+    // A card casts whoever they pass for: one that wants a Red never gets somebody the world takes for a Gold.
+    const npc = publicFace(record);
     if (role.npc !== undefined && role.npc !== id) continue;
+    if (role.npc === undefined && isSpokenFor(state, record)) continue;
     if (role.color && !role.color.includes(npc.color)) continue;
     if (role.tags && !role.tags.every((t) => npc.tags.includes(t))) continue;
     if (role.notTags?.some((t) => npc.tags.includes(t))) continue;

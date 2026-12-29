@@ -2,7 +2,16 @@
 // A save holds only its last state, so the replay has to arrive at exactly that state; after a change to the cards or
 // the world's rules it may not, and then the run is refused rather than shown wrong.
 
-import { newGame, replayRun, type EventRegistry, type GameState, type PlayerDef, type WorldContent } from '../sim';
+import {
+  asSeen,
+  knowsAll,
+  newGame,
+  replayRun,
+  type EventRegistry,
+  type GameState,
+  type PlayerDef,
+  type WorldContent,
+} from '../sim';
 import { parseSave, type LoadError } from './save';
 
 export type RunError = LoadError | { k: 'changed' };
@@ -35,7 +44,11 @@ export function openRun(text: string, { content, events, players }: RunEngine): 
     });
     const seasons = replayRun(start, choices, events);
     const last = seasons[seasons.length - 1];
-    if (last && told(last) === told(state)) return { ok: true, seasons };
+    if (last && told(last) === told(state)) {
+      // The viewer knows everything, but an unfinished game mustn't give away what its player has yet to find out.
+      const spoils = last.status === 'playing' && !knowsAll(last);
+      return { ok: true, seasons: spoils ? seasons.map(asSeen) : seasons };
+    }
   } catch {
     // A card the save chose on is gone, or its choice is.
   }

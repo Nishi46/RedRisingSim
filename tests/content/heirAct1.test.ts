@@ -10,6 +10,7 @@ import { heirEvents } from '../../src/content/events/heir';
 import { heirAct1Ambient } from '../../src/content/events/heir/act1Ambient';
 import { heirAct1Memory } from '../../src/content/events/heir/act1Memory';
 import { HEIR_BEAT_FROM, HEIR_CONFRONT_RESET, heirAct1Spine } from '../../src/content/events/heir/act1Spine';
+import { heirAct2Spine } from '../../src/content/events/heir/act2Spine';
 import { heirAct1World } from '../../src/content/events/heir/act1World';
 import {
   advance,
@@ -28,7 +29,8 @@ import {
 import { CONFRONT_EXPOSURE, TREASON_FLAG } from '../../src/sim/constants';
 import { eligibleOfKind } from '../../src/sim/events/select';
 
-const spineReg = buildRegistry(heirAct1Spine);
+// Act 2's first beat is there for the car to arrive at.
+const spineReg = buildRegistry([...heirAct1Spine, ...heirAct2Spine]);
 const fullReg = buildRegistry(events);
 type Registry = typeof spineReg;
 
@@ -41,6 +43,8 @@ const SIBLING: NpcId = 'npc_heir_sibling';
 const NURSE: NpcId = 'npc_heir_nurse';
 
 type Policy = (view: PendingView) => number;
+/** The car has gone: Act 1 is over, and Act 2 is at its first card (tests/content/heirAct2.test.ts). */
+const wentUp = (s: GameState): boolean => s.status === 'playing' && s.act === 2;
 const enabled = (view: PendingView): number[] => view.choices.flatMap((c, i) => (c.enabled ? [i] : []));
 /** The first enabled choice matching the earliest pattern; else the first enabled one. */
 const byLabel =
@@ -177,7 +181,7 @@ describe("the heir's six beats", () => {
           expect(beat === prev || beat === prev + 1, `${s.event} after beat ${String(prev)}`).toBe(true);
           expect(s.turn, s.event).toBeGreaterThanOrEqual(from[beat] ?? 0);
         });
-        if (state.status !== 'won') {
+        if (!wentUp(state)) {
           expect(['broken', 'exposed']).toContain(state.status);
           continue;
         }
@@ -197,16 +201,16 @@ describe("the heir's six beats", () => {
       [loyal, 'refused'],
     ];
     for (const [policy, answer] of answers) {
-      const won = SEEDS.map((seed) => play(seed, policy).state).filter((s) => s.status === 'won');
-      expect(won.length, answer).toBeGreaterThan(0);
-      for (const s of won) expect(s.flags['h1.sons']).toBe(answer);
+      const up = SEEDS.map((seed) => play(seed, policy).state).filter(wentUp);
+      expect(up.length, answer).toBeGreaterThan(0);
+      for (const s of up) expect(s.flags['h1.sons']).toBe(answer);
     }
   });
 
   it('a loyal heir has no secret and no exposure, and is a full way to play', { timeout: SLOW }, () => {
     for (const seed of SEEDS) {
       const { state } = play(seed, loyal);
-      expect(state.status).toBe('won');
+      expect(wentUp(state)).toBe(true);
       expect(state.flags[TREASON_FLAG]).toBeUndefined();
       expect(exposureOf(state)).toBe(0);
       expect(state.flags).toMatchObject({ 'h1.list': 'signed', 'h1.cellar_told': true, 'h1.nurse_gone': true });
@@ -262,7 +266,7 @@ describe('whatever the world has done', () => {
         firstEnabled,
         spineReg,
       );
-      expect(state.status).toBe('won');
+      expect(wentUp(state)).toBe(true);
       const scenes = shown.map((s) => s.event.slice('h1.spine.06_'.length).split('_')[1]);
       const wanted = [
         ...(ids.includes(NURSE) ? [] : ['nurse']),

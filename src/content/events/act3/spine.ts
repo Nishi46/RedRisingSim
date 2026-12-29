@@ -80,17 +80,21 @@ const flag = (f: string): Condition => ({ k: 'flag', flag: f });
 const notFlag = (f: string): Condition => ({ k: 'not', c: flag(f) });
 const flagIs = (f: string, v: FlagValue): Condition => ({ k: 'flag', flag: f, op: '==', v });
 const set = (f: string, v: FlagValue = true): Effect => ({ k: 'flag', flag: f, v });
-const fromSeason = (v: number): Condition => ({ k: 'actTurn', op: '>=', v });
+export const fromSeason = (v: number): Condition => ({ k: 'actTurn', op: '>=', v });
 const morale = (d: number): Effect => ({ k: 'player', field: 'morale', d });
 const health = (d: number): Effect => ({ k: 'player', field: 'health', d });
 const exposure = (d: number): Effect => ({ k: 'player', field: 'exposure', d });
 /** Act 3 balance (ticket 6.6): command gains as written are scaled by this, so forces built up reach the Strike's
  * better odds; losses are not scaled. */
 export const COMMAND_GAIN = 2;
-const command = (d: number): Effect => ({ k: 'player', field: 'command', d: d > 0 ? Math.round(d * COMMAND_GAIN) : d });
+export const command = (d: number): Effect => ({
+  k: 'player',
+  field: 'command',
+  d: d > 0 ? Math.round(d * COMMAND_GAIN) : d,
+});
 const opinion = (role: string, d: number): Effect => ({ k: 'opinion', role, d });
 const tag = (role: string, t: string): Effect => ({ k: 'npcTag', role, tag: t });
-const force = (fac: FacRef, field: 'reserve' | 'power' | 'wealth', d: number): Effect => ({
+export const force = (fac: FacRef, field: 'reserve' | 'power' | 'wealth', d: number): Effect => ({
   k: 'force',
   fac,
   field,
@@ -149,7 +153,7 @@ const sworn = (patron: string, trust: number, to: LocId, extra: Effect[]): Effec
   ...extra,
 ];
 
-interface House {
+export interface House {
   fac: FacId;
   name: string;
   seat: LocId;
@@ -160,7 +164,7 @@ interface House {
   enemyName: string;
 }
 
-const HOUSES: readonly House[] = [
+export const HOUSES: readonly House[] = [
   {
     fac: 'fac_augustus',
     name: 'House Augustus',
@@ -196,7 +200,7 @@ const HOUSES: readonly House[] = [
 ];
 
 /** Who speaks for a house: a grown Gold of it, not a student, a generated kinsman or a newborn. */
-const lordOf = (fac: FacId): CastRole => ({
+export const lordOf = (fac: FacId): CastRole => ({
   faction: fac,
   color: ['gold'],
   notTags: ['542nd-class', 'kin', 'born'],
@@ -482,8 +486,8 @@ const fallenOath: EventDef = {
 const commanded = set('a3.beat2');
 const commandGate = gate('a3.beat1', 'a3.beat2', BEAT_FROM.command);
 const COMMAND_BASE = { act: 3, kind: 'spine', unique: true, title: 'First command' } as const;
-const GRAY_SERGEANT: CastRole = { color: ['gray'], tags: ['garrison'] };
-const CELL_FIGHTER: CastRole = { tags: ['sons-cell'], notTags: ['sons-leader', 'etiquette-tutor', 'carver'] };
+export const GRAY_SERGEANT: CastRole = { color: ['gray'], tags: ['garrison'] };
+export const CELL_FIGHTER: CastRole = { tags: ['sons-cell'], notTags: ['sons-leader', 'etiquette-tutor', 'carver'] };
 
 const sonsRaidChoices = (r: Rung, named: boolean): ChoiceDef[] => {
   const lt = named ? [tag('lieutenant', 'a3-lieutenant')] : [];
@@ -1872,13 +1876,13 @@ const strikeGate = [...gate('a3.beat6', 'a3.beat7', BEAT_FROM.strike), notFlag(E
 const ending = (v: Ending): Effect => set(ENDING_FLAG, v);
 const STRIKE_BASE = { act: 3, kind: 'spine', unique: true, title: 'The Strike' } as const;
 
-const commandIn = (cmd: CommandBand): Condition => {
+export const commandIn = (cmd: CommandBand): Condition => {
   const i = STRIKE.command.findIndex((b) => b.key === cmd);
   const from: Condition = { k: 'player', field: 'command', op: '>=', v: STRIKE.command[i]?.from ?? 0 };
   const next = STRIKE.command[i + 1];
   return next ? { k: 'all', of: [from, { k: 'player', field: 'command', op: '<', v: next.from }] } : from;
 };
-const sonsStand: Condition = { k: 'faction', fac: 'fac_sons', field: 'alive', op: '==', v: true };
+export const sonsStand: Condition = { k: 'faction', fac: 'fac_sons', field: 'alive', op: '==', v: true };
 const rungIs = (op: '==' | '>=', v: number): Condition => ({ k: 'flag', flag: TRUST_FLAG, op, v });
 const TRUST_IN: Record<'trusted' | 'sworn', Condition> = {
   trusted: { k: 'all', of: [rungIs('==', 1), sonsStand] },
@@ -1886,7 +1890,7 @@ const TRUST_IN: Record<'trusted' | 'sworn', Condition> = {
 };
 const trustIn = (t: TrustBand): Condition =>
   t === 'alone' ? { k: 'not', c: { k: 'any', of: [TRUST_IN.trusted, TRUST_IN.sworn] } } : TRUST_IN[t];
-const RIPE: Condition = {
+export const RIPE: Condition = {
   k: 'any',
   of: [
     { k: 'happened', type: 'revolt', within: STRIKE.ripeWithin },
@@ -1903,7 +1907,7 @@ export const KNIFE_FLAG = 'a3.knife_missed';
  * the war with WAR_FRESH_START: while the Reds in the mines are shooting, fewer people wonder about the one at dinner.
  */
 export const WAR_FRESH_START = { exposure: 40, morale: 30 } as const;
-const TO_WAR: Record<'rising' | 'gold', Effect[]> = {
+export const TO_WAR: Record<'rising' | 'gold', Effect[]> = {
   rising: [set(SIDE_FLAG, 'rising'), { k: 'setAct', act: 4 }, { k: 'rising' }, { k: 'unmask' }],
   gold: [
     set(SIDE_FLAG, 'gold'),
@@ -1915,7 +1919,7 @@ const TO_WAR: Record<'rising' | 'gold', Effect[]> = {
 };
 
 /** What a Strike that works does to the world: the mines rise, the patron's forces break, the Sons grow. */
-const ROSE: Effect[] = [
+export const ROSE: Effect[] = [
   lykos('unrest', 25),
   here('unrest', 20),
   force('patron', 'reserve', -10),
@@ -1924,7 +1928,7 @@ const ROSE: Effect[] = [
   force('fac_sons', 'power', 10),
 ];
 /** What a Strike that fails costs: the reprisal falls on Lykos, and the Sons lose the fighters who rose with you. */
-const CRUSHED: Effect[] = [lykos('oppression', 15), lykos('resentment', 10), force('fac_sons', 'reserve', -5)];
+export const CRUSHED: Effect[] = [lykos('oppression', 15), lykos('resentment', 10), force('fac_sons', 'reserve', -5)];
 
 interface Way {
   label: string;

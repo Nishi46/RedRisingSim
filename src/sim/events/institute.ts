@@ -8,7 +8,13 @@ import {
   ARES_STARTING_OPINION,
   ARES_TAG,
   CANON_INSTITUTE_HOUSE,
+  CARVED_TAG,
   COHORT_TAG,
+  DARROW_CLASS_FLAG,
+  DARROW_GOLD_NAME,
+  DARROW_HIDDEN_TAGS,
+  DARROW_NPC,
+  HEIR_NPC,
   HOUSE_FLAG,
   HOUSE_LEADER_TAG,
   HOUSE_PROCTOR_TAG,
@@ -26,7 +32,7 @@ import {
 } from '../constants';
 import { drawNewName } from '../names';
 import { rngFor, type Rng } from '../rng';
-import { TRAITS, type EntityId, type GameState, type Npc, type NpcId } from '../types';
+import { TRAITS, type EntityId, type GameState, type Npc, type NpcId, type Player } from '../types';
 import { getNpc, sortedIds } from '../world/helpers';
 import { requirePlayer } from './conditions';
 import type { EventContext } from './dsl';
@@ -81,6 +87,7 @@ export function enrol(draft: GameState, ctx: EventContext): void {
     travel(draft, player, INSTITUTE_LOCATION);
     changed = true;
   }
+  joinClass(draft, player);
   const cohort = livingCohort(draft);
   for (const npc of cohort) {
     if (npc.location === INSTITUTE_LOCATION) continue;
@@ -104,6 +111,20 @@ export function enrol(draft: GameState, ctx: EventContext): void {
     causes: [...(ctx.causes ?? [])],
     tags: [`event:${ctx.event}`],
   });
+}
+
+/**
+ * Darrow, if the books have had him Carved by now, is one of the heir's class under his Gold face and name
+ * (docs/GOLD_STORY.md, "Darrow in your class"). Nobody is told, the player included: see mask.ts.
+ */
+function joinClass(draft: GameState, player: Player): void {
+  const darrow = draft.npcs[DARROW_NPC];
+  if (!draft.canon || player.npc !== HEIR_NPC || !darrow?.alive || !darrow.tags.includes(CARVED_TAG)) return;
+  if (draft.flags[DARROW_CLASS_FLAG] !== undefined) return;
+  darrow.name = DARROW_GOLD_NAME;
+  darrow.mask = { color: 'gold', hiddenTags: [...DARROW_HIDDEN_TAGS], hiddenFaction: 'fac_sons' };
+  addTag(darrow, COHORT_TAG);
+  draft.flags[DARROW_CLASS_FLAG] = true;
 }
 
 /**

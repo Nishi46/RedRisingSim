@@ -2,14 +2,14 @@
 // replay has to land on the very state the save holds.
 
 import { describe, expect, it } from 'vitest';
-import { canonContent, darrow, lykosRed } from '../../src/content';
+import { canonContent, darrow, heir, lykosRed } from '../../src/content';
 import { events } from '../../src/content/events';
 import { advance, buildRegistry, getPending, newGame, startGame, type GameState, type PlayerDef } from '../../src/sim';
 import { openRun } from '../../src/store/run';
 import { serializeSave } from '../../src/store/save';
 
 const registry = buildRegistry(events);
-const engine = { content: canonContent, events: registry, players: [lykosRed, darrow] };
+const engine = { content: canonContent, events: registry, players: [lykosRed, darrow, heir] };
 
 /** Plays `cards` cards on a mix of choices and saves. */
 function played(
@@ -60,7 +60,7 @@ describe('openRun', () => {
       for (let seed = 1; seed <= 12; seed++) {
         const { state, text } = played(def, 60, seed, true);
         expect(JSON.stringify(opened(text).at(-1))).toBe(JSON.stringify(state));
-        const own = new Set(state.canon?.beats.filter((b) => !b.inGame).map((b) => `canon:${b.id}`));
+        const own = new Set(state.canon?.beats.filter((b) => b.inGame !== true).map((b) => `canon:${b.id}`));
         const tags = state.chronicle.flatMap((e) => e.tags);
         expect(tags.filter((t) => own.has(t))).toEqual([]); // the player's story covers these
         beats += tags.filter((t) => t.startsWith('canon:')).length;
@@ -69,6 +69,22 @@ describe('openRun', () => {
     },
     60_000,
   );
+
+  it('keeps from the viewer what an heir hasn’t found out yet, while their game goes on', () => {
+    let hidden = 0;
+    for (let seed = 1; seed <= 12; seed++) {
+      const { state, text } = played(heir, 12, seed, true);
+      const carved = state.chronicle.some((e) => e.tags.includes('canon:carved'));
+      const shown = JSON.stringify(opened(text).map((s) => [s.chronicle, s.npcs.npc_darrow]));
+      if (state.status !== 'playing') expect(shown.includes('Carved him')).toBe(carved);
+      else {
+        expect(shown).not.toContain('Carved him');
+        expect(shown).not.toContain('"carved"');
+        if (carved) hidden++;
+      }
+    }
+    expect(hidden).toBeGreaterThan(0);
+  });
 
   it('opens a save made before the first choice', () => {
     const { state, text } = played(lykosRed, 0);

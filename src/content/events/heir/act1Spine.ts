@@ -1,7 +1,14 @@
-import { CONFRONT_EXPOSURE, FAMILY_ANSWERED_FLAG, HELD_TAG, TREASON_FLAG } from '../../../sim/constants';
+import {
+  CONFRONT_EXPOSURE,
+  FAMILY_ANSWERED_FLAG,
+  FAMILY_SPARED_FLAG,
+  HELD_TAG,
+  TREASON_FLAG,
+} from '../../../sim/constants';
 import type { CastRole, ChoiceDef, Condition, Effect, EventDef, TextVariant } from '../../../sim/events/dsl';
 import { flag, fromTurn, gone, morale, notFlag, optional, set } from '../act1/spine';
 import {
+  SONS_FLAG,
   AGEA_CLERK,
   DIGGER,
   GUILTY,
@@ -814,7 +821,11 @@ const list: EventDef[] = [
 // Beat 5: The Sons
 
 const sonsGate: Condition[] = [flag('h1.beat4'), notFlag('h1.beat5'), fromTurn(HEIR_BEAT_FROM.sons)];
-const sonsDone = (how: string): Effect[] => [set('h1.beat5'), set('h1.sons', how)];
+const sonsDone = (how: string): Effect[] => [
+  set('h1.beat5'),
+  set('h1.sons', how),
+  set(SONS_FLAG, how === 'sworn' ? 'with' : 'apart'),
+];
 /** Any Red of a Sons cell, but nobody the books know: Dancer and Harmony would not sit in a cellar for this. */
 const CELLAR: CastRole = { color: ['red'], tags: ['sons-cell', 'filler'] };
 
@@ -1213,12 +1224,14 @@ const parentFarewell: EventDef = {
   ],
 };
 
-// TICKET G.4 REPLACES THIS: Act 2 isn't written for the heir yet, so the car is where the game stops for now. Swap the
-// `end` effects below for { k: 'setAct', act: 2 } (and `enrol`, as Act 2's first beat does) and keep the resultTexts.
-const arrive = (text: string): Effect[] => [
+/** What people are saying stays behind in Agea, so nobody is confronted between the car and the gate. */
+const LEAVING_AGEA = -25;
+// The car goes to Act 2, whose first card is at the gate (act2Spine.ts), where the rest of the fresh start is.
+const arrive: Effect[] = [
   set(LEAVING),
   personal('{player.name} went up to the Institute in the black car.'),
-  { k: 'end', status: 'won', text },
+  exposure(LEAVING_AGEA),
+  { k: 'setAct', act: 2 },
 ];
 
 const car: EventDef = {
@@ -1288,19 +1301,19 @@ const car: EventDef = {
   choices: [
     {
       label: 'Look back',
-      effects: arrive(
+      effects: arrive,
+      resultText:
         'The road has turned, and there is only the hill. When you face front again the car has stopped at a gate. A Copper ' +
-          'with a list leans in and asks for your name. You give it. The Copper runs a finger down the page and finds you, ' +
-          'and makes a small neat mark, and says that you may go up.',
-      ),
+        'with a list leans in and asks for your name. You give it. The Copper runs a finger down the page and finds you, ' +
+        'and makes a small neat mark, and says that you may go up.',
     },
     {
       label: 'Look at the road',
-      effects: arrive(
+      effects: arrive,
+      resultText:
         'There is another car ahead, and one behind, and by the last mile there is a line of them, very black, not hurrying. ' +
-          'At the gate a Copper has a list. You see the pen go down the names, and stop, and tick, and go on. You used to do ' +
-          'that. You sit up straight, and wait for it to come to you.',
-      ),
+        'At the gate a Copper has a list. You see the pen go down the names, and stop, and tick, and go on. You used to do ' +
+        'that. You sit up straight, and wait for it to come to you.',
     },
   ],
 };
@@ -1397,6 +1410,7 @@ const confrontationCard = (c: Pick<EventDef, 'id' | 'conditions' | 'text' | 'var
       effects: [
         // Owning up is what buys the others off: the house has answered, so the family rule (events/family.ts) lets it be.
         set(FAMILY_ANSWERED_FLAG),
+        set(FAMILY_SPARED_FLAG),
         exposedEnd(
           'There is quite a long silence. "Oh dear," says the person from the Board, and means it. They had hoped it would be ' +
             'a servant. There is no form for this, so they let you fetch your coat. Nobody else in the house is touched. You ' +

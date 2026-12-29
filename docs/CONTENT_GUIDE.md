@@ -144,6 +144,7 @@ happens once a game, and never to a Red's family. After an `unmask` the game goe
 
 ```ts
 { k: 'flag', flag: 'family.answered' }                                     // it has happened
+// A choice that owns up, and so spares them, sets 'family.answered' and 'family.spared' before it unmasks or ends.
 { k: 'happened', type: 'npc_death', tag: 'family:killed', within: 4 }      // somebody died of it lately
 cast: { kin: { tags: ['family-paid'] } }                                   // a relative who lived, and paid
 cast: { kin: { tags: ['family-renounced'] } }                              // one who swore they were no kin

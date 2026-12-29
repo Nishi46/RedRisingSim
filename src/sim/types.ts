@@ -154,6 +154,16 @@ export interface Npc {
   tags: string[];
   /** What this NPC remembers the player did, oldest first (ticket 7.1); game layer only. Unset means nothing. */
   memories?: Memory[];
+  /** They pass for somebody else, under the name in `name`. The rest of the record stays true (src/sim/events/mask.ts). */
+  mask?: Mask;
+}
+
+/** What somebody who passes shows the world, and which parts of their record nobody can see. */
+export interface Mask {
+  /** The Color they pass as. */
+  color: Color;
+  hiddenTags: string[];
+  hiddenFaction: FacId;
 }
 
 /** The kinds of thing an NPC remembers of the player. */
@@ -252,8 +262,8 @@ export interface CanonBeat {
   after?: string[];
   /** What the world must still allow; all of them. */
   needs: CanonNeed[];
-  /** Runs in a game too. Left out: the player's own story covers it, or takes its place. */
-  inGame?: true;
+  /** Runs in a game too: in anyone's, or in one player's only. Left out: the player's own story covers it, or takes its place. */
+  inGame?: true | InOneGame;
   does: CanonDeed[];
   /** What the chronicle says of it, besides the events its deeds write. A beat with no line has at least one of those. */
   line?: { type: WorldEventType; text: string; refs: EntityId[] };
@@ -269,6 +279,22 @@ export interface CanonBeat {
   steerFrom?: number;
 }
 
+/** A beat that runs in the game of one player only, and what is different about it there. */
+export interface InOneGame {
+  playing: NpcId;
+  /** It is due every season once this flag is set, whatever the beat's window; until then the story covers it. */
+  flag?: string;
+  /** If this beat came later than its own window, the window of the one that trails it opens the season after, as long as ever. */
+  trails?: string;
+  /** These replace the beat's own. */
+  chance?: number;
+  needs?: CanonNeed[];
+  does?: CanonDeed[];
+  line?: NonNullable<CanonBeat['line']>;
+  /** What the player hasn't found out yet (mask.ts): that these events are this beat, or with 'unheard' the events too. */
+  secret?: 'beat' | 'unheard';
+}
+
 export type CanonNeed =
   | { k: 'alive'; npc: NpcId }
   | { k: 'anyAlive'; npcs: NpcId[] }
@@ -279,7 +305,10 @@ export type CanonNeed =
   | { k: 'leads'; npc: NpcId; fac: FacId }
   /** It holds this place, or any place at all. */
   | { k: 'holds'; fac: FacId; loc?: LocId }
-  | { k: 'atWar'; a: FacId; b: FacId };
+  | { k: 'atWar'; a: FacId; b: FacId }
+  | { k: 'tagged'; npc: NpcId; tag: string }
+  /** The game is in this act. */
+  | { k: 'act'; is: Act };
 
 export type CanonDeed = CanonAct | CanonShift;
 

@@ -5,6 +5,7 @@ import type { EndStatus, GameState } from '../types';
 import { seasonLabel } from '../world/helpers';
 import type { PendingView } from './advance';
 import { requirePlayer } from './conditions';
+import { newsHeard } from './mask';
 
 const ENDINGS: Record<EndStatus, string> = {
   dead: 'You died.',
@@ -56,7 +57,7 @@ export function parseChoice(input: string, view: PendingView): { choice: number 
 export function turnLines(before: GameState, after: GameState): string[] {
   const lines = [...(after.lastResult?.texts ?? [])];
   const places = new Set<string | undefined>([before.player?.location, after.player?.location]);
-  for (const e of after.chronicle.slice(before.chronicle.length)) {
+  for (const e of newsHeard(before, after)) {
     if (e.type === 'story') lines.push(e.text);
     else if (e.refs.some((r) => places.has(r))) lines.push(`  ${e.text}`);
   }

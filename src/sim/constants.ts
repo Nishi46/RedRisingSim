@@ -532,6 +532,28 @@ export const DARROW_NPC = 'npc_darrow' as const;
 export const HEIR_NPC = 'npc_heir' as const;
 /** The heir has done something the Society would call treason, so from now on there is a secret to keep. */
 export const TREASON_FLAG = 'treason';
+/** Darrow, Carved, is one of the heir's own class (a game that follows the books): set when the class gathers. */
+export const DARROW_CLASS_FLAG = 'h.darrow_in_class';
+/** Who the heir found out in their class; FOUND_DARROW when it was him. Until then no screen says what he is (events/mask.ts). */
+export const HEIR_FOUND_FLAG = 'h2.found';
+export const FOUND_DARROW = 'darrow';
+/** He told the heir himself, long after: it lifts the mask for the player just the same. */
+export const DARROW_TOLD_FLAG = 'h4.darrow_told';
+/** On whoever the Carver has made into a Gold. */
+export const CARVED_TAG = 'carved';
+/** The name he goes by among Golds. */
+export const DARROW_GOLD_NAME = 'Darrow au Andromedus';
+/** On him once Julian has died in the Passage. */
+export const PASSAGE_KILLER_TAG = 'julians-killer';
+/** What in his record would give him away. */
+export const DARROW_HIDDEN_TAGS: readonly string[] = [
+  'family',
+  'lambda',
+  'helldiver',
+  CARVED_TAG,
+  'secret-member',
+  PASSAGE_KILLER_TAG,
+];
 export const EO_NPC = 'npc_eo' as const;
 /** Eo was hanged, or was dead before the song. */
 export const EO_DEAD_FLAG = 'd1.eo_dead';
@@ -586,6 +608,7 @@ export const CANON_INSTITUTE_HOUSE: Readonly<Record<string, InstituteHouse>> = {
   npc_virginia: 'minerva',
   npc_pax: 'minerva',
   npc_adrius: 'pluto',
+  npc_darrow: 'mars',
 };
 /** Sorting fills the player's house with generated students until it has at least this many living housemates. */
 export const MIN_HOUSEMATES = 4;
@@ -671,6 +694,12 @@ export type Fate = 'won' | 'died' | 'underground' | 'fled' | 'unmasked' | 'signe
 export const TREASON_TAG = 'treason';
 /** Set once the player's house has answered for their treason, so that it never answers twice. */
 export const FAMILY_ANSWERED_FLAG = 'family.answered';
+/** Set by a card with the flag above when the player owned up, and the house was let be for it. */
+export const FAMILY_SPARED_FLAG = 'family.spared';
+/** What became of the heir after the war, set with the reading of the map (docs/GOLD_STORY.md, Act 4). */
+export const HEIR_ENDING_FLAG = 'h4.ending';
+export const HEIR_ENDINGS = ['last', 'free', 'servant', 'traitor', 'house'] as const;
+export type HeirEnding = (typeof HEIR_ENDINGS)[number];
 /** On the chronicle events of the answer: 'family:answer' for the summons, 'family:<fate>' for each person. */
 export const FAMILY_TAG_PREFIX = 'family:';
 /** The NPC tag of a relative who lived, and paid for the player. */

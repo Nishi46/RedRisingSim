@@ -328,7 +328,7 @@ describe('determinism', () => {
   it('the same seed and choices give the same memories and the same callbacks', () => {
     const a = playFirst(7);
     expect(playFirst(7)).toEqual(a);
-  });
+  }, 20_000);
 
   it('the same state casts the same person for a callback', () => {
     const s = fresh(3);

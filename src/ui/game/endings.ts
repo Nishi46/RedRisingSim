@@ -1,7 +1,7 @@
 // How each game ends, in words (game.md § End screen and the addenda): the heading, the subline and the card's strip. Act
 // 4's record is read first, then the Strike's, then the endings any act can have.
 
-import type { EndStatus, EoFate, HeirRun, Placement, RunSummary } from '../../sim';
+import type { EndStatus, EoFate, HeirRun, Placement, RisingOutcome, RunSummary } from '../../sim';
 import type { SurfaceKind } from './Surface';
 import { freedWords, placesWords } from './war';
 
@@ -39,7 +39,7 @@ function wonHeading(placement: Placement | null): { heading: string; sub?: strin
 const HOUSE_GOES_ON = 'Your house goes on without you.';
 
 /** The heir's own words for the endings any act can have (game.md § A Gold of a small house addendum). */
-function heirEnd(status: EndStatus, s: RunSummary, { treason, houseLives }: HeirRun): Ending | null {
+function heirEnd(status: EndStatus, s: RunSummary, { treason, houseLives, spared }: HeirRun): Ending | null {
   switch (status) {
     case 'won':
       if (s.acts.length > 1) return null;
@@ -51,7 +51,11 @@ function heirEnd(status: EndStatus, s: RunSummary, { treason, houseLives }: Heir
     case 'exposed':
       return {
         heading: 'You were named a traitor.',
-        sub: houseLives ? 'Your house falls with you.' : 'You were the last of your house.',
+        sub: !houseLives
+          ? 'You were the last of your house.'
+          : spared
+            ? 'You said it was only ever you, and they left your house alone.'
+            : 'Your house falls with you.',
         surface: 'exposed',
       };
     case 'dead':
@@ -61,6 +65,46 @@ function heirEnd(status: EndStatus, s: RunSummary, { treason, houseLives }: Heir
     case 'quiet':
       return { ...ENDINGS.quiet, surface: 'court' };
   }
+}
+
+/** What became of the heir once the map was read, said after the war's own line. */
+const AFTER_WAR: Record<NonNullable<HeirRun['end']>, string> = {
+  free: 'You stayed, and carried for your living.',
+  servant: 'You still keep the books.',
+  traitor: 'Your own people have not forgiven you.',
+  house: 'You went home.',
+  last: 'Your name stops with you.',
+};
+
+/** The heir's words for the endings of the war that differ from a Red's; null where the shared ones do. */
+function heirAfterWar(status: EndStatus, act4: NonNullable<RunSummary['act4']>, end: HeirRun['end']): Ending | null {
+  const { side, outcome, fate } = act4;
+  if (status === 'dead') {
+    if (side === 'gold') return end === 'traitor' ? { ...ENDINGS.dead, sub: 'You read them the true count.' } : null;
+    if (outcome !== 'crushed') return null;
+    if (end === 'free') return { ...ENDINGS.dead, sub: 'The rising was crushed. You died among them.' };
+    return end === 'traitor'
+      ? { ...ENDINGS.dead, sub: 'The rising was crushed. You gave yourself up for the others.' }
+      : null;
+  }
+  if (side === 'rising' && outcome === 'crushed')
+    return { heading: 'You slipped away.', sub: 'The rising was crushed.', surface: 'court' };
+  if (side === 'gold' && outcome === 'freed' && fate === 'unmasked')
+    return {
+      heading: 'You told them what you did.',
+      sub: 'Mars is free, and it knows whose side you were on.',
+      surface: 'rising',
+    };
+  return null;
+}
+
+/** An ending of the war with the heir's own end after it, where that adds something true. */
+function withAfterWar(end: Ending, status: EndStatus, s: RunSummary): Ending {
+  const own = s.heir?.end;
+  if (!own || !s.act4 || status === 'dead' || s.act4.fate === 'unmasked') return end;
+  // Luna is not home.
+  if (own === 'house' && s.act4.fate === 'fled') return end;
+  return { ...end, sub: [end.sub, AFTER_WAR[own]].filter(Boolean).join(' ') };
 }
 
 /** What is left of the secret of someone who kept their power. */
@@ -122,21 +166,22 @@ function darrowSub(status: EndStatus, eo: EoFate, name: string): string | null {
   }
 }
 
+const goldSide = (s: RunSummary): string => (s.heir ? 'On the Society’s side.' : 'With a Gold’s face on.');
+
 /**
  * Act 4's endings, or null for a game without them (a story stopped on the morning after has Act 3's). With the map read,
  * only a death written on that last card can end it dead; broken, exposed and every earlier death leave no outcome.
  */
 function act4End(status: EndStatus, s: RunSummary, name: string): Ending | null {
   if (s.act4 === null) return null;
-  const { side, changedSides, outcome, fate, held } = s.act4;
+  const { side, outcome, held } = s.act4;
   const rising = side === 'rising';
-  const onGoldSide = s.heir ? 'On the Society’s side.' : 'With a Gold’s face on.';
+  const onGoldSide = goldSide(s);
   if (status === 'exposed')
     return {
       ...ENDINGS.exposed,
       sub: s.eo ? (darrowSub(status, s.eo, name) ?? undefined) : 'The Society knows you were born Red.',
     };
-  const dead = (sub: string): Ending => ({ ...ENDINGS.dead, sub });
   if (outcome === null || status === 'broken') {
     const line = !rising
       ? onGoldSide
@@ -146,7 +191,22 @@ function act4End(status: EndStatus, s: RunSummary, name: string): Ending | null 
     const eo = s.eo ? darrowSub(status, s.eo, name) : null;
     return { ...ENDINGS[status], sub: eo === null ? line : `${line} ${eo}` };
   }
-  if (rising) {
+  if (s.heir) {
+    const own = heirAfterWar(status, s.act4, s.heir.end);
+    if (own) return withAfterWar(own, status, s);
+  }
+  return withAfterWar(warEnd(status, s, s.act4, outcome), status, s);
+}
+
+/** The war's endings that both sides of the colour line share. */
+function warEnd(
+  status: EndStatus,
+  s: RunSummary,
+  { side, changedSides, fate, held }: NonNullable<RunSummary['act4']>,
+  outcome: RisingOutcome,
+): Ending {
+  const dead = (sub: string): Ending => ({ ...ENDINGS.dead, sub });
+  if (side === 'rising') {
     if (outcome === 'freed') {
       if (status === 'dead') return dead('Mars is free. You did not live to see it.');
       return {
@@ -167,16 +227,10 @@ function act4End(status: EndStatus, s: RunSummary, name: string): Ending | null 
     return {
       heading: 'You went back underground.',
       sub: 'The rising was crushed, and you lived.',
-      surface: s.heir ? 'court' : 'act1',
+      surface: 'act1',
     };
   }
-  if (status === 'dead') return dead(outcome === 'freed' ? 'On the side that lost Mars.' : onGoldSide);
-  if (outcome === 'freed' && fate === 'unmasked' && s.heir)
-    return {
-      heading: 'You told them what you did.',
-      sub: 'Mars is free, and it knows whose side you were on.',
-      surface: 'rising',
-    };
+  if (status === 'dead') return dead(outcome === 'freed' ? 'On the side that lost Mars.' : goldSide(s));
   if (outcome === 'freed')
     return fate === 'unmasked'
       ? { heading: 'You took off the mask.', sub: 'Mars is free, and it knows you were born Red.', surface: 'rising' }

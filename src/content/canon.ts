@@ -2,7 +2,16 @@
 // each character is needed alive. Turn 0 is spring 737. Order and events are the novels'; the years after 738 are a
 // sim choice (WORLD_BIBLE.md §2), and every number is tuning.
 
-import { SEASON_NAMES, SEASONS_PER_YEAR } from '../sim/constants';
+import {
+  COHORT_TAG,
+  DARROW_CLASS_FLAG,
+  DARROW_GOLD_NAME,
+  DARROW_NPC,
+  HEIR_NPC,
+  PASSAGE_KILLER_TAG,
+  SEASON_NAMES,
+  SEASONS_PER_YEAR,
+} from '../sim/constants';
 import type { CanonBeat, CanonBook, NpcId } from '../sim/types';
 
 const START_YEAR = 737;
@@ -17,6 +26,9 @@ const on = (season: Season, year: number): number =>
 // `chance` counts only the runs in which a beat stays possible, so one that hangs on others needs a higher one. They
 // are set together so that each beat comes in 60 to 85 runs of 100, and all fifteen in fewer than 5.
 
+// Four beats also run in the heir's game (docs/GOLD_STORY.md, "Darrow in your class"), where he may turn up in their
+// class. They aren't told what he is, so `secret` keeps it from the screens until they find out (src/sim/events/mask.ts).
+
 const beats: CanonBeat[] = [
   {
     id: 'eo',
@@ -24,6 +36,7 @@ const beats: CanonBeat[] = [
     from: on('Spring', 737),
     until: on('Winter', 737),
     chance: 0.83,
+    inGame: { playing: HEIR_NPC },
     needs: [{ k: 'alive', npc: 'npc_eo' }],
     does: [
       {
@@ -48,6 +61,18 @@ const beats: CanonBeat[] = [
     from: on('Summer', 737),
     until: on('Summer', 738),
     chance: 0.87,
+    inGame: {
+      playing: HEIR_NPC,
+      // The heir's own list can hang her a year late (heir/act1Spine.ts, beat 4).
+      trails: 'eo',
+      // He has to be ready before the class gathers.
+      needs: [
+        { k: 'alive', npc: DARROW_NPC },
+        { k: 'standing', fac: 'fac_sons' },
+        { k: 'act', is: 1 },
+      ],
+      secret: 'unheard',
+    },
     after: ['eo'],
     needs: [
       { k: 'alive', npc: 'npc_darrow' },
@@ -69,6 +94,27 @@ const beats: CanonBeat[] = [
     from: on('Spring', 738),
     until: on('Autumn', 738),
     chance: 0.51,
+    // The heir's class meets later than the books' does. With Darrow in it, the Passage pairs the two of them.
+    inGame: {
+      playing: HEIR_NPC,
+      flag: DARROW_CLASS_FLAG,
+      chance: 1,
+      needs: [
+        { k: 'alive', npc: 'npc_julian' },
+        { k: 'alive', npc: DARROW_NPC },
+      ],
+      does: [
+        {
+          k: 'kill',
+          npc: 'npc_julian',
+          at: 'loc_institute',
+          text: 'Julian au Bellona died in the Passage. The Proctors do not say who was paired with whom.',
+        },
+        { k: 'npc', npc: DARROW_NPC, tags: [PASSAGE_KILLER_TAG] },
+        { k: 'npc', npc: 'npc_cassius', tags: ['julians-avenger'] },
+      ],
+      secret: 'beat',
+    },
     needs: [
       { k: 'alive', npc: 'npc_julian' },
       { k: 'alive', npc: 'npc_cassius' },
@@ -82,6 +128,8 @@ const beats: CanonBeat[] = [
       },
       { k: 'npc', npc: 'npc_cassius', tags: ['julians-avenger'] },
     ],
+    // In a game, the gathering of the class; a world without a player has no such line.
+    causes: [{ entity: 'npc_julian', type: 'story' }],
     alike: [{ type: 'npc_death', refs: ['npc_julian'] }],
   },
   {
@@ -117,6 +165,22 @@ const beats: CanonBeat[] = [
     from: on('Spring', 739),
     until: on('Winter', 739),
     chance: 0.87,
+    // In the heir's game he graduates with them.
+    afterClass: [1, 3],
+    inGame: {
+      playing: HEIR_NPC,
+      needs: [
+        { k: 'alive', npc: DARROW_NPC },
+        { k: 'tagged', npc: DARROW_NPC, tag: COHORT_TAG },
+        { k: 'standing', fac: 'fac_augustus' },
+      ],
+      line: {
+        type: 'alliance',
+        text: `House Augustus took ${DARROW_GOLD_NAME}, of the 542nd class, into its service.`,
+        refs: ['fac_augustus', DARROW_NPC, 'loc_agea'],
+      },
+      secret: 'beat',
+    },
     after: ['carved'],
     needs: [
       { k: 'alive', npc: 'npc_darrow' },

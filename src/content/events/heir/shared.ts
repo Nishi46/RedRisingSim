@@ -1,4 +1,4 @@
-import { TREASON_FLAG } from '../../../sim/constants';
+import { DARROW_CLASS_FLAG, TREASON_FLAG } from '../../../sim/constants';
 import type { CastRole, Condition, Effect } from '../../../sim/events/dsl';
 import type { MemoryKind } from '../../../sim/types';
 import { flag, notFlag, set } from '../act1/spine';
@@ -60,3 +60,26 @@ const roseLately = (type: 'riot' | 'revolt'): Condition => ({
 });
 /** Nobody takes a child down there now. */
 export const lykosUnsafe: Condition = any(not(lykosHeld), roseLately('riot'), roseLately('revolt'));
+
+// ---- What one act hands the next (docs/GOLD_STORY.md, "Between the acts") ----
+
+/** Where the heir stands with the Sons now: 'with' them, or 'apart' (never asked, helped once, refused). Any act may change it. */
+export const SONS_FLAG = 'h.sons';
+export const withSons: Condition = flagIs(SONS_FLAG, 'with');
+export const apartFromSons: Condition = not(withSons);
+
+/** What the sibling has come to think, from everything said in front of them: doubt() moves it in every act. */
+export const siblingDoubts: Condition = { k: 'flag', flag: 'h1.sibling_doubt', op: '>=', v: 2 };
+
+/** Who the heir found out to be a Carved Red in their class ('titus', 'darrow' or 'none'), and what they did with it. */
+export const FOUND_FLAG = 'h2.found';
+/** 'kept' it, 'used' it, or 'given' them up. Unset when nobody was found. */
+export const FOUND_DID_FLAG = 'h2.found_did';
+/** Darrow is in the class under his Gold face. Nothing may say what he is until FOUND_FLAG is 'darrow'. */
+export const darrowInClass: Condition = flag(DARROW_CLASS_FLAG);
+
+/** The arranged match of Act 3: 'married', 'promised' or 'refused'; the match has the tag MATCH_TAG. */
+export const MATCH_FLAG = 'h3.match';
+export const MATCH_TAG = 'h3-match';
+/** Act 3's price: the heir 'stopped' their sibling from signing, 'signed' in their place, or 'let' them. */
+export const PRICE_FLAG = 'h3.price';

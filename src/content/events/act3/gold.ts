@@ -7,7 +7,14 @@ import { oldGrudge } from './memory';
 // some of them have a variant for a Gold, where only the text needed other words.
 
 /** The heir has worked for the Sons and not let them down: only then do they write. */
-const trusted: Condition = { k: 'flag', flag: TRUST_FLAG, op: '>=', v: 1 };
+const trusted: Condition = {
+  k: 'all',
+  // Shared choices move the trust for everybody, so an heir who is apart from the Sons can have some and still not be theirs.
+  of: [
+    { k: 'flag', flag: TRUST_FLAG, op: '>=', v: 1 },
+    { k: 'flag', flag: 'h.sons', op: '==', v: 'with' },
+  ],
+};
 const guilty: Condition = { k: 'flag', flag: TREASON_FLAG };
 const patronIsSons: Condition = { k: 'flag', flag: PATRON_FLAG, op: '==', v: 'sons' };
 

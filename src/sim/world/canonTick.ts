@@ -18,7 +18,7 @@ import type {
   GameState,
   LocId,
 } from '../types';
-import { CANON_TAG, hasCome, progressOf, runsHere, tagOf, windowOf } from './canon';
+import { asPlayed, CANON_TAG, hasCome, progressOf, runsHere, tagOf, windowOf } from './canon';
 import { openWar } from './declare';
 import { nearestWeakest } from './factionAI';
 import {
@@ -39,7 +39,8 @@ import { startRising } from './rising';
 export function canonTick(draft: GameState): void {
   const book = draft.canon;
   if (!book) return;
-  for (const beat of book.beats) {
+  for (const written of book.beats) {
+    const beat = asPlayed(draft, written);
     const due = windowOf(draft, beat);
     if (draft.turn < due.from || draft.turn > due.until || !runsHere(draft, beat)) continue;
     if (hasCome(progressOf(draft, beat)) || !isPossible(draft, book, beat)) continue;
@@ -125,6 +126,10 @@ function isMet(state: GameState, need: CanonNeed): boolean {
     }
     case 'atWar':
       return isAtWar(state.world, need.a, need.b);
+    case 'tagged':
+      return state.npcs[need.npc]?.tags.includes(need.tag) === true;
+    case 'act':
+      return state.act === need.is;
   }
 }
 

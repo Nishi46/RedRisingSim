@@ -250,6 +250,69 @@ describe('the end screen', () => {
     expect(run()).not.toContain('Your family');
   });
 
+  const read: NonNullable<RunSummary['act4']> = {
+    side: 'rising',
+    changedSides: null,
+    outcome: 'crushed',
+    fate: null,
+    held: [],
+  };
+  it.each<[EndStatus, Partial<Heir>, Partial<NonNullable<RunSummary['act4']>>, string]>([
+    ['won', { end: 'free' }, { outcome: 'freed' }, 'You stayed, and carried for your living.'],
+    ['won', { end: 'servant' }, { outcome: 'freed' }, 'You still keep the books.'],
+    ['won', { end: 'traitor' }, { outcome: 'truce' }, 'Your own people have not forgiven you.'],
+    ['quiet', { end: 'house' }, { outcome: 'truce' }, 'You went home.'],
+    [
+      'quiet',
+      { end: 'last' },
+      { fate: 'underground' },
+      'You slipped away.The rising was crushed. Your name stops with you.',
+    ],
+    ['dead', { end: 'free' }, { fate: null }, 'You died.The rising was crushed. You died among them.'],
+    ['dead', { end: 'traitor' }, {}, 'You died.The rising was crushed. You gave yourself up for the others.'],
+    ['won', { end: 'servant' }, { side: 'gold' }, 'Lykos is its own again. You still keep the books.'],
+    ['dead', { end: 'traitor' }, { side: 'gold' }, 'You died.You read them the true count.'],
+    ['dead', { end: 'servant' }, { side: 'gold', outcome: 'freed' }, 'You died.On the side that lost Mars.'],
+    ['won', { end: 'last' }, { side: 'gold', outcome: 'freed', fate: 'fled' }, 'a Gold. Your name stops with you.'],
+    ['won', { end: 'house' }, { side: 'gold', outcome: 'freed', fate: 'fled' }, 'On Luna you are still a Gold.'],
+  ])('after the war: %s %o %o', (status, over, war, words) => {
+    show(status, { treason: 'known', ...over }, { act4: { ...read, ...war } });
+    const h = screen.getByRole('heading', { level: 1 }).textContent;
+    expect(h).toContain(words);
+    expect(h).not.toMatch(/underground|\bRed\b|’s face/);
+  });
+
+  it('a confession that spared the house doesn’t say that it falls', () => {
+    show('exposed', { treason: 'known', spared: true });
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
+      'You were named a traitor.You said it was only ever you, and they left your house alone.',
+    );
+  });
+
+  it('the summary says which end it was, and whether a confession spared the house', () => {
+    const at = (flags: GameState['flags'], tags: string[] = []): RunSummary['heir'] => {
+      const g = game();
+      const line = {
+        id: 'we_99999' as const,
+        turn: 0,
+        type: 'story' as const,
+        scope: 'player' as const,
+        text: 'x',
+        refs: [],
+        causes: [],
+        deltas: [],
+        tags,
+      };
+      return runSummary({ ...g, flags: { ...g.flags, ...flags }, chronicle: [...g.chronicle, line] }).heir;
+    };
+    expect(at({})).toMatchObject({ end: null, spared: false });
+    expect(at({ 'h4.ending': 'servant' })).toMatchObject({ end: 'servant' });
+    expect(at({ 'family.answered': true, 'family.spared': true })).toMatchObject({ spared: true });
+    // Nobody was left to send for: that isn't a confession.
+    expect(at({ 'family.answered': true })).toMatchObject({ spared: false });
+    expect(at({ 'family.answered': true, 'family.spared': true }, ['family:answer'])).toMatchObject({ spared: false });
+  });
+
   it('the later endings that exist already never call them Red', () => {
     const act4: NonNullable<RunSummary['act4']> = {
       side: 'gold',

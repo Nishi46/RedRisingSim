@@ -79,6 +79,14 @@ The story you play already covers Darrow's part of the books, so canon mode keep
 - **The Triumph and Sevro's helm wait for your class.** Adrius and Sevro are students beside you, and your year at the Institute runs later than the books'. So those two beats come in Act 3, a few seasons after you swear your oath, and three cards show them from where you stand (`src/content/events/act3/books.ts`). Until then the people they need stay shielded.
 - The shield helps most here. The classmates the books made famous are far more likely to be alive when you reach the Institute.
 - **As an original Red** you take Darrow's place in the story, as now. He stays a miner at Lykos.
+- **As a Gold** (`docs/GOLD_STORY.md`, "Darrow in your class") four more beats run, only in that game, because Darrow may turn up in your class:
+  - *Eo is hanged* comes as it does in a world without a player. If your own list hanged her first, that counts, however late it was.
+  - *Darrow is Carved* follows her death, but only while you are still at home. If she died late, its window opens late and is as long as ever.
+  - *Julian dies in the Passage* waits until Darrow has joined your class, and then comes at the next season. Without him your story covers the Passage.
+  - *Darrow serves Augustus* comes one to three seasons after you graduate, if he is alive.
+
+  In code this is `inGame: { playing, … }` on a beat (`InOneGame` in `src/sim/types.ts`); `inGame: true` still means anyone's game.
+- **You are not told about him.** Until your character finds out, the game leaves out the news of the Carving, shows him as the Gold he passes for, and lists these beats as covered by your story (`src/sim/events/mask.ts`). The viewer does the same when it opens an unfinished game. Once the game is over it shows everything.
 
 One cost: Nero, Lorn, Tiberius and Karnus are likely to be gone by the end of Act 3, and Adrius may well head your patron's house. Acts 3–4 must hold up under that, so the soak runs with canon mode on as well.
 

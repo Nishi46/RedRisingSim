@@ -188,6 +188,8 @@ function midAct(act: 2 | 3 | 4, seed: number, guilty: boolean): GameState {
     d.flags[ACT_STARTED_FLAG] = 0;
     for (const a of [2, 3]) if (a <= act) for (const b of beats) d.flags[`a${String(a)}.beat${String(b)}`] = true;
     if (act > 2) d.flags[PATRON_FLAG] = 'fac_augustus';
+    // Placement is behind them, or it would end Act 2 a few cards in.
+    d.flags['a2.placed'] = 'fac_augustus';
     if (act > 2 && guilty) d.flags[TRUST_FLAG] = 2;
     if (act === 4) d.flags[SIDE_FLAG] = seed % 2 ? 'gold' : 'rising';
     if (guilty) d.flags[TREASON_FLAG] = true;

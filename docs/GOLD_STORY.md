@@ -1,6 +1,6 @@
 # Playing as a Gold (story outline)
 
-Status: **approved 2026-12-28; G.1 to G.3 built**, with the part of G.7 that Act 1 needs. Next: the user plays Act 1, then G.4 to G.8. Event ids, flags and numbers are proposals; the cards are the source of truth once written.
+Status: **approved 2026-12-28; all four acts built (G.1 to G.8)**. Next: the user plays Acts 2 to 4. Event ids, flags and numbers are proposals; the cards are the source of truth once written.
 
 Decided (2026-12-28): the third character is a **true-born Gold of the 542nd class**, **someone new** named by the seed, with **four full acts**.
 
@@ -58,7 +58,7 @@ The cards are in `src/content/events/heir/`: 28 for the beats and the confrontat
 - **The list** holds, in this order: a miner you told about the rain, Eo if Lykos is restless, or one of the clans. If you refuse, your sibling signs. The hanging is a real death and stirs Lykos.
 - **Treason** is set by the first thing you hide or do against the Society: telling the miner (beat 2), the hem (beat 3), or later. Exposure rises only on a choice that sets it, or on a card that needs it. A loyal heir can finish the act with none.
 - **The Board comes to breakfast** at full exposure. You can lie, let your parent take it, name the nurse, or confess. The first leaves the secret where it is, the middle two cost a life, and confessing ends the game and spares the house.
-- **The end.** The car ends the game as won for now. Ticket G.4 replaces it, at the comment `TICKET G.4 REPLACES THIS` in `act1Spine.ts`.
+- **The end.** The car goes to Act 2. It leaves 25 points of exposure behind in Agea, so nobody is accused between the car and the gate.
 
 | Flag | Values |
 |---|---|
@@ -87,6 +87,32 @@ The same year, trials and houses as today. What changes:
 - **The unmasking beat is turned round.** You find out what Titus is. *Keep it, use it, or give him up.*
 - **Placement.** A house bids for you by paying off your family. Refusing costs them, not only you.
 
+### As built (ticket G.4)
+
+The cards are in `src/content/events/heir/`: 38 for the beats and the confrontation (`act2Spine.ts`), 11 ambient (`act2Ambient.ts`), 4 callbacks (`act2Memory.ts`) and 3 answers to the world (`act2World.ts`). The tests are in `tests/content/heirAct2.test.ts`.
+
+- **Seasons.** The beats open in the same seasons as the Red's act (`BEAT_FROM`), so the shared cards run beside them as they do there.
+- **Arrival.** The gate takes 40 points of exposure and gives back 45 of morale. You may keep one thing from home.
+- **The Passage** is with the friend from the birthday party if you made one, else somebody you cut, else a classmate you know, else a stranger. Only generated classmates are cast, so never Julian.
+- **Two fires.** Titus has the big one if he is in your house. Otherwise it is a generated classmate, Adrius or Antonia, who has bought your parent's note and may come back with a knife. The other fire is your friend's.
+- **Finding out** happens in the dark, in a blocked drain. If Titus has died at the Institute, you bury him. If there is nobody to find, the Proctors pass round a hat. `h2.spine.06_a_darrow` is kept for Darrow.
+- **Placement** has your parent at the rail, or only the creditor if they are dead. Somebody nobody bids for is taken on by Augustus's clerk, so there is always a way through.
+- **The confrontation** comes once at full exposure, and again if you get there twice. You can find a mistake in the file, let your parent answer for it, be saved once by Ares, or confess, which spares the house.
+- **The Sons** send orders to an heir who is with them, and ask one who is apart once more.
+
+| Flag | Values |
+|---|---|
+| `a2.arrived`, `a2.beat1`–`a2.beat6`, `a2.leader`, `a2.offers`, `a2.ares_saved` | as in the Red's act |
+| `a2.placed` | a house's id, `fleet`, or `sons` |
+| `h2.found`, `h2.found_did` | titus, none; kept, used, given (unset for none) |
+| `h2.passage`, `h2.friend` | quick, waited, refused; it was the friend from the party |
+| `h2.kept` | crest, pencil, strip, nothing |
+| `h2.accused`, `h2.sons_quit` | the confrontation has come once; you left the Sons, who won't ask again |
+
+Tags on people: `a2-rival`, `a2-friend`.
+
+**Balance, random choices.** Canon off, 300 seeds: 71% of those who arrive reach Act 3 and 21% are exposed. The Red's figures over the same seeds are 72% and 22%. Of all the games begun, 55% of Golds and 39% of Reds reach Act 3, as more Reds are lost in Act 1. Canon on, 102 seeds: 70% and 20% (the Red: 71% and 25%). Always taking the loyal option at the beats: 86% reach Act 3. Always choosing the Sons: 47%, with half exposed.
+
 ## Act 3: The Court (7 beats, shared frame)
 
 - **The oath** you swear is the one your parent swore.
@@ -94,6 +120,17 @@ The same year, trials and houses as today. What changes:
 - **The price.** Not whether you can hang Reds, but whether you will stop your sibling from doing it.
 - **The file** on you holds true things you did, so it cannot be laughed off as a fairy tale.
 - **The Strike** is a betrayal of everyone who shares your name. You can strike, or keep your place.
+
+**As built (G.5).** The cards are in `src/content/events/heir/`: beats 1–6 and the confrontation in `act3Spine.ts`, the Strike in `act3Strike.ts`, the smaller cards and the news in `act3Ambient.ts`. The seasons, houses, odds and world effects are the Red's.
+
+- **Orders.** With the Sons, a strip of cloth in your glove asks for something beside each order. Apart from them, only the house speaks. `a3.sons_trust` starts at 0 for an heir who is apart, 2 for one who is with them in a Gold house, and 3 when the Sons are the patron.
+- **Misgivings.** `h3.doubt` (0–4) counts kindnesses that a loyal heir would not have done. From 2 up, an heir who is apart may go over at the Strike. So may anyone with a secret.
+- **The match** sets `h3.match`. Whoever you married pays with your family after a Strike, by the contract's fourth clause.
+- **The price** sets `h3.price`. The hanging goes ahead whoever holds the pen: your parent's name is enough. Only a warning (`let`) or a mislaid list can stop it.
+- **The file** opens at something you really did. An heir with no secret gets the orders they signed, read out at dinner, and exposure isn't touched.
+- **The Strike** says first that everyone with your name will pay. They pay when it fails, too. A loyal heir isn't asked: the mines rise without them. The knife comes only for one who swore to the Sons and broke it.
+- **The confrontation** has four people who can speak for you, once: parent, sibling, match, keeper. Signing for it alone spares the family.
+- **Other flags:** `h3.unsaid`, `h3.books_lost`, `h3.asked`, `h3.broke`, `h3.sibling_home`.
 
 ## Act 4: The War (7 beats, both sides)
 
@@ -105,6 +142,41 @@ The live war for Mars is used as built, with its three endings read from the map
 - **You can still change sides once,** at beat 5.
 
 New endings: *the last of your name*, *a Gold among the free*, *the good servant*, and *named a traitor*.
+
+### As built (ticket G.6)
+
+In `src/content/events/heir/act4*.ts`. The marches, the offers and the fields are made from the Red's own cards by `heirOf()` (`act4Shared.ts`), which keeps their gates, places, rolls and effects and changes the words. A balance pass on `events/act4/` therefore moves both.
+
+- **Beat 1.** Rising: the quota books are on a table at Lykos, and only you can read the hand. Gold: at breakfast you are asked to tick twenty names.
+- **What the family paid** comes by letter after your treason is out (`h4.spine.01_p*`), two letters at most.
+- **Beat 3.** Rising: *I'll fight next to that. I won't fight under it.* Gold: a Red knows your signature from a rope.
+- **Beat 5** is the only change of sides, from the Golds to the rising, with your soldiers or alone, as for the Red. The nurse asks, else the Red of the dyer's cellar, else Dancer, else a note in a hem. A loyal heir is asked too. Going over makes the family pay.
+- **Beat 6.** Rising: your sibling, punished, estranged or neither (`h4.sibling`: crossed, stayed, spared, killed, talked). They can cross only if they doubt or you once stopped their hand. Then your match, the friend of the birthday party, a classmate, a stranger. Gold: the nurse behind the barricade, a name you took off a list, the miner you told about the rain, or your family's handwriting.
+- **`h4.ending`** is set with `a4.ending` and `a4.fate`. A fifth ending was needed for whoever goes home: *the house*.
+
+| `h4.ending` | What it is | What it costs |
+|---|---|---|
+| `free` | You carry flour, or stand trial, or die in the gallery with them | Everything you were |
+| `servant` | You go on keeping the books, whoever won | Whoever is on the next list |
+| `traitor` | You gave them something true | There is nowhere it is forgiven |
+| `house` | You go home to whoever is left | What you know, and never mention |
+| `last` | Nobody of your blood is living | The name stops with you |
+
+- **The laced tent** (exposure 100, Gold side): owning up spares the family, and your parent can take the blame and die of it. An heir with nothing to hide has a milder card.
+
+## Between the acts
+
+Each act can be written on its own because it reads only what is listed here. The names are in `src/content/events/heir/shared.ts`.
+
+- **The shared cards wait on the Red's flags,** so the heir's beats set the same ones: `a2.beat1`–`a2.beat6`, `a2.leader`, `a2.placed`, `a3.beat1`–`a3.beat7`, `a3.patron`, `a3.sons_trust`, `a3.ending`, `a4.side`, `a4.beat1`–`a4.beat7`, `a4.turned`, `a4.ending`, `a4.fate`.
+- **`h.sons`** is where you stand with the Sons now, `with` or `apart`. Act 1 sets it, and any act may change it. When it is `apart`, orders come from your house, not the Sons.
+- **`h1.sibling_doubt`** (0–4) goes on moving in every act. From 2 up, your sibling doubts.
+- **`h2.found`** (titus, darrow, none) and **`h2.found_did`** (kept, used, given): what you found out about a classmate.
+- **`h.darrow_in_class`** is set by the engine when the class gathers. The card in which you find him out is `h2.spine.06_a_darrow`; every other version of that beat comes after it.
+- **`h3.match`** (married, promised, refused), with the tag `h3-match` on the person, and **`h3.price`** (stopped, signed, let).
+- **Your sibling enters the Institute a year after you** and is back at Agea by Act 3. In Act 4 they command on the other side from yours, if they are alive.
+- **Anyone may be dead by then,** or stripped, sent to Phobos, or have renounced you (`family.answered`, `events/family.ts`). Every beat has a version that needs nobody.
+- **Whoever leaves an act** by the Strike, the Sons' knife or keeping their place does so as the Red does, with the same effects on the world.
 
 ## What can be reused
 
@@ -135,6 +207,11 @@ A word search, not a hand check, of the smaller cards in Acts 2–4 found 99 of 
 
 G.1 and G.2 come first. Then G.3–G.7 can run in parallel, and G.8 is last.
 
+**As built (G.8), 360 whole games with random choices** (240 free, 120 following the books): 283 reach the Institute, 187
+the court and 97 the war. Exposure ends 22% of the runs that enter Act 2 and 27% of those that enter Act 3. Played as one
+story, heirs came to the court far more worn down than the Reds, and 28% of them broke there: the oath now gives back 20
+morale (`FRESH_HEART`), and it is 4%. The offers at Placement can be walked round only once.
+
 **Targets, random choices, 600 seeds:** exposure ends 10–30% of Act 2 and Act 3 runs, as for the others. About as many Golds as Reds reach Act 4. In a good share of games at least one relative is lost because of a choice.
 
 ## Risks
@@ -162,3 +239,5 @@ G.1 and G.2 come first. Then G.3–G.7 can run in parallel, and G.8 is last.
 - If he is Carved in time, he joins the 542nd under his Gold face, and is in the class like any other student. The Passage pairs him with Julian if both are alive.
 - You are not told. The game calls him a Carved Red only once your character has found out; until then the *People* tab and the news you see must not give it away.
 - He can be your friend, your rival or your secret. Without him, Titus carries the beat in which you find out what a classmate is.
+
+*As built:* he joins at `enrol` if the books have had him Carved by then, which is about three games in four. His record keeps the truth, and `mask` on it says what the world is shown (`src/sim/events/mask.ts`): a card always casts him as a Gold, and the player's screens show him as one until `h2.found` is `'darrow'` or he has told you himself (`h4.darrow_told`). His cards are in `src/content/events/heir/darrow.ts`. In beat 6 you can also refuse to look: then `h2.found` is `'none'`, and nothing says what he is until he comes to you in Act 4. No card of Act 1 casts him, so that you never meet him under his own name first.

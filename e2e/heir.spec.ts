@@ -159,6 +159,41 @@ for (const [width, height] of SIZES) {
 }
 
 for (const [width, height] of SIZES) {
+  test(`heir: the end of the war at ${String(width)} px`, async ({ page }, info) => {
+    await page.setViewportSize({ width, height });
+    await load(
+      page,
+      heirGame((d) => {
+        d.act = 4;
+        d.turn = 50;
+        d.status = 'won';
+        Object.assign(d.flags, {
+          [TREASON_FLAG]: true,
+          unmasked: true,
+          'a3.ending': 'rising',
+          'a4.side': 'rising',
+          'a4.ending': 'truce',
+          'a4.fate': 'won',
+          'h4.ending': 'traitor',
+        });
+        for (const id of ['loc_lykos', 'loc_yorkton', 'loc_elysium'] as const) {
+          const l = d.world.locations[id];
+          if (l) l.controller = 'fac_sons';
+        }
+      }, LONG),
+    );
+    await page.getByRole('button', { name: /^Continue/ }).click();
+    const h = page.getByRole('heading', { level: 1 });
+    await expect(h).toContainText('You won a border.');
+    await expect(h).toContainText('Elysium, Lykos and Yorkton');
+    await expect(h).toContainText('Your own people have not forgiven you.');
+    await expect(page.locator('.game-cardcol')).not.toContainText(RED);
+    await noSideScroll(page);
+    await page.screenshot({ path: info.outputPath('war-end.png') });
+  });
+}
+
+for (const [width, height] of SIZES) {
   test(`heir: a new game through the form at ${String(width)} px`, async ({ page }, info) => {
     test.skip(!PLAYABLE, 'the heir’s Act 1 cards are not in the content yet');
     await page.setViewportSize({ width, height });

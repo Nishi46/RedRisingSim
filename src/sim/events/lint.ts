@@ -4,12 +4,16 @@
 // Errors are content that is broken or can never work; warnings are content that is probably a mistake.
 
 import {
+  DARROW_CLASS_FLAG,
+  DARROW_TOLD_FLAG,
   EVENT_CHOICES_MAX,
   EVENT_CHOICES_MIN,
   EVENT_ID_PATTERN,
   FAMILY_ANSWERED_FLAG,
+  FAMILY_SPARED_FLAG,
   FAMILY_PAID_TAG,
   FAMILY_RENOUNCED_TAG,
+  HEIR_FOUND_FLAG,
   HOUSE_FLAG,
   HOUSE_LEADER_TAG,
   HOUSE_PROCTOR_TAG,
@@ -50,7 +54,8 @@ export function lintWorldOf(state: GameState, ...others: GameState[]): Required<
   const tags = new Set([state, ...others].flatMap((s) => Object.values(s.npcs)).flatMap((n) => n.tags));
   tags.add(BORN_TAG);
   for (const beat of [state, ...others].flatMap((s) => s.canon?.beats ?? []))
-    for (const d of beat.does) if (d.k === 'npc') d.tags?.forEach((t) => tags.add(t));
+    for (const d of [...beat.does, ...(typeof beat.inGame === 'object' ? (beat.inGame.does ?? []) : [])])
+      if (d.k === 'npc') d.tags?.forEach((t) => tags.add(t));
   return {
     locations: Object.keys(state.world.locations).sort(),
     factions: Object.keys(state.world.factions).sort(),
@@ -170,8 +175,17 @@ export function lintEvents(defs: readonly EventDef[], world?: LintWorld): LintRe
   // The engine reads the patron flag itself, for the FacRef 'patron' (command.ts), and the unmasked and treason flags
   // (exposure.ts). It sets and reads the one that says the player's family has answered for them, and tags the family
   // (family.ts); a card sets it to spare them.
-  const flagsRead = new Set<string>([PATRON_FLAG, UNMASKED_FLAG, TREASON_FLAG, FAMILY_ANSWERED_FLAG]);
+  const flagsRead = new Set<string>([
+    PATRON_FLAG,
+    UNMASKED_FLAG,
+    TREASON_FLAG,
+    FAMILY_ANSWERED_FLAG,
+    FAMILY_SPARED_FLAG,
+  ]);
   flagValues.set(FAMILY_ANSWERED_FLAG, [true]);
+  // 'enrol' sets this one, and mask.ts reads what the heir knows of him.
+  flagValues.set(DARROW_CLASS_FLAG, [true]);
+  for (const flag of [HEIR_FOUND_FLAG, DARROW_TOLD_FLAG]) flagsRead.add(flag);
   const addedTags = new Set<string>([FAMILY_PAID_TAG, FAMILY_RENOUNCED_TAG]);
   // Memory kinds some event makes an NPC remember (ticket 7.1).
   const remembered = new Set<string>();

@@ -45,11 +45,17 @@ import {
   UNREST_QUIET_BELOW,
   UNREST_UNEASY_BELOW,
   WAR_ENDING_FLAG,
+  FAMILY_SPARED_FLAG,
+  FAMILY_TAG_PREFIX,
+  HEIR_ENDINGS,
+  HEIR_ENDING_FLAG,
+  type HeirEnding,
 } from './constants';
 import { getPending, type ChoiceView, type PendingView } from './events/advance';
 import { requirePlayer, resolveLoc } from './events/conditions';
 import type { ChoiceDef, Effect, LocRef, PlacePick, RisingOutcome } from './events/dsl';
 import { isPassing, isUnmasked } from './events/exposure';
+import { asSeen, newsHeard } from './events/mask';
 import { lookupEvent, type EventRegistry } from './events/registry';
 import type {
   Color,
@@ -434,7 +440,7 @@ function holderRef(state: GameState, id: FacId): HolderRef {
 }
 
 function newEvents(before: GameState, after: GameState): WorldEvent[] {
-  return after.chronicle.slice(before.chronicle.length);
+  return newsHeard(before, after);
 }
 
 /** Written into the player's story: a card's chronicle line, or a death or change a card caused. */
@@ -878,10 +884,14 @@ const GROUP_ORDER: Record<PersonRow['group'], number> = { family: 0, clan: 1, ot
 
 const colorName = (c: Color): string => c.charAt(0).toUpperCase() + c.slice(1);
 
+/** For somebody whose mask the player has seen through: what they are, and that it goes no further. */
+const beneath = (npc: Npc): string => `a Carved Red of Lykos${npc.alive ? ', and only you know' : ''}`;
+
 function roleOf(state: GameState, npc: Npc, group: PersonRow['group'], clan: string | null): string {
   const clanName = clan !== null ? (CLANS[clan]?.name ?? 'the clan') : 'the clan';
   // The heir's parent is whoever the seed made them, so there is no "mother" or "father" to say.
   if (bornGold(state) && npc.tags.includes('parent')) return 'your parent';
+  if (npc.mask) return beneath(npc);
   const byTag = ROLE_BY_TAG.find(([tag]) => npc.tags.includes(tag));
   if (byTag) return byTag[1].replace('{clan}', clanName);
   if (group === 'family') return 'your kin';
@@ -930,8 +940,9 @@ function knownIds(state: GameState): { ids: Set<NpcId>; clan: string | null } {
 }
 
 /** Family first, then clan, then others; within a group the living before the dead, then by name. */
-export function peopleView(state: GameState): PersonRow[] {
-  requirePlayer(state, 'peopleView');
+export function peopleView(truth: GameState): PersonRow[] {
+  requirePlayer(truth, 'peopleView');
+  const state = asSeen(truth);
   const { ids, clan } = knownIds(state);
   const hasClan = !bornGold(state);
   const rows: PersonRow[] = [];
@@ -972,7 +983,8 @@ export function peopleView(state: GameState): PersonRow[] {
  * Newest season first; within a season, chronicle order. 'yours' is the player's story (story lines and what their
  * cards did), 'here' is everything touching where they are now, 'all' is the whole chronicle.
  */
-export function chronicleView(state: GameState, filter: ChronFilter): ChronSeason[] {
+export function chronicleView(truth: GameState, filter: ChronFilter): ChronSeason[] {
+  const state = asSeen(truth);
   const p = requirePlayer(state, 'chronicleView');
   const keep = (e: WorldEvent): boolean =>
     filter === 'all' ? true : filter === 'yours' ? isStoryEvent(e) && !isBookkeeping(e) : e.refs.includes(p.location);
@@ -1125,12 +1137,14 @@ export function changedTabs(before: GameState, after: GameState): SideTab[] {
   const pb = peopleView(after);
   const moved = (r: PersonRow): boolean => {
     const was = pa.get(r.npc.id);
-    return was?.opinion !== r.opinion || was.alive !== r.alive || !same(was.memories, r.memories);
+    return (
+      was?.opinion !== r.opinion || was.alive !== r.alive || was.color !== r.color || !same(was.memories, r.memories)
+    );
   };
   if (pb.some(moved)) {
     changed.add('people');
   }
-  if (after.chronicle.length > before.chronicle.length) changed.add('chronicle');
+  if (newEvents(before, after).length > 0) changed.add('chronicle');
   return SIDE_TABS.filter((t) => changed.has(t));
 }
 
@@ -1218,6 +1232,10 @@ export interface HeirRun {
   treason: 'none' | 'secret' | 'known';
   /** A relative by blood is alive at the end, so the house goes on (their nurse is family, but not of the house). */
   houseLives: boolean;
+  /** They confessed in time: it came out, and nobody else paid for it. */
+  spared: boolean;
+  /** What became of them after the war; null when the map was never read. */
+  end: HeirEnding | null;
   /** Everyone in their family, in the People tab's order, with how the dead died. */
   family: (Pick<PersonRow, 'npc' | 'role' | 'alive'> & { death: Death | null })[];
 }
@@ -1226,6 +1244,11 @@ function heirRunOf(state: GameState, family: readonly PersonRow[]): HeirRun {
   return {
     treason: state.flags[TREASON_FLAG] !== true ? 'none' : secretOutIn(state) ? 'known' : 'secret',
     houseLives: family.some((r) => r.alive && r.color === 'gold'),
+    // A house sent for earlier has paid already, whatever is confessed afterwards.
+    spared:
+      state.flags[FAMILY_SPARED_FLAG] === true &&
+      !state.chronicle.some((e) => e.tags.includes(`${FAMILY_TAG_PREFIX}answer`)),
+    end: HEIR_ENDINGS.find((e) => e === state.flags[HEIR_ENDING_FLAG]) ?? null,
     family: family.map(({ npc, role, alive }) => {
       const record = state.npcs[npc.id];
       return { npc, role, alive, death: alive || !record ? null : deathOf(state, record) };
@@ -1274,14 +1297,12 @@ const knifeMissedIn = (state: GameState): boolean =>
   (sideOf(state) === null && endingOf(state) === 'gold' && sonsTrustOf(state) === 0);
 
 /** Every version of beat 5's card has an id that starts so; the change of sides is only ever made on one. */
-const OFFER_CARDS = 'a4.spine.05_';
+const OFFER_CARDS = /^[ah]4\.spine\.05_/;
 
 /** The season of the change of sides, or null. */
 function changedSidesIn(state: GameState): string | null {
   if (state.flags[TURNED_FLAG] !== true) return null;
-  const turns = Object.entries(state.eventHistory).flatMap(([id, r]) =>
-    id.startsWith(OFFER_CARDS) ? [r.lastFired] : [],
-  );
+  const turns = Object.entries(state.eventHistory).flatMap(([id, r]) => (OFFER_CARDS.test(id) ? [r.lastFired] : []));
   return seasonLabel(turns.length > 0 ? Math.max(...turns) : state.turn, state.startYear);
 }
 

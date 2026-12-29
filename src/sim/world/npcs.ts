@@ -68,9 +68,14 @@ function eligible(state: Pick<GameState, 'npcs' | 'world'>, faction: FacId): Npc
 function members(state: Pick<GameState, 'npcs' | 'world'>, faction: FacId): Npc[] {
   const f = state.world.factions[faction];
   const goldOnly = f?.kind !== 'rebellion';
-  return sortedIds(state.npcs)
-    .map((id) => getNpc(state, id))
-    .filter((n) => n.alive && n.faction === faction && n.id !== f?.leader && (!goldOnly || n.color === 'gold'));
+  return (
+    sortedIds(state.npcs)
+      .map((id) => getNpc(state, id))
+      // Whoever passes for somebody else (npc.mask) can't take a seat the whole world looks at.
+      .filter(
+        (n) => n.alive && n.faction === faction && n.id !== f?.leader && !n.mask && (!goldOnly || n.color === 'gold'),
+      )
+  );
 }
 
 /** The most ambitious of `people`, ties to the lowest id (they come sorted by id). */

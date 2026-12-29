@@ -17,6 +17,7 @@ import {
   INSTITUTE_TAG_PREFIX,
   MIN_HOUSEMATES,
   PROCTOR_AGE,
+  DARROW_NPC,
   PROCTOR_TAG,
   SORT_FIXED_HOUSES,
 } from '../../../src/sim/constants';
@@ -136,7 +137,9 @@ describe('sort', () => {
   it('places canon students in their canon houses', () => {
     for (const house of ['mars', 'minerva', 'drawn'] as const) {
       const s = sorted(42, house);
-      for (const [id, canon] of Object.entries(CANON_INSTITUTE_HOUSE)) expect(houseOf(npc(s, id))).toBe(canon);
+      // Darrow is only ever in the heir's class (mask.test.ts).
+      for (const [id, canon] of Object.entries(CANON_INSTITUTE_HOUSE))
+        expect(houseOf(npc(s, id)), id).toBe(id === DARROW_NPC ? null : canon);
     }
   });
 

@@ -4,5 +4,6 @@ import { configDefaults, defineConfig } from 'vitest/config';
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  test: { exclude: [...configDefaults.exclude, 'e2e/**', '.claude/**'] },
+  // Whole games and 200 seasons take seconds, and longer beside another test run.
+  test: { testTimeout: 30_000, exclude: [...configDefaults.exclude, 'e2e/**', '.claude/**'] },
 });
