@@ -12,9 +12,10 @@ import { command, exposure, force, health, morale, onSide, opinion, optional, tr
 // exposure. On the Gold side the cold choices bring exposure down and cost morale, trust or somebody's safety, the
 // decent ones raise it (tagged 'redInstinct' when it is the Red showing), and rolls offer a clever way between.
 //
-// Never dry. Nine cards a side need no place, no battle and no memory (tests/content/act4Ambient.test.ts lists them),
-// and COOLDOWN shuts at most six of them at a time, so three are always open whatever the map does. With two wordings
-// each and a cooldown of 7, no card can come back word for word within 14 seasons.
+// Never dry. Seven or eight cards a side need no place, no battle and no memory and can come back; COOLDOWN shuts at
+// most six of them at a time, and the scenes that can only happen once (pool vs once) add to them, so at least two are
+// open for fourteen seasons whatever the map does (tests/content/act4Ambient.test.ts). With two wordings each and a
+// cooldown of 7, no card can come back word for word within 14 seasons.
 //
 // Text has to be true on any map: a card says who holds a place only when its `place` pick guarantees it, and one that
 // speaks of streets or bread keeps the Institute out (NOT_INSTITUTE). The Gold side may have no patron (a player who
@@ -178,22 +179,22 @@ const grayJoins: EventDef = {
   title: 'A prisoner with a request',
   text:
     '{prisoner.name}, a Gray, has been your prisoner for nine days and has mended two rifles, a stove and a guard’s ' +
-    'boot. Now {prisoner.firstName} wants to join. “I’ve carried a gun for them since I was big enough to lift one. ' +
-    'I know how they’ll come for you.” Your Reds are listening at the door. One of them had a brother.',
+    'boot. Now {prisoner.firstName} wants to join. "I’ve carried a gun for them since I was big enough to lift one. ' +
+    'I know how they’ll come for you." Your Reds are listening at the door. One of them had a brother.',
   variants: [
     {
       text:
         'The guards have started saving their broken things for {prisoner.name}. It isn’t right, one of them tells ' +
         'you, a Gray being that handy. Now the prisoner has asked to see you, and stands to attention to do it. ' +
-        '“You drill them wrong,” says {prisoner.firstName}. “I could show them. I’d sooner be on this side.” Someone ' +
+        '"You drill them wrong," says {prisoner.firstName}. "I could show them. I’d sooner be on this side." Someone ' +
         'outside the door spits.',
     },
     {
       when: [{ k: 'remembers', role: 'prisoner', kinds: ['saved', 'spared', 'owed'] }],
       text:
         'You know the face before the guard reads the name. {prisoner.name} served near you when you were passing ' +
-        'for one of them, and has not forgotten a good turn. “I wondered about you,” says {prisoner.firstName}. “A ' +
-        'Gold who’d do that.” The Gray wants a rifle, and to be on your side of it. Your Reds are listening at the ' +
+        'for one of them, and has not forgotten a good turn. "I wondered about you," says {prisoner.firstName}. "A ' +
+        'Gold who’d do that." The Gray wants a rifle, and to be on your side of it. Your Reds are listening at the ' +
         'door. One of them had a brother.',
     },
   ],
@@ -249,13 +250,13 @@ const looters: EventDef = {
   text:
     'Six of your fighters are standing by a cart. On it are a clock, a box of spoons, bed linen and a child’s ' +
     'rocking horse. It all came out of a villa on the road, and the family is still in the villa, with a table ' +
-    'against the door. “They’ve had it a hundred years,” says the oldest of the six. “We’ve had it an hour.”',
+    'against the door. "They’ve had it a hundred years," says the oldest of the six. "We’ve had it an hour."',
   variants: [
     {
       text:
         'It was the clock that gave them away. Your sentries stopped a cart in the dark, and something under the ' +
         'blankets struck eleven. Six of your own were pulling it. There is silver, and linen, and a rocking horse, ' +
-        'all from one villa. “They owe us more than a clock,” says the oldest. The sentries are looking at you, ' +
+        'all from one villa. "They owe us more than a clock," says the oldest. The sentries are looking at you, ' +
         'except for the ones who are looking at the silver.',
     },
   ],
@@ -441,7 +442,7 @@ const goldChild: EventDef = {
 };
 
 const heroLiar: EventDef = {
-  ...pool('rising'),
+  ...once('rising'),
   id: 'a4.rising.hero_liar',
   weight: 8,
   cast: { hero: PLAIN_RED },
@@ -455,8 +456,8 @@ const heroLiar: EventDef = {
       text:
         '{hero.name} tells it well by now, with the salt cellar for the gate. An hour, alone, with a borrowed rifle. ' +
         'You have seen people walk ten miles to hear it, and sign up after. Tonight a woman waits until the tent is ' +
-        'empty. “My brother held that gate,” she says. “{hero.firstName} was under the cart. I don’t want anything. ' +
-        'He just had a name, that’s all.”',
+        'empty. "My brother held that gate," she says. "{hero.firstName} was under the cart. I don’t want anything. ' +
+        'He just had a name, that’s all."',
     },
   ],
   choices: [
@@ -685,7 +686,7 @@ const grayWontFire: EventDef = {
       text:
         'You arrive at {place} in the middle of a silence. There is a crowd, with nothing in its hands, and a line ' +
         'of Grays facing it, and one gap in the line. {soldier.name} is in the gap, eyes front, with the rifle lying ' +
-        'at those polished boots. “I heard the order,” {soldier.firstName} tells you. “I heard it both times.”',
+        'at those polished boots. "I heard the order," {soldier.firstName} tells you. "I heard it both times."',
     },
   ],
   choices: [
@@ -751,8 +752,8 @@ const officersEnjoying: EventDef = {
   title: 'The score',
   text:
     'Supper is loud tonight. Your officers have been keeping order in the low quarter, and two of the lieutenants ' +
-    'are keeping score on the tablecloth, in gravy. They are both about twenty. They have saved you a chair. “You ' +
-    'never tell us yours,” says one of them, and holds out the spoon.',
+    'are keeping score on the tablecloth, in gravy. They are both about twenty. They have saved you a chair. "You ' +
+    'never tell us yours," says one of them, and holds out the spoon.',
   variants: [
     {
       text:
@@ -779,7 +780,7 @@ const officersEnjoying: EventDef = {
           passText:
             'You ask for them by breakfast, spelled correctly, as if it were a matter of paper. They are up all night ' +
             'going from door to door. In the morning neither of them wants the bowl.',
-          failText: 'Somebody giggles. “Names?” says the lieutenant. “They have names?” He is still looking at you.',
+          failText: 'Somebody giggles. "Names?" says the lieutenant. "They have names?" He is still looking at you.',
         },
       ],
     },
@@ -859,8 +860,8 @@ const medal: EventDef = {
   variants: [
     {
       text:
-        'The box is lined with velvet, and there is a second, smaller box inside it for the ribbon. “For steadiness ' +
-        'among the lowColors,” somebody reads out. Everyone claps. What you did was to stand in a road and be ' +
+        'The box is lined with velvet, and there is a second, smaller box inside it for the ribbon. "For steadiness ' +
+        'among the lowColors," somebody reads out. Everyone claps. What you did was to stand in a road and be ' +
         'obeyed, by a sergeant who is now holding your coat. A colonel calls for a speech.',
     },
   ],
@@ -907,7 +908,7 @@ const lettersHome: EventDef = {
   title: 'Letters home',
   text:
     'You owe nineteen letters, to the families of Grays who will not be coming back. There is a printed form. You ' +
-    'write in the name, and cross out either “bravely” or “at once”. The clerk says that most officers do the whole ' +
+    'write in the name, and cross out either "bravely" or "at once". The clerk says that most officers do the whole ' +
     'stack over a drink. One of the nineteen was seventeen, and his mother has written first, to ask why he has not.',
   variants: [
     {
@@ -922,7 +923,7 @@ const lettersHome: EventDef = {
     {
       label: 'Sign the forms',
       effects: [exposure(-8), morale(-5), command(-2)],
-      resultText: 'It takes eleven minutes. You cross out “at once” in all of them, to be fair.',
+      resultText: 'It takes eleven minutes. You cross out "at once" in all of them, to be fair.',
     },
     {
       label: 'Write all nineteen by hand',
@@ -941,13 +942,18 @@ const lettersHome: EventDef = {
   ],
 };
 
+/** The man with the files comes once, whichever of the two cards brings him. */
+const FILES_FLAG = 'a4.files';
+const NO_FILES_YET: Condition = { k: 'not', c: { k: 'flag', flag: FILES_FLAG } };
+const filesShown: Effect = { k: 'flag', flag: FILES_FLAG, v: true };
+
 const SPY_TEXT =
   'Somebody on your staff is talking to the Sons. Two convoys have been met on the road by people who knew the hour. ' +
   'So a polite man has come to see you, with three files under his arm.';
 
 const giveCook: EventDef['choices'][number] = {
   label: 'Give him the cook',
-  effects: [exposure(-9), morale(-8), trust(-1)],
+  effects: [filesShown, exposure(-9), morale(-8), trust(-1)],
   resultText:
     'They take the cook out through the kitchen, with flour still on both arms. The convoys go on being met. The ' +
     'polite man does not come back, though. He had only wanted a name.',
@@ -955,6 +961,7 @@ const giveCook: EventDef['choices'][number] = {
 const ownFile: EventDef['choices'][number] = {
   label: 'Open your own file, and read it to him aloud',
   effects: [
+    filesShown,
     {
       k: 'roll',
       stat: 'bearing',
@@ -972,6 +979,7 @@ const ownFile: EventDef['choices'][number] = {
 const deadClerk: EventDef['choices'][number] = {
   label: 'Remember a clerk who asked about convoys, and who is dead',
   effects: [
+    filesShown,
     {
       k: 'roll',
       stat: 'cunning',
@@ -986,7 +994,7 @@ const deadClerk: EventDef['choices'][number] = {
 };
 
 const spyHuntSecond: EventDef = {
-  ...pool('gold'),
+  ...once('gold', NO_FILES_YET),
   id: 'a4.gold.spy_hunt_a',
   weight: 10,
   weightMods: whenWatched,
@@ -1000,7 +1008,7 @@ const spyHuntSecond: EventDef = {
       text:
         'The man from the inquiry admires your curtains before he sits down. Two convoys have been lost, and only ' +
         'your staff knew the hour. He puts three files on the desk and squares the edges. There is the cook. There ' +
-        'is {second.name}. “And one for you, forgive me, everybody has one.” He is in no hurry. He only needs to ' +
+        'is {second.name}. "And one for you, forgive me, everybody has one." He is in no hurry. He only needs to ' +
         'write down somebody.',
     },
   ],
@@ -1009,6 +1017,7 @@ const spyHuntSecond: EventDef = {
     {
       label: 'Give him {second.firstName}',
       effects: [
+        filesShown,
         exposure(-12),
         command(-8),
         morale(-6),
@@ -1025,7 +1034,7 @@ const spyHuntSecond: EventDef = {
 };
 
 const spyHunt: EventDef = {
-  ...pool('gold', { k: 'not', c: { k: 'cast', role: 'second', field: 'alive', op: '==', v: true } }),
+  ...once('gold', NO_FILES_YET, { k: 'not', c: { k: 'cast', role: 'second', field: 'alive', op: '==', v: true } }),
   id: 'a4.gold.spy_hunt_b',
   weight: 10,
   weightMods: whenWatched,
@@ -1039,7 +1048,7 @@ const spyHunt: EventDef = {
       text:
         'The man from the inquiry admires your curtains before he sits down. Two convoys have been lost, and only ' +
         'your staff knew the hour. He puts three files on the desk and squares the edges. There is the cook. There ' +
-        'is a clerk who died, and whom nobody told him about. “And one for you, forgive me, everybody has one.” He ' +
+        'is a clerk who died, and whom nobody told him about. "And one for you, forgive me, everybody has one." He ' +
         'only needs to write down somebody.',
     },
   ],
@@ -1101,15 +1110,15 @@ const truceWounded: EventDef = {
 };
 
 const pinkMessage: EventDef = {
-  ...pool('gold'),
+  ...once('gold'),
   id: 'a4.gold.pink_message',
   weight: 9,
   weightMods: whenWatched,
   title: 'A present from the general',
   text:
     'The general has sent you a Pink, as one might send a basket of fruit. She fills your glass, and laughs at ' +
-    'something you did not say, and bends to your ear. She tells you the name of a tunnel in Lykos. “They want an ' +
-    'answer,” she says. “Any sort. I have to carry something back.” Across the room the general is watching to see ' +
+    'something you did not say, and bends to your ear. She tells you the name of a tunnel in Lykos. "They want an ' +
+    'answer," she says. "Any sort. I have to carry something back." Across the room the general is watching to see ' +
     'whether you like your present.',
   variants: [
     {
@@ -1161,7 +1170,7 @@ const frontHeldRising: EventDef = {
   ...pool('rising', foughtOver),
   id: 'a4.war.front_held_rising',
   weight: 14,
-  place: { pick: 'held' },
+  place: { pick: 'held', away: true },
   title: 'News from {place}',
   text:
     'The runner from {place} has not slept, and tells it in the wrong order. There has been fighting. It is over, or ' +
@@ -1214,7 +1223,7 @@ const frontAttackRising: EventDef = {
       text:
         'You smell it before you see it, hot oil and iodine: the wounded from {place}. There has been fighting there, ' +
         'and the Golds still have it. Somebody has kept the count in chalk on a door, and somebody else has leaned on ' +
-        'it. “About sixty,” says the orderly, and looks at his sleeve. “That’s the ones we could get to.”',
+        'it. "About sixty," says the orderly, and looks at his sleeve. "That’s the ones we could get to."',
     },
   ],
   choices: [
@@ -1253,7 +1262,7 @@ const frontHeldGold: EventDef = {
   ...pool('gold', foughtOver, sameHands),
   id: 'a4.war.front_held_gold',
   weight: 12,
-  place: { pick: 'threatened' },
+  place: { pick: 'threatened', away: true },
   title: 'News from {place}',
   text:
     'There has been fighting at {place}, and it is still in Gold hands. The dispatch says so twice. It also asks for ' +
@@ -1305,8 +1314,8 @@ const frontLostGold: EventDef = {
     {
       text:
         'Nobody has said it aloud yet. The pin at {place} is gold, and it ought to be red, and nine officers are ' +
-        'studying other parts of Mars. “They were miners,” says the old general at last. “A month ago they were ' +
-        'miners. Who has been teaching them?” It is quite a good question. He puts it to the room, and the room has ' +
+        'studying other parts of Mars. "They were miners," says the old general at last. "A month ago they were ' +
+        'miners. Who has been teaching them?" It is quite a good question. He puts it to the room, and the room has ' +
         'you in it.',
     },
   ],
@@ -1413,13 +1422,13 @@ const houseFallsGold: EventDef = {
   text:
     'A great house has fallen. At the officers’ club they have turned its portrait to the wall, and somebody has ' +
     'already measured the space. Two of its captains are at your door with their swords wrapped in a blanket. They ' +
-    'would take any post at all. “You will understand,” says one of them. “They say that you have no people either.”',
+    'would take any post at all. "You will understand," says one of them. "They say that you have no people either."',
   variants: [
     {
       text:
         'The news is that a great house is finished, and the talk is about who gets the horses. Nobody at the club ' +
         'will sit with its two captains. So they come and sit with you. They are very correct. They want work, and ' +
-        'they heard that you came from nowhere, and got on. “How is it done?” says the younger one. He really would ' +
+        'they heard that you came from nowhere, and got on. "How is it done?" says the younger one. He really would ' +
         'like to know.',
     },
   ],
@@ -1454,7 +1463,7 @@ const phobosRising: EventDef = {
   title: 'Phobos goes dark',
   text:
     'Phobos is always lit. The docks never close, and you can read by it, if the print is large. Tonight it comes up ' +
-    'black. People leave their tents and stand in the road to watch a hole go by among the stars. “Was that us?” ' +
+    'black. People leave their tents and stand in the road to watch a hole go by among the stars. "Was that us?" ' +
     'somebody asks. They have all turned round to look at you.',
   variants: [
     {
@@ -1565,8 +1574,8 @@ const refugeesRising: EventDef = {
     {
       text:
         'They come round the bend all together, four hundred of them, pushing what they own. When they see your flag ' +
-        'they do not cheer. They pull the children in and move over to the side, to let you go by. “Which way are you ' +
-        'fighting?” an old Brown asks you. He is carrying a door. “We’ll go the other.”',
+        'they do not cheer. They pull the children in and move over to the side, to let you go by. "Which way are you ' +
+        'fighting?" an old Brown asks you. He is carrying a door. "We’ll go the other."',
     },
   ],
   choices: [
@@ -1619,7 +1628,7 @@ const refugeesGold: EventDef = {
       text:
         'Your column has been standing still for ten minutes, which it is not used to. Up ahead the road is all ' +
         'people, going the other way, at the speed of the oldest. They look at the ground as they pass your car, all ' +
-        'except one girl, who looks at you. “We’re late, dominus,” says the driver. His foot is on the pedal, and he ' +
+        'except one girl, who looks at you. "We’re late, dominus," says the driver. His foot is on the pedal, and he ' +
         'is waiting.',
     },
   ],
@@ -1668,7 +1677,7 @@ const sovereignRising: EventDef = {
   text:
     'It comes from Luna, in the Sovereign’s name, on every wavelength there is, yours included. It regrets the loss ' +
     'of life. Any Red who is back at work in thirty days will have a pardon and full rations. At the end there is a ' +
-    'picture of you, looking very Gold, and a sum of money. “Is that a lot?” asks a boy beside the set. It is.',
+    'picture of you, looking very Gold, and a sum of money. "Is that a lot?" asks a boy beside the set. It is.',
   variants: [
     {
       text:
@@ -1768,7 +1777,8 @@ const sovereignGold: EventDef = {
 };
 
 const winterRising: EventDef = {
-  ...pool('rising', IS_WINTER),
+  // The first winter of the war only: 'None of them has ever had one.'
+  ...once('rising', IS_WINTER, { k: 'actTurn', op: '<', v: SEASONS_PER_YEAR }),
   id: 'a4.war.winter_rising',
   weight: 16,
   title: 'The first cold',
@@ -1872,10 +1882,10 @@ const rememberedWellRising: EventDef = {
   cast: { friend: whoRemembers('saved', 'spared', 'owed') },
   title: 'Thirty people and a rifle',
   text:
-    '{friend.name} has been standing in the queue to see you since before it was light. “You won’t remember me.” You ' +
+    '{friend.name} has been standing in the queue to see you since before it was light. "You won’t remember me." You ' +
     'do. You did {friend.firstName} a good turn once, when it would have been easier not to. Out on the road there are ' +
-    'thirty people with picks, and one good rifle. “I’ve told them about it that often,” says {friend.firstName}. “They ' +
-    'wanted to see if it was true.”',
+    'thirty people with picks, and one good rifle. "I’ve told them about it that often," says {friend.firstName}. "They ' +
+    'wanted to see if it was true."',
   choices: [
     {
       label: 'Take the thirty, and put them where they are needed',
@@ -1915,7 +1925,7 @@ const rememberedBadlyRising: EventDef = {
   text:
     'The meeting is going well until {accuser.name} stands up at the back. {accuser.firstName} does not shout. ' +
     '{accuser.firstName} tells the room what you did, once: only the facts, in order, and what came of ' +
-    'it. “I’m not saying don’t follow,” says {accuser.firstName}. “I’m saying who it is.” Three hundred people turn ' +
+    'it. "I’m not saying don’t follow," says {accuser.firstName}. "I’m saying who it is." Three hundred people turn ' +
     'round to look at you.',
   choices: [
     {

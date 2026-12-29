@@ -79,11 +79,13 @@ export interface EventDef {
  * 'march': a place the Sons don't hold, one lane from one they do, weakest garrison first and `rank` places down that
  * list (default 0), so one card can offer the first and another the second. 'threatened': held by a house or the
  * throne, under attack by the Sons, else next in line for it. 'held': held by the Sons, the one most in danger.
- * All are limited to Mars and Phobos (RISING_THEATRE); ties by id.
+ * All are limited to Mars and Phobos (RISING_THEATRE); ties by id. `away` passes over the place the player is in, for
+ * news that has to come from somewhere else.
  */
 export interface PlacePick {
   pick: 'march' | 'threatened' | 'held';
   rank?: number;
+  away?: true;
 }
 
 /** A place by id, the player's own, or the one the card picked (EventDef.place). */

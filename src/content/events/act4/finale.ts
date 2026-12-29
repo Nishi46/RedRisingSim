@@ -134,7 +134,8 @@ const BIDDERS: Record<'bellona' | 'augustus' | 'telemanus' | 'julii', Bidder> = 
       'House Bellona has sent you an old soldier with one good eye, who looks over your trenches and is polite about ' +
       'them.',
     terms:
-      'The house will bring its lancers over to the rising. In return, when this is finished, the mine at Cydonia is ' +
+      'Half the house will bring its lancers over to the rising, whatever the other half says. ' +
+      'In return, when this is finished, the mine at Cydonia is ' +
       'to be Bellona’s, with its Reds in it, still digging. "We are not asking for yours," the envoy points out.',
     struck:
       'The envoy’s grip is dry and quick. That night the lancers ride in, beautifully, two by two. Nobody has told ' +
@@ -152,7 +153,8 @@ const BIDDERS: Record<'bellona' | 'augustus' | 'telemanus' | 'julii', Bidder> = 
       'House Augustus sends a lawyer. She has crossed two lines of rifles in good shoes, and she would like the ' +
       'lamp nearer.',
     terms:
-      'The house will bring its lancers over to the rising. In return, nobody who ever signed a hanging list at Lykos ' +
+      'Half the house will bring its lancers over to the rising, whatever the other half says. ' +
+      'In return, nobody who ever signed a hanging list at Lykos ' +
       'is to answer for it. There is a schedule of names attached, so that there can be no mistake. It runs to four ' +
       'pages.',
     struck:
@@ -169,7 +171,8 @@ const BIDDERS: Record<'bellona' | 'augustus' | 'telemanus' | 'julii', Bidder> = 
       'You had half hoped for this one. The envoy from House Telemanus shakes hands with your sentries on the way in, ' +
       'and asks what they are called.',
     terms:
-      'The house will bring its lancers over to the rising. In return, when it is done, the estates at Elysium are to ' +
+      'Half the house will bring its lancers over to the rising, whatever the other half says. ' +
+      'In return, when it is done, the estates at Elysium are to ' +
       'be theirs as they always were: the fields, the kitchens, and the people who work in them. "They are well ' +
       'treated," the envoy says, and seems to think that this will help.',
     struck:
@@ -188,7 +191,8 @@ const BIDDERS: Record<'bellona' | 'augustus' | 'telemanus' | 'julii', Bidder> = 
       'House Julii would like to be early. Its envoy says so at once, before the white cloth is off the pole, and ' +
       'opens a ledger on her knee.',
     terms:
-      'The house will bring its lancers over to the rising. In return, every debt the mines ever ran up at the company ' +
+      'Half the house will bring its lancers over to the rising, whatever the other half says. ' +
+      'In return, every debt the mines ever ran up at the company ' +
       'store stays owed, and from now on it is owed to House Julii. "You would have had to pay somebody," she says.',
     struck:
       'The clerk blots your name. The lancers ride in that night, new boots and all. In the ledger there is a page for ' +
@@ -217,9 +221,7 @@ const houseOffer = (b: Bidder, id: string, fits: Condition): EventDef => ({
     },
     {
       when: [trustAt('<=', 0)],
-      text:
-        `${b.envoy} Two of the Sons have come in behind and are standing against the wall, to hear what you will ` +
-        `say. ${b.terms}`,
+      text: `${b.envoy} Two of the Sons are standing against the wall, to hear what you will say. ` + b.terms,
     },
   ],
   choices: [
@@ -235,7 +237,7 @@ const houseOffer = (b: Bidder, id: string, fits: Condition): EventDef => ({
         trust(-1),
         morale(-8),
         lykos('resentment', 8),
-        story(`{player.name} made terms with ${b.name}, ${b.price}.`, 'world'),
+        story(`{player.name} made terms with half of ${b.name}, ${b.price}.`, 'world'),
       ],
       resultText: b.struck,
     },
@@ -254,7 +256,7 @@ const houseOffer = (b: Bidder, id: string, fits: Condition): EventDef => ({
             sons(HOUSE_ARMY),
             command(6),
             morale(-5),
-            story(`{player.name} made terms with ${b.name}.`, 'world'),
+            story(`{player.name} made terms with half of ${b.name}.`, 'world'),
           ],
           fail: [bargain('refused'), force(b.fac, 'power', 5), command(-10), trust(-1)],
           passText:
@@ -496,11 +498,11 @@ export const turnChoices = (extra: Effect[] = []): ChoiceDef[] => [
         fail: [sons(4), command(-22), health(-18)],
         passText:
           'You wake the company and tell them where you were born. Some of them spit. Most of them pick up their packs. ' +
-          'Three nights later you are in a cellar in Yorkton, counting heads, and you have to go back and count again, ' +
+          'Three nights later you are in a cellar under Yorkton, counting heads, and you have to go back and count again, ' +
           'because there are more than you had let yourself hope.',
         failText:
           'You are three sentences in when somebody shoots. After that it is a matter of who is standing near you. You ' +
-          'reach a cellar in Yorkton with a hole in your side and eleven people.',
+          'reach a cellar under Yorkton with a hole in your side and eleven people.',
       },
     ],
   },
@@ -509,7 +511,7 @@ export const turnChoices = (extra: Effect[] = []): ChoiceDef[] => [
     effects: [...turnEffects, ...extra, morale(14), command(-30)],
     resultText:
       'You leave the good coat on its hook, with a letter in the pocket, so that nobody else hangs for it. The letter ' +
-      'says everything. Three nights later you are in a cellar in Yorkton. "Just the one of you, then," somebody says, ' +
+      'says everything. Three nights later you are in a cellar under Yorkton. "Just the one of you, then," somebody says, ' +
       'and moves up on the bench.',
   },
 ];
@@ -1150,7 +1152,7 @@ const risingFields: EventDef[] = [
     variants: [
       {
         text:
-          'You have counted it three ways. There is one more battle in the rising, and then there is the winter. ' +
+          'You have counted it three ways. There is one more battle in the rising, and after it there is nothing. ' +
           '{place} is the nearest thing you do not hold and could. Round the table they have stopped arguing, which ' +
           'they never do. They are looking at your hands, to see where on the map you will put them.',
       },

@@ -326,7 +326,8 @@ place can be marched on, and `outcome` is false.
 | `'threatened'` | one a house or the throne holds that the Sons are attacking, else the next in line for it |
 | `'held'` | one the Sons hold, the one most in danger first |
 
-`rank` goes down that list: `{ pick: 'march', rank: 1 }` is the second choice of target. With no such place the card isn't
+`rank` goes down that list: `{ pick: 'march', rank: 1 }` is the second choice of target. `away: true` passes over the
+place the player is in, for news from somewhere else. With no such place the card isn't
 eligible. Then `{place}` names it in the card's texts, and `'place'` stands for it wherever a condition or effect names a
 location (`loc`, `happened.at`, `garrison`, `move`, `take`, `march`, a `war`'s `target`). `kill.cause` and `remember`
 notes take no variables, `{place}` included.

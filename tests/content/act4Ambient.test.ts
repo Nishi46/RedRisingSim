@@ -1,5 +1,5 @@
 // The Act 4 ambient pool (ticket A4.4, docs/ACT4_STORY.md): its three groups, which side each card belongs to, the rule
-// that it never runs dry (three cards open every season on any map, and no card back word for word in fourteen), and
+// that it never runs dry (two cards open every season on any map, and no card back word for word in fourteen), and
 // how the choices are priced on each side. The worlds are real seed worlds moved into Act 4 by hand, since the cards
 // that lead there are other tickets'.
 
@@ -10,7 +10,14 @@ import { events } from '../../src/content/events';
 import { act4Ambient } from '../../src/content/events/act4/ambient';
 import { SIDE_FLAG, type Side } from '../../src/content/events/act4/shared';
 import { advance, buildRegistry, getPending, lintEvents, lintWorldOf, newGame, startGame } from '../../src/sim';
-import { PATRON_FLAG, RISING_GARRISON, RISING_THEATRE, TRUST_FLAG, TRUST_MAX } from '../../src/sim/constants';
+import {
+  ACT_STARTED_FLAG,
+  PATRON_FLAG,
+  RISING_GARRISON,
+  RISING_THEATRE,
+  TRUST_FLAG,
+  TRUST_MAX,
+} from '../../src/sim/constants';
 import type { Effect, EventDef } from '../../src/sim/events/dsl';
 import { applyEffects, newResolution } from '../../src/sim/events/effects';
 import { RED_INSTINCT_TAG } from '../../src/sim/events/lint';
@@ -20,7 +27,7 @@ import type { EntityId, GameState, LocId, MemoryKind, Npc, WorldEventType } from
 
 const SIDES: readonly Side[] = ['rising', 'gold'];
 const SEASONS = 14;
-const LEAST_OPEN = 3;
+const LEAST_OPEN = 2;
 const reg = buildRegistry(act4Ambient);
 
 const byId = (id: string): EventDef => {
@@ -218,7 +225,7 @@ describe('the Act 4 ambient pool', () => {
 
 describe('it never runs dry', () => {
   describe.each(SIDES)('on the %s side', (side) => {
-    it.each(Object.keys(MAPS))('%s: three cards open every season, none word for word again', (name) => {
+    it.each(Object.keys(MAPS))('%s: two cards open every season, none word for word again', (name) => {
       const map = MAPS[name];
       if (!map) throw new Error('no such map');
       for (const seed of [1, 7, 42]) {
@@ -252,7 +259,10 @@ describe('cards that answer the world', () => {
   it('news from the front is about the place that was fought over', () => {
     const rising = holding(begun('rising'), ['loc_lykos']);
     expect(open(rising).filter((id) => id.includes('.front_'))).toEqual([]);
-    expect(open(happen(rising, 'battle', ['loc_lykos']))).toContain('a4.war.front_held_rising');
+    // The player is at Lykos, and nobody brings them news of the place they are in.
+    expect(open(happen(rising, 'battle', ['loc_lykos']))).not.toContain('a4.war.front_held_rising');
+    const two = holding(begun('rising'), ['loc_lykos', 'loc_yorkton']);
+    expect(open(happen(two, 'battle', ['loc_yorkton']))).toContain('a4.war.front_held_rising');
     expect(open(happen(rising, 'battle', ['loc_yorkton']))).toContain('a4.war.front_attack_rising');
     const gold = holding(begun('gold'), ['loc_lykos']);
     expect(open(gold)).not.toContain('a4.war.front_held_gold');
@@ -268,13 +278,15 @@ describe('cards that answer the world', () => {
     }
   });
 
-  it('winter only comes in winter', () => {
+  it('winter only comes in winter, and the miners’ first one only once', () => {
     for (const side of SIDES)
       for (let turn = 40; turn < 48; turn++) {
         const s = produce(begun(side), (d) => {
           d.turn = turn;
+          d.flags[ACT_STARTED_FLAG] = 40;
         });
-        expect(open(s).includes(`a4.war.winter_${side}`), String(turn)).toBe(turn % 4 === 3);
+        const winter = side === 'rising' ? turn === 43 : turn % 4 === 3;
+        expect(open(s).includes(`a4.war.winter_${side}`), String(turn)).toBe(winter);
       }
   });
 
@@ -303,6 +315,13 @@ describe('cards that answer the world', () => {
     );
     expect(open(some)).toContain('a4.gold.spy_hunt_a');
     expect(open(some)).not.toContain('a4.gold.spy_hunt_b');
+  });
+
+  it('the man with the files comes once, second or no second', () => {
+    const shown = apply(begun('gold'), [{ k: 'flag', flag: 'a4.files', v: true }]);
+    expect(open(shown).filter((id) => id.includes('spy_hunt'))).toEqual([]);
+    for (const id of ['a4.gold.spy_hunt_a', 'a4.gold.spy_hunt_b'])
+      for (const c of byId(id).choices) expect(JSON.stringify(c.effects), id).toContain('a4.files');
   });
 
   it('somebody remembers you, well or badly', () => {
@@ -402,6 +421,7 @@ describe('every card can be read and played', () => {
     s = remembering(remembering(s, 'saved'), 'betrayed');
     s = produce(s, (d) => {
       d.turn = 43;
+      d.flags[ACT_STARTED_FLAG] = 40;
     });
     s = happen(happen(s, 'house_fall', []), 'control_change', ['loc_lykos']);
     return happen(s, 'battle', [...RISING_THEATRE]);

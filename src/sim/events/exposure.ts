@@ -28,6 +28,7 @@ import { worldTick } from '../world/tick';
 import type { EventDef } from './dsl';
 import type { EventRegistry } from './registry';
 import { eligibleCast, pendingFor } from './select';
+import { fallBack } from './travel';
 
 /** Set while the confrontation has been shown and exposure hasn't dropped below CONFRONT_EXPOSURE since. */
 export const CONFRONTED_FLAG = 'exposure.confronted';
@@ -82,9 +83,13 @@ export function healAtInstitute(draft: GameState): void {
   p.health = clamp(p.health + INSTITUTE_HEAL_PER_SEASON, PLAYER_METER_MIN, PLAYER_METER_MAX);
 }
 
-/** The world tick of the game turn: the world's season, then the secret-keepers' drift and Act 2's healing. */
+/**
+ * The world tick of the game turn: the world's season, then Act 4's falling back from a lost town, the secret-keepers'
+ * drift and Act 2's healing.
+ */
 export function gameTick(state: GameState): GameState {
   return produce(worldTick(state), (d) => {
+    fallBack(d);
     driftExposure(d);
     healAtInstitute(d);
   });

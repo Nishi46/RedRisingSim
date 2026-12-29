@@ -32,7 +32,9 @@ const PLACES: Readonly<Record<PlacePick['pick'], (world: World) => LocId[]>> = {
  * (`inherited`), else none. It takes no roll, so it shifts nothing for other cards.
  */
 function placeFor(state: GameState, def: EventDef, inherited?: LocId): LocId | undefined {
-  return def.place ? PLACES[def.place.pick](state.world)[def.place.rank ?? 0] : inherited;
+  if (!def.place) return inherited;
+  const { pick, rank = 0, away } = def.place;
+  return PLACES[pick](state.world).filter((id) => !away || id !== state.player?.location)[rank];
 }
 
 function contextFor(

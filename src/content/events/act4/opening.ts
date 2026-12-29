@@ -644,6 +644,9 @@ const GOLD_SECOND: readonly { key: string; role: CastRole | null }[] = [
   { key: 'c_alone', role: null },
 ];
 
+/** Holding a town means going there, if you are not in it already. */
+const thither: Effect = { k: 'move', to: 'place' };
+
 const holdTown: EventDef[] = GOLD_SECOND.map(({ key, role }): EventDef => ({
   ...SPINE,
   id: `a4.spine.02_hold_${key}`,
@@ -654,9 +657,9 @@ const holdTown: EventDef[] = GOLD_SECOND.map(({ key, role }): EventDef => ({
   text:
     'The order is two lines long. The rising wants {place}, and you are to see that it doesn’t get it. ' +
     (role
-      ? '{second.name} reads it over your arm and goes to find a warmer coat. '
+      ? '{second.name} reads it over your arm and goes to look at the walls. '
       : 'You read it twice, for company. ') +
-    'The lowColors of {place} have been told a Peerless is coming to keep them safe. They will look at the scar and ' +
+    'The lowColors of {place} have been told that a Peerless will keep them safe. They will look at the scar and ' +
     'step off the pavement to let you by, and there is not one of them you will be able to tell.',
   variants: [
     {
@@ -664,7 +667,7 @@ const holdTown: EventDef[] = GOLD_SECOND.map(({ key, role }): EventDef => ({
       text:
         'You are to hold {place}, says the order, and there is a map with it, and a list of the people there who are ' +
         'thought to be waiting for the Sons. It is a long list. ' +
-        (role ? '{second.name} asks whether to pack for a week or a winter. ' : 'It is most of a street. ') +
+        (role ? '{second.name} asks how long you mean to be at it. ' : 'It is most of a street. ') +
         'You look down it for a name you know, and then for what you would do if you found one. The rising is not ' +
         'far off. You have until it gets there.',
     },
@@ -674,6 +677,7 @@ const holdTown: EventDef[] = GOLD_SECOND.map(({ key, role }): EventDef => ({
       label: 'Hold it the Gold way: wire, curfew, a gun on every roof',
       effects: [
         marched,
+        thither,
         tag('second', SECOND),
         garrison('place', 12),
         loc('place', 'oppression', 15),
@@ -690,6 +694,7 @@ const holdTown: EventDef[] = GOLD_SECOND.map(({ key, role }): EventDef => ({
       label: 'Open the stores, and ask the town to hold itself',
       effects: [
         marched,
+        thither,
         tag('second', SECOND),
         roll(
           'bearing',
@@ -711,6 +716,7 @@ const holdTown: EventDef[] = GOLD_SECOND.map(({ key, role }): EventDef => ({
       label: 'Hold it badly: leave one gate to the wrong company',
       effects: [
         marched,
+        thither,
         tag('second', SECOND),
         roll(
           'cunning',
@@ -728,10 +734,10 @@ const holdTown: EventDef[] = GOLD_SECOND.map(({ key, role }): EventDef => ({
       ],
     },
     {
-      label: 'Send your regrets, and stay where you are',
+      label: 'Send your regrets, and take to your bed',
       effects: [marched, tag('second', SECOND), command(-15), exposure(6), morale(4)],
       resultText:
-        'A fever, you write. They send somebody else to {place}. Half your officers go too, and are not in a hurry to ' +
+        'A fever, you write. They put somebody else over {place}. Half your officers go too, and are not in a hurry to ' +
         'come back to a Peerless who gets fevers.',
     },
   ],
@@ -1185,7 +1191,7 @@ const costRising: EventDef[] = [true, false].map((named): EventDef => ({
   cast: { second: named ? WITH_SECOND : optional(WITH_SECOND) },
   conditions: costGate('rising'),
   text:
-    'Everything your people need is on the other side of {place}: the road, the grain, a roof before the cold. The Golds ' +
+    'Everything your people need is on the other side of {place}: the road, the grain, enough beds. The Golds ' +
     'there have read about you. This morning they have stood their cooks and sweepers and laundry girls in a line, in ' +
     'front of their own guns, just where yours would have to fire. ' +
     (named
@@ -1221,7 +1227,7 @@ const costRising: EventDef[] = [true, false].map((named): EventDef => ({
       ],
       resultText:
         'You say it yourself, so that nobody else has to have said it. The Golds were wrong about you. By noon there is ' +
-        'a gap in the line in front of {place}, and the army goes forward through it. They walk round the chairs.',
+        'a gap in the line in front of {place}, and the army goes forward through it, looking straight ahead.',
     },
     {
       label: 'Go in by night and bring the servants out',
@@ -1274,7 +1280,7 @@ const costRising: EventDef[] = [true, false].map((named): EventDef => ({
         opinion('second', 5),
       ],
       resultText:
-        'You take the army home the way it came. The old and the very young go first that winter, as they do. Nobody ' +
+        'You take the army home the way it came. The old and the very young go first, as they do. Nobody ' +
         'lines them up for you to look at.',
     },
   ],

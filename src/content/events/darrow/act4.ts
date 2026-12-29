@@ -596,7 +596,7 @@ const cells: EventDef[] = [
     conditions: [BEGUN, onSide('rising'), not({ k: 'cast', role: 'dancer', field: 'alive', op: '==', v: true })],
     title: 'In the cells',
     text:
-      `{uncle.name} is sober, and wishes he were not. {uncle.firstName} ${CELLS_TEXT} "Forty-one of them," he says. "Hands ` +
+      `{uncle.name} is sober, and wishes he were not. He ${CELLS_TEXT} "Forty-one of them," he says. "Hands ` +
       'tied." It was one of the cells, on its own account. They have started doing that. He sits down across from you and ' +
       'turns his cup over, so that nobody will fill it. "I’ll not tell you what to do," says your father’s brother, and ' +
       'stays there.',
