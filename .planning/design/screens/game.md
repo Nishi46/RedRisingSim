@@ -1182,3 +1182,176 @@ A separate design critic asked for four changes in round 1, all made above: long
 replacement lines for the later endings, a clearer name label, and a miscount. It accepted the design in round 2.
 For the endings after the war it asked for three changes: a confession that spares the house is recorded as one, and two
 sentences claimed more than their endings do. It accepted them in round 2.
+
+## The years after the war addendum (ticket E.5)
+
+**Status**: accepted by the design critic in round 3.
+
+Act 5 (`docs/EPILOGUE_STORY.md`) is six to eight cards over ten years, with no enemy and no way to lose. The screen has
+three jobs: say **how much time has passed**, tell you **the few things that happened to people you know**, and otherwise
+**get out of the way**. Most of this addendum takes things off the screen. The layout stays, there are no new colours,
+and the only new type style is a use of an existing one (the section title).
+
+**When this applies.** From the first card after the war's last one, until the game ends.
+- **The war's own last result** (the ending's text) is still Act 4's: its strip, war row, chips, panels, top bar and World
+  tab, unchanged. The engine has already begun Act 5, so the store marks this result (`settlesWar`, like `opensWar`) and
+  the screen reads the state as Act 4's until Continue is pressed.
+- **One rule for a game that has ended: unless beat 1 was played, it reads as Act IV everywhere:** top bar, saves, panels, end
+  screen. So "Let the story end here" on the first card gives exactly the end screen from before the epilogue existed,
+  and so does the one page for the dead, except that its text is that page's.
+- **The result of a card that ends the years** (stopping at once, the dead's page, the last page) keeps the years' look:
+  bar, strip, panels and World tab change only when Continue shows the end screen.
+- **Old saves** of finished games have none of it.
+
+### Top bar
+
+| Width | First card | Later |
+|---|---|---|
+| ≥ 1024 px | WINTER 750 PCE · AFTER THE WAR · LYKOS | WINTER 752 PCE · 2 YEARS AFTER THE WAR · LYKOS |
+| 768–1023 px | WINTER 750 PCE · AFTER THE WAR · LYKOS | WINTER 752 PCE · 2 YEARS ON · LYKOS |
+| < 768 px | Winter 750 · after the war | Winter 752 · 2 years on |
+
+- It stands where "Act IV" stood. The count is whole years since the peace; one is "1 year after the war" / "1 year on".
+- The Roman year stays under it. The bar cross-fades with each new season, as now.
+- The live region says "Winter 752, 2 years after the war", at every width.
+- The dead have no years to count: their one card says "After the war".
+- The place is left out for the dead, and for somebody who went away (beat 1) until a card moves them to a place the map
+  has: nobody could say where they are.
+- Measured: the long count wraps to two lines beside Tabs and Menu at 768 px, so the short one is used under 1024 px.
+
+### The card
+- **No war row, no exposure, no choice notes about places.** The title follows the strip directly.
+- **The eyebrow** is "Post bellum · Winter 752" (it was "Fatum"). Decoration, hidden from screen readers.
+- **The strip** is the one your ending will have: the risen crust if you freed Mars or won a border, the plain crust in
+  hiding, the lintelled frieze if you stayed a Gold, the plain frieze for the heir who slipped away, dark for the dead.
+  So the strip never changes between the first card and the end screen.
+- **"Let the story end here"** looks and works as on the morning after (rule, ghost button, note, question, focus). Its
+  note quotes your own heading: "This is an ending: “You won a border.”" The question: "End your story in Winter 750? End
+  it here and you won’t play the years after."
+- **Loading:** "The years go by…".
+
+### The result: time passing
+The block that is "Meanwhile in Lykos" becomes the time that passes, and its heading says how much:
+
+```
+INTEREA
+Two years pass.
+DEATH        Brigid of Lykos, your mother, died of old age at 71.
+BIRTH        Aurelia au Valerii was born to Portia au Valerii of House Julii.
+SUCCESSION   Livia au Bellona became head of House Bellona after her father.
+LAND         House Augustus seized Hellas from House Julii.
++2 more in the Chronicle
+```
+
+- **The heading** is the quiet line between two cards, in the section title's style. It is worded from the seasons that
+  really passed: "A season passes."; four are "A year passes."; whole years "Two years pass."; anything else "Three
+  seasons pass.". Numbers are words up to ten.
+- **The news is chosen**, never the full list of eight seasons. Only these: somebody you know died; a child was born to
+  somebody you know; one of the nine places has another holder than before; a house fell; a house has a new head (one
+  line per house, its latest). In that order of importance: your family and the people you have met before the rest of
+  your clan. (The heir has no clan; their house is their family.)
+- **At most five lines**, shown oldest first. The rest is "+N more in the Chronicle", which counts only chosen news and
+  opens the Chronicle on All.
+- **None:** "No news of anyone you know."
+- **No time passed** (a second card in the same season, or the last page): the whole block is left out.
+- **Chips** are only what the choice did: health, morale, opinions, memories. Deaths and places are in the news, so
+  they get no chip; Command, exposure and trust are over.
+
+### You panel
+Leaves out Exposure, Command, the Sons' trust, the side line and "serving …". Health, Morale, the stats and Known to stay.
+A secret nobody found is still said ("born Red, a secret"; "guilty of treason, a secret"): it is who you are, not a danger.
+The status strip loses Command.
+- **Gone away:** "gone where nobody knows you" stands where "at Lykos" did, until a card moves them.
+- **On the dead's one card:** the name and Color, "dead since the last battle", What you are and Known to; no meters. The
+  strip under 1024 px says the name and "Dead".
+
+### World tab: Mars after the war
+The war section's place and its map, with other words:
+- Title **Mars after the war**; the sentence "It ended in **a truce**. The Sons hold 4 of 9."
+- The map shows who holds the nine places **now**. If any has changed since the guns stopped, a line under the map says
+  so: "Changed hands since the peace: Hellas and Olympia."
+- Who held each place when the guns stopped is worked out from the chronicle, by taking back every change since. The line
+  under the map is in the place line's style (Plex Sans 13/18, `--text-muted`).
+- For the dead, and for somebody gone away, no plate says " · you", and the section on their place is headed "Lykos ·
+  where you were last".
+- The three "what is missing" rows and "No one is fighting…" are gone. If houses do fight over one of the nine, its
+  plate keeps the dashed ring and the list names the fight, since the Houses tab says so too.
+- Elsewhere's hint reads "What reaches you: rumour, not numbers."
+
+### End screen
+- **Heading, subline, strip and the ending's text** are today's. The Sons' places named in them are the ones they held
+  when the guns stopped, so ten years of history can't rewrite the heading.
+  The ending's text is the one the war's last card gave (`state.ending.text`), and is the same text again.
+- **The closing line**, only after the last page was played: under the ending's text, a section title "Ten years later",
+  then the last page's own words (the last result's end text) in the story style. As with every ending, the choice's
+  result shows only what you chose, and Continue shows the words: here for the last page, and in the text's place for the dead.
+- **Your run** gets a second part under a section title, **The years after**:
+
+| Row | Values |
+|---|---|
+| How long | "ten years" |
+| Where you lived | "Lykos · you took a post" / "Lykos · you worked with your hands" / "where nobody knew you", with the place before it only once a card has moved them |
+| Who came to the door | "Cassius au Bellona · it is settled" / "Cassius au Bellona · it isn’t over" / "nobody you knew" / "you didn’t open it", when it isn’t over and nobody was named |
+| What was built | "a school" / "a wall, with the names on" / "nothing new: the old machinery was kept" / "nothing: it went on bread" |
+| Your own people | "you stayed close" / "you lived apart" / "nobody was left" |
+| The one who asked | "you told it as it was" / "you told it kindly" / "you said it was somebody else" |
+
+- A row without an answer is left out. Act IV's length stops at the peace.
+- Command, Exposure and The Sons "at the end" are left out after the years: they were true ten years before. The Sons
+  held stays, as of the peace.
+
+### Saves
+"Winter 752 · Doran of Lykos · After the war", in the slots, Continue and the viewer's list, instead of "Act V".
+A game that stopped at once, or died, keeps "Act IV" once it is over.
+
+### States
+
+| State | What shows |
+|---|---|
+| First card | "After the war"; the ending choice set apart |
+| Small card in the same season | The beat's result has no time block; the card follows |
+| Nothing happened | "No news of anyone you know." |
+| Long names | Wrap; never cut |
+| Everybody dead | The news has only houses and places |
+| Loading, crash | As elsewhere |
+
+### Accessibility
+- "Two years pass." is an `h2`, so it is in the heading list and in reading order after what you did. It isn't a live
+  region: focus is on the result's heading and the reader comes to it.
+- "The years after" is an `h3` inside Your run and labels its own list. "Ten years later" is an `h2`.
+- The question's group is labelled and described by its visible words, as on the morning after.
+- Targets, focus order and number keys don't change. With no war row, `Shift+Tab` from the title goes to the You panel.
+
+### Motion
+
+| Element | Animation | Trigger | Duration | Easing |
+|---|---|---|---|---|
+| "Two years pass." | fade in | result shown | 400 ms, once | ease-out |
+
+Nothing waits for it: Continue works at once. Reduced motion shows it at once.
+
+### Responsive
+- **1440, 1024:** as above. **768:** the short count. The readout stays on one line at all of them.
+- **375:** the short count fits beside Menu on one line. The confirm's two buttons wrap under the question. The years'
+  rows put labels above values, as the rest of Your run. No sideways scroll.
+
+### Round 1 of the design gate, and what changed
+
+| # | Critic's issue | Change |
+|---|---|---|
+| 1 | Two texts, one source; where the dead read theirs | Both sources named; the dead's page text takes the ending text's place on the end screen, as the ticket asks |
+| 2 | "Lykos" can be false for someone who went away | No place in the bar, the panel, the map or Your run until a card moves them |
+| 3 | The door can have no name | "you didn’t open it" |
+| 4 | Stopped at once, or died: the state is already Act 5 | One rule: without beat 1 an ended game reads as Act IV everywhere |
+| 5 | The dead page's panels | "dead since the last battle", no meters; the strip says "Dead" |
+| 6–11 | Words for time, one line per house, 768 px, styles, holders at the peace, the last result | All written in above |
+
+**Round 2:** NEEDS CHANGES, one blocking item and two minor.
+
+| # | Critic's issue | Change |
+|---|---|---|
+| 1 | "Lykos" for someone who fled to Luna (blocking) | Already right in the game: those endings of Act 4 move the player to Luna, so every place reads Luna. A test now holds it. Going away from Luna without a card saying where counts as away |
+| 2 | The short count at 768 px wasn't built | Measured, and built for every width under 1024 px |
+| 3 | The closing result flipped back to Act IV | It keeps the years' look until the end screen |
+
+**Round 3:** ACCEPT, no issues left.
