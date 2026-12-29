@@ -1019,3 +1019,142 @@ motion.
 ### Review
 Round 1 of the design gate asked for three changes, all made above: the short-window rule, the box's size on the title
 screen, and the exported file's name.
+
+## A Gold of a small house addendum (ticket G.7, part 1: Act 1)
+
+A new game can be played as a third person: the child of a small, indebted Gold house (`docs/GOLD_STORY.md`; "the heir"
+in the code). They were born Gold, so nothing about their face is a secret. What they hide, from their first treason on,
+is what they have done. Eight places change: the new-game form, the names on saves, replays and files, the You panel, the
+People tab, the World tab, the card's strip, the end screen and a game opened in the viewer. No new colours, type styles
+or components. The original Red's and Darrow's screens stay as they are, except that the form has a third row.
+
+**The rule behind all of it:** nothing on this player's screens calls them Red, Carved, a clan member or a miner. What
+differs is read from the Color they were born (`trueColor`) and from the treason flag, never from their name.
+
+### New-game form
+A third row under "Who are you?", last, in the same style as the other two:
+
+| Choice | Line under it |
+|---|---|
+| **A Gold of a small house** | A house in debt. Your family pays for what you do. |
+
+- The original Red stays the default every time the form opens.
+- **The name** is a box they can fill in, as for the original Red. The label becomes "First name (your house’s is
+  added), or blank", and the placeholder is "Portia". Typing "Portia" gives "Portia au Valerii"; blank gives a name the seed
+  picks. A name with a space in it is kept as typed. The label carries the whole rule, so there is no extra help line and
+  the form keeps its height when you switch: the panel is held at its foot, so a line added here would push the choices
+  up from under the pointer.
+- Each of the two keeps their own typed name while the form is open, so a "Doran of Lykos" typed for the Red never becomes
+  a Gold's, and each comes back when you switch back.
+- The title line above the form ("A Red of Lykos, a mine under a green world.") is the game's own tagline, not a
+  description of the choice below it, and stays.
+
+### Saves, replays and files
+- They can be given any name, so like the original Red they are named by what they are. A save's second line starts "a
+  Gold of a small house · saved today 14:02"; Continue reads "Winter 738 · Portia au Valerii, a Gold of a small house ·
+  autosaved today 14:31". It wraps; it is never cut.
+- "This game" on the end screen: "Seed 42 · as Portia au Valerii, a Gold of a small house · 13 choices · Autumn 739".
+- The replay command, and with it the crash repro, has `--heir`. An exported file is
+  `red-rising-seed42-heir-winter738.rrsim.json` (`-books` after `-heir`).
+
+### You panel
+Under the name, then where they are, as for everyone:
+
+| State | The Color lines | Exposure |
+|---|---|---|
+| Nothing to hide | Gold pip, "Gold · House Valerii" | Not shown |
+| Treason, in any act | The same line, then in the secret style "guilty of treason, a secret" | The meter, with "how close the world is to finding out what you did" |
+| Named a traitor, or with the rising | Gold pip, "Gold · a traitor, as everyone knows" | Kept at the end when it is what ended the game, without its note, since there is nothing left to find out; gone once it means nothing |
+
+- "House Valerii" stands where "Clan Omicron" does. It is the family's name, also when the player typed a different one.
+  Dead relatives count, so it stays when the family dies; it is left out only in a world with no such relatives (tests).
+- The house is not on the Houses tab, on purpose: that tab lists the powers of the Society, and this house holds nothing.
+- The secret line has no pip: the Red's small pip shows the Color they were born, and here there is no other Color.
+- The meter appears with the first treason, in the result of that very card, whose chip reads "Exposure 0 → 8".
+- Three stat tips are worded for the Red's life, so a Gold has other words: "Might: strength and nerve in a fight",
+  "Bearing: how you carry yourself; what other Golds judge you by" and "Lore: what you know of history, ledgers and the
+  Society". Cunning is the same.
+
+### People tab
+- **Family**, in the usual order (the living first, then by name): "your parent", "your younger sibling", "your nurse".
+  The original Red's parent still reads "your mother".
+- There is no Clan group. A miner met on a card is under **Others**, as "from Omicron" or "a Red of Lykos".
+- All relatives dead: the group stays, each name struck through with how and when, as now. No relatives in the world
+  (tests only): the group is left out, and "You don't know anyone yet." shows if nobody else is known either.
+
+### World tab and the card's strip
+- "Elsewhere" says "What reaches a Gold's ears: rumour, not numbers." from Act 1 on. Home is Agea, which mines nothing,
+  so it has no He-3 line; Lykos has one while they are there, since they keep its books.
+- The strip in Act 1 is the **Gold frieze** (`--act2-surface`, as in Act 2): it means the court, and they were born to
+  it. It never plays the Carving's dissolve, also when a Red's game was open in the same page before. Act 3 and 4 as for
+  everyone.
+- The first card's skeleton says "The house wakes…", not "The mine wakes…".
+
+### End screen
+For the endings Act 1 can have:
+
+| Ending | Heading | Subline | Surface |
+|---|---|---|---|
+| won, in Act 1 | You left for the Institute. | *With nothing to hide.* / *With a secret nobody has found.* | The Gold frieze |
+| dead | You died. | *Your house goes on without you.* / *Your house ends with you.* | Dark |
+| broken | You broke. | *Your house goes on without you.* / *Your house was already gone.* | Dark |
+| exposed | You were named a traitor. | *Your house falls with you.* / *You were the last of your house.* | `--sons` rule |
+| quiet | You chose a quiet life. | none | The Gold frieze |
+
+"Won" chooses by treason; the others by whether a parent or sibling is alive at the end (the nurse is family, but not of
+the house). **Your run**, after the acts (Act 1 reads "Agea · 11 seasons", not Lykos):
+
+- **Your family**: "all alive at the end"; else "2 of 3 alive at the end · Wren, your nurse, hanged, Autumn 739", one
+  part for each of the dead; else "none alive at the end · …". They aren't repeated under **Lost**.
+- **Treason**: "none", "still a secret" or "everyone knows".
+- **Exposure at the end** and **Knew your secret** only if there was treason.
+- No row speaks of Eo, a hanging of your own, or a clan.
+
+The Act 2–4 endings get their own words with their cards (tickets G.4–G.6). Until then they keep the existing headings,
+sublines and surfaces, except the lines that are untrue of a Gold:
+
+| Existing line | For this player |
+|---|---|
+| You were found out. (any act, any subline) | You were named a traitor., with the sublines above |
+| A Red someone may yet name. | Somebody may yet name you. |
+| A Red no one will ever know. | Nobody will ever know what you did. / with no treason: You had nothing to hide. |
+| With a Gold’s face on. | On the Society’s side. |
+| You took off the mask. *Mars is free, and it knows you were born Red.* | You told them what you did. *Mars is free, and it knows whose side you were on.* |
+| … and the mine you were born in is its own again. | … and Lykos is its own again. |
+| You chose a quiet life. / You went back underground., on the crust strip | The same words, on the Gold frieze |
+
+### In the viewer
+A saved game of theirs opens like any other ("Winter 743 · Portia au Valerii · Act I"), and their house is in its people.
+"See it without you" goes back to a world without the house.
+
+### States
+
+| State | What shows |
+|---|---|
+| Form opened, or opened again | The original Red chosen, three rows |
+| Long names ("Maximiliana-Theodora au Calpurnii") | They wrap in the You panel, the status strip, the People rows, Continue, the slots and the end screen; never cut, no sideways scroll. A typed name has no length limit and may have no spaces, so each of these breaks anywhere if it must (`overflow-wrap: anywhere`). In the strip only the name wraps (`min-width: 0; white-space: normal`): Health, Morale and the caret stay on one line, and the strip grows past its 44 px. A name that fits looks as it does now |
+| Loading, crash, bad seed, full storage | As for the others |
+
+### Accessibility and motion
+- The radios are read "A Gold of a small house, radio button, not checked, 3 of 3", then the line. Arrow keys go round
+  the three; `Tab` still enters the group once. The new label is the name box's accessible name, so it is read out in
+  full.
+- "guilty of treason, a secret" and "a traitor, as everyone knows" are plain text in reading order; no meaning rests on a
+  colour. The Exposure bar is an image named "Exposure 8 of 100", as before.
+- The strip is decoration and hidden from screen readers. Sublines are part of the end heading, which takes focus.
+- Rows and controls keep their sizes: at least 44 px, 48 px under 768 px.
+- No motion added. Reduced motion changes nothing here, since the strip never dissolves for this player.
+
+### Widths
+- **1440 and 1024:** the form is about 75 px taller (the new line fits on one row). The short-window rule therefore moves
+  from under 980 px to under 1080 px tall (foot 16 px from the bottom, height `100% - 32px`), so Start and Cancel still
+  show without scrolling in a 900 px window, with the seed error too; a browser test checks 900 px and 1080 px. In a
+  shorter window the panel scrolls inside itself, and a seed error scrolls it to its foot, so the error, Start and
+  Cancel are all in view.
+- **375:** the line under the new choice wraps to two lines, the name's label stays on one, and the panel
+  scrolls inside itself. The end screen's labels sit above their values, as now, so the family's row has the full width.
+
+### Review
+A separate design critic asked for four changes in round 1, all made above: long names in the status strip, the exact
+replacement lines for the later endings, a clearer name label, and a miscount. It accepted the design in round 2. For
+ticket G.6: "You went back underground." needs a Gold's wording.
