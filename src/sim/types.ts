@@ -668,7 +668,7 @@ export interface Household {
 /** Named by the seed: from their Color's table, with the house's name if they are `blood`. */
 export interface HouseholdPerson extends Omit<NpcDef, 'name'> {
   blood: boolean;
-  /** Names to pick from instead of their Color's table, for a Color that has none. */
+  /** Names to pick from instead of their Color's own. */
   given?: readonly string[];
 }
 

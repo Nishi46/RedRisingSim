@@ -166,6 +166,8 @@ In `src/content/events/heir/act4*.ts`. The marches, the offers and the fields ar
 
 ## Between the acts
 
+The world can kill somebody at home in the fighting in any act after the first. `mourning.ts` tells it, once per person (`heir.mourned.*`), before nearly any other card.
+
 Each act can be written on its own because it reads only what is listed here. The names are in `src/content/events/heir/shared.ts`.
 
 - **The shared cards wait on the Red's flags,** so the heir's beats set the same ones: `a2.beat1`–`a2.beat6`, `a2.leader`, `a2.placed`, `a3.beat1`–`a3.beat7`, `a3.patron`, `a3.sons_trust`, `a3.ending`, `a4.side`, `a4.beat1`–`a4.beat7`, `a4.turned`, `a4.ending`, `a4.fate`.

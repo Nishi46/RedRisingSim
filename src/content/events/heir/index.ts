@@ -9,6 +9,7 @@ import { heirAct2 } from './act2';
 import { heirAct3 } from './act3';
 import { heirAct4 } from './act4';
 import { heirDarrow } from './darrow';
+import { heirMourning } from './mourning';
 
 // Cards only the heir sees (docs/GOLD_STORY.md): Act 1, "The Ledger", their own beats for Acts 2-4, and Darrow in their class. The gate is added here, so a card
 // needn't say it itself.
@@ -21,4 +22,5 @@ export const heirEvents: readonly EventDef[] = forPlayer(HEIR_NPC, [
   ...heirAct3,
   ...heirAct4,
   ...heirDarrow,
+  ...heirMourning,
 ]);

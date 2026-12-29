@@ -1,7 +1,8 @@
 import { FAMILY_PAID_TAG, FAMILY_RENOUNCED_TAG, FAMILY_TAG_PREFIX, RISING_HOME } from '../../../sim/constants';
-import type { ChoiceDef, Condition, Effect, EventDef, TextVariant } from '../../../sim/events/dsl';
+import type { ChoiceDef, Condition, Effect, EventDef } from '../../../sim/events/dsl';
 import type { NpcId } from '../../../sim/types';
 import { KNIFE_FLAG } from '../act3/spine';
+import { BOOKS_LOST } from './act3Spine';
 import { DC, ENDS_STORY_TAG, STORY_ENDS } from '../act4/opening';
 import {
   BEAT_FROM,
@@ -143,21 +144,14 @@ const underLykos = heirOf('a4.spine.01_morning_z', {
   },
 });
 
-const pencil = (o: {
-  key: string;
-  conditions: Condition[];
-  sibling?: true;
-  text: string;
-  variants?: TextVariant[];
-  end: string;
-}): EventDef => ({
+const pencil = (o: { key: string; conditions: Condition[]; sibling?: true; text: string; end: string }): EventDef => ({
   ...SPINE4,
   id: `h4.spine.01_morning_${o.key}`,
   title: 'A tick will do',
   ...(o.sibling ? { cast: { sibling: SIBLING_FREE } } : {}),
   conditions: [...morningOf('gold'), ...o.conditions],
   text: o.text,
-  ...(o.variants ? { variants: o.variants } : {}),
+  variants: [{ when: [flag(BOOKS_LOST)], text: o.text.replace('Yours is the house', 'Yours was the house') }],
   choices: [
     {
       label: 'Tick twenty names',

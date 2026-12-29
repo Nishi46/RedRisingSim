@@ -1079,6 +1079,13 @@ const lieBroadcast: EventDef = {
     'tomorrow, a girl singing in the dark. The Golds around you find it touching. Some of them weep.',
   variants: [
     {
+      when: [{ k: 'world', field: 'lieRevealed', v: true }],
+      text:
+        'There are Reds who have been told by now, and nobody at court has thought of what to show instead. So it is the ' +
+        'brave pioneers again, sacrificing for the Martians of tomorrow, and the girl singing in the dark. Round you the ' +
+        'Golds sing along under their breath. One of them is weeping, and says that it’s the old ones that get you.',
+    },
+    {
       text:
         'They dim the lamps for it, as they do every season. There are the brave Red pioneers, digging so that ' +
         'others may one day live on Mars. There is a girl, singing to them in the dark. Round you the Golds have ' +

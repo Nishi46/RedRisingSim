@@ -45,6 +45,22 @@ export const darrow: PlayerDef = {
   },
 };
 
+/** The filler Golds use up their own Color's names, so the house has some nobody else in the world is called. */
+const HOUSE_GIVEN = [
+  'Horatia',
+  'Cyprian',
+  'Lavinia',
+  'Tarquin',
+  'Sabina',
+  'Crispin',
+  'Claudia',
+  'Evander',
+  'Rufina',
+  'Lucan',
+  'Balbina',
+  'Leander',
+] as const;
+
 // The heir (docs/GOLD_STORY.md): a true-born Gold of a small, indebted house sworn to Augustus, which keeps the quota
 // books of Lykos. The house exists only in this player's game. They belong to no faction, so none of them is ever in
 // line for a great house's seat. Schooled for the Institute, soft from the citadel.
@@ -63,6 +79,7 @@ export const heir: PlayerDef = {
       {
         id: 'npc_heir',
         blood: true,
+        given: HOUSE_GIVEN,
         color: 'gold',
         age: 16,
         faction: null,
@@ -75,6 +92,7 @@ export const heir: PlayerDef = {
       {
         id: 'npc_heir_parent',
         blood: true,
+        given: HOUSE_GIVEN,
         color: 'gold',
         age: 47,
         faction: null,
@@ -87,6 +105,7 @@ export const heir: PlayerDef = {
       {
         id: 'npc_heir_sibling',
         blood: true,
+        given: HOUSE_GIVEN,
         color: 'gold',
         age: 15,
         faction: null,

@@ -1341,7 +1341,7 @@ const accusation = (c: Pick<EventDef, 'id' | 'conditions' | 'text' | 'variants'>
         morale(-20),
       ],
       resultText:
-        'They have been sent for, it seems. They’re standing at the back, in the good coat. "I keep those books," they say, before ' +
+        'They have been sent for, it seems. They’re standing at the back, holding their hat. "I keep those books," they say, before ' +
         'you’ve opened your mouth. "Nobody else touches them." They come down between the tables, and stop, and do up your top ' +
         'button. Then they ask which door.',
     },
@@ -1533,7 +1533,7 @@ const RAIL: Record<Rail, Pick<EventDef, 'text' | 'variants'>> = {
         text:
           'The year is over, and the 542nd stands in a row on Olympus with cards pinned on, being looked at. Yours has an extra ' +
           'line. *Found the Red*, it says. The lords stop at it, and shake your hand, and wipe theirs. {parent.firstName} is at ' +
-          'the rail in the good coat, next to a Silver with a notebook, and has been told about it, and is standing very ' +
+          'the rail, next to a Silver with a notebook, and has been told about it, and is standing very ' +
           'straight. The first lord turns, and asks across the grass what’s owing.',
       },
     ],
@@ -1633,7 +1633,7 @@ const placement: EventDef[] = [
       text:
         r === 'a'
           ? 'The year is over, and the great houses walk up and down the row. They read your card. They look over at the rail, where ' +
-            '{parent.firstName} is standing in the good coat next to a Silver with a notebook, and they do the sum, and smile, and ' +
+            '{parent.firstName} is standing next to a Silver with a notebook, and they do the sum, and smile, and ' +
             'go on. By four the row is nearly empty. {parent.firstName} has started to clap for the others, so as to have ' +
             'something to do. An old clerk of Augustus’s is folding up the chairs.'
           : 'The year is over, and the great houses walk up and down the row. They read your card. They go across to a Silver at the ' +

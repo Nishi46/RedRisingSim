@@ -125,7 +125,7 @@ function addHousehold(
   const givenNames = new Set([...world.usedNames].map((n) => n.split(' ')[0]));
   for (const { blood, given: own, ...def } of household.people) {
     if (npcs[def.id]) throw new Error(`The player's household adds ${def.id}, who is already in the world`);
-    const table = own ? { given: [...own] } : world.names[def.color];
+    const table = own ? { ...world.names[def.color], given: [...own] } : world.names[def.color];
     if (!table) throw new Error(`No name table for ${def.id} (${def.color})`);
     const free = table.given.filter((g) => !givenNames.has(g));
     const drawn = drawNewName(

@@ -219,8 +219,8 @@ const houseOath = (
   if (scene === 'parent')
     return {
       text:
-        `You swear in ${h.hall}. {parent.firstName} has come to hear it, in the good coat, and is standing where the elbows ` +
-        'won’t catch the light. {lord.name} is holding the card, in case you need it. You don’t. It is the oath that ' +
+        `You swear in ${h.hall}. {parent.firstName} has come to hear it, and is standing at the back, by the umbrellas, so ` +
+        'as not to be in anybody’s way. {lord.name} is holding the card, in case you need it. You don’t. It is the oath that ' +
         `{parent.firstName} swore, ${same}, the year before you were born. "For me and mine," it says, "until there are ` +
         `none of us."${end}`,
       variants: [
@@ -228,7 +228,7 @@ const houseOath = (
           when: [not(owesAtLeast(1))],
           text:
             `You swear in ${h.hall}. {lord.name} has a folder, with the receipts for your family’s debts in it, and has put ` +
-            'the oath on top. {parent.firstName} has come to hear it, in the good coat. It’s the oath {parent.firstName} ' +
+            'the oath on top. {parent.firstName} has come to hear it, and has a clean handkerchief ready. It’s the oath {parent.firstName} ' +
             `swore, ${same}, the year before you were born. "For me and mine," it says, "until there are none of us."${end}`,
         },
       ],

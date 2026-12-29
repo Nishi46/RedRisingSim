@@ -1019,7 +1019,7 @@ const shortfall: EventDef = {
     AT_THE_BOOKS,
     lykosHeld,
     notFlag(BOOKS_LOST),
-    { k: 'happened', type: 'quota_shortfall', at: 'loc_lykos' },
+    { k: 'happened', type: 'quota_shortfall', at: 'loc_lykos', within: 2 },
   ],
   title: 'Short',
   text:
