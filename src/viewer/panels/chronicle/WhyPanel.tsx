@@ -4,9 +4,11 @@
 
 import { useMemo, useState } from 'react';
 import { seasonLabel, type GameState } from '../../../sim';
-import { causeSummary, traceCauses } from '../../selectors';
+import { beatBehind, causeSummary, traceCauses } from '../../selectors';
+import { NARROW, useMediaQuery } from '../../responsive';
 import { useViewer } from '../../StoreContext';
 import { currentState } from '../../worldStore';
+import { backToBooks, WHY_TITLE_ID } from '../books/focus';
 import { HandTag, useHand } from './HandTag';
 
 export const DEPTH_STEP = 12;
@@ -21,6 +23,8 @@ function WhyTrace({ state, eventId, onPick }: { state: GameState; eventId: strin
   if (rows.length === 0) {
     return <p className="empty">That event hasn&apos;t happened yet at this season.</p>;
   }
+  const picked = rows[0]?.event;
+  const beat = picked ? beatBehind(state, picked) : null;
   const cut = rows.some((r) => r.depth === limit && !r.repeated && r.event.causes.length > 0);
 
   return (
@@ -28,6 +32,7 @@ function WhyTrace({ state, eventId, onPick }: { state: GameState; eventId: strin
       <p className="mb-2 border border-hairline bg-accent/5 px-2.5 py-1.5 font-mono text-xs font-medium text-accent">
         {summary}
       </p>
+      {beat && <p className="mb-2 text-[12.5px] text-text">The books had a hand in this: {beat.title}.</p>}
       <ul aria-label="Cause tree" className="m-0 list-none p-0">
         {rows.map(({ event, depth, repeated }, i) => (
           <li key={i} className="border-l border-hairline-strong" style={{ marginLeft: depth * INDENT_PX }}>
@@ -60,7 +65,9 @@ function WhyTrace({ state, eventId, onPick }: { state: GameState; eventId: strin
           </li>
         ))}
       </ul>
-      {rows.length === 1 && <p className="empty mt-2">A root event: nothing earlier in the chronicle caused it.</p>}
+      {rows.length === 1 && !beat && (
+        <p className="empty mt-2">A root event: nothing earlier in the chronicle caused it.</p>
+      )}
       {cut && (
         <button
           type="button"
@@ -81,6 +88,8 @@ export function WhyPanel() {
   const eventId = useViewer((s) => s.event);
   const select = useViewer((s) => s.select);
   const clearEvent = useViewer((s) => s.clearEvent);
+  const books = useViewer((s) => s.view.tab === 'books');
+  const narrow = useMediaQuery(NARROW);
 
   return (
     <section className="panel overflow-auto px-4 py-3" aria-label="Why did this happen?">
@@ -88,7 +97,9 @@ export function WhyPanel() {
         Causae
       </span>
       <div className="flex items-baseline justify-between gap-2">
-        <h2 className="panel-title">Why did this happen?</h2>
+        <h2 className="panel-title" id={WHY_TITLE_ID} tabIndex={-1}>
+          Why did this happen?
+        </h2>
         {eventId !== null && (
           <button
             type="button"
@@ -100,6 +111,11 @@ export function WhyPanel() {
           </button>
         )}
       </div>
+      {books && narrow && eventId !== null && (
+        <button type="button" className="btn mb-2" onClick={backToBooks}>
+          Back to the books
+        </button>
+      )}
       {eventId === null ? (
         <p className="empty">Pick a chronicle entry to see why it happened.</p>
       ) : (

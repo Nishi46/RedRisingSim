@@ -170,7 +170,7 @@ Self-hosted (`@fontsource/*`), so there's no network at runtime; the app is loca
 | Event tag | Plex Mono | 9.5 / 600 / 16, uppercase, outlined | 0.08em |
 
 **Latin eyebrows** sit above each panel title, as on a Roman inscription: *Specula* (lenses), *Inspectio*, *Chronica*,
-*Causae*, *Imperium*. They're decoration; the English title below always says what the panel is. The season readout
+*Causae*, *Imperium*, *Libri* (the books). They're decoration; the English title below always says what the panel is. The season readout
 adds the year in Roman numerals (DCCLXVIII) under the readable one (Summer 768 PCE).
 
 ## Spacing, radius, elevation, motion

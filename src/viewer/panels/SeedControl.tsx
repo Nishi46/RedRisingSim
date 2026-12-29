@@ -1,51 +1,67 @@
-// The seed field and "new seed" (viewer.md § Timeline). A new seed throws the old world away, so when that would lose
-// interventions it asks first.
+// Which world this is: the seed field, "new seed" (viewer.md § Timeline) and the Follow the books switch (§ The books).
+// Each makes another world and throws this one away, so when that would lose interventions it asks first.
 
 import { useEffect, useRef, useState } from 'react';
 import { useViewer } from '../StoreContext';
 import { CONTROL } from './fate/forms';
 import { MAX_SEED, parseSeed } from '../urlState';
+import { BooksNote, BooksSwitch } from './FollowBooks';
 
 /** Short enough to read out and type back. */
 const RANDOM_SEEDS = 1_000_000;
+
+/** The world being asked for: another seed, or this one's other history. */
+type Pending = { k: 'seed'; seed: number } | { k: 'books'; on: boolean };
+
+const discardLabel = (p: Pending): string =>
+  p.k === 'seed' ? `use seed ${String(p.seed)}` : p.on ? 'follow the books' : 'stop following';
 
 export function SeedControl() {
   const seed = useViewer((s) => s.seed);
   const interventions = useViewer((s) => s.interventions.length);
   const newSeed = useViewer((s) => s.newSeed);
+  const setFollowBooks = useViewer((s) => s.setFollowBooks);
+  const played = useViewer((s) => s.run !== null);
+  const hasBooks = useViewer((s) => s.book !== null);
   const [draft, setDraft] = useState<string | null>(null); // null = showing the current seed
-  const [pending, setPending] = useState<number | null>(null);
+  const [pending, setPending] = useState<Pending | null>(null);
   const field = useRef<HTMLInputElement>(null);
   const keep = useRef<HTMLButtonElement>(null);
+  const booksSwitch = useRef<HTMLButtonElement>(null);
   const invalid = draft !== null && parseSeed(draft) === null;
 
   useEffect(() => {
     if (pending !== null) keep.current?.focus();
   }, [pending]);
 
-  const go = (to: number) => {
+  const go = (to: Pending) => {
     setPending(null);
     setDraft(null);
-    newSeed(to);
+    if (to.k === 'seed') newSeed(to.seed);
+    else setFollowBooks(to.on);
   };
-  const ask = (to: number) => {
+  /** The question goes away when it's answered, so the focus returns to what asked it. */
+  const refocus = () => {
+    (pending?.k === 'books' ? booksSwitch : field).current?.focus();
+  };
+  const ask = (to: Pending) => {
     if (interventions > 0) setPending(to);
     else go(to);
   };
   const cancel = () => {
     setPending(null);
     setDraft(null);
-    field.current?.focus();
+    refocus();
   };
 
   return (
     <form
-      className="relative flex items-center gap-1.5"
+      className="relative flex flex-wrap items-center gap-x-1.5 min-[85rem]:max-w-[176px]"
       noValidate
       onSubmit={(e) => {
         e.preventDefault();
         const to = draft === null ? null : parseSeed(draft);
-        if (to !== null && to !== seed) ask(to);
+        if (to !== null && to !== seed) ask({ k: 'seed', seed: to });
         else if (to === seed) setDraft(null);
       }}
       onKeyDown={(e) => {
@@ -79,11 +95,23 @@ export function SeedControl() {
         aria-label="New seed"
         title="New random seed"
         onClick={() => {
-          ask(Math.floor(Math.random() * RANDOM_SEEDS));
+          ask({ k: 'seed', seed: Math.floor(Math.random() * RANDOM_SEEDS) });
         }}
       >
         ⟳
       </button>
+      {played ? (
+        <BooksNote />
+      ) : (
+        hasBooks && (
+          <BooksSwitch
+            ref={booksSwitch}
+            onFlip={(on) => {
+              ask({ k: 'books', on });
+            }}
+          />
+        )
+      )}
       {invalid && (
         <p
           id="seed-error"
@@ -108,9 +136,10 @@ export function SeedControl() {
               className="btn"
               onClick={() => {
                 go(pending);
+                refocus();
               }}
             >
-              Discard, use seed {pending}
+              Discard, {discardLabel(pending)}
             </button>
             <button type="button" ref={keep} className="btn" onClick={cancel}>
               Keep

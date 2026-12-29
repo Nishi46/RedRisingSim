@@ -2,7 +2,7 @@ import { StrictMode, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { canonContent } from './content';
 import { browserRuns } from './runSource';
-import { restoreUrl, runFromUrl, seedFromUrl, syncUrl } from './viewer/urlState';
+import { canonFromUrl, restoreUrl, runFromUrl, seedFromUrl, syncUrl } from './viewer/urlState';
 import { ViewerApp } from './viewer/ViewerApp';
 import { createWorldStore } from './viewer/worldStore';
 import './viewer/styles/app.css';
@@ -44,6 +44,7 @@ async function viewer(): Promise<ReactNode> {
     content: canonContent,
     seed: seedFromUrl(search) ?? DEFAULT_SEED,
     maxSeasons: MAX_SEASONS,
+    canon: canonFromUrl(search),
   });
   if (opened?.ok) store.getState().openRun(opened.run);
   restoreUrl(store, search);

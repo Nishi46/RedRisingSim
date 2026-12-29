@@ -1,6 +1,7 @@
 // What you are looking at, kept in the address bar (ARCHITECTURE.md §10.3):
 // ?seed=42&turn=125&stop=loc_lykos&select=fac_augustus&event=we_01278&tab=ledgers
 // The seed and the turn rebuild the world exactly, so reloading or opening the link shows the same thing.
+// canon=1 is the seed's world in canon mode (docs/CANON_MODE.md); left out, it is the free one.
 // Interventions are not in it: a link always means the seed's untouched history. A played game is ?run=auto&seed=7&turn=24:
 // it names one of this browser's saves (main.tsx opens it), and 'file' when it came from a file.
 
@@ -9,7 +10,7 @@ import { stopKey } from './scene/navigation';
 import { SYSTEM_STOP, WORLDS, type CameraStop } from './scene/types';
 import { kindOf } from './selectors';
 import { FILE_RUN } from './runs';
-import { currentState, type ViewerTab, type WorldStore, type WorldViewerState } from './worldStore';
+import { currentState, followsBooks, type ViewerTab, type WorldStore, type WorldViewerState } from './worldStore';
 
 export const MAX_SEED = 4_294_967_295;
 
@@ -26,12 +27,18 @@ export const runFromUrl = (search: string): string | null => new URLSearchParams
 
 export const seedFromUrl = (search: string): number | null => parseSeed(new URLSearchParams(search).get('seed'));
 
-const TABS: readonly ViewerTab[] = ['worlds', 'ledgers', 'society', 'fate'];
+/** Whether the link's world follows the books. Only an exact 1 does. */
+export const canonFromUrl = (search: string): boolean => new URLSearchParams(search).get('canon') === '1';
+
+const TABS: readonly ViewerTab[] = ['worlds', 'ledgers', 'society', 'fate', 'books'];
 
 /** The query string for what the viewer shows. Defaults are left out, except the seed and the turn. */
-export function urlFor(s: Pick<WorldViewerState, 'seed' | 'run' | 'cursor' | 'selection' | 'event' | 'view'>): string {
+export function urlFor(
+  s: Pick<WorldViewerState, 'seed' | 'run' | 'history' | 'cursor' | 'selection' | 'event' | 'view'>,
+): string {
   const world: Record<string, string> = s.run ? { run: s.run.slot ?? FILE_RUN } : {};
   const q = new URLSearchParams({ ...world, seed: String(s.seed), turn: String(s.cursor) });
+  if (followsBooks(s)) q.set('canon', '1');
   const { stop, tab } = s.view;
   // A Frame is made from its event, so without one there is nothing to come back to.
   if (stop.kind !== 'system' && (stop.kind !== 'frame' || s.event)) q.set('stop', stopKey(stop));
@@ -41,7 +48,7 @@ export function urlFor(s: Pick<WorldViewerState, 'seed' | 'run' | 'cursor' | 'se
   return `?${q.toString()}`;
 }
 
-/** Puts a store that already has the link's seed where the link says. Anything unknown in the link is ignored. */
+/** Puts a store that already has the link's seed and canon mode where the link says. Anything unknown in the link is ignored. */
 export function restoreUrl(store: WorldStore, search: string): void {
   const q = new URLSearchParams(search);
   const { scrubTo, select, setStop, setTab } = store.getState();

@@ -13,7 +13,7 @@
 
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import { advanceWorld, newGame, type GameState, type Intervention, type ScheduledIntervention } from '../sim';
-import type { WorldContent } from '../sim';
+import type { CanonBook, WorldContent } from '../sim';
 import { DEFAULT_FILTERS as DEFAULT_GRAPH_FILTERS, type GraphFilters } from './graph/types';
 import { buildLayout } from './scene/layout';
 import { stopFor, stopForEvent } from './scene/navigation';
@@ -48,7 +48,7 @@ export const DEFAULT_FILTERS: ViewerFilters = { ...DEFAULT_GRAPH_FILTERS, tags: 
 
 export const DEFAULT_MAX_SEASONS = 500;
 
-export type ViewerTab = 'worlds' | 'ledgers' | 'society' | 'fate';
+export type ViewerTab = 'worlds' | 'ledgers' | 'society' | 'fate' | 'books';
 
 /** View state (§10.3): which tab, where the camera is, whether the panels are hidden, which lenses are on. */
 export interface ViewState {
@@ -90,13 +90,18 @@ export interface WorldViewerState extends Picked {
   interventions: readonly ScheduledIntervention[];
   /** The played game being shown, or null for a world without a player. */
   run: Run | null;
+  /** What happens in the books, to hold any world against; null when the content has none. */
+  book: CanonBook | null;
   /** The last turn the store will compute. */
   maxSeasons: number;
   view: ViewState;
   /** Set while the cursor rests on a season the engine couldn't play out; any way on from it clears this. */
   crash: Crash | null;
 
+  /** Another seed's world, of the same kind: it follows the books if this one does. */
   newSeed: (seed: number) => void;
+  /** The other world of the same seed, on the same season (docs/CANON_MODE.md). A played game stays as it was lived. */
+  setFollowBooks: (on: boolean) => void;
   /** Shows a played game, at its last season; the world goes on from there without the player. */
   openRun: (run: OpenedRun) => void;
   /** The same season of the same seed, as if the player had never lived. */
@@ -135,6 +140,8 @@ export interface WorldStoreOptions {
   content: WorldContent;
   seed: number;
   maxSeasons?: number;
+  /** Start in canon mode. */
+  canon?: boolean;
   advance?: Advance;
 }
 
@@ -144,6 +151,9 @@ export function currentState(s: Pick<WorldViewerState, 'history' | 'cursor'>): G
   if (state === undefined) throw new Error(`cursor ${String(s.cursor)} outside history`);
   return state;
 }
+
+/** Whether the world on screen is in canon mode. It is read from the world itself, so the two can't disagree. */
+export const followsBooks = (s: Pick<WorldViewerState, 'history'>): boolean => s.history[0]?.canon !== undefined;
 
 export function canStepBack(s: Pick<WorldViewerState, 'cursor'>): boolean {
   return s.cursor > 0;
@@ -159,10 +169,11 @@ function interventionsFor(log: readonly ScheduledIntervention[], turn: number): 
 }
 
 /** Everything needed to see the crash again, as JSON; null when there isn't one. */
-export function crashRepro(s: Pick<WorldViewerState, 'crash' | 'seed' | 'interventions'>): string | null {
+export function crashRepro(s: Pick<WorldViewerState, 'crash' | 'seed' | 'history' | 'interventions'>): string | null {
   if (!s.crash) return null;
   const { turn: season, message: error } = s.crash;
-  return JSON.stringify({ seed: s.seed, season, interventions: s.interventions, error }, null, 2);
+  const canon = followsBooks(s) ? { canon: true } : {};
+  return JSON.stringify({ seed: s.seed, ...canon, season, interventions: s.interventions, error }, null, 2);
 }
 
 // Typed minimally so this compiles without DOM or Node types.
@@ -211,11 +222,13 @@ export function createWorldStore({
   content,
   seed,
   maxSeasons: seedSeasons = DEFAULT_MAX_SEASONS,
+  canon: startCanon = false,
   advance = advanceWorld,
 }: WorldStoreOptions): WorldStore {
-  const fresh = (s: number) => ({
+  const book = content.canon ?? null;
+  const fresh = (s: number, canon: boolean) => ({
     seed: s,
-    history: [newGame({ seed: s, content })] as readonly GameState[],
+    history: [newGame({ seed: s, content, canon: canon && book !== null })] as readonly GameState[],
     cursor: 0,
     playing: false,
     interventions: [] as readonly ScheduledIntervention[],
@@ -272,7 +285,8 @@ export function createWorldStore({
     };
 
     return {
-      ...fresh(seed),
+      ...fresh(seed, startCanon),
+      book,
       speed: 1,
       filters: DEFAULT_FILTERS,
 
@@ -280,14 +294,20 @@ export function createWorldStore({
 
       newSeed: (s) => {
         // A new world: the camera goes home; the tab, lenses and cinematic mode are the viewer's, so they stay.
-        set({ ...fresh(s), view: { ...get().view, stop: SYSTEM_STOP } });
+        set({ ...fresh(s, followsBooks(get())), view: { ...get().view, stop: SYSTEM_STOP } });
+      },
+      setFollowBooks: (on) => {
+        const { seed: current, cursor, run, view } = get();
+        if (run || !book || on === followsBooks(get())) return;
+        set({ ...fresh(current, on), view: { ...view, stop: SYSTEM_STOP } });
+        goTo(cursor);
       },
       openRun: ({ slot, seasons }) => {
         const last = seasons[seasons.length - 1];
         if (!last) return;
         const lastTurn = seasons.length - 1;
         set({
-          ...fresh(last.seed),
+          ...fresh(last.seed, false),
           history: seasons,
           cursor: lastTurn,
           run: { slot, name: last.player?.name ?? '', lastTurn },
@@ -298,7 +318,7 @@ export function createWorldStore({
       closeRun: () => {
         const { seed: current, cursor, run, view } = get();
         if (!run) return;
-        set({ ...fresh(current), view: { ...view, stop: SYSTEM_STOP } });
+        set({ ...fresh(current, followsBooks(get())), view: { ...view, stop: SYSTEM_STOP } });
         goTo(cursor);
       },
       stepForward: () => {

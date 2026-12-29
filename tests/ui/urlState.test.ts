@@ -1,11 +1,24 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { canonContent } from '../../src/content';
-import { URL_WRITE_MS, parseSeed, restoreUrl, seedFromUrl, syncUrl, urlFor } from '../../src/viewer/urlState';
-import { createWorldStore, currentState } from '../../src/viewer/worldStore';
+import {
+  URL_WRITE_MS,
+  canonFromUrl,
+  parseSeed,
+  restoreUrl,
+  seedFromUrl,
+  syncUrl,
+  urlFor,
+} from '../../src/viewer/urlState';
+import { createWorldStore, currentState, followsBooks } from '../../src/viewer/worldStore';
 
 const open = (search: string) => {
-  const store = createWorldStore({ content: canonContent, seed: seedFromUrl(search) ?? 42, maxSeasons: 130 });
+  const store = createWorldStore({
+    content: canonContent,
+    seed: seedFromUrl(search) ?? 42,
+    maxSeasons: 130,
+    canon: canonFromUrl(search),
+  });
   restoreUrl(store, search);
   return store;
 };
@@ -45,6 +58,24 @@ describe('the link to what you are looking at', () => {
     expect(open(urlFor(a.getState())).getState().view.stop).toEqual(a.getState().view.stop);
     a.getState().clearEvent();
     expect(urlFor(a.getState())).toBe('?seed=42&turn=125');
+  });
+
+  it('a world that follows the books comes back as the same one', () => {
+    const a = open('?seed=7&turn=20&canon=1&tab=books');
+    expect(followsBooks(a.getState())).toBe(true);
+    expect(urlFor(a.getState())).toBe('?seed=7&turn=20&canon=1&tab=books');
+    const b = open(urlFor(a.getState()));
+    expect(currentState(b.getState())).toEqual(currentState(a.getState()));
+    a.getState().setFollowBooks(false);
+    expect(urlFor(a.getState())).toBe('?seed=7&turn=20&tab=books');
+  });
+
+  it('only canon=1 follows the books', () => {
+    for (const free of ['', '?seed=42', '?canon=', '?canon=0', '?canon=true']) {
+      expect(canonFromUrl(free)).toBe(false);
+      expect(followsBooks(open(free).getState())).toBe(false);
+    }
+    expect(canonFromUrl('?seed=42&canon=1')).toBe(true);
   });
 
   it('ignores what it does not know, and clamps the season', () => {

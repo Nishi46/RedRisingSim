@@ -13,3 +13,7 @@ export const REVOLT_READOUT = 'Winter 746 PCE';
 /** In this world House Raa falls during this season: it stands at its start and is gone at the start of the next. */
 export const RIM_FALL_SEED = 162;
 export const RIM_FALL_SEASON = 96;
+/** A world to turn "Follow the books" on in. Which beats land, and when, is looked up in the list, never written here. */
+export const BOOKS_SEED = 42;
+/** By this season (ten years on) at least one beat has surely landed. */
+export const BOOKS_LANDED_BY = 40;

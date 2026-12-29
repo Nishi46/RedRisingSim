@@ -4,6 +4,7 @@
 
 import { Component, lazy, Suspense, useCallback, useRef, useState, type ReactNode } from 'react';
 import { seasonLabel } from '../sim';
+import { Books } from './panels/Books';
 import { HandOfFate } from './panels/HandOfFate';
 import { Inspector } from './panels/Inspector';
 import { Ledgers } from './panels/Ledgers';
@@ -13,7 +14,7 @@ import { SYSTEM_STOP } from './scene/types';
 import { canUseWebGL } from './scene/webgl';
 import { useViewer } from './StoreContext';
 import { Breadcrumb, StopStatus, TOUCH, useViewNavigation } from './WorldsNav';
-import { currentState } from './worldStore';
+import { currentState, followsBooks } from './worldStore';
 
 const loadScene = () => import('./scene/WorldsScene');
 
@@ -106,6 +107,7 @@ function WorldsView() {
 export function WorldsStage() {
   const tab = useViewer((s) => s.view.tab);
   const seed = useViewer((s) => s.seed);
+  const canon = useViewer(followsBooks);
   const cinematic = useViewer((s) => s.view.cinematic);
   const toggleCinematic = useViewer((s) => s.toggleCinematic);
   const setStop = useViewer((s) => s.setStop);
@@ -137,8 +139,9 @@ export function WorldsStage() {
       {worlds && cinematic && picked && <Inspector floating />}
       {tab === 'ledgers' && <Ledgers />}
       {tab === 'society' && <Society />}
-      {/* Keyed by seed: its forms and messages name people of one world. */}
-      {tab === 'fate' && <HandOfFate key={seed} />}
+      {/* Keyed by world: its forms and messages name people of one world. */}
+      {tab === 'fate' && <HandOfFate key={`${String(seed)}${canon ? ' canon' : ''}`} />}
+      {tab === 'books' && <Books />}
       <div className="absolute right-2 bottom-2 flex gap-1">
         {worlds && (
           <button

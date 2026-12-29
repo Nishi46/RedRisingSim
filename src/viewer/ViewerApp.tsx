@@ -22,6 +22,7 @@ const TABS: readonly (readonly [ViewerTab, string])[] = [
   ['ledgers', 'Ledgers'],
   ['society', 'The Society'],
   ['fate', 'Hand of Fate'],
+  ['books', 'Books'],
 ];
 
 function Tabs() {
@@ -29,7 +30,7 @@ function Tabs() {
   const setTab = useViewer((s) => s.setTab);
   return (
     <div
-      className="relative z-10 flex max-lg:[grid-area:tabs] lg:mr-2 lg:self-start lg:justify-self-end lg:[grid-area:view]"
+      className="relative z-10 flex max-lg:[grid-area:tabs] lg:self-start min-[77rem]:mr-2 lg:justify-self-end lg:[grid-area:view]"
       role="tablist"
       aria-label="Views"
     >
@@ -38,7 +39,7 @@ function Tabs() {
           key={id}
           role="tab"
           aria-selected={tab === id}
-          className={`border-b px-3 py-1.5 font-display text-xs font-semibold tracking-[0.12em] uppercase max-lg:flex-1 max-sm:px-1 max-sm:text-[11px] max-sm:leading-tight max-sm:tracking-[0.06em] ${
+          className={`border-b px-3 py-1.5 font-display text-xs font-semibold tracking-[0.12em] uppercase max-lg:flex-1 max-sm:px-0 lg:max-[77rem]:px-1.5 wide:px-2 max-sm:text-[11px] max-sm:leading-tight max-sm:tracking-[0.06em] ${
             tab === id ? 'border-accent text-text' : 'border-transparent text-text-muted hover:text-text'
           }`}
           onClick={() => {

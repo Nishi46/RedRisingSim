@@ -6,3 +6,4 @@ export * from './dashboards';
 export * from './hand';
 export * from './inspector';
 export * from './timelineMarks';
+export * from './books';

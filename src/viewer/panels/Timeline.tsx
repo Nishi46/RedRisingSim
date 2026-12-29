@@ -6,6 +6,7 @@ import { canStepBack, currentState, type Speed } from '../worldStore';
 import { seasonReadout } from '../format';
 import { useViewer } from '../StoreContext';
 import { SEASON_ID } from '../timelineKeys';
+import { BooksNote } from './FollowBooks';
 import { OpenGame } from './OpenGame';
 import { SeedControl } from './SeedControl';
 import { ScrubberMarks } from './timeline/ScrubberMarks';
@@ -162,6 +163,7 @@ export function Timeline() {
           </div>
         </>
       )}
+      {cinematic && <BooksNote />}
       {/* Wide enough for the longest year (DCCLXXXVIII), so the scrubber doesn't resize under a drag or while playing. */}
       <div
         className={`text-right leading-tight ${cinematic ? '' : 'ml-auto min-w-[200px]'}`}

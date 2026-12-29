@@ -67,7 +67,7 @@ From WORLD_BIBLE §1, §3 and §5, checked against outside sources where the bib
 - Readout: "Summer 768 PCE" in Cinzel, with "DCCLXVIII · season 125 / 200" under it in mono.
 - Keyboard: Space play/pause · ←/→ step · Shift+←/→ ±10 · Home/End first / last computed season · Esc clears the
   selection. Where each applies is in the [Keyboard map](#keyboard-map).
-- Below 1360 px the bar wraps and the scrubber takes a line of its own; at 1024–1199 px the readout shares it.
+- Below 1360 px the bar wraps and the scrubber takes a line of its own; at 1024–1231 px the readout shares it.
 
 ### The Worlds, flat fallback (shown only without WebGL; the main view is [Immersive Worlds](#immersive-worlds-the-3d-worlds-view))
 Not to scale: distances are compressed, and the gap to the Rim is marked with a break (⫽ "the Belt").
@@ -387,6 +387,115 @@ choices are replayed from its seed; nothing is guessed, and a run whose cards ha
   cards, so its history can't be rebuilt."), run open, past the run's end, link to a missing game.
 - **Narrow:** the strip wraps, and below 1024 px the panel hangs from the whole timeline, edge to edge; buttons are 44 px tall below 1024 px, as everywhere. The marks
   on the scrubber stay small: the lanes have no room, and the slider, 44 px tall, reaches every season they do.
+
+## The books (addendum: canon mode, ticket C.3)
+
+A world can follow the books: the engine nudges it toward the novels' story, and never scripts it
+(`docs/CANON_MODE.md`). The viewer adds two things: a **switch** that says which kind of world this is, and a **list**
+of what happens in the books with what became of each in this world. The job is comparison: one seed, two histories,
+one list. No book-cover art, no canon sigils, no new tokens.
+
+### The switch: "Follow the books"
+- **Where:** in the seed control, because seed and switch together say which world this is. From 1360 px,
+  where the timeline is one line, it sits **under** the seed field, inside the bar's 64 px (field 30 px, switch 24 px),
+  so the scrubber loses no width. Below that the bar wraps and has width to spare, so the switch sits **beside** the
+  field and the bar grows no taller, which would cost the 3D view its labels. Below 1024 px it is 44 px tall.
+- **Look:** a 28 × 14 px track with a square 10 px knob (cut stone, not a pill: 2 px radius), then the words in 12 px
+  Plex Sans (Small). Off: outline and filled knob in `--text-muted`, knob on the left, words in `--text-muted`. On:
+  outline and filled knob in `--accent`, knob on the right, words in `--text`. It is a control, so gold is allowed. The
+  knob's place tells the state without colour.
+- **What it does:** makes a new world from the **same seed**, and puts you on the **same season** of it, as "See it
+  without you" does, so flipping it back and forth compares the two histories. The tab, lenses and cinematic mode
+  stay; the selection and the picked event are cleared, the camera goes home and playback pauses, as with any new
+  world. A new seed keeps the switch.
+- **It always shows the world on screen.** There is no "set but not applied" state. While the question below is open
+  it stays where it was.
+- **Interventions:** the seed control's own question, "Discard 2 interventions?", with **Discard, follow the books** (or
+  **Discard, stop following**) and **Keep**. Keep has the focus. Either answer returns focus to the control that asked.
+- **Where there is no switch, words say it:** "Following the books" or "Not following the books", in Small
+  `--text-muted`, plainly not a control. In a played game they stand in the switch's place by the seed field; in
+  cinematic mode, which hides the seed control, beside the readout.
+- **Tooltip and description:** "Makes this seed's world again, nudged toward the novels".
+- **Address bar:** `canon=1`, only when on, and `tab=books` for the list. The link to a played game in canon mode has
+  `canon=1` too, so if the save is gone the reload shows the right kind of world. **Copy repro** has `"canon": true`, only when on.
+
+### The list: "The books so far"
+- **Where:** a fifth tab, **Books**, after Hand of Fate. Fifteen beats with their events need the centre cell's
+  room, and the dock under it, with the Chronicle and Why, is where an event opens. The panel is laid out like the
+  other tabs', but its scroll area starts below the tab row, so rows never pass under the tabs, and its scroll area takes focus, so the keyboard
+  can scroll it when no beat has an event yet.
+- **The tab row** must stay clear of the breadcrumb: at 1440 px the cell is 824 px, so from there tabs have 8 px side
+  padding instead of 12, about 500 px in all, which leaves the longest crumbs ("Sol › War declared · 2 worlds") room. At
+  1024–1231 px they have 6 px and sit flush right, because the scene's labels keep clear of the tab row and House
+  Bellona's name at Mars would lose its place.
+- **Heading:** eyebrow *Libri*, title "The books so far", then one sentence for the kind of world and one for the
+  tally (see States).
+- **Rows,** in the books' order, one per beat, divided by hairlines. Two columns: the status (mark and words, 168 px),
+  then the beat's title in Body `--text`. A beat that came opens up: under its title is one line for each event
+  that brought it, "`Autumn 737` Eo of Lykos sang a forbidden song…", drawn like a row of the Why tree and pressed
+  like one. The event's own words show *how* it came, which is the point of "another way". A beat that hasn't come is one
+  quiet line, so fifteen rows read as a story filling in, not as a table. In a played game an event line carries its
+  YOU or FROM YOU tag. A beat with two deaths, of which the world had already brought one by itself, shows only the
+  event that completed it: that is what the engine reports.
+- **On a free world every beat that came is "another way":** nothing pushed it, so even when it looks like the book it
+  is the world's own. The sentence at the top says so.
+- **Status is always in words,** with a mark of its own shape. None is gold (it's data), and none is red or green: a
+  missed beat isn't an error.
+
+| Status | Words | Mark (10 px) | Colour |
+|---|---|---|---|
+| happened | Happened | filled diamond | `--text` |
+| otherwise | Happened another way | diamond, left half filled | `--text` |
+| missed | Missed | a cross | `--text-muted`, title too |
+| waiting | Still to come | hollow diamond | `--text-faint`, title `--text-muted` |
+| yours | Your story covers it | filled circle, as on the scrubber | `--text-muted`, title too |
+
+- **Pressing an event** picks it, as a Chronicle row does: the Why panel explains it, the Chronicle marks it, and the
+  picked line has the same gold inset as a picked Chronicle row, with `aria-current`. You stay on the tab, and from 1024 px focus stays on the line. Below 1024 px the Why panel is
+  under the fold, so focus moves to its heading, which scrolls it into view (at once, never animated) and has it read
+  out. While the Books tab is open that panel then has a 44 px **Back to the books** button, which returns to the line
+  that is still picked, or to the list if it no longer shows it.
+- **Why says when the books had a hand.** For a picked event that a beat pushed, the Why panel adds one line under the
+  chain, 12.5 px `--text`: "The books had a hand in this: Eo is hanged for her song." With no causes, that line stands
+  in place of "A root event…".
+- **It follows the timeline.** The list is read from the season on screen: scrub back and later beats are still to
+  come again, even if they are already computed. It never gives a date for something that hasn't come.
+
+### States
+| State | Kind of world | Tally |
+|---|---|---|
+| Follows the books | "This world follows the books. It is nudged, not scripted: a beat can come late, differently, or never." | "2 of 15 came · 1 missed · 12 still to come" |
+| Free world | "This world isn't following the books. Whatever came here, it reached by itself, so it counts as another way." | the same |
+| Nothing yet (nothing came, nothing missed) | as above | "Nothing from the books yet." and, at season 0, "Press Play." |
+| All settled (nothing still to come) | as above | "11 of 15 came · 4 missed. That is the whole list; the world goes on." It claims nothing about the novels' end, since the list may be shorter than they are. |
+| Played game | "Your game isn't following the books." or, once games can (C.4), "Your game follows the books." | With all fifteen beats, six run in games and nine are the player's: "2 of 6 came · 1 missed · 3 still to come · 9 in your story". Today all five are the player's: "5 in your story". With beats that run but none come or missed: "Nothing from the books yet. 9 in your story." |
+| Content without beats | no switch | "There are no books to compare this world with." (tests only; canon always has them) |
+
+"Came" counts both ways of happening; the rows say which. Parts at zero are left out. **A played game has no switch:** its
+world is already lived. "See it without you" keeps the game's kind of world. A crash leaves the list at the last good
+season; the banner is unchanged.
+
+### Widths
+| Width | Switch | List |
+|---|---|---|
+| 1440 | Under the seed field, in the 64 px bar | Status and title columns; scrolls inside the cell. The inspector and rail stay. Tabs: 8 px side padding |
+| 1024 | Beside the seed field; the bar is as tall as before | The same, wider |
+| 768 | Beside the seed field, 44 px | Two columns; event lines 44 px tall or more, text wraps |
+| 375 | The same | One column: status above title. Tabs: 11 px, no side padding below 640 px, wrapping onto two lines, five across |
+
+No width scrolls sideways. Event lines wrap and are never cut off.
+
+### Keyboard and screen readers
+- The switch is a real button with `role="switch"` and `aria-checked`, after "New seed" in the Tab order. Space and
+  Enter flip it, and focus stays on it. Space there never plays the timeline. Esc in the question means Keep.
+- The list is an ordered list named "The books so far"; each item reads status, title, then its events. The
+  scroll area and the events are the only Tab stops. Marks are `aria-hidden`; the words carry them.
+- The tally is a polite `role="status"`, so while the tab is open a beat that lands is announced, and seasons in
+  which nothing changes are not.
+- The focus ring is the usual 2 px gold outline.
+
+### Reduced motion
+The knob's 150 ms slide is dropped by the global rule. Nothing in the list moves, pulses or fades in either setting.
 
 ## Out of scope for Phase 2
 - Compare seeds (a stretch goal in §10.2)

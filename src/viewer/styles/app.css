@@ -309,8 +309,8 @@
   }
 }
 
-/* 1024-1199px: the controls fill their line, so the readout sits beside the scrubber instead of taking a third one. */
-@media (64rem <= width < 75rem) {
+/* 1024-1231px: the controls fill their line, so the readout sits beside the scrubber instead of taking a third one. */
+@media (64rem <= width < 77rem) {
   .shell:not([data-cinematic]) .timeline > .scrubber-cell {
     flex-basis: calc(100% - 220px);
   }
