@@ -1,3 +1,4 @@
+import { SIDE_FLAG } from '../../../sim/constants';
 import type { CastRole, Condition, EventDef } from '../../../sim/events/dsl';
 
 // World reactions (docs/ACT1_STORY.md, "World reactions"): cards that answer what the last world tick did, each gated
@@ -9,6 +10,9 @@ import type { CastRole, Condition, EventDef } from '../../../sim/events/dsl';
 const neighbour: CastRole = { color: ['red'], tags: ['clan'], sameLocationAsPlayer: true };
 /** One of the player's own family, if any is still alive beside them. Optional, so never named in text. */
 const kin: CastRole = { color: ['red'], tags: ['player-family'], sameLocationAsPlayer: true, optional: true };
+
+/** These cards are told to a hidden Red under Gray guard, so they stop when Act 4's war begins; its own pool has the news. */
+const beforeTheWar: Condition = { k: 'not', c: { k: 'flag', flag: SIDE_FLAG } };
 
 // For variants.
 const warOn: Condition = { k: 'world', field: 'atWar', v: true };
@@ -31,7 +35,7 @@ const revolt: EventDef = {
   kind: 'world',
   cooldown: 4,
   cast: { neighbour, kin },
-  conditions: [{ k: 'happened', type: 'revolt', at: 'here' }],
+  conditions: [beforeTheWar, { k: 'happened', type: 'revolt', at: 'here' }],
   title: '{here.name} rises',
   text: 'The clans have risen. Drills are turned on the Gray posts, and the lift is burning. {neighbour.firstName} runs past with a pick and shouts for you to come.',
   variants: [
@@ -98,7 +102,7 @@ const crackdown: EventDef = {
   kind: 'world',
   cooldown: 4,
   cast: { neighbour },
-  conditions: [{ k: 'happened', type: 'crackdown', at: 'here' }],
+  conditions: [beforeTheWar, { k: 'happened', type: 'crackdown', at: 'here' }],
   title: 'Curfew in {here.name}',
   text: 'The Grays have locked the tunnels down. Curfew at the second bell, beatings for anyone caught out. Tonight they are taking people from their bunks, and {neighbour.firstName} is on their list.',
   variants: [
@@ -222,7 +226,7 @@ const quotaRaised: EventDef = {
   kind: 'world',
   cooldown: 4,
   cast: { neighbour },
-  conditions: [{ k: 'happened', type: 'quota_raised' }],
+  conditions: [beforeTheWar, { k: 'happened', type: 'quota_raised' }],
   title: 'The quota goes up',
   text: 'The speakers in {here.name} announce it at shift change: the helium quota is raised. Longer shifts, same rations. {neighbour.firstName} spits on the floor.',
   variants: [
@@ -303,7 +307,7 @@ const warDeclared: EventDef = {
   kind: 'world',
   cooldown: 6,
   cast: { neighbour },
-  conditions: [{ k: 'happened', type: 'war_declared' }],
+  conditions: [beforeTheWar, { k: 'happened', type: 'war_declared' }],
   title: 'The Grays march out',
   text: 'Word comes down that the great houses are at war. Half the Grays of {here.name} are loaded onto shuttles. The guard posts in the old tunnels stand empty.',
   variants: [
@@ -387,7 +391,7 @@ const succession: EventDef = {
   cast: { neighbour },
   // `happened` can only filter by place, not by house, so this answers a succession in any house; the cited cause says
   // which one.
-  conditions: [{ k: 'happened', type: 'succession' }],
+  conditions: [beforeTheWar, { k: 'happened', type: 'succession' }],
   title: 'A new master',
   text: 'News trickles down from the Grays’ gossip: a great house has a new lord. In {here.name} everyone wonders whether the new one will be harder or softer. {neighbour.firstName} says they are all the same.',
   variants: [
@@ -443,7 +447,7 @@ const lieRevealed: EventDef = {
   kind: 'world',
   cooldown: 8,
   cast: { neighbour },
-  conditions: [{ k: 'happened', type: 'lie_revealed', at: 'here' }],
+  conditions: [beforeTheWar, { k: 'happened', type: 'lie_revealed', at: 'here' }],
   title: 'The broadcast',
   text: 'Every holo in {here.name} shows the same thing: cities under an open sky, green fields, people who were never told about the mines. The surface was ready generations ago. {neighbour.firstName} is weeping.',
   variants: [

@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { canonContent, lykosRed } from '../../src/content';
 import { worldEvents } from '../../src/content/events/world';
 import { advance, buildRegistry, getPending, newGame, startGame } from '../../src/sim';
+import { SIDE_FLAG } from '../../src/sim/constants';
 import type { Condition } from '../../src/sim/events/dsl';
 import { eligible } from '../../src/sim/events/select';
 import type { EventId, GameState, WorldEvent, WorldEventType } from '../../src/sim/types';
@@ -118,3 +119,11 @@ const fillerAmbient = [
     ],
   },
 ];
+
+describe('Act 4', () => {
+  it('stops these cards once the player has a side in the war', () => {
+    for (const def of worldEvents) {
+      expect(def.conditions?.[0], def.id).toEqual({ k: 'not', c: { k: 'flag', flag: SIDE_FLAG } });
+    }
+  });
+});

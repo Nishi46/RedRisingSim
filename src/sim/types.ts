@@ -408,6 +408,14 @@ export interface Blockade {
   event: EventId;
 }
 
+/** The rising of Act 4. */
+export interface Rising {
+  /** The turn it began. */
+  since: number;
+  /** The chronicle event that began it: the cause of the Sons' first march. */
+  origin: EventId;
+}
+
 export interface World {
   /** He-3 demanded per season by the Sovereign. */
   quota: number;
@@ -429,6 +437,11 @@ export interface World {
   /** Blockades in force, in the order they were made; unset in saves from before Phase 6. */
   blockades?: Blockade[];
   lieRevealed: boolean;
+  /**
+   * Act 4's war (ticket A4.1): while set, the Sons of Ares are an army that marches, recruits and holds land. Only the
+   * 'rising' effect sets it, so a world with no player never has one.
+   */
+  rising?: Rising;
   ledger: SeasonLedger;
   /** Each faction's latest decision. */
   decisions: Partial<Record<FacId, FactionDecision>>;
@@ -467,7 +480,7 @@ export type PlayerMeter = 'health' | 'morale' | 'exposure' | 'command';
 export type EndStatus = 'dead' | 'exposed' | 'broken' | 'quiet' | 'won';
 export type GameStatus = 'playing' | EndStatus;
 
-export type Act = 1 | 2 | 3;
+export type Act = 1 | 2 | 3 | 4;
 
 /** What a story flag can hold. */
 export type FlagValue = boolean | number | string;
@@ -545,6 +558,8 @@ export interface PendingEvent {
    * Chronicle lines the card writes cite them, so a world reaction links back to the world.
    */
   causes: EventId[];
+  /** The place the card is about, picked from the map when it was drawn (EventDef.place). Unset for most cards. */
+  place?: LocId;
 }
 
 /**

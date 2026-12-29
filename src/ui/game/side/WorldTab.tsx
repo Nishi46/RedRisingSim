@@ -1,5 +1,5 @@
 // The World tab (Orbis; game.md § Side tabs): fog of war. Where you are comes in exact numbers; places you've left are
-// frozen as of when you left; everywhere else is a rumour word, never a number or a bar.
+// frozen as of when you left; everywhere else is a rumour word, never a number or a bar. In Act 4 the war comes first.
 
 import { useMemo, type ReactNode } from 'react';
 import {
@@ -8,22 +8,17 @@ import {
   RIOT_UNREST,
   seasonLabel,
   visibleWorld,
+  warView,
   type ControllerRef,
   type HereView,
+  type LocId,
   type VisibleWorld,
+  type WarSide,
+  type WarView,
 } from '../../../sim';
 import { useGame } from '../GameStoreContext';
-import {
-  Eyebrow,
-  oneDecimal,
-  ROW,
-  ROW_LINE,
-  RumourTag,
-  SectionTitle,
-  StandardGlyph,
-  Tag,
-  type StandardMark,
-} from './parts';
+import { Eyebrow, oneDecimal, ROW, ROW_LINE, RumourTag, SectionTitle, StandardGlyph, standardOf, Tag } from './parts';
+import { WarSection } from './WarSection';
 
 /** The heat bar's ticks follow the engine's thresholds, so the bar never disagrees with what happens. */
 const RIOT_TICK = RIOT_UNREST;
@@ -33,18 +28,19 @@ export interface WorldTabViewProps {
   world: VisibleWorld;
   act: number;
   startYear: number;
+  /** Act 4: the player's side, the war, and the places that changed hands in the result on screen. */
+  side?: WarSide | null;
+  war?: WarView | null;
+  changed?: ReadonlySet<LocId>;
 }
 
-function markOf(controller: ControllerRef): StandardMark {
-  const { initial, temperament, kind } = controller.mark;
-  return { initial, temperament, rebellion: kind === 'rebellion' };
-}
+const NONE: ReadonlySet<LocId> = new Set();
 
 /** A standard and a name: the controller's own name, or a place's name with its holder read out to screen readers. */
 function Held({ controller, place }: { controller: ControllerRef; place?: string }) {
   return (
     <span>
-      <StandardGlyph mark={markOf(controller)} />
+      <StandardGlyph mark={standardOf(controller.mark)} />
       {place ?? controller.name}
       {place !== undefined && <span className="sr-only">, held by {controller.name}</span>}
     </span>
@@ -89,10 +85,10 @@ function Stat({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function Here({ here }: { here: HereView }) {
+function Here({ here, first }: { here: HereView; first: boolean }) {
   return (
     <section aria-label={`${here.location.name}, where you are`}>
-      <SectionTitle first>{here.location.name} · you are here</SectionTitle>
+      <SectionTitle first={first}>{here.location.name} · you are here</SectionTitle>
       <div className="text-xs text-text-muted">
         held by <Held controller={here.controller} />
       </div>
@@ -116,19 +112,25 @@ function Here({ here }: { here: HereView }) {
   );
 }
 
-export function WorldTabView({ world, act, startYear }: WorldTabViewProps) {
+export function WorldTabView({ world, act, startYear, side = null, war = null, changed = NONE }: WorldTabViewProps) {
+  const ears =
+    side === 'rising' ? 'What reaches the rising' : act >= 2 ? "What reaches a Gold's ears" : 'What reaches the mines';
   return (
     <div>
       <Eyebrow>Orbis</Eyebrow>
-      <Here here={world.here} />
+      {war && <WarSection war={war} changed={changed} />}
+      <Here here={world.here} first={war === null} />
       {world.been.length > 0 && (
         <section aria-label="Where you've been">
           <SectionTitle>Where you've been</SectionTitle>
-          <p className="m-0 mb-1 text-xs text-text-faint">Exact, but only as of when you left.</p>
+          <p className="m-0 mb-1 text-xs text-text-faint">
+            Exact, but only as of when you left.{war && ' Who holds them now is above.'}
+          </p>
           <ul className="m-0 list-none p-0">
             {world.been.map((b) => (
               <li key={b.location.id} className={ROW}>
-                <Held controller={b.controller} place={b.location.name} />
+                {/* Its frozen holder could contradict the map above. */}
+                {war ? <span>{b.location.name}</span> : <Held controller={b.controller} place={b.location.name} />}
                 <span className="font-mono tabular-nums">
                   unrest {Math.round(b.unrest)}{' '}
                   <span className="font-sans text-xs text-text-faint">as of {seasonLabel(b.asOfTurn, startYear)}</span>
@@ -140,9 +142,7 @@ export function WorldTabView({ world, act, startYear }: WorldTabViewProps) {
       )}
       <section aria-label="Elsewhere">
         <SectionTitle>Elsewhere</SectionTitle>
-        <p className="m-0 mb-1 text-xs text-text-faint">
-          {act >= 2 ? "What reaches a Gold's ears" : 'What reaches the mines'}: rumour, not numbers.
-        </p>
+        <p className="m-0 mb-1 text-xs text-text-faint">{ears}: rumour, not numbers.</p>
         <ul className="m-0 list-none p-0">
           {world.rumours.map((r) => (
             <li key={r.location.id} className={ROW}>
@@ -161,7 +161,16 @@ export function WorldTabView({ world, act, startYear }: WorldTabViewProps) {
 
 export function WorldTab() {
   const game = useGame((s) => s.game);
-  const view = useMemo(() => (game ? { world: visibleWorld(game), act: playerView(game).act } : null), [game]);
+  const result = useGame((s) => s.result);
+  const view = useMemo(() => {
+    if (!game) return null;
+    const { act, side } = playerView(game);
+    return { world: visibleWorld(game), act, side, war: warView(game) };
+  }, [game]);
+  const changed = useMemo(
+    () => new Set((result?.changes ?? []).flatMap((c) => (c.k === 'place' ? [c.location.id] : []))),
+    [result],
+  );
   if (!game || !view) return null;
-  return <WorldTabView world={view.world} act={view.act} startYear={game.startYear} />;
+  return <WorldTabView {...view} startYear={game.startYear} changed={changed} />;
 }

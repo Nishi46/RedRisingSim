@@ -83,6 +83,9 @@ export function npcsAt(state: Pick<GameState, 'npcs' | 'player'>, location: LocI
     .filter((n) => n.alive && n.location === location && !isPlayed(state, n.id));
 }
 
+/** "The Sons of Ares" → "the Sons of Ares", for a name in the middle of a sentence. */
+export const midSentence = (name: string): string => name.replace(/^The /, 'the ');
+
 export function totalPopulation(location: Location): number {
   return Object.values(location.population).reduce((sum: number, n) => sum + n, 0);
 }

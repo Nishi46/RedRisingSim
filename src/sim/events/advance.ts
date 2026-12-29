@@ -4,13 +4,20 @@
 // same next state. The rendered result of the choice is kept in state.lastResult (see CardResult).
 
 import { produce } from 'immer';
-import { CARDS_PER_SEASON_MAX, CONFRONT_EXPOSURE, MAX_IDLE_SEASONS } from '../constants';
+import { CARDS_PER_SEASON_MAX, MAX_IDLE_SEASONS } from '../constants';
 import type { GameState, GameStatus, NpcId, PendingEvent } from '../types';
 import { evaluateAll, requirePlayer } from './conditions';
 import { describeCondition } from './describe';
 import type { ChoiceDef, EventContext, EventDef } from './dsl';
 import { applyEffects, newResolution, oddsWord } from './effects';
-import { clearConfronted, confrontationCard, CONFRONTED_FLAG, gameTick, noteSuspicion } from './exposure';
+import {
+  atConfrontation,
+  clearConfronted,
+  confrontationCard,
+  CONFRONTED_FLAG,
+  gameTick,
+  noteSuspicion,
+} from './exposure';
 import { lookupEvent, type EventRegistry } from './registry';
 import { castAndCheck, drawCard, eligibleOfKind, pendingFor, pickWeighted } from './select';
 import { cardText, nextWording, render } from './template';
@@ -85,17 +92,17 @@ export function advance(
       choice: input.choice,
       turn: state.turn,
       texts: [
-        ...(choice.resultText === undefined ? [] : [render(choice.resultText, draft, ctx.cast)]),
-        ...out.texts.map((t) => render(t, draft, ctx.cast)),
+        ...(choice.resultText === undefined ? [] : [render(choice.resultText, draft, ctx.cast, ctx.place)]),
+        ...out.texts.map((t) => render(t, draft, ctx.cast, ctx.place)),
       ],
-      endText: out.end ? render(out.end.text, draft, ctx.cast) : null,
+      endText: out.end ? render(out.end.text, draft, ctx.cast, ctx.place) : null,
     };
   });
 
   // An `end` effect ends the game at once. Otherwise a chain keeps the scene going: the meters are only checked
   // when the scene's last card resolves, so a scene can give the player a last chance (§9).
   if (out.end) return resolved;
-  if (out.chain !== null) return drawChain(resolved, events, out.chain, def.id);
+  if (out.chain !== null) return drawChain(resolved, events, out.chain, pending);
   const checked = clearConfronted(resolved);
   const ended = endStatus(checked);
   // Exposure at the top brings the confrontation once, as a last chance, before it ends the game (ticket 5.1).
@@ -123,12 +130,12 @@ export function getPending(state: GameState, events: EventRegistry): PendingView
   const player = requirePlayer(state, 'getPending');
   return {
     event: def.id,
-    title: render(def.title, state, ctx.cast),
+    title: render(def.title, state, ctx.cast, ctx.place),
     text: cardText(def, state, ctx),
     choices: def.choices.map((c) => {
       const failing = firstFailing(state, c, ctx);
       const odds = c.effects.flatMap((e) => (e.k === 'roll' ? [oddsWord(player.stats[e.stat], e.dc)] : []));
-      const label = render(c.label, state, ctx.cast);
+      const label = render(c.label, state, ctx.cast, ctx.place);
       return failing === null
         ? { label, enabled: true, odds }
         : { label, enabled: false, reason: `Needs ${failing}`, odds };
@@ -147,20 +154,21 @@ function meet(draft: GameState, cast: readonly NpcId[]): void {
 }
 
 function contextOf(pending: PendingEvent): EventContext {
-  return { event: pending.event, cast: pending.cast, causes: pending.causes };
+  const { event, cast, causes, place } = pending;
+  return { event, cast, causes, ...(place === undefined ? {} : { place }) };
 }
 
 /** The first unmet requirement of a choice, described, or null when it can be taken. */
 function firstFailing(state: GameState, choice: ChoiceDef, ctx: EventContext): string | null {
   const failed = (choice.requires ?? []).find((c) => !evaluateAll(state, [c], ctx));
-  return failed === undefined ? null : describeCondition(state, failed, ctx.cast);
+  return failed === undefined ? null : describeCondition(state, failed, ctx.cast, ctx.place);
 }
 
 /** health 0 → dead, exposure CONFRONT_EXPOSURE → exposed, morale 0 → broken; null while the player holds. */
 function endStatus(state: GameState): GameStatus | null {
   const p = requirePlayer(state, 'end-state check');
   if (p.health <= 0) return 'dead';
-  if (p.exposure >= CONFRONT_EXPOSURE) return 'exposed';
+  if (atConfrontation(state)) return 'exposed';
   if (p.morale <= 0) return 'broken';
   return null;
 }
@@ -181,14 +189,18 @@ function show(state: GameState, events: EventRegistry, card: PendingEvent, newSl
   });
 }
 
-/** The chained card. It's only checked against its own conditions and cast; failing them is a content error. */
-function drawChain(state: GameState, events: EventRegistry, id: string, from: string): GameState {
+/**
+ * The chained card. It's only checked against its own conditions, cast and place; failing them is a content error. One
+ * that picks no place of its own keeps the place of the card before it.
+ */
+function drawChain(state: GameState, events: EventRegistry, id: string, by: PendingEvent): GameState {
+  const from = by.event;
   const def: EventDef = lookupEvent(events, id, `advance: ${from} chains`);
-  const cast = castAndCheck(state, def);
+  const cast = castAndCheck(state, def, by.place);
   if (cast === null) {
-    throw new Error(`Content error: ${from} chains to ${def.id}, but its conditions or cast fail in this state`);
+    throw new Error(`Content error: ${from} chains to ${def.id}, but its conditions, cast or place fail in this state`);
   }
-  return show(state, events, pendingFor(state, def, cast), false);
+  return show(state, events, pendingFor(state, def, cast, by.place), false);
 }
 
 /** An eligible world card not shown this season, weighted, or null. */

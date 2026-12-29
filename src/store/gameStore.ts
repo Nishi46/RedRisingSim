@@ -27,19 +27,20 @@ import {
 import {
   advance,
   changedTabs,
-  getPending,
+  cardView,
   meanwhile,
   newGame,
+  playerView,
   resultChanges,
   startGame,
   storySince,
   type Change,
+  type CardView,
   type ChronFilter,
   type EventRegistry,
   type GameState,
   type MeanwhileGroup,
   type NpcId,
-  type PendingView,
   type PlayerDef,
   type SideTab,
   type WorldContent,
@@ -60,6 +61,8 @@ export interface ShownResult {
   meanwhile: MeanwhileGroup[];
   /** The ending's text when this choice ended the game; Continue then shows the end screen. */
   endText: string | null;
+  /** This card opened Act 4's war (the Strike): its result is still Act 3's, and the war shows from the next card. */
+  opensWar?: boolean;
 }
 
 /** When the engine throws: what to show and what reproduces it. */
@@ -85,7 +88,7 @@ export interface GameUiState {
   playable: readonly (NpcId | null)[];
   /** null on the title screen. */
   game: GameState | null;
-  pending: PendingView | null;
+  pending: CardView | null;
   result: ShownResult | null;
   /** Every choice index taken this game, 0-based, in order: the replay log. */
   choices: number[];
@@ -221,9 +224,9 @@ export function createGameStore(options: GameStoreOptions): GameStore {
         return false;
       }
       const { state: game, choices } = parsed.file;
-      let pending: PendingView | null;
+      let pending: CardView | null;
       try {
-        pending = getPending(game, events);
+        pending = cardView(game, events);
       } catch {
         // The file parsed but the engine can't show it (its card isn't in the content, say).
         set({ loadError: { k: 'damaged' }, slots: readSlots() });
@@ -311,7 +314,7 @@ export function createGameStore(options: GameStoreOptions): GameStore {
             changedTabs: [],
             screen: 'game',
             game,
-            pending: getPending(game, events),
+            pending: cardView(game, events),
             saveError: null,
             loadError: null,
           });
@@ -338,6 +341,7 @@ export function createGameStore(options: GameStoreOptions): GameStore {
             changes: resultChanges(game, next),
             meanwhile: meanwhile(game, next),
             endText: next.status === 'playing' ? null : (next.lastResult?.endText ?? null),
+            ...(playerView(game).side === null && playerView(next).side !== null ? { opensWar: true } : {}),
           };
           set({
             game: next,
@@ -358,7 +362,7 @@ export function createGameStore(options: GameStoreOptions): GameStore {
         const { game, choices } = get();
         if (game === null) return;
         try {
-          set({ result: null, pending: getPending(game, events) });
+          set({ result: null, pending: cardView(game, events) });
         } catch (e) {
           set({ crash: crashOf(e, game, choices) });
         }

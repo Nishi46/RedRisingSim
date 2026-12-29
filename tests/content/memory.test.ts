@@ -57,9 +57,10 @@ describe('remember effects on the cards', () => {
     }
   });
 
-  it('are weighted to Act 1, about 30 to 45 in all outside the callbacks, Darrow’s and the regents’ cards', () => {
+  it('are weighted to Act 1, about 30 to 45 in Acts 1 to 3 outside the callbacks, Darrow’s and the regents’ cards', () => {
     const story = made.filter(
-      ({ def }) => !callbacks.includes(def) && !darrowEvents.includes(def) && !def.id.includes('.regents.'),
+      ({ def }) =>
+        def.act !== 4 && !callbacks.includes(def) && !darrowEvents.includes(def) && !def.id.includes('.regents.'),
     );
     const perAct = (act: number): number => story.filter(({ def }) => def.act === act).length;
     expect(story.length).toBeGreaterThanOrEqual(30);

@@ -16,16 +16,20 @@ import {
   PLAYER_METER_MIN,
   REPUTATION_MAX,
   REPUTATION_MIN,
+  RISING_GARRISON,
   ROLL_DIE_SIDES,
   STAT_MAX,
   STAT_MIN,
+  UNMASKED_FLAG,
 } from '../constants';
 import { rngFor } from '../rng';
 import type { EndStatus, EntityId, GameState, Location, LocId, Npc } from '../types';
 import { clamp } from '../world/helpers';
-import { cardTag, changeGarrison, endWars, forceFaction, startWar } from './command';
+import { openMarch, startRising, takePlace } from '../world/rising';
+import { cardTag, changeGarrison, endWars, forceFaction, resolveFac, startWar } from './command';
 import { requirePlayer, resolveLoc } from './conditions';
-import type { Effect, EventContext } from './dsl';
+import type { Effect, EventContext, LocRef } from './dsl';
+import { isUnmasked } from './exposure';
 import { enrol, sortClass } from './institute';
 import { remember } from './memory';
 import { render } from './template';
@@ -77,6 +81,8 @@ function applyOne(draft: GameState, e: Effect, ctx: EventContext, out: Resolutio
     }
     case 'player': {
       const p = requirePlayer(draft, "effect 'player'");
+      // Everyone knows already: there is nothing left to give away, or to hide.
+      if (e.field === 'exposure' && isUnmasked(draft)) return;
       p[e.field] = clamp((p[e.field] ?? 0) + e.d, PLAYER_METER_MIN, PLAYER_METER_MAX);
       return;
     }
@@ -125,7 +131,7 @@ function applyOne(draft: GameState, e: Effect, ctx: EventContext, out: Resolutio
       return;
     case 'move': {
       const p = requirePlayer(draft, "effect 'move'");
-      travel(draft, p, location(draft, e.to, ctx).id);
+      travel(draft, p, locationOf(draft, e.to, ctx).id);
       return;
     }
     case 'roll': {
@@ -144,8 +150,8 @@ function applyOne(draft: GameState, e: Effect, ctx: EventContext, out: Resolutio
       emit(draft, {
         type: 'story',
         scope: e.scope ?? 'player',
-        text: render(e.text, draft, ctx.cast),
-        refs: Object.values(ctx.cast).sort(),
+        text: render(e.text, draft, ctx.cast, ctx.place),
+        refs: [...Object.values(ctx.cast).sort(), ...(ctx.place === undefined ? [] : [ctx.place])],
         causes: [...(ctx.causes ?? [])],
         tags: [cardTag(ctx)],
       });
@@ -174,16 +180,42 @@ function applyOne(draft: GameState, e: Effect, ctx: EventContext, out: Resolutio
       forceFaction(draft, e.fac, e.field, e.d, ctx);
       return;
     case 'garrison':
-      changeGarrison(draft, resolveLoc(draft, e.loc, "effect 'garrison' here"), e.d, ctx);
+      changeGarrison(draft, locationOf(draft, e.loc, ctx).id, e.d, ctx);
       return;
     case 'war':
-      if (e.op === 'start') startWar(draft, e.attacker, e.defender, e.target, ctx);
-      else endWars(draft, e.between, ctx);
+      if (e.op === 'start') {
+        const target = e.target === 'contested' ? e.target : resolveRef(draft, e.target, ctx);
+        startWar(draft, e.attacker, e.defender, target, ctx);
+      } else endWars(draft, e.between, ctx);
+      return;
+    case 'rising':
+      startRising(draft, ctx.causes ?? [], [cardTag(ctx)]);
+      return;
+    case 'take': {
+      const by = resolveFac(draft, e.by);
+      const loc = locationOf(draft, e.loc, ctx).id;
+      if (by !== null) takePlace(draft, loc, by, e.garrison ?? RISING_GARRISON, ctx.causes ?? [], [cardTag(ctx)]);
+      return;
+    }
+    case 'march':
+      openMarch(draft, locationOf(draft, e.on, ctx).id, ctx.causes ?? [], [cardTag(ctx)]);
+      return;
+    case 'unmask':
+      requirePlayer(draft, "effect 'unmask'").exposure = PLAYER_METER_MIN;
+      draft.flags[UNMASKED_FLAG] = true;
       return;
   }
 }
 
-function location(draft: GameState, id: LocId, ctx: EventContext): Location {
+/** The id a LocRef names; 'place' on a card that has none is a content error. */
+function resolveRef(draft: GameState, ref: LocRef, ctx: EventContext): LocId {
+  const id = resolveLoc(draft, ref, ctx.place, `event ${ctx.event}: 'here'`);
+  if (id === null) throw new Error(`event ${ctx.event}: an effect names 'place', but the card has no place`);
+  return id;
+}
+
+function locationOf(draft: GameState, ref: LocRef, ctx: EventContext): Location {
+  const id = resolveRef(draft, ref, ctx);
   const loc = draft.world.locations[id];
   if (!loc) throw new Error(`event ${ctx.event}: unknown location ${id}`);
   return loc;
@@ -201,7 +233,7 @@ function castNpc(draft: GameState, ctx: EventContext, role: string): Npc | null 
 const FIELD_NAMES = { unrest: 'Unrest', oppression: 'Oppression', resentment: 'Resentment' } as const;
 
 function changeLocation(draft: GameState, e: Effect & { k: 'loc' }, ctx: EventContext): void {
-  const loc = location(draft, resolveLoc(draft, e.loc, "effect 'loc' here"), ctx);
+  const loc = locationOf(draft, e.loc, ctx);
   const from = loc[e.field];
   const to = clamp(from + e.d, LOC_METER_MIN, LOC_METER_MAX);
   if (to === from) return;

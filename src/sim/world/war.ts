@@ -21,6 +21,9 @@ import {
   REINFORCE_PER_SEASON,
   REVOLT_EXHAUSTION,
   REVOLT_MILITIA,
+  RISING_BREAK_OFF_ODDS,
+  RISING_GARRISON_FLOOR,
+  RISING_REINFORCE_PER_SEASON,
   SUCCESSION_MIN_AGE,
   PEACE_RELATION_GAIN,
   TEMPERAMENT_BATTLE_BONUS,
@@ -49,19 +52,20 @@ import {
   getFaction,
   getLocation,
   livingFactions,
+  midSentence,
   militaryOf,
   npcsAt,
 } from './helpers';
 import { neighbours } from './lanes';
+import { commandSway, heldPlaces, inTheatre, isRisingWar, levyFighters } from './rising';
 import { supplyFactor } from './supply';
 
 export function battleStrength(committed: number, temperament: Temperament, roll: number): number {
   return committed * (1 + TEMPERAMENT_BATTLE_BONUS[temperament]) * roll;
 }
 
-/** "House Bellona" → "House Bellona's"; "The Sons of Ares" → "the Sons of Ares'" when used mid-sentence. */
+/** "House Bellona" → "House Bellona's"; "The Sons of Ares" → "The Sons of Ares'". */
 const possessive = (name: string): string => `${name}${name.endsWith('s') ? "'" : "'s"}`;
-const midSentence = (name: string): string => name.replace(/^The /, 'the ');
 
 export function warTick(draft: GameState): void {
   const world = draft.world;
@@ -73,6 +77,7 @@ export function warTick(draft: GameState): void {
   }
   world.conflicts = world.conflicts.filter((c) => !ended.has(c.id));
 
+  levyFighters(draft);
   reinforce(draft);
   fallBrokenHouses(draft);
 }
@@ -80,15 +85,22 @@ export function warTick(draft: GameState): void {
 /**
  * Houses and the throne top thin garrisons back up from their reserve, a little each season, where no fighting is
  * going on. Without this a garrison broken by one rising stays empty forever and the next rising is a walkover.
+ * While Act 4's rising is on the Sons do the same for the places they hold, the thinnest garrison first.
  */
 function reinforce(draft: GameState): void {
   const world = draft.world;
   const contested = new Set(world.conflicts.map((c) => c.target));
   for (const faction of livingFactions(world)) {
-    if (faction.kind === 'rebellion') continue;
-    for (const loc of controlledLocations(world, faction.id)) {
-      if (contested.has(loc.id) || loc.garrison >= GARRISON_FLOOR) continue;
-      const sent = Math.min(REINFORCE_PER_SEASON, GARRISON_FLOOR - loc.garrison, faction.reserve);
+    const rebels = faction.kind === 'rebellion';
+    if (rebels && !world.rising) continue;
+    const floor = rebels ? RISING_GARRISON_FLOOR : GARRISON_FLOOR;
+    const most = rebels ? RISING_REINFORCE_PER_SEASON : REINFORCE_PER_SEASON;
+    const places = rebels
+      ? heldPlaces(world).map((id) => getLocation(world, id))
+      : controlledLocations(world, faction.id);
+    for (const loc of places) {
+      if (contested.has(loc.id) || loc.garrison >= floor) continue;
+      const sent = Math.min(most, floor - loc.garrison, faction.reserve);
       loc.garrison += sent;
       faction.reserve -= sent;
     }
@@ -122,16 +134,16 @@ function resolveConflict(draft: GameState, conflict: Conflict): boolean {
   const attackerCommitted = revolt ? cellsBefore : COMMIT_FRACTION * attacker.reserve;
   const defenderCommitted = target.garrison + (distraction ? 0 : COMMIT_FRACTION * defender.reserve);
 
-  // 3. Strength. A war army far from its own land fights short of supply; a rising is fought where its cells live.
+  // 3. Strength. The player's command sways the rising's war. A war army far from its own land fights short of supply; a rising is fought where its cells live.
   const rng = rngFor(draft, 'war', conflict.id);
   const supply = revolt ? 1 : supplyFactor(world, attacker.id, target.id);
   const attackerStrength =
-    supply * battleStrength(attackerCommitted, attacker.temperament, rng.range(BATTLE_ROLL_MIN, BATTLE_ROLL_MAX));
-  const defenderStrength = battleStrength(
-    defenderCommitted,
-    defender.temperament,
-    rng.range(BATTLE_ROLL_MIN, BATTLE_ROLL_MAX),
-  );
+    supply *
+    commandSway(draft, conflict, attacker.id) *
+    battleStrength(attackerCommitted, attacker.temperament, rng.range(BATTLE_ROLL_MIN, BATTLE_ROLL_MAX));
+  const defenderStrength =
+    commandSway(draft, conflict, defender.id) *
+    battleStrength(defenderCommitted, defender.temperament, rng.range(BATTLE_ROLL_MIN, BATTLE_ROLL_MAX));
   // Ties go to the defender: holding ground is the default.
   const attackerWon = attackerStrength > defenderStrength;
 
@@ -207,6 +219,19 @@ function resolveConflict(draft: GameState, conflict: Conflict): boolean {
   if (conflict.defenderLossStreak >= CAPTURE_STREAK) {
     const changeId = capture(draft, conflict, attacker, battleId, attackerCommitted - attackerLoss);
     return !(conflict.kind === 'war' && marchOn(draft, conflict, attacker, defender, changeId));
+  }
+
+  // 8a. A war of Act 4's rising never wearies: it goes on until the place falls or the attack is hopeless.
+  if (isRisingWar(world, conflict)) {
+    if (attackerWon || attackerCommitted >= RISING_BREAK_OFF_ODDS * defenderCommitted) return false;
+    emit(draft, {
+      type: 'peace',
+      text: `Too weak to go on, ${midSentence(attacker.name)} broke off the attack on ${target.name}.`,
+      refs: [attacker.id, defender.id, target.id],
+      causes: [battleId, conflict.origin],
+      tags: ['rising', 'broken_off'],
+    });
+    return true;
   }
 
   // 8. War weariness (revolts burn out the same way, and leave the town spent: unrest falls, the surviving cells
@@ -303,6 +328,7 @@ function marchOn(
   for (const id of neighbours(world, conflict.target)) {
     const l = getLocation(world, id);
     if (l.controller !== defender.id || contested.has(id)) continue;
+    if (attacker.kind === 'rebellion' && !inTheatre(id)) continue; // the Sons' war stays on Mars
     if (!next || l.garrison < next.garrison) next = l;
   }
   if (!next) return false;

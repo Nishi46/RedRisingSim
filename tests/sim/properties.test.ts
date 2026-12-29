@@ -7,7 +7,9 @@ import { describe, expect, it } from 'vitest';
 import { canonContent } from '../../src/content';
 import { advanceWorld, newGame, runWorld } from '../../src/sim';
 import { SHIPPING_HUB, SUCCESSION_MIN_AGE } from '../../src/sim/constants';
-import type { EventId, FacId, GameState, NpcId, WorldEvent, WorldEventType } from '../../src/sim';
+import type { EventId, FacId, GameState, NpcId, World, WorldEvent, WorldEventType } from '../../src/sim';
+import { startRising } from '../../src/sim/world/rising';
+import { runSystem } from '../fixtures/world';
 
 const seedArb = fc.integer({ min: 0, max: 2 ** 31 - 1 });
 const turnsArb = fc.integer({ min: 0, max: 60 });
@@ -75,6 +77,53 @@ const AI_ACTION_EVENTS: ReadonlySet<WorldEventType> = new Set<WorldEventType>([
 
 const actor = (e: WorldEvent): string | undefined => (AI_ACTION_EVENTS.has(e.type) ? e.refs[0] : undefined);
 
+/** Every bounded value in range, relations symmetric, routes well formed. */
+function expectInRange(world: World): void {
+  expect(world.quota).toBeGreaterThanOrEqual(0);
+
+  for (const [id, l] of entries(world.locations)) {
+    for (const field of ['unrest', 'oppression', 'resentment'] as const) {
+      expect(l[field], `${id}.${field}`).toBeGreaterThanOrEqual(0);
+      expect(l[field], `${id}.${field}`).toBeLessThanOrEqual(100);
+    }
+    expect(l.garrison, `${id}.garrison`).toBeGreaterThanOrEqual(0);
+    for (const [color, n] of entries(l.population)) {
+      expect(n, `${id}.population.${color}`).toBeGreaterThanOrEqual(0);
+    }
+  }
+
+  for (const [id, f] of entries(world.factions)) {
+    expect(f.power, `${id}.power`).toBeGreaterThanOrEqual(0);
+    expect(f.power, `${id}.power`).toBeLessThanOrEqual(100);
+    expect(f.wealth, `${id}.wealth`).toBeGreaterThanOrEqual(0);
+    expect(f.reserve, `${id}.reserve`).toBeGreaterThanOrEqual(0);
+  }
+
+  for (const [a, row] of entries(world.relations)) {
+    expect(row[a], `self relation ${a}`).toBeUndefined();
+    for (const [b, v] of entries(row)) {
+      expect(v, `relation ${a}/${b}`).toBeGreaterThanOrEqual(-100);
+      expect(v, `relation ${a}/${b}`).toBeLessThanOrEqual(100);
+      expect(world.relations[b]?.[a], `relation ${b}/${a} mirrors ${a}/${b}`).toBe(v);
+    }
+  }
+
+  for (const [id, cells] of entries(world.sonsCells)) {
+    expect(cells, `sonsCells.${id}`).toBeGreaterThanOrEqual(0);
+  }
+  for (const [id, d] of entries(world.disruption)) {
+    expect(d, `disruption.${id}`).toBeGreaterThanOrEqual(0);
+    expect(d, `disruption.${id}`).toBeLessThanOrEqual(1);
+  }
+  // Trade routes: each runs from its mine to the hub, and only a cut route is short of its usual way.
+  expect(world.ledger.shipped).toBeLessThanOrEqual(world.ledger.produced + 1e-9);
+  for (const [id, r] of entries(world.routes ?? {})) {
+    expect(r.path[0], `routes.${id}`).toBe(id);
+    expect(r.path.at(-1), `routes.${id}`).toBe(SHIPPING_HUB);
+    expect(r.blocked.length === 0, `routes.${id}.blocked`).toBe(r.status === 'open');
+  }
+}
+
 describe('world properties (fast-check)', () => {
   it(
     'never produces NaN or Infinity anywhere in the state',
@@ -94,50 +143,7 @@ describe('world properties (fast-check)', () => {
     () => {
       fc.assert(
         fc.property(seedArb, turnsArb, (seed, turns) => {
-          const { world } = runWorld(start(seed), turns);
-          expect(world.quota).toBeGreaterThanOrEqual(0);
-
-          for (const [id, l] of entries(world.locations)) {
-            for (const field of ['unrest', 'oppression', 'resentment'] as const) {
-              expect(l[field], `${id}.${field}`).toBeGreaterThanOrEqual(0);
-              expect(l[field], `${id}.${field}`).toBeLessThanOrEqual(100);
-            }
-            expect(l.garrison, `${id}.garrison`).toBeGreaterThanOrEqual(0);
-            for (const [color, n] of entries(l.population)) {
-              expect(n, `${id}.population.${color}`).toBeGreaterThanOrEqual(0);
-            }
-          }
-
-          for (const [id, f] of entries(world.factions)) {
-            expect(f.power, `${id}.power`).toBeGreaterThanOrEqual(0);
-            expect(f.power, `${id}.power`).toBeLessThanOrEqual(100);
-            expect(f.wealth, `${id}.wealth`).toBeGreaterThanOrEqual(0);
-            expect(f.reserve, `${id}.reserve`).toBeGreaterThanOrEqual(0);
-          }
-
-          for (const [a, row] of entries(world.relations)) {
-            expect(row[a], `self relation ${a}`).toBeUndefined();
-            for (const [b, v] of entries(row)) {
-              expect(v, `relation ${a}/${b}`).toBeGreaterThanOrEqual(-100);
-              expect(v, `relation ${a}/${b}`).toBeLessThanOrEqual(100);
-              expect(world.relations[b]?.[a], `relation ${b}/${a} mirrors ${a}/${b}`).toBe(v);
-            }
-          }
-
-          for (const [id, cells] of entries(world.sonsCells)) {
-            expect(cells, `sonsCells.${id}`).toBeGreaterThanOrEqual(0);
-          }
-          for (const [id, d] of entries(world.disruption)) {
-            expect(d, `disruption.${id}`).toBeGreaterThanOrEqual(0);
-            expect(d, `disruption.${id}`).toBeLessThanOrEqual(1);
-          }
-          // Trade routes: each runs from its mine to the hub, and only a cut route is short of its usual way.
-          expect(world.ledger.shipped).toBeLessThanOrEqual(world.ledger.produced + 1e-9);
-          for (const [id, r] of entries(world.routes ?? {})) {
-            expect(r.path[0], `routes.${id}`).toBe(id);
-            expect(r.path.at(-1), `routes.${id}`).toBe(SHIPPING_HUB);
-            expect(r.blocked.length === 0, `routes.${id}.blocked`).toBe(r.status === 'open');
-          }
+          expectInRange(runWorld(start(seed), turns).world);
         }),
         { numRuns: NUM_RUNS },
       );
@@ -316,6 +322,37 @@ describe('world properties (fast-check)', () => {
               expect(factions[c.attacker], `${c.id} attacker`).toBeDefined();
               expect(factions[c.defender], `${c.id} defender`).toBeDefined();
               expect(locations[c.target], `${c.id} target`).toBeDefined();
+            }
+          }
+        }),
+        { numRuns: NUM_RUNS },
+      );
+    },
+    TIMEOUT,
+  );
+
+  it(
+    'a rising (Act 4) keeps the invariants: finite, in range, and the Sons’ wars always have causes',
+    () => {
+      fc.assert(
+        fc.property(seedArb, fc.integer({ min: 0, max: 40 }), (seed, turns) => {
+          let s = runWorld(start(seed), turns);
+          s = runSystem(s, (d) => void startRising(d, []));
+          expect(s.world.rising).toBeDefined();
+          const before = s.chronicle.length;
+          for (let i = 0; i < 16; i++) {
+            s = advanceWorld(s);
+            expect(nonFinite(s)).toEqual([]);
+            expectInRange(s.world);
+          }
+          expect(advanceWorld(JSON.parse(JSON.stringify(s)) as GameState)).toEqual(advanceWorld(s));
+          const earlier = new Set(s.chronicle.slice(0, before).map((e) => e.id));
+          for (const e of s.chronicle.slice(before)) {
+            for (const c of e.causes) expect(earlier.has(c), `${e.id} cites ${c}`).toBe(true);
+            earlier.add(e.id);
+            // The rising's own events are never roots: every war with the Sons, and every place they win or lose.
+            if (['war_declared', 'control_change', 'campaign_advance', 'battle', 'peace'].includes(e.type)) {
+              if (e.refs.includes('fac_sons')) expect(e.causes.length, `${e.id} ${e.text}`).toBeGreaterThan(0);
             }
           }
         }),

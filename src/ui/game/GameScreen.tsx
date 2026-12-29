@@ -5,11 +5,13 @@
 // This file reads the store; the pieces it renders take plain view props and compute no game logic.
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import {
   chronicleView,
   playerView,
   runSummary,
   seasonLabel,
+  warView,
   type ChronFilter,
   type GameState,
   type SideTab,
@@ -26,6 +28,7 @@ import { DRAWER, REDUCED_MOTION, SHEETS, useMediaQuery } from './media';
 import { PlayerPanel, StatusStrip } from './PlayerPanel';
 import { ResultView } from './ResultView';
 import { TABS_BUTTON_ID, TopBar } from './TopBar';
+import { WAR_BUTTON_ID, type Front } from './war';
 import type { NewGameChoice } from '../../store/gameStore';
 
 type Pane = 'card' | 'world' | 'people' | 'chronicle' | 'you';
@@ -98,6 +101,7 @@ export function GameScreen({ side, onNewGame }: GameScreenProps) {
   const player = useMemo(() => (game?.player ? playerView(game) : null), [game]);
   const season = game ? seasonLabel(game.turn, game.startYear) : null;
   const act = game?.act ?? 1;
+  const war = useMemo(() => (game ? warView(game) : null), [game]);
 
   const drawerWide = useMediaQuery(DRAWER);
   const sheets = useMediaQuery(SHEETS);
@@ -118,6 +122,14 @@ export function GameScreen({ side, onNewGame }: GameScreenProps) {
     setSideOpen(true);
   };
   const closeSide = () => {
+    // The war row's button is in the card column, which a sheet makes inert: it can take focus only once that is drawn.
+    if (returnTo.current === WAR_BUTTON_ID) {
+      flushSync(() => {
+        setSideOpen(false);
+      });
+      document.getElementById(WAR_BUTTON_ID)?.focus();
+      return;
+    }
     setSideOpen(false);
     if (sideRef.current?.contains(document.activeElement)) document.getElementById(returnTo.current)?.focus();
   };
@@ -184,8 +196,19 @@ export function GameScreen({ side, onNewGame }: GameScreenProps) {
     setTab(t);
     openSide(from);
   };
+  /** The war row's button: the World tab, in its drawer or sheet where there is one, with focus on the tab. */
+  const showWar = () => {
+    if (drawerWide) showTab('world', WAR_BUTTON_ID);
+    else {
+      flushSync(() => {
+        setTab('world');
+      });
+      sideRef.current?.querySelector<HTMLElement>('[role=tab][aria-selected=true]')?.focus();
+    }
+  };
   const moreNews = () => {
-    setChronFilter('here');
+    // In Act 4 Meanwhile is the news of all Mars, which the player's own place doesn't cover.
+    setChronFilter(war ? 'all' : 'here');
     showTab('chronicle', sheets ? barId('chronicle') : TABS_BUTTON_ID);
   };
   const pane: Pane = youOpen ? 'you' : sideOpen && sheets ? (tab === 'houses' ? 'world' : tab) : 'card';
@@ -194,6 +217,11 @@ export function GameScreen({ side, onNewGame }: GameScreenProps) {
   const over = game !== null && game.status !== 'playing';
   // The run itself when a save holds it, else the seed's world without the player.
   const run = useMemo(() => (over ? slotOfGame() : null), [over, slotOfGame]);
+
+  // The Strike's result is still Act 3's; the war shows from the morning after on, and not if the story stopped there.
+  const warSide = result?.opensWar ? null : (player?.side ?? null);
+  const front: Front | null =
+    warSide !== null && war && player ? { side: warSide, standard: player.standard, war, onShow: showWar } : null;
 
   let center: ReactNode;
   if (!game) center = <CardSkeleton act={act} />;
@@ -205,6 +233,8 @@ export function GameScreen({ side, onNewGame }: GameScreenProps) {
         season={seasonLabel(result.turn, game.startYear)}
         act={act}
         place={player?.location.name ?? ''}
+        side={warSide}
+        front={front}
         numberKeys={numberKeys}
         keysBlocked={keysBlocked}
         busy={busy}
@@ -238,6 +268,8 @@ export function GameScreen({ side, onNewGame }: GameScreenProps) {
         card={pending}
         season={season}
         act={act}
+        side={warSide}
+        front={front}
         busy={busy}
         locked={crash !== null}
         numberKeys={numberKeys}
@@ -246,7 +278,7 @@ export function GameScreen({ side, onNewGame }: GameScreenProps) {
         onChoose={choose}
       />
     );
-  else center = <CardSkeleton act={act} />;
+  else center = <CardSkeleton act={act} side={warSide} front={front} />;
 
   return (
     <div className="game-app" data-act={act >= 2 ? '2' : '1'}>
@@ -328,6 +360,10 @@ export function GameScreen({ side, onNewGame }: GameScreenProps) {
             aria-current={pane === p ? 'page' : undefined}
             onClick={() => {
               if (p === 'card') {
+                if (sideOpen && returnTo.current === WAR_BUTTON_ID) {
+                  closeSide();
+                  return;
+                }
                 setSideOpen(false);
                 setYouOpen(false);
               } else if (p === 'you') openYou(barId(p));

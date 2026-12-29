@@ -16,11 +16,12 @@ import {
   LINT_DC_MAX,
   LINT_DC_MIN,
   PATRON_FLAG,
+  UNMASKED_FLAG,
 } from '../constants';
 import type { FlagValue, GameState } from '../types';
 import { BORN_TAG } from '../world/npcs';
-import type { Condition, Effect, EventDef, FacRef } from './dsl';
-import { templateProblems } from './template';
+import type { Condition, Effect, EventDef, FacRef, LocRef } from './dsl';
+import { NO_PLACE, templateProblems } from './template';
 
 /** What the events will run against. Without `npcTags`, cast tags aren't checked. */
 export interface LintWorld {
@@ -58,7 +59,7 @@ interface At<T> {
   required: boolean;
 }
 
-const ACTS: readonly unknown[] = [1, 2, 3, 'any'];
+const ACTS: readonly unknown[] = [1, 2, 3, 4, 'any'];
 
 /** Every condition of the event, nested ones included, with where it is. */
 function conditionsOf(def: EventDef): At<Condition>[] {
@@ -112,6 +113,25 @@ function effectsOf(def: EventDef): At<Effect>[] {
   return out;
 }
 
+/**
+ * The ids of the cards that always have a place when shown: they pick one, or only a chain shows them (trigger 'chain')
+ * and every card that chains to them has one.
+ */
+function cardsWithPlace(defs: readonly EventDef[], chainers: ReadonlyMap<string, readonly string[]>): Set<string> {
+  const out = new Set(
+    defs.filter((d) => d.place !== undefined || (d.trigger === 'chain' && chainers.has(d.id))).map((d) => d.id),
+  );
+  // Drop those that some card without a place chains to, until none is left.
+  let before: number;
+  do {
+    before = out.size;
+    for (const d of defs) {
+      if (d.place === undefined && chainers.get(d.id)?.some((from) => !out.has(from))) out.delete(d.id);
+    }
+  } while (out.size < before);
+  return out;
+}
+
 const show = (v: FlagValue): string => JSON.stringify(v);
 
 /** The choice tag of a Red-instinct choice (ARCHITECTURE.md §9): mercy to a lowColor, mining slang. It must raise exposure. */
@@ -140,13 +160,16 @@ export function lintEvents(defs: readonly EventDef[], world?: LintWorld): LintRe
 
   // Flags across all content: who sets which values, who reads them.
   const flagValues = new Map<string, FlagValue[]>();
-  // The engine reads the patron flag itself, for the FacRef 'patron' (command.ts).
-  const flagsRead = new Set<string>([PATRON_FLAG]);
+  // The engine reads the patron flag itself, for the FacRef 'patron' (command.ts), and the unmasked flag (exposure.ts).
+  const flagsRead = new Set<string>([PATRON_FLAG, UNMASKED_FLAG]);
   const addedTags = new Set<string>();
   // Memory kinds some event makes an NPC remember (ticket 7.1).
   const remembered = new Set<string>();
   // Acts with an 'enrol' effect somewhere: a 'sort' needs the class enrolled first.
   const enrolActs = new Set<unknown>();
+  // Which events chain to each event, and whether any starts Act 4's rising.
+  const chainers = new Map<string, string[]>();
+  let startsRising = false;
   for (const def of defs) {
     for (const { node } of effectsOf(def)) {
       if (node.k === 'flag') flagValues.set(node.flag, [...(flagValues.get(node.flag) ?? []), node.v]);
@@ -158,6 +181,9 @@ export function lintEvents(defs: readonly EventDef[], world?: LintWorld): LintRe
       if (node.k === 'npcTag') addedTags.add(node.tag);
       if (node.k === 'remember') remembered.add(node.kind);
       if (node.k === 'enrol') enrolActs.add(def.act);
+      if (node.k === 'chain') chainers.set(node.event, [...(chainers.get(node.event) ?? []), def.id]);
+      if (node.k === 'rising') startsRising = true;
+      if (node.k === 'unmask') flagValues.set(UNMASKED_FLAG, [...(flagValues.get(UNMASKED_FLAG) ?? []), true]);
       if (node.k === 'sort') {
         // The flag and tags sorting gives (institute.ts): any house, since 'drawn' is decided by the seed.
         flagValues.set(HOUSE_FLAG, [...(flagValues.get(HOUSE_FLAG) ?? []), ...INSTITUTE_HOUSES]);
@@ -168,6 +194,8 @@ export function lintEvents(defs: readonly EventDef[], world?: LintWorld): LintRe
     for (const { node } of conditionsOf(def)) if (node.k === 'flag') flagsRead.add(node.flag);
   }
   const npcTags = world?.npcTags ? new Set([...world.npcTags, ...addedTags]) : null;
+
+  const withPlace = cardsWithPlace(defs, chainers);
 
   const firstIndex = new Map<string, number>();
   defs.forEach((def, index) => {
@@ -185,7 +213,7 @@ export function lintEvents(defs: readonly EventDef[], world?: LintWorld): LintRe
       err('id', "must be dot-separated lowercase segments of a-z, 0-9 and _, like 'a1.mine.cave_in'");
     }
 
-    if (!ACTS.includes(def.act)) warn('act', `${String(def.act)} is not 1, 2, 3 or 'any', so it can never fire`);
+    if (!ACTS.includes(def.act)) warn('act', `${String(def.act)} is not 1, 2, 3, 4 or 'any', so it can never fire`);
     if (def.weight !== undefined && !(def.weight > 0)) err('weight', `${String(def.weight)} must be above 0`);
     (def.weightMods ?? []).forEach((m, i) => {
       if (!(m.mul >= 0)) err(`weightMod ${String(i + 1)}`, `mul ${String(m.mul)} must be 0 or more`);
@@ -228,7 +256,11 @@ export function lintEvents(defs: readonly EventDef[], world?: LintWorld): LintRe
     const checkRole = (where: string, role: string): void => {
       if (!Object.hasOwn(roles, role)) err(where, `role '${role}' is not declared in cast`);
     };
-    const checkLoc = (where: string, loc: string | undefined): void => {
+    const checkLoc = (where: string, loc: LocRef | undefined): void => {
+      if (loc === 'place') {
+        if (!withPlace.has(def.id)) err(where, `uses 'place', but ${NO_PLACE}`);
+        return;
+      }
       if (locations && loc !== undefined && loc !== 'here' && !locations.has(loc)) {
         err(where, `unknown location '${loc}'`);
       }
@@ -236,10 +268,11 @@ export function lintEvents(defs: readonly EventDef[], world?: LintWorld): LintRe
     const checkFac = (where: string, fac: string): void => {
       if (factions && !factions.has(fac)) err(where, `unknown faction '${fac}'`);
     };
-    // 'patron' and 'patronEnemy' resolve against the patron flag, which only Act 3 sets.
+    // 'patron' and 'patronEnemy' resolve against the patron flag, which Act 3 sets and Act 4 keeps.
     const checkFacRef = (where: string, ref: FacRef): void => {
       if (ref === 'patron' || ref === 'patronEnemy') {
-        if (def.act !== 3) warn(where, `'${ref}' is an Act 3 faction, but this event is act ${String(def.act)}`);
+        if (def.act !== 3 && def.act !== 4)
+          warn(where, `'${ref}' is an Act 3 faction, but this event is act ${String(def.act)}`);
         return;
       }
       checkFac(where, ref);
@@ -267,6 +300,13 @@ export function lintEvents(defs: readonly EventDef[], world?: LintWorld): LintRe
           break;
         case 'atWar':
           checkFacRef(where, c.fac);
+          break;
+        case 'holds':
+          checkFacRef(where, c.fac);
+          for (const loc of c.among ?? []) checkLoc(where, loc);
+          break;
+        case 'outcome':
+          if (!startsRising) warn(where, "reads the rising's outcome, but no event starts the rising");
           break;
         case 'remembers':
           checkRole(where, c.role);
@@ -363,6 +403,16 @@ export function lintEvents(defs: readonly EventDef[], world?: LintWorld): LintRe
             checkFacRef(where, e.between[1]);
           }
           break;
+        case 'take':
+          checkLoc(where, e.loc);
+          checkFacRef(where, e.by);
+          if (e.garrison !== undefined && !(e.garrison >= 0)) {
+            err(where, `garrison ${String(e.garrison)} must be 0 or more`);
+          }
+          break;
+        case 'march':
+          checkLoc(where, e.on);
+          break;
         default:
           break;
       }
@@ -380,7 +430,15 @@ export function lintEvents(defs: readonly EventDef[], world?: LintWorld): LintRe
       err('trigger', 'a confrontation card needs a choice that can lower exposure or end the game');
     }
 
-    errors.push(...templateProblems(def));
+    if (def.trigger === 'chain' && !chainers.has(def.id)) {
+      err('trigger', "only a chain shows a 'chain' card, but no event chains to it");
+    }
+    const rank = def.place?.rank;
+    if (rank !== undefined && !(Number.isInteger(rank) && rank >= 0)) {
+      err('place', `rank ${String(rank)} must be a whole number, 0 or more`);
+    }
+
+    errors.push(...templateProblems(def, withPlace.has(def.id)));
   });
 
   return { errors, warnings };

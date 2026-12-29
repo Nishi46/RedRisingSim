@@ -4,10 +4,11 @@
 
 import { EVENT_WEIGHT, WORLD_EVENT_CHANCE } from '../constants';
 import { rngFor } from '../rng';
-import type { EventId, GameState, NpcId, PendingEvent } from '../types';
+import type { EventId, GameState, LocId, NpcId, PendingEvent, World } from '../types';
+import { heldPlaces, marchTargets, threatenedPlaces } from '../world/rising';
 import { castEvent } from './cast';
 import { evaluateAll, evaluateCondition, findHappened } from './conditions';
-import type { EventDef, EventKind } from './dsl';
+import type { EventContext, EventDef, EventKind, PlacePick } from './dsl';
 import { regencyRole, seatingOf } from './heads';
 import type { EventRegistry } from './registry';
 
@@ -20,11 +21,39 @@ function openByHistory(state: GameState, def: EventDef): boolean {
   return state.turn - record.lastFired >= (def.cooldown ?? 0);
 }
 
-/** Casts the card and checks its conditions against that cast: the cast, or null if either fails. */
-export function castAndCheck(state: GameState, def: EventDef): Record<string, NpcId> | null {
+const PLACES: Readonly<Record<PlacePick['pick'], (world: World) => LocId[]>> = {
+  march: marchTargets,
+  threatened: threatenedPlaces,
+  held: heldPlaces,
+};
+
+/**
+ * The place a card drawn now is about: its own pick from the map, else the one of the card that chains to it
+ * (`inherited`), else none. It takes no roll, so it shifts nothing for other cards.
+ */
+function placeFor(state: GameState, def: EventDef, inherited?: LocId): LocId | undefined {
+  return def.place ? PLACES[def.place.pick](state.world)[def.place.rank ?? 0] : inherited;
+}
+
+function contextFor(
+  state: GameState,
+  def: EventDef,
+  cast: Readonly<Record<string, NpcId>>,
+  inherited?: LocId,
+): EventContext {
+  const place = placeFor(state, def, inherited);
+  return { event: def.id, cast, ...(place === undefined ? {} : { place }) };
+}
+
+/**
+ * Casts the card, picks its place and checks its conditions against both: the cast, or null if any fails. `inherited`
+ * is the place of the card that chains to it.
+ */
+export function castAndCheck(state: GameState, def: EventDef, inherited?: LocId): Record<string, NpcId> | null {
+  if (def.place && placeFor(state, def) === undefined) return null;
   const cast = castEvent(state, def);
   if (cast === null) return null;
-  return evaluateAll(state, def.conditions, { event: def.id, cast }) ? cast : null;
+  return evaluateAll(state, def.conditions, contextFor(state, def, cast, inherited)) ? cast : null;
 }
 
 /** The cast the card would be drawn with now, or null when it isn't eligible. */
@@ -39,21 +68,27 @@ export function eligible(state: GameState, def: EventDef): boolean {
 /** The card's draw weight: its weight (EVENT_WEIGHT by default) times every weightMod whose condition holds. */
 export function weightOf(state: GameState, def: EventDef, cast: Readonly<Record<string, NpcId>>): number {
   let w = def.weight ?? EVENT_WEIGHT;
+  const ctx = contextFor(state, def, cast);
   for (const mod of def.weightMods ?? []) {
-    if (evaluateCondition(state, mod.when, { event: def.id, cast })) w *= mod.mul;
+    if (evaluateCondition(state, mod.when, ctx)) w *= mod.mul;
   }
   return w;
 }
 
 /**
  * The chronicle events a card responds to: those its top-level `happened` conditions matched, and those that seated the
- * people its `newHead` roles cast, or began the regency of its `regency` roles.
+ * people its `newHead` roles cast, or began the regency of its `regency` roles. `place` is the card's, if it has one.
  */
-export function causesOf(state: GameState, def: EventDef, cast: Readonly<Record<string, NpcId>>): EventId[] {
+export function causesOf(
+  state: GameState,
+  def: EventDef,
+  cast: Readonly<Record<string, NpcId>>,
+  place?: LocId,
+): EventId[] {
   const out: EventId[] = [];
   for (const c of def.conditions ?? []) {
     if (c.k !== 'happened') continue;
-    const id = findHappened(state, c);
+    const id = findHappened(state, c, place);
     if (id !== null && !out.includes(id)) out.push(id);
   }
   for (const role of Object.keys(def.cast ?? {}).sort()) {
@@ -67,8 +102,16 @@ export function causesOf(state: GameState, def: EventDef, cast: Readonly<Record<
   return out;
 }
 
-export function pendingFor(state: GameState, def: EventDef, cast: Record<string, NpcId>): PendingEvent {
-  return { event: def.id, cast, turn: state.turn, causes: causesOf(state, def, cast) };
+/** The card as it waits for the player. The place is fixed here, whatever the map does before the card is resolved. */
+export function pendingFor(
+  state: GameState,
+  def: EventDef,
+  cast: Record<string, NpcId>,
+  inherited?: LocId,
+): PendingEvent {
+  const place = placeFor(state, def, inherited);
+  const causes = causesOf(state, def, cast, place);
+  return { event: def.id, cast, turn: state.turn, causes, ...(place === undefined ? {} : { place }) };
 }
 
 interface Candidate {
@@ -86,7 +129,7 @@ export function eligibleOfKind(
   const out: Candidate[] = [];
   for (const id of Object.keys(events).sort()) {
     const def = events[id];
-    // A triggered card (the confrontation) is only ever shown by its trigger (exposure.ts), never drawn.
+    // A triggered card (a confrontation, or one only a chain shows) is never drawn.
     if (def?.kind !== kind || def.trigger !== undefined || skip(def)) continue;
     const cast = eligibleCast(state, def);
     if (cast !== null) out.push({ def, cast });

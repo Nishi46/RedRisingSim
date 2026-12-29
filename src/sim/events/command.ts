@@ -6,13 +6,12 @@
 import { emit } from '../chronicle';
 import { PATRON_FLAG, PEACE_RELATION_GAIN } from '../constants';
 import type { Conflict, Delta, EntityId, FacId, Faction, GameState, LocId } from '../types';
-import { adjustRelation, clampMeter, controlledLocations, isAtWar, relation } from '../world/helpers';
+import { adjustRelation, clampMeter, controlledLocations, isAtWar, midSentence, relation } from '../world/helpers';
 import type { EventContext, FacRef } from './dsl';
 
 /** Tags every chronicle entry an event writes with the card it came from. */
 export const cardTag = (ctx: EventContext): string => `event:${ctx.event}`;
 
-const midSentence = (name: string): string => name.replace(/^The /, 'the ');
 const possessive = (name: string): string => `${name}${name.endsWith('s') ? "'" : "'s"}`;
 
 function living(state: GameState, id: string | undefined): Faction | null {
@@ -48,6 +47,13 @@ export function resolveFac(state: GameState, ref: FacRef): FacId | null {
 export function atWar(state: GameState, ref: FacRef): boolean {
   const fac = resolveFac(state, ref);
   return fac !== null && warsOf(state, fac).length > 0;
+}
+
+/** How many places the faction a FacRef names holds, counting only `among` if given. 0 for nobody. */
+export function placesHeld(state: GameState, ref: FacRef, among?: readonly LocId[]): number {
+  const fac = resolveFac(state, ref);
+  if (fac === null) return 0;
+  return controlledLocations(state.world, fac).filter((l) => among === undefined || among.includes(l.id)).length;
 }
 
 /** The FacRef as a name for a phrase: the faction's name, or 'your patron' / "your patron's enemy" for nobody. */

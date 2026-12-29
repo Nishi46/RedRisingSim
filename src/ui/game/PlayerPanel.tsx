@@ -3,6 +3,7 @@
 
 import type { Change, Color, PlayerView, StatKey } from '../../sim';
 import { signed } from './format';
+import { SideLine } from './war';
 
 const STATS: readonly (readonly [StatKey, string, string])[] = [
   ['might', 'Might', 'Might: strength and nerve in a fight or a hard shift'],
@@ -17,6 +18,9 @@ const colorName = (c: Color) => c.charAt(0).toUpperCase() + c.slice(1);
 /** The Sons' trust ladder in words (game.md § Act 3 addendum), rung 0..3; the past tense is for the end screen. */
 export const SONS_TRUST = ['have given up on you', 'doubt you', 'trust you', 'trust you fully'] as const;
 export const SONS_TRUSTED = ['had given up on you', 'doubted you', 'trusted you', 'trusted you fully'] as const;
+
+/** On the rising side, at this rung of trust or below, some cells act without the player. */
+const CELLS_ALONE_MAX = 1;
 
 export const trustWord = (rung: number): string => SONS_TRUST[rung] ?? SONS_TRUST[0];
 
@@ -45,7 +49,16 @@ export function meterDeltas(changes: readonly Change[]): Partial<Record<MeterNam
   return out;
 }
 
-function Meter({ label, value, tone, delta }: { label: string; value: number; tone: string; delta?: number }) {
+interface MeterProps {
+  label: string;
+  value: number;
+  tone: string;
+  delta?: number;
+  /** A rise is bad news (Exposure), so its chip takes the losing colour. */
+  worseUp?: boolean;
+}
+
+function Meter({ label, value, tone, delta, worseUp = false }: MeterProps) {
   return (
     <div className="game-meter">
       <span className="game-small text-text-muted">{label}</span>
@@ -56,7 +69,7 @@ function Meter({ label, value, tone, delta }: { label: string; value: number; to
       {delta ? (
         <span
           className="game-delta"
-          data-dir={delta < 0 ? 'down' : 'up'}
+          data-way={delta < 0 === worseUp ? 'better' : 'worse'}
           aria-label={`${label} ${delta < 0 ? 'down' : 'up'} ${String(Math.abs(delta))}`}
         >
           {signed(delta)}
@@ -76,6 +89,15 @@ export interface PlayerPanelProps {
 
 export function PlayerPanel({ player, changes }: PlayerPanelProps) {
   const d = meterDeltas(changes);
+  const commandNote =
+    player.side === 'rising'
+      ? 'your army: the more of it, the harder the Sons fight'
+      : player.secretOut
+        ? null
+        : player.side === 'gold'
+          ? 'forces loyal to you: the more, the harder the houses fight'
+          : 'forces loyal to you, not to your patron';
+  const cellsAlone = player.side === 'rising' && (player.sonsTrust ?? 0) <= CELLS_ALONE_MAX;
   return (
     <div className="game-you">
       <span className="eyebrow" aria-hidden="true">
@@ -83,7 +105,18 @@ export function PlayerPanel({ player, changes }: PlayerPanelProps) {
       </span>
       <h2 className="panel-title">You</h2>
       <p className="game-name">{player.name}</p>
-      {player.passing ? (
+      {player.secretOut ? (
+        <>
+          <div>
+            <Pip color={player.trueColor} />
+            {colorName(player.trueColor)} <span className="text-text-faint">· as everyone knows</span>
+          </div>
+          <div className="game-secret">
+            <Pip color={player.presentedColor} small />
+            with a {colorName(player.presentedColor)}’s face
+          </div>
+        </>
+      ) : player.passing ? (
         <>
           <div>
             <Pip color={player.presentedColor} />
@@ -103,28 +136,31 @@ export function PlayerPanel({ player, changes }: PlayerPanelProps) {
       )}
       <div className="game-small mt-1 text-text-muted">
         at {player.location.name}
-        {player.patron && ` · serving ${patronName(player.patron)}`}
+        {player.servingFallen ? ' · serving the Society' : player.patron && ` · serving ${patronName(player.patron)}`}
       </div>
+      {player.side && player.standard && <SideLine side={player.side} standard={player.standard} />}
 
       <h3 className="section-title">Body and spirit</h3>
       <Meter label="Health" value={player.health} tone="--color-text" delta={d.health} />
       <Meter label="Morale" value={player.morale} tone="--color-ring" delta={d.morale} />
       {player.exposure !== null && (
         <>
-          <Meter label="Exposure" value={player.exposure} tone="--color-sons" delta={d.exposure} />
+          <Meter label="Exposure" value={player.exposure} tone="--color-sons" delta={d.exposure} worseUp />
           <div className="game-secret game-meter-note">how close the world is to finding you out</div>
         </>
       )}
       {player.command !== null && (
         <>
           <Meter label="Command" value={player.command} tone="--color-c-gold" delta={d.command} />
-          <div className="game-secret game-meter-note">forces loyal to you, not to your patron</div>
+          {commandNote && <div className="game-secret game-meter-note">{commandNote}</div>}
         </>
       )}
       {(player.sonsGone || player.sonsTrust !== null) && (
         <div className="game-trust">
           <span className="game-pip" data-small="" style={{ background: 'var(--color-sons)' }} aria-hidden="true" />
-          {player.sonsGone ? 'The Sons are gone' : `The Sons ${trustWord(player.sonsTrust ?? 0)}`}
+          {player.sonsGone
+            ? 'The Sons are gone'
+            : `The Sons ${trustWord(player.sonsTrust ?? 0)}${cellsAlone ? '. Some cells act without you' : ''}`}
         </div>
       )}
 
@@ -171,7 +207,7 @@ export function StatusStrip({ player, open, onToggle }: { player: PlayerView; op
       aria-label={`${player.name}: health ${String(player.health)}, morale ${String(player.morale)}. Show your full panel`}
       onClick={onToggle}
     >
-      <Pip color={player.presentedColor} />
+      <Pip color={player.secretOut ? player.trueColor : player.presentedColor} />
       <b className="font-semibold">{player.name}</b>
       <span>
         Health <span className="game-num">{player.health}</span>

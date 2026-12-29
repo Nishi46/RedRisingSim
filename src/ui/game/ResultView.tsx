@@ -3,14 +3,16 @@
 // Continue is the next Tab stop, and Enter or Space press it while focus is on the result itself.
 
 import { useId, useRef } from 'react';
-import type { Change, ChronEntry, MeanwhileGroup } from '../../sim';
+import type { Change, ChronEntry, MeanwhileGroup, WarSide } from '../../sim';
 import type { ShownResult } from '../../store/gameStore';
 import { useFocusOn } from './focus';
 import { numberWord } from './format';
 import { CountUp } from './motion';
 import { trustWord } from './PlayerPanel';
 import { actSurface, Surface } from './Surface';
+import { StandardGlyph, standardOf } from './side/parts';
 import { CARD_FOCUS, useCardKeys } from './useCardKeys';
+import { mid, WarRow, type Front } from './war';
 
 const METER_LABEL = { health: 'Health', morale: 'Morale', exposure: 'Exposure', command: 'Command' } as const;
 
@@ -21,6 +23,9 @@ export interface ResultViewProps {
   act: number;
   /** Where the player is, for "A quiet season in Lykos." */
   place: string;
+  /** Act 4: the side whose strip the card wears, and the war row; Meanwhile is then the news of Mars. */
+  side?: WarSide | null;
+  front?: Front | null;
   numberKeys: boolean;
   keysBlocked?: boolean;
   busy?: boolean;
@@ -34,6 +39,8 @@ export function ResultView({
   season,
   act,
   place,
+  side = null,
+  front = null,
   numberKeys,
   keysBlocked = false,
   busy = false,
@@ -54,7 +61,8 @@ export function ResultView({
       aria-labelledby={`${id}-title`}
       aria-describedby={textIds.length > 0 ? textIds.join(' ') : undefined}
     >
-      <Surface kind={actSurface(act)} />
+      <Surface kind={actSurface(act, side)} turning={side === 'rising' && result.changes.some((c) => c.k === 'side')} />
+      {front && <WarRow {...front} />}
       <div className="game-card-in">
         <span className="eyebrow" aria-hidden="true">
           Quod fecisti · {season}
@@ -80,7 +88,7 @@ export function ResultView({
             {line}
           </p>
         ))}
-        <Meanwhile groups={result.meanwhile} place={place} onMore={onMoreNews} />
+        <Meanwhile groups={result.meanwhile} where={front ? 'on Mars' : `in ${place}`} onMore={onMoreNews} />
         <div className="game-actions game-continue-row">
           <button type="button" className="btn btn-primary game-continue" disabled={busy} onClick={onContinue}>
             Continue <span aria-hidden="true">⏎</span>
@@ -92,6 +100,24 @@ export function ResultView({
 }
 
 function ChangeChip({ change }: { change: Change }) {
+  if (change.k === 'side') {
+    return (
+      <>
+        <li className="game-chip">
+          You are <b className="font-semibold">with the rising</b> now
+        </li>
+        <li className="game-chip">Exposure is over: everyone knows</li>
+      </>
+    );
+  }
+  if (change.k === 'place') {
+    return (
+      <li className="game-chip">
+        {change.location.name} {change.word} · <StandardGlyph mark={standardOf(change.to.mark)} />
+        {mid(change.to.name)}
+      </li>
+    );
+  }
   if (change.k === 'death') {
     return (
       <li className="game-chip" data-dead="">
@@ -122,19 +148,26 @@ function ChangeChip({ change }: { change: Change }) {
   );
 }
 
-function Meanwhile({ groups, place, onMore }: { groups: MeanwhileGroup[]; place: string; onMore: () => void }) {
+interface MeanwhileProps {
+  groups: MeanwhileGroup[];
+  /** "in Lykos", or "on Mars" in Act 4. */
+  where: string;
+  onMore: () => void;
+}
+
+function Meanwhile({ groups, where, onMore }: MeanwhileProps) {
   const [only] = groups;
   const several = groups.length > 1;
   const heading = several
     ? `Meanwhile, ${numberWord(groups.length)} seasons passed`
-    : `Meanwhile in ${only?.place ?? place}`;
+    : `Meanwhile ${only && where !== 'on Mars' ? `in ${only.place}` : where}`;
   return (
     <div className="game-meanwhile">
       <span className="eyebrow" aria-hidden="true">
         Interea
       </span>
       <h2 className="section-title game-meanwhile-title">{heading}</h2>
-      {groups.length === 0 && <p className="game-quiet">A quiet season in {place}.</p>}
+      {groups.length === 0 && <p className="game-quiet">A quiet season {where}.</p>}
       {groups.map((g) => (
         <div key={g.turn}>
           {several && (

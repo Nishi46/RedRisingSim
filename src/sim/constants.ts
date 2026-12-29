@@ -1,7 +1,7 @@
 // Every tunable in one place (ARCHITECTURE.md §7), so balancing is a one-file job. Starting values; tune them in the
 // balance pass. Rates are per season unless noted. Meters (unrest, oppression, resentment, power) run 0..100.
 
-import type { Color, FactionAction, Temperament, Trait } from './types';
+import type { Color, FactionAction, LocId, Temperament, Trait } from './types';
 
 export const SAVE_VERSION = 5;
 export const SEASONS_PER_YEAR = 4;
@@ -268,6 +268,61 @@ export const CAMPAIGN_MAX_STEPS = 2;
 export const SUPPLY_PENALTY_PER_LANE = 0.1;
 export const SUPPLY_FLOOR = 0.6;
 
+// ---- Act 4: the rising (§7.4, ticket A4.1; src/sim/world/rising.ts). All of it applies only while world.rising is set. ----
+/** Mars and its moon: the only places the Sons' army marches on, and the ones that decide how the rising ends. */
+export const RISING_THEATRE: readonly LocId[] = [
+  'loc_lykos',
+  'loc_yorkton',
+  'loc_agea',
+  'loc_olympia',
+  'loc_cydonia',
+  'loc_elysium',
+  'loc_hellas',
+  'loc_institute',
+  'loc_phobos',
+];
+/** Where the rising begins. */
+export const RISING_HOME: LocId = 'loc_lykos';
+/** The garrison of Lykos when the rising begins, and of a place a card hands over without saying how many. */
+export const RISING_GARRISON = 15;
+/** Added to the Sons' reserve when the rising begins: the first army. */
+export const RISING_RESERVE = 55;
+/**
+ * Fighters each held place sends per season: RISING_LEVY_BASE + RISING_LEVY_PER_THOUSAND per thousand lowColors, at
+ * most RISING_LEVY_MAX, and never more than the thousands of lowColors who live there (the Institute has almost none).
+ */
+export const RISING_LEVY_BASE = 13;
+export const RISING_LEVY_PER_THOUSAND = 0.01;
+export const RISING_LEVY_MAX = 20;
+/** The Sons top a held place's garrison up to this from their reserve, by at most RISING_REINFORCE_PER_SEASON. */
+export const RISING_GARRISON_FLOOR = 15;
+export const RISING_REINFORCE_PER_SEASON = 5;
+/**
+ * A war of the rising never wearies. It ends when the place falls, or when its attacker loses a battle to which it
+ * brought less than this share of what the defender did: the attack is hopeless, and is broken off.
+ */
+export const RISING_BREAK_OFF_ODDS = 0.5;
+/** Left to themselves, the Sons open a march only with fewer wars than this under way... */
+export const RISING_MARCHES_MAX = 2;
+/** ...and only where what they would commit is at least this many times what would meet it. */
+export const RISING_MARCH_ODDS = 0.7;
+/** The Sons' march option = RISING_MARCH_BASE + RISING_MARCH_ADVANTAGE × how far the odds are above RISING_MARCH_ODDS. */
+export const RISING_MARCH_BASE = 0.5;
+export const RISING_MARCH_ADVANTAGE = 0.3;
+/**
+ * The player's command decides how well their side fights the war of the rising: its strength in every battle is
+ * × (1 + COMMAND_SWAY × (command - COMMAND_PIVOT) / 100), so 0.5 with no command and 1.75 with all of it.
+ */
+export const COMMAND_SWAY = 1.25;
+export const COMMAND_PIVOT = 40;
+/** Oppression in a place the Sons hold drifts toward this: they are not masters, but it is still a war. */
+export const RISING_OPPRESSION = 15;
+/** Unrest a place loses each season under the Sons, down to the floor its resentment sets. */
+export const RISING_CALM = 8;
+/** 'freed' needs these places and at least RISING_FREED_OTHERS more of the theatre. */
+export const RISING_FREED_KEYS: readonly LocId[] = ['loc_agea', 'loc_phobos'];
+export const RISING_FREED_OTHERS = 2;
+
 /** Unrest lost when a rising burns itself out: the town is spent, though its resentment remains. */
 export const REVOLT_EXHAUSTION = 40;
 /** The militia a town raises when it throws off its masters, on top of the cells that took it. */
@@ -533,7 +588,7 @@ export const PROCTOR_AMBITION = [30, 70] as const;
 /** The flag 'sort' sets to the player's house name. */
 export const HOUSE_FLAG = 'a2.house';
 /** Where each act is played, for the end screen's run summary. */
-export const ACT_PLACES = { 1: 'Lykos', 2: 'the Institute', 3: 'the Court' } as const;
+export const ACT_PLACES = { 1: 'Lykos', 2: 'the Institute', 3: 'the Court', 4: 'the war for Mars' } as const;
 
 // ---- Exposure (ticket 5.1, ARCHITECTURE.md §9; src/sim/events/exposure.ts) ----
 /** An NPC who knows the player's secret keeps it at this opinion of the player or above; below it they talk. */
@@ -570,3 +625,26 @@ export const TRUST_FLAG = 'a3.sons_trust';
 export const TRUST_MAX = 3;
 /** How Act 3 ended at the Strike: 'rising', 'gold', 'fallen' (the Strike failed) or 'knifed' (the Sons' knife). */
 export const ENDING_FLAG = 'a3.ending';
+
+// ---- Act 4: cards (ticket A4.1; src/sim/events) ----
+/**
+ * Set by the 'unmask' effect: everyone knows the player was born Red. From then on they aren't passing, and exposure
+ * stays at 0 and brings nothing (events/exposure.ts).
+ */
+export const UNMASKED_FLAG = 'exposure.unmasked';
+/** Exposure each loose keeper adds a season in Act 4, as at court: the cards of the war add the rest. */
+export const EXPOSURE_PER_LOOSE_KEEPER_ACT4 = 1;
+/** Act 4's passing strain, as at court: the cards of the war add the rest. */
+export const PASSING_STRAIN_ACT4 = 2;
+/** Which side of the war the player is on in Act 4: 'rising' or 'gold'. Changed at most once, at beat 5. */
+export const SIDE_FLAG = 'a4.side';
+/** Set when the player changed sides at beat 5. */
+export const TURNED_FLAG = 'a4.turned';
+/** How Act 4 ended on the map: 'freed', 'truce' or 'crushed' (RisingOutcome). Unset when the story ended before it. */
+export const WAR_ENDING_FLAG = 'a4.ending';
+/**
+ * What became of the player once the map was read: 'won', 'died', 'underground' (back in hiding), 'fled' (to Luna),
+ * 'unmasked' (took off the Gold's face) or 'signed' (the truce, for the Society). Unset by a death before the reading.
+ */
+export const FATE_FLAG = 'a4.fate';
+export type Fate = 'won' | 'died' | 'underground' | 'fled' | 'unmasked' | 'signed';

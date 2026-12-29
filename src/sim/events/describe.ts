@@ -1,6 +1,7 @@
 // Plain-words descriptions of conditions, for the reason a choice is disabled ("Needs might at least 6").
 
-import type { GameState, NpcId } from '../types';
+import type { GameState, LocId, NpcId } from '../types';
+import { midSentence } from '../world/helpers';
 import { facRefName } from './command';
 import type { Condition, Op } from './dsl';
 
@@ -22,6 +23,12 @@ const WORLD_FACTS = {
   lieRevealed: ['the Lie revealed', 'the Lie still kept'],
 } as const;
 
+const OUTCOMES = {
+  freed: 'Mars in the hands of the Sons',
+  truce: 'the Sons holding ground, but not Mars',
+  crushed: 'the rising crushed',
+} as const;
+
 /** What a boolean comparison asks for: `alive != false` asks for alive. */
 function truth(op: Op, v: unknown): boolean {
   return op === '!=' ? v !== true : v === true;
@@ -31,7 +38,8 @@ function value(v: unknown): string {
   return typeof v === 'string' ? `'${v}'` : String(v);
 }
 
-function placeName(state: GameState, loc: string): string {
+function placeName(state: GameState, loc: string, place: LocId | undefined): string {
+  if (loc === 'place') return midSentence((place && state.world.locations[place]?.name) ?? 'a place not yet chosen');
   const id = loc === 'here' ? state.player?.location : loc;
   return (id === undefined ? undefined : state.world.locations[id as keyof typeof state.world.locations])?.name ?? loc;
 }
@@ -41,8 +49,13 @@ function roleName(state: GameState, cast: Readonly<Record<string, NpcId>>, role:
   return (id === undefined ? undefined : state.npcs[id])?.name ?? role;
 }
 
-/** The condition as a phrase to follow "Needs": "might at least 6", "Mara alive". */
-export function describeCondition(state: GameState, c: Condition, cast: Readonly<Record<string, NpcId>>): string {
+/** The condition as a phrase to follow "Needs": "might at least 6", "Mara alive". `place` is the card's, if it has one. */
+export function describeCondition(
+  state: GameState,
+  c: Condition,
+  cast: Readonly<Record<string, NpcId>>,
+  place?: LocId,
+): string {
   switch (c.k) {
     case 'stat':
       return `${c.stat} ${OP_WORDS[c.op]} ${String(c.v)}`;
@@ -52,7 +65,7 @@ export function describeCondition(state: GameState, c: Condition, cast: Readonly
     case 'flag':
       return STORY_SO_FAR;
     case 'loc':
-      return `${c.field} at ${placeName(state, c.loc)} ${OP_WORDS[c.op]} ${String(c.v)}`;
+      return `${c.field} at ${placeName(state, c.loc, place)} ${OP_WORDS[c.op]} ${String(c.v)}`;
     case 'faction': {
       const name = state.world.factions[c.fac]?.name ?? c.fac;
       if (c.field === 'alive') return `${name} ${truth(c.op, c.v) ? 'to stand' : 'to have fallen'}`;
@@ -69,7 +82,7 @@ export function describeCondition(state: GameState, c: Condition, cast: Readonly
     case 'playing':
       return c.npc === null ? 'an original Red' : `to be ${state.npcs[c.npc]?.name ?? c.npc}`;
     case 'happened':
-      return `a recent ${c.type.replace(/_/g, ' ')}${c.at === undefined ? '' : ` at ${placeName(state, c.at)}`}`;
+      return `a recent ${c.type.replace(/_/g, ' ')}${c.at === undefined ? '' : ` at ${placeName(state, c.at, place)}`}`;
     case 'cast': {
       const name = roleName(state, cast, c.role);
       if (c.field === 'opinion') return `${name}'s opinion of you ${OP_WORDS[c.op]} ${value(c.v)}`;
@@ -80,12 +93,22 @@ export function describeCondition(state: GameState, c: Condition, cast: Readonly
       return `${roleName(state, cast, c.role)} to remember what you did`;
     case 'atWar':
       return `${facRefName(state, c.fac)} at war`;
+    case 'holds': {
+      const places = c.among
+        ? `of ${c.among.map((id) => placeName(state, id, place)).join(', ')}`
+        : c.v === 1
+          ? 'place'
+          : 'places';
+      return `${midSentence(facRefName(state, c.fac))} to hold ${OP_WORDS[c.op]} ${String(c.v)} ${places}`;
+    }
+    case 'outcome':
+      return OUTCOMES[c.is];
     case 'all':
-      return c.of.map((sub) => describeCondition(state, sub, cast)).join(' and ');
+      return c.of.map((sub) => describeCondition(state, sub, cast, place)).join(' and ');
     case 'any':
-      return `one of: ${c.of.map((sub) => describeCondition(state, sub, cast)).join('; ')}`;
+      return `one of: ${c.of.map((sub) => describeCondition(state, sub, cast, place)).join('; ')}`;
     case 'not':
       if (c.c.k === 'flag') return 'a different path earlier in your story';
-      return `not ${describeCondition(state, c.c, cast)}`;
+      return `not ${describeCondition(state, c.c, cast, place)}`;
   }
 }

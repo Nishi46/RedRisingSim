@@ -43,6 +43,9 @@ import {
   RECRUIT_DIVISOR,
   RELATION_DRIFT,
   REVEAL_POWER_MIN,
+  RISING_MARCH_ADVANTAGE,
+  RISING_MARCH_BASE,
+  RISING_MARCH_ODDS,
   SABOTAGE_DISRUPTION,
   SCHEME_BASE_SUCCESS,
   SCHEME_FAIL_RELATION,
@@ -83,6 +86,7 @@ import {
   sortedIds,
 } from './helpers';
 import { blockadesOf, cutRoute, passThrough, planRoute } from './routes';
+import { isMarchingOn, marchChoice, openMarch } from './rising';
 import { supplyLanes } from './supply';
 
 /** One scored option, with everything needed to explain and execute it. */
@@ -154,7 +158,8 @@ function nearestWeakest(world: World, f: FacId, locs: Location[]): Location | un
 /**
  * attack: hostile enough, strong enough, not already at war (both bars are lower for a house's own lost land); pulled in by a strong ally at war with them. The target
  * may be a peer or the Sons of Ares, whose seized land a house or the throne will march to retake: a grudge at court
- * fades, but nobody forgives a rising.
+ * fades, but nobody forgives a rising. While Act 4's rising is on, being marched on by the Sons doesn't stop a house
+ * from marching on them.
  */
 function attackCandidate(world: World, f: Faction, t: Faction, military: number): Candidate | null {
   const rel = relation(world, f.id, t.id);
@@ -167,7 +172,7 @@ function attackCandidate(world: World, f: Faction, t: Faction, military: number)
     f.reserve < MARCH_RESERVE_MIN ||
     (t.kind !== 'rebellion' && rel > (claim ? CLAIM_RELATION_MAX : ATTACK_RELATION_MAX)) ||
     ratio < (claim ? CLAIM_MILITARY_RATIO : ATTACK_MILITARY_RATIO) ||
-    isAtWar(world, f.id, t.id)
+    (world.rising && t.kind === 'rebellion' ? isMarchingOn(world, f.id, t.id) : isAtWar(world, f.id, t.id))
   ) {
     return null;
   }
@@ -418,7 +423,24 @@ function throneCandidates(world: World, f: Faction): Candidate[] {
 
 function rebellionCandidates(world: World, f: Faction): Candidate[] {
   const out: Candidate[] = [];
-  const locs = allLocations(world);
+  // While Act 4's rising is on the Sons have an army, and don't stir up the places they hold themselves.
+  const locs = allLocations(world).filter((l) => !world.rising || l.controller !== f.id);
+
+  const march = marchChoice(world);
+  if (march) {
+    const advantage = clamp((march.odds - RISING_MARCH_ODDS) / RISING_MARCH_ODDS, 0, 1);
+    out.push({
+      action: 'attack',
+      target: getLocation(world, march.target).controller,
+      location: march.target,
+      base: RISING_MARCH_BASE + RISING_MARCH_ADVANTAGE * advantage,
+      inputs: {
+        odds: r2(march.odds),
+        reserve: r2(f.reserve),
+        targetGarrison: r2(getLocation(world, march.target).garrison),
+      },
+    });
+  }
 
   // The Sons build on their network: each cell already in a place counts as SONS_NETWORK_PULL more resentment (or
   // unrest), so a second mine as bitter as Lykos doesn't draw them away from where they are.
@@ -615,6 +637,7 @@ export function executeOption(draft: GameState, factionId: FacId, opt: FactionOp
     case 'attack': {
       const t = targetFaction();
       const target = loc();
+      if (f.kind === 'rebellion') return openMarch(draft, target.id, []);
       const allyWar = opt.other
         ? world.conflicts.find(
             (c) =>
@@ -630,6 +653,9 @@ export function executeOption(draft: GameState, factionId: FacId, opt: FactionOp
           ...pairCauses(draft, f.id, t.id, ['scheme', 'scheme_exposed', 'battle']),
           allyWar?.origin,
           temperamentShift(draft, f.id),
+          ...(world.rising && t.kind === 'rebellion'
+            ? [findCause(draft, target.id, 'control_change') ?? world.rising.origin]
+            : []),
         ],
       });
       world.conflicts.push({

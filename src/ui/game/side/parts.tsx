@@ -3,6 +3,7 @@
 // these are copied small, not imported from src/viewer.
 
 import type { CSSProperties, ReactNode } from 'react';
+import type { FactionMark } from '../../../sim';
 
 /** The swallowtailed banner, and the Sons' torn one (tokens.md § House standards). */
 const BANNER = 'polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%)';
@@ -23,12 +24,11 @@ export interface StandardMark {
   rebellion: boolean;
 }
 
-/** "House Augustus" → "A", "The Sons of Ares" → "S". */
-export const initialOf = (name: string): string =>
-  name
-    .replace(/^(House|The)\s+/i, '')
-    .charAt(0)
-    .toUpperCase();
+export const standardOf = ({ initial, temperament, kind }: FactionMark): StandardMark => ({
+  initial,
+  temperament,
+  rebellion: kind === 'rebellion',
+});
 
 export function StandardGlyph({ mark }: { mark: StandardMark }) {
   const style: CSSProperties = mark.rebellion
@@ -66,8 +66,12 @@ export function Eyebrow({ children }: { children: ReactNode }) {
   );
 }
 
-export function SectionTitle({ children, first = false }: { children: ReactNode; first?: boolean }) {
-  return <h3 className={`section-title text-text ${first ? 'mt-0' : ''}`}>{children}</h3>;
+export function SectionTitle({ children, first = false, id }: { children: ReactNode; first?: boolean; id?: string }) {
+  return (
+    <h3 id={id} className={`section-title text-text ${first ? 'mt-0' : ''}`}>
+      {children}
+    </h3>
+  );
 }
 
 /** A row of a side list: a hairline at 8% gold under it (game.md § Token additions, the tints). */

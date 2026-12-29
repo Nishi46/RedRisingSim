@@ -1,6 +1,6 @@
 # Act 3: The Court (story outline, draft for approval)
 
-Status: **draft, decisions made**, for Phase 6.
+Status: **built**. Act 4 (`docs/ACT4_STORY.md`) goes on from the Strike.
 
 Decisions: **one spine with three openings** (1A); Act 3 ends on **the Strike, a choice** (2A); orders go **into the live sim** (3A). Event ids, flags and numbers are proposals; once written, the cards in `src/content/events/act3/` are the source of truth.
 

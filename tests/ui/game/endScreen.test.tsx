@@ -28,6 +28,8 @@ const act1Summary: RunSummary = {
   sonsGone: false,
   eo: null,
   hangingFaked: false,
+  knifeMissed: false,
+  act4: null,
 };
 
 const act2Summary = (placement: RunSummary['placement']): RunSummary => ({
@@ -51,6 +53,8 @@ const act2Summary = (placement: RunSummary['placement']): RunSummary => ({
   sonsGone: false,
   eo: null,
   hangingFaked: false,
+  knifeMissed: false,
+  act4: null,
 });
 
 const props = (over: Partial<EndScreenProps> = {}): EndScreenProps => ({
@@ -247,7 +251,12 @@ describe('the end screen', () => {
     rerender(<EndScreen {...props({ status: 'won', summary: act3Summary({ ending: 'gold' }) })} />);
     expect(h()).toContain('A Red someone may yet name.');
     rerender(
-      <EndScreen {...props({ status: 'won', summary: act3Summary({ ending: 'gold', keepers: [], sonsTrust: 0 }) })} />,
+      <EndScreen
+        {...props({
+          status: 'won',
+          summary: act3Summary({ ending: 'gold', keepers: [], sonsTrust: 0, knifeMissed: true }),
+        })}
+      />,
     );
     expect(h()).toContain('The Sons have named you traitor.');
   });

@@ -136,6 +136,8 @@ export function economyTick(draft: GameState): void {
       causes,
     });
     for (const loc of mines) {
+      // Act 4: nobody cracks down for the Sovereign in a mine the rising holds.
+      if (world.rising && world.factions[loc.controller]?.kind === 'rebellion') continue;
       const from = loc.oppression;
       loc.oppression = clampMeter(from + shortfall * K_CRACKDOWN);
       const controllerName = world.factions[loc.controller]?.name ?? 'its masters';

@@ -5,8 +5,9 @@
 import { ACT_STARTED_FLAG, HAPPENED_WITHIN } from '../constants';
 import type { EventId, FlagValue, GameState, LocId, Player } from '../types';
 import { militaryOf } from '../world/helpers';
-import { atWar } from './command';
-import type { Condition, EventContext, Op, WorldFact } from './dsl';
+import { risingOutcome } from '../world/rising';
+import { atWar, placesHeld } from './command';
+import type { Condition, EventContext, LocRef, Op, WorldFact } from './dsl';
 import { remembersAny } from './memory';
 
 /** The player, or a clear error: events only run in game mode. */
@@ -15,8 +16,14 @@ export function requirePlayer(state: Pick<GameState, 'player'>, what: string): P
   return state.player;
 }
 
-/** Resolves 'here' to the player's location. */
-export function resolveLoc(state: Pick<GameState, 'player'>, loc: LocId | 'here', what: string): LocId {
+/** Resolves 'here' to the player's location and 'place' to the card's (EventContext.place), or null when it has none. */
+export function resolveLoc(
+  state: Pick<GameState, 'player'>,
+  loc: LocRef,
+  place: LocId | undefined,
+  what: string,
+): LocId | null {
+  if (loc === 'place') return place ?? null;
   return loc === 'here' ? requirePlayer(state, what).location : loc;
 }
 
@@ -51,7 +58,8 @@ export function evaluateCondition(state: GameState, c: Condition, ctx: EventCont
       return compare(value, c.op, c.v);
     }
     case 'loc': {
-      const location = state.world.locations[resolveLoc(state, c.loc, "condition 'loc' here")];
+      const id = resolveLoc(state, c.loc, ctx.place, "condition 'loc' here");
+      const location = id === null ? undefined : state.world.locations[id];
       return location ? compare(location[c.field], c.op, c.v) : false;
     }
     case 'faction': {
@@ -71,7 +79,7 @@ export function evaluateCondition(state: GameState, c: Condition, ctx: EventCont
     case 'playing':
       return (requirePlayer(state, "condition 'playing'").npc ?? null) === c.npc;
     case 'happened':
-      return findHappened(state, c) !== null;
+      return findHappened(state, c, ctx.place) !== null;
     case 'cast': {
       const id = ctx.cast[c.role];
       const npc = id === undefined ? undefined : state.npcs[id];
@@ -86,6 +94,10 @@ export function evaluateCondition(state: GameState, c: Condition, ctx: EventCont
     }
     case 'atWar':
       return atWar(state, c.fac);
+    case 'holds':
+      return compare(placesHeld(state, c.fac, c.among), c.op, c.v);
+    case 'outcome':
+      return risingOutcome(state.world) === c.is;
     case 'all':
       return c.of.every((sub) => evaluateCondition(state, sub, ctx));
     case 'any':
@@ -101,10 +113,18 @@ export function seasonsIntoAct(state: Pick<GameState, 'turn' | 'flags'>): number
   return state.turn - (typeof started === 'number' ? started : 0);
 }
 
-/** The latest chronicle event that satisfies a `happened` condition, or null: a card can cite it as a cause. */
-export function findHappened(state: GameState, c: Extract<Condition, { k: 'happened' }>): EventId | null {
+/**
+ * The latest chronicle event that satisfies a `happened` condition, or null: a card can cite it as a cause. `place` is
+ * the card's, for `at: 'place'`.
+ */
+export function findHappened(
+  state: GameState,
+  c: Extract<Condition, { k: 'happened' }>,
+  place?: LocId,
+): EventId | null {
   const since = state.turn - (c.within ?? HAPPENED_WITHIN);
-  const at = c.at === undefined ? null : resolveLoc(state, c.at, "condition 'happened'");
+  const at = c.at === undefined ? null : resolveLoc(state, c.at, place, "condition 'happened'");
+  if (c.at !== undefined && at === null) return null;
   for (let i = state.chronicle.length - 1; i >= 0; i--) {
     const e = state.chronicle[i];
     if (!e || e.turn < since) break;

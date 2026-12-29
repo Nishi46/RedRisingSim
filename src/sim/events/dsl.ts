@@ -63,10 +63,34 @@ export interface EventDef {
   choices: ChoiceDef[];
   /**
    * Never drawn as an ordinary card. 'confrontation': shown once, as a forced card, when a scene ends with exposure at
-   * CONFRONT_EXPOSURE, instead of ending the game as 'exposed' (src/sim/events/exposure.ts).
+   * CONFRONT_EXPOSURE, instead of ending the game as 'exposed' (src/sim/events/exposure.ts). 'chain': shown only when
+   * another card chains to it, so it may use that card's place without a `place` of its own.
    */
-  trigger?: 'confrontation';
+  trigger?: 'confrontation' | 'chain';
+  /**
+   * Picks a place from the live map when the card is drawn: {place} in its texts, and 'place' wherever its conditions
+   * and effects name a location. With no such place the card is ineligible. A chained card with its own `place` picks
+   * again; one without keeps the place of the card before it.
+   */
+  place?: PlacePick;
 }
+
+/**
+ * 'march': a place the Sons don't hold, one lane from one they do, weakest garrison first and `rank` places down that
+ * list (default 0), so one card can offer the first and another the second. 'threatened': held by a house or the
+ * throne, under attack by the Sons, else next in line for it. 'held': held by the Sons, the one most in danger.
+ * All are limited to Mars and Phobos (RISING_THEATRE); ties by id.
+ */
+export interface PlacePick {
+  pick: 'march' | 'threatened' | 'held';
+  rank?: number;
+}
+
+/** A place by id, the player's own, or the one the card picked (EventDef.place). */
+export type LocRef = LocId | 'here' | 'place';
+
+/** How the war stands on the map (docs/ACT4_STORY.md): what the last beat reads. */
+export type RisingOutcome = 'freed' | 'truce' | 'crushed';
 
 /**
  * Whoever took a faction's seat lately and still holds it. 'house' is any great house but the player's patron (so never
@@ -130,7 +154,7 @@ export type Condition =
   | { k: 'player'; field: PlayerMeter; op: Op; v: number }
   /** No op means "is set". */
   | { k: 'flag'; flag: string; op?: Op; v?: FlagValue }
-  | { k: 'loc'; loc: LocId | 'here'; field: 'unrest' | 'oppression' | 'garrison'; op: Op; v: number }
+  | { k: 'loc'; loc: LocRef; field: 'unrest' | 'oppression' | 'garrison'; op: Op; v: number }
   | { k: 'faction'; fac: FacId; field: 'power' | 'wealth' | 'military' | 'alive'; op: Op; v: number | boolean }
   | { k: 'rep'; fac: FacId; op: Op; v: number }
   /** lieRevealed: the Sons have broadcast that the surface is habitable (world.lieRevealed). */
@@ -144,12 +168,16 @@ export type Condition =
    * An event of this type is in the chronicle from the last `within` seasons (default HAPPENED_WITHIN, which reaches
    * the world tick that just ran), involving `at` if given. How world-reaction cards respond to the world.
    */
-  | { k: 'happened'; type: WorldEventType; at?: LocId | 'here'; within?: number }
+  | { k: 'happened'; type: WorldEventType; at?: LocRef; within?: number }
   | { k: 'cast'; role: string; field: 'opinion' | 'alive' | 'knowsSecret'; op: Op; v: number | boolean }
   /** The cast NPC remembers at least one of these kinds of the player. False if the role is unbound. */
   | { k: 'remembers'; role: string; kinds: MemoryKind[] }
   /** Whether a faction is fighting any war (not revolts) right now. False if it resolves to nobody. */
   | { k: 'atWar'; fac: FacRef }
+  /** How many places the faction holds, counting only `among` if given. 0 if it resolves to nobody. */
+  | { k: 'holds'; fac: FacRef; among?: LocId[]; op: Op; v: number }
+  /** The rising is on, and the map reads as this outcome now. False when there is no rising. */
+  | { k: 'outcome'; is: RisingOutcome }
   | { k: 'all' | 'any'; of: Condition[] }
   | { k: 'not'; c: Condition };
 
@@ -159,7 +187,7 @@ export type Effect =
   | { k: 'flag'; flag: string; v: FlagValue }
   /** Adds d to a numeric flag (unset counts as 0), clamped to min..max: a ladder such as Act 3's Sons' trust. */
   | { k: 'bump'; flag: string; d: number; min: number; max: number }
-  | { k: 'loc'; loc: LocId | 'here'; field: 'unrest' | 'oppression' | 'resentment'; d: number }
+  | { k: 'loc'; loc: LocRef; field: 'unrest' | 'oppression' | 'resentment'; d: number }
   | { k: 'rep'; fac: FacId; d: number }
   | { k: 'opinion'; role: string; d: number }
   | { k: 'npcTag'; role: string; tag: string }
@@ -172,14 +200,14 @@ export type Effect =
   | { k: 'remember'; role: string; kind: MemoryKind; note: string }
   /** The NPC learns the player's secret. */
   | { k: 'reveal'; role: string }
-  | { k: 'move'; to: LocId }
+  | { k: 'move'; to: LocRef }
   /** d10 + stat ≥ dc */
   | { k: 'roll'; stat: StatKey; dc: number; pass: Effect[]; fail: Effect[]; passText?: string; failText?: string }
   /** The next card in the same scene. */
   | { k: 'chain'; event: string }
   | { k: 'chronicle'; text: string; scope?: 'world' | 'player' }
   /** Also records the turn the act began in the flag ACT_STARTED_FLAG, for 'actTurn' conditions. */
-  | { k: 'setAct'; act: 2 | 3 }
+  | { k: 'setAct'; act: 2 | 3 | 4 }
   | { k: 'carve'; presentAs: Color }
   | { k: 'end'; status: EndStatus; text: string }
   /** Act 2 arrival: the player and the living 542nd class go to the Institute; Ares learns the secret (institute.ts). */
@@ -190,14 +218,23 @@ export type Effect =
   /** A faction's reserve, power or wealth, clamped to its range. */
   | { k: 'force'; fac: FacRef; field: 'reserve' | 'power' | 'wealth'; d: number }
   /** A place's garrison, clamped at 0. */
-  | { k: 'garrison'; loc: LocId | 'here'; d: number }
+  | { k: 'garrison'; loc: LocRef; d: number }
   /**
    * Start a war: attacker against defender over target. 'contested' is the defender's held place with the lowest
    * garrison (ties by id). Does nothing if either side resolves to nobody or they are already at war with each other.
    */
-  | { k: 'war'; op: 'start'; attacker: FacRef; defender: FacRef; target: LocId | 'contested' }
+  | { k: 'war'; op: 'start'; attacker: FacRef; defender: FacRef; target: LocRef | 'contested' }
   /** End every war between the two (a truce). Does nothing if there is none. */
-  | { k: 'war'; op: 'end'; between: [FacRef, FacRef] };
+  | { k: 'war'; op: 'end'; between: [FacRef, FacRef] }
+  // ---- Act 4: the rising (ticket A4.1). ----
+  /** Starts world.rising, with Lykos in the Sons' hands. Does nothing if it is already on. */
+  | { k: 'rising' }
+  /** A place changes hands at once, with a garrison of `garrison` (default RISING_GARRISON). */
+  | { k: 'take'; loc: LocRef; by: FacRef; garrison?: number }
+  /** The Sons march on a place one lane from their land: an ordinary war, traced to the card. Nothing if they can't. */
+  | { k: 'march'; on: LocRef }
+  /** Everyone learns what the player is: exposure goes to 0 and stops mattering for the rest of the game. */
+  | { k: 'unmask' };
 
 /** What conditions and effects of one card are evaluated against: the card's bound roles. */
 export interface EventContext {
@@ -206,4 +243,6 @@ export interface EventContext {
   cast: Readonly<Record<string, NpcId>>;
   /** Chronicle events the card responds to (PendingEvent.causes); every chronicle line its effects write cites them. */
   causes?: readonly EventId[];
+  /** The place the card picked (PendingEvent.place); what 'place' means. */
+  place?: LocId;
 }

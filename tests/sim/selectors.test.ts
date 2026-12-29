@@ -333,6 +333,18 @@ describe('chronicleView', () => {
     );
   });
 
+  it('keeps the bookkeeping of a card out of your story, but not out of the chronicle', () => {
+    const line = 'Unrest rose at Lykos.';
+    const kept = produce(s, (d) => {
+      const deltas = [{ entity: 'loc_lykos' as const, field: 'unrest', from: 10, to: 20 }];
+      d.chronicle.push(event({ type: 'story', scope: 'player', text: line, refs: ['loc_lykos'], turn: 1, deltas }));
+    });
+    const texts = (f: 'all' | 'yours') => chronicleView(kept, f).flatMap((g) => g.entries.map((e) => e.text));
+    expect(texts('all')).toContain(line);
+    expect(texts('yours')).toEqual(['You sang.']);
+    expect(storySince(s, kept)).toEqual([]);
+  });
+
   it('groups by season, newest first, with the viewer tags', () => {
     const all = chronicleView(s, 'all');
     expect(all.map((g) => g.season)).toEqual(['Summer 737', 'Spring 737']);

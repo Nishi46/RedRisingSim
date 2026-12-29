@@ -16,6 +16,8 @@ import {
   RESENT_FLOOR_RATIO,
   REVOLT_SONS_RATIO,
   REVOLT_UNREST,
+  RISING_CALM,
+  RISING_OPPRESSION,
   RIOT_UNREST,
   SONS_POWER_DIVISOR,
   SONS_POWER_DRIFT,
@@ -72,9 +74,13 @@ function updateLocation(draft: GameState, id: LocId): void {
   const controller = getFaction(world, loc.controller);
   const unrestBefore = loc.unrest;
 
+  // Act 4: a place the rising holds answers to no quota and no master, so its anger ebbs.
+  const freed = world.rising !== undefined && controller.kind === 'rebellion';
+
   // 1–3. unrest from quota pressure and atrocities, suppressed by oppression
   const atrocities = atrocitiesThisTurn(draft, id);
-  let unrest = loc.unrest + K_QUOTA * quotaPressure(world, loc) + K_ATROCITY * atrocities - K_SUPPRESS * loc.oppression;
+  const pressure = freed ? -RISING_CALM : K_QUOTA * quotaPressure(world, loc);
+  let unrest = loc.unrest + pressure + K_ATROCITY * atrocities - K_SUPPRESS * loc.oppression;
 
   // 4. resentment follows oppression, a generation behind. K_HEAL × concessions goes here once concessions exist.
   const resentment = clampMeter(loc.resentment + K_RESENT * (loc.oppression - loc.resentment));
@@ -84,14 +90,14 @@ function updateLocation(draft: GameState, id: LocId): void {
   loc.unrest = unrest;
   loc.resentment = resentment;
 
-  // 6. oppression drifts toward the controller's policy; the rebellion runs no policy
-  if (controller.kind !== 'rebellion') {
-    const policy = OPPRESSION_POLICY[controller.temperament];
+  // 6. oppression drifts toward the controller's policy; the rebellion runs no policy until its rising
+  if (freed || controller.kind !== 'rebellion') {
+    const policy = freed ? RISING_OPPRESSION : OPPRESSION_POLICY[controller.temperament];
     loc.oppression = clampMeter(loc.oppression + OPPRESSION_DRIFT * (policy - loc.oppression));
   }
 
   // 7. riot on the crossing
-  if (unrestBefore <= RIOT_UNREST && unrest > RIOT_UNREST) {
+  if (!freed && unrestBefore <= RIOT_UNREST && unrest > RIOT_UNREST) {
     emit(draft, {
       type: 'riot',
       text: `Riots broke out in ${loc.name} against ${controller.name}.`,

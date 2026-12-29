@@ -28,7 +28,7 @@ Kieran, Narol and the rest of *his* family. Use them only when the card is about
 | Field | What it is |
 |---|---|
 | `id` | Unique. Dot-separated lowercase segments of `a-z`, `0-9`, `_`, at least two: `a1.mine.cave_in`, `a1.spine.03_tragedy`, `world.revolt`. Start with the act (`a1`, `a2`) or `world`. |
-| `act` | `1`, `2`, `3` or `'any'`. The card is only drawn in that act. World reactions are usually `'any'`. |
+| `act` | `1`, `2`, `3`, `4` or `'any'`. The card is only drawn in that act. World reactions are usually `'any'`. |
 | `kind` | `'spine'`, `'world'` or `'ambient'`. See *How a card is picked*. |
 | `unique` | `true`: fires at most once per game. Use it for every spine beat. |
 | `cooldown` | Seasons before the card can fire again. 0 or more. |
@@ -39,7 +39,8 @@ Kieran, Narol and the rest of *his* family. Use them only when the card is about
 | `title` | The card's heading. May use template variables. |
 | `text` | The card's body. May use template variables. |
 | `choices` | 2 to 4 options. Each is `{ label, requires?, effects, resultText?, tags? }`. |
-| `trigger` | `'confrontation'`: never drawn as an ordinary card; shown once, forced, when exposure reaches 100. See *Exposure*. |
+| `trigger` | `'confrontation'`: never drawn as an ordinary card; shown once, forced, when exposure reaches 100. See *Exposure*. `'chain'`: never drawn as an ordinary card; shown only when another card chains to it. |
+| `place` | Picks a place from the live map when the card is drawn. See *Act 4: the rising*. |
 
 A choice:
 
@@ -79,14 +80,16 @@ How the season plays out (`src/sim/events/advance.ts`):
 ### Exposure (Act 2+, `src/sim/events/exposure.ts`)
 
 While the player passes (Act 2 or later, Carved), each season every living NPC who `knowsSecret` and has an opinion
-of the player below 50 adds `EXPOSURE_PER_LOOSE_KEEPER` (3; 1 in Act 3) exposure, and at 50 or above, at the Institute
+of the player below 50 adds `EXPOSURE_PER_LOOSE_KEEPER` (3; 1 in Act 3, 2 in Act 4) exposure, and at 50 or above, at the Institute
 (Act 2 only), the whispers add `WHISPERS_PER_SEASON` (3) more on their own. Every season of passing also costs `PASSING_STRAIN_PER_SEASON` (3;
-`PASSING_STRAIN_ACT3`, 2, in Act 3, where rank makes the player harder to question), whoever knows, so cards that lower exposure (Bearing rolls, Cunning blame) are the player's way back down. When exposure crosses 50 upward, from that drift or from a card, the chronicle
+`PASSING_STRAIN_ACT3`, 2, in Act 3, where rank makes the player harder to question; `PASSING_STRAIN_ACT4`, 2, in Act 4), whoever knows, so cards that lower exposure (Bearing rolls, Cunning blame) are the player's way back down. When exposure crosses 50 upward, from that drift or from a card, the chronicle
 gets a **`suspicion`** event ("Whispers follow … through the Institute."), so suspicion cards can use
 `{ k: 'happened', type: 'suspicion' }`. When a scene ends with exposure at 100, the first eligible card with
 `trigger: 'confrontation'` is shown instead of the ending; its choices decide (drop exposure to `CONFRONT_RESET`, 70,
 or `end: exposed`). It comes once per time exposure reaches 100; if there is none, or it has already come and exposure
 is still 100, the game ends as `exposed`. Health 0 still ends the game as `dead` first.
+
+The `unmask` effect ends all of this for the rest of the game; see *Act 4: the rising*.
 
 ## Template variables
 
@@ -98,11 +101,12 @@ is still 100, the game ends as `exposed`. Health 0 still ends the game as `dead`
 | `{player.name}` | The player's name. |
 | `{player.clan}` | The player's clan, "Omicron" or "Lambda" ("the clan" if their family has none). |
 | `{here.name}` | The name of the player's location. |
+| `{place}` | The name of the place the card picked (see *Act 4: the rising*). A leading "The" is lowered inside a sentence: "the road to the Institute", but "The Institute fell." It has no fields: `{place.name}` is an error. |
 | `{role.name}` | The full name of the NPC cast in `role`: `{friend.name}` → "Kieran". |
 | `{role.firstName}` | The first word of that name: "Timony cu Podginus" → "Timony". The whole name if someone else on the card shares it. |
 
 Nothing else works. A role must be declared in `cast`. An **optional role can't be used in text**: it may be unbound
-when the text is shown. A brace that isn't part of a variable is an error. Don't name a role `player` or `here`.
+when the text is shown. A brace that isn't part of a variable is an error. Don't name a role `player`, `here` or `place`.
 
 ## Variants: other wordings of a card
 
@@ -175,17 +179,19 @@ Every condition kind, with an example:
 | `stat` | `{ k: 'stat', stat: 'cunning', op: '>=', v: 5 }` | a player stat (`might`, `cunning`, `bearing`, `lore`; 1..10) compares true. |
 | `player` | `{ k: 'player', field: 'morale', op: '<', v: 30 }` | a player meter (`health`, `morale`, `exposure`, `command`; 0..100) compares true. `command` is Act 3's and reads as 0 until a card sets it. |
 | `flag` | `{ k: 'flag', flag: 'a1.beat2' }` | the flag is set. With `op` and `v`, it compares: `{ k: 'flag', flag: 'a1.path', op: '==', v: 'sons' }`. An unset flag only passes `!=`. |
-| `loc` | `{ k: 'loc', loc: 'here', field: 'unrest', op: '>=', v: 60 }` | a location's `unrest`, `oppression` or `garrison` compares true. `'here'` is the player's location. |
+| `loc` | `{ k: 'loc', loc: 'here', field: 'unrest', op: '>=', v: 60 }` | a location's `unrest`, `oppression` or `garrison` compares true. `'here'` is the player's location, `'place'` the one the card picked. |
 | `faction` | `{ k: 'faction', fac: 'fac_augustus', field: 'alive', op: '==', v: true }` | a faction's `power`, `wealth`, `military` or `alive` compares true. |
 | `rep` | `{ k: 'rep', fac: 'fac_sons', op: '>', v: 20 }` | the player's reputation with the faction (-100..100) compares true. |
 | `world` | `{ k: 'world', field: 'atWar', v: true }` | `atWar` (any war), `revoltActive` (a revolt at the player's location), `quotaShortfall` (the last quota was missed) or `lieRevealed` (the Sons have broadcast that the surface is habitable) equals `v`. |
 | `turn` | `{ k: 'turn', op: '>=', v: 6 }` | the season number compares true. |
 | `playing` | `{ k: 'playing', npc: 'npc_darrow' }` | the player is this NPC; `npc: null` is an original Red. Don't write it by hand on a whole list: `forPlayer` (`src/content/events/playing.ts`) adds it, as it does for everything in `src/content/events/darrow/`. A card without it is for every player, so it must cast family by role tag and say `{player.clan}`, never name them. |
 | `actTurn` | `{ k: 'actTurn', op: '>=', v: 4 }` | the seasons since the current act began compare true (`setAct` records the turn in the flag `act.started`; Act 1 counts from 0). Act 2's spine gates its beats with it, since Act 2 starts at a different season in every run. |
-| `happened` | `{ k: 'happened', type: 'crackdown', at: 'here' }` | an event of that type is in the chronicle from the last `within` seasons (default 1: the world tick that just ran), involving `at` if given. The card cites that event as its cause. |
+| `happened` | `{ k: 'happened', type: 'crackdown', at: 'here' }` | an event of that type is in the chronicle from the last `within` seasons (default 1: the world tick that just ran), involving `at` (a place id, `'here'` or `'place'`) if given. The card cites that event as its cause. |
 | `cast` | `{ k: 'cast', role: 'friend', field: 'opinion', op: '>=', v: 50 }` | the NPC in the role has this `opinion` of the player, is `alive`, or `knowsSecret`. |
 | `remembers` | `{ k: 'remembers', role: 'friend', kinds: ['betrayed'] }` | the NPC in the role remembers at least one of these kinds (see *Memory*). False if the role is unbound. |
 | `atWar` | `{ k: 'atWar', fac: 'patron' }` | the faction is attacker or defender in any war (not a revolt). `fac` is a faction id, `'patron'` or `'patronEnemy'` (see *Act 3: orders*). False for nobody. |
+| `holds` | `{ k: 'holds', fac: 'fac_sons', op: '>=', v: 3 }` | the number of places the faction holds compares true, counting only those in `among: ['loc_agea', 'loc_phobos']` if given. It is 0 for nobody. |
+| `outcome` | `{ k: 'outcome', is: 'freed' }` | the rising is on, and the map reads this way now: `'freed'`, `'truce'` or `'crushed'` (see *Act 4: the rising*). |
 | `all` / `any` | `{ k: 'any', of: [c1, c2] }` | all / at least one of `of` hold. |
 | `not` | `{ k: 'not', c: { k: 'flag', flag: 'a1.sons_refused' } }` | `c` doesn't hold. |
 
@@ -213,17 +219,21 @@ Every effect kind, with an example:
 | `kill` | `{ k: 'kill', role: 'friend', cause: 'was crushed in the cave-in' }` | the NPC dies, and the chronicle says so. |
 | `remember` | `{ k: 'remember', role: 'friend', kind: 'saved', note: 'you dug out the collapsed seam for them' }` | the NPC will remember this; see *Memory*. |
 | `reveal` | `{ k: 'reveal', role: 'rival' }` | the NPC learns the player's secret (`knowsSecret`). |
-| `move` | `{ k: 'move', to: 'loc_yorkton' }` | moves the player. |
+| `move` | `{ k: 'move', to: 'loc_yorkton' }` | moves the player. `'place'` works too. |
 | `roll` | see *Rolls* | a dice roll with pass and fail effects. |
 | `chain` | `{ k: 'chain', event: 'a1.mine.cave_in_2' }` | the next card of the same scene comes straight after. |
 | `chronicle` | `{ k: 'chronicle', text: '{friend.name} sang at the gallows.', scope: 'world' }` | writes a line to the chronicle. `scope` is `'player'` (default) or `'world'`. |
-| `setAct` | `{ k: 'setAct', act: 2 }` | moves the game to Act 2 or 3. |
+| `setAct` | `{ k: 'setAct', act: 2 }` | moves the game to Act 2, 3 or 4. |
 | `carve` | `{ k: 'carve', presentAs: 'gold' }` | the Carving: the player now presents as this Color. |
 | `enrol` | `{ k: 'enrol' }` | Act 2 arrival; see *The Institute*. |
 | `sort` | `{ k: 'sort', house: 'drawn' }` | the first trial sorts the class; see *The Institute*. |
 | `force` | `{ k: 'force', fac: 'patron', field: 'reserve', d: 10 }` | changes a faction's `reserve` or `wealth` (kept at 0 or more) or `power` (0..100), and writes it to the chronicle. See *Act 3: orders*. |
 | `garrison` | `{ k: 'garrison', loc: 'here', d: -5 }` | changes a place's garrison (kept at 0 or more), and writes it to the chronicle. |
 | `war` | `{ k: 'war', op: 'start', attacker: 'patron', defender: 'patronEnemy', target: 'contested' }` | starts a war the world then fights; `{ k: 'war', op: 'end', between: ['patron', 'fac_bellona'] }` makes peace. See *Act 3: orders*. |
+| `rising` | `{ k: 'rising' }` | starts the rising, with Lykos in the Sons' hands. Nothing if it is already on. See *Act 4: the rising*. |
+| `take` | `{ k: 'take', loc: 'place', by: 'fac_sons', garrison: 20 }` | the place changes hands at once, with that garrison (`RISING_GARRISON` if left out). |
+| `march` | `{ k: 'march', on: 'place' }` | the Sons march on the place: an ordinary war. Nothing if they can't reach it. |
+| `unmask` | `{ k: 'unmask' }` | everyone learns the player was born Red: exposure goes to 0 and stops mattering. |
 | `end` | `{ k: 'end', status: 'dead', text: 'The mine takes you.' }` | ends the game: `won`, `dead`, `exposed`, `broken` or `quiet` (the player turns away from the fight and lives out their life: an ending, not a defeat). |
 
 `kill.cause` is the rest of the sentence after the NPC's name, with no name and no capital: `'was crushed in the
@@ -303,6 +313,61 @@ event each, and their relation warms by `PEACE_RELATION_GAIN`).
 },
 ```
 
+## Act 4: the rising
+
+Act 4 is a war on the live map, over the nine places of Mars and Phobos. The `rising` effect starts it; until then no
+place can be marched on, and `outcome` is false.
+
+**A card about a place.** `place` picks one from the map when the card is drawn, so one card works for any target:
+
+| `pick` | The place |
+|---|---|
+| `'march'` | one the Sons don't hold, one lane from one they do, weakest garrison first |
+| `'threatened'` | one a house or the throne holds that the Sons are attacking, else the next in line for it |
+| `'held'` | one the Sons hold, the one most in danger first |
+
+`rank` goes down that list: `{ pick: 'march', rank: 1 }` is the second choice of target. With no such place the card isn't
+eligible. Then `{place}` names it in the card's texts, and `'place'` stands for it wherever a condition or effect names a
+location (`loc`, `happened.at`, `garrison`, `move`, `take`, `march`, a `war`'s `target`). `kill.cause` and `remember`
+notes take no variables, `{place}` included.
+
+The place is fixed when the card is drawn, whatever the map does before the player chooses. A **chained** card without
+its own `place` keeps the place of the card before it; give it `trigger: 'chain'`, so that it can never be drawn alone
+with no place to name. One with its own `place` picks again, from the map as the last choice left it. If there is then
+no such place it is a content error, so only do that when there must be one.
+
+**Reading the war.** `outcome` is `'freed'` (the Sons hold Agea, Phobos and at least two more), `'crushed'` (they hold
+nothing) or `'truce'` (anything between). `holds` counts places for a finer cut.
+
+**Orders.** `rising`, `take` and `march` write to the chronicle with the card's causes, like Act 3's orders. `march`
+does nothing if the place is out of reach, or the Sons are already fighting its holder. `'patron'` still works in Act 4.
+
+**The secret.** `unmask` is for the side where the player's people learn what the Carver made. It sets exposure to 0 and
+the flag `exposure.unmasked`. After it there is no drift, suspicion or confrontation, and `player exposure` effects do
+nothing, so a card for both sides can keep them. A player who hasn't been unmasked still passes, a little harder than in
+Act 3. `unmask` writes no chronicle line and changes nobody's `knowsSecret`; add a `chronicle` effect if it should be told.
+
+```ts
+{
+  id: 'a4.war.next_march',
+  act: 4,
+  kind: 'ambient',
+  cooldown: 3,
+  place: { pick: 'march' },
+  conditions: [{ k: 'loc', loc: 'place', field: 'garrison', op: '<', v: 40 }],
+  title: 'The road to {place}',
+  text: 'The scouts are back. {place} is thinly held, and it will not stay that way.',
+  choices: [
+    {
+      label: 'March on {place}',
+      effects: [{ k: 'march', on: 'place' }, { k: 'player', field: 'command', d: -10 }],
+      resultText: 'By dark the column is on the road to {place}.',
+    },
+    { label: 'Hold what you have', effects: [{ k: 'garrison', loc: 'loc_lykos', d: 5 }] },
+  ],
+}
+```
+
 ## Rolls
 
 ```ts
@@ -378,7 +443,12 @@ Act 2's Placement sets `a2.placed` (a great house's FacId, `'fleet'` or `'sons'`
 | flag `a3.sons_trust` | The Sons' trust, a ladder of rungs 0..3 set at the oath (2 serving a Gold, 3 serving Ares). |
 | flags `a3.beat1`..`a3.beat7` | The spine's progress, as in Acts 1 and 2: oath, first command, court, war, the price, discovery, the Strike. |
 | flag `a3.keeper_saved` | Set when a keeper (an `a2-keeper`, Ares or the Act 2 friend who knows the secret and likes you) has saved you at the Act 3 confrontation; they can do it once. |
-| flag `a3.ending` | How Act 3 ended, set by the Strike just before its `end`: `'rising'` (the Strike worked, `won`), `'gold'` (you kept your power, `won`, or survived the Sons' knife), `'fallen'` (the Strike or the knife failed, `dead`). An `exposed` end leaves it unset. |
+| flag `a3.ending` | How Act 3 ended, set by the Strike: `'rising'` (the Strike worked) or `'gold'` (you kept your power, or survived the Sons' knife, which also sets `a3.knife_missed`), both of which lead into Act 4, where the first card's choice tagged `endsStory` ends the game as `won`, `'fallen'` (the Strike or the knife failed, `dead`). An `exposed` end leaves it unset. |
+| choice tag `endsStory` | On Act 4's first cards: this choice ends the game as `won` with Act 3's ending, so nobody has to play the war. |
+| flag `a4.side` | `'rising'` or `'gold'`, the side in Act 4's war. Set by the Strike; beat 5 can change it once (`a4.turned`). The world reaction cards of the mines stop once it is set. |
+| flags `a4.beat1`..`a4.beat7`, `a4.read` | Act 4's progress: morning, march, mask, cost, offer, the one you knew, the last field, and the map read. |
+| flags `a4.ending`, `a4.fate` | How the war ended on the map (`'freed'`, `'truce'`, `'crushed'`) and what became of the player (`Fate` in `constants.ts`). Unset if the story ended first. |
+| `a4-second`, `a4-rival` | Who marched beside you at beat 2, and the officer who doubts you at beat 3. |
 | `a3-patron`, `a3-lieutenant`, `a3-rival`, `a3-friend` | Who swore you in, your first lieutenant, and your rival and friend at court. |
 
 The Act 3 confrontation (`a3.spine.confront_*`, `trigger: 'confrontation'`) works like Act 2's: exposure 100 brings it
@@ -426,7 +496,11 @@ Errors:
 - a `remember` note that doesn't start `you ` in lowercase, has a `{template}`, or ends in a full stop;
 - a roll with no pass and no fail effects, or a `dc` that isn't a whole number from 2 to 20;
 - a location or faction id the world doesn't have (`loc`, `move`, `rep`, `faction`, `happened.at`, a role's `faction`,
-  `atWar`, `force`, `garrison`, `war`, `newHead.of`);
+  `atWar`, `force`, `garrison`, `war`, `newHead.of`, `holds`, `take`, `march`);
+- `'place'` or `{place}` on a card with no `place`, unless it has `trigger: 'chain'` and every card that chains to it has
+  a place;
+- a `trigger: 'chain'` card that nothing chains to; a `place.rank` that isn't a whole number from 0; a `take` garrison
+  below 0;
 - a `war` start whose attacker and defender are written the same (`'patron'` against `'patron'` included);
 - a `sort` with no `enrol` in an event of the same act (or `'any'`);
 - a choice tagged `'redInstinct'` with no `player exposure` effect with `d` above 0 (roll branches count);
@@ -439,8 +513,9 @@ Warnings:
 - a flag set but never read, or read but never set;
 - a cast tag that no NPC has and no `npcTag` effect adds;
 - a `remembers` (cast filter or condition) asking for a memory kind no event makes anyone remember;
-- an `act` that isn't 1, 2, 3 or `'any'`;
-- `'patron'` or `'patronEnemy'` in an event whose act isn't 3;
+- an `act` that isn't 1, 2, 3, 4 or `'any'`;
+- `'patron'` or `'patronEnemy'` in an event whose act isn't 3 or 4;
+- an `outcome` condition when no event has a `rising` effect;
 - a `flag` effect that sets `a3.patron` to something other than a known faction id or `'sons'`.
 
 The engine reads `a3.patron` itself, so setting it never warns as "never read".

@@ -17,6 +17,7 @@ vi.mock('../../../../src/sim', async (importOriginal) => {
   return {
     ...real,
     visibleWorld: () => f.lykosWorld,
+    warView: () => null,
     housesView: () => f.houses,
     peopleView: () => f.people,
     playerView: () => ({ act: 1, affiliation: 'Clan Omicron' }),

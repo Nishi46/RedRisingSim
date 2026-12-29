@@ -1,6 +1,6 @@
-# Act 4: The Rising (story outline, draft for approval)
+# Act 4: The Rising (story outline)
 
-Status: **draft, three decisions made**. Event ids, flags and numbers are proposals; once written, the cards in `src/content/events/act4/` are the source of truth.
+Status: **built** (tickets A4.1–A4.6). One rule was added in the balance pass: the player's Command sways every battle of the war (`commandSway`, ARCHITECTURE.md §7.4), because without it good and bad play ended the war almost alike. Event ids, flags and numbers are proposals; once written, the cards in `src/content/events/act4/` are the source of truth.
 
 Decisions: **both sides play it, as one shared war**; **the live map decides the ending**; **the same length as Acts 2–3** (10–14 seasons, 15–25 cards, with about 25 ambient cards).
 

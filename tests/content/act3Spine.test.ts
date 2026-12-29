@@ -11,6 +11,7 @@ import {
   act3Spine,
   BEAT_FROM,
   ENDING_FLAG,
+  KNIFE_FLAG,
   knifeDc,
   PATRON_FLAG,
   PRICE_OBEYED,
@@ -33,7 +34,7 @@ import {
   type NpcId,
   type PendingView,
 } from '../../src/sim';
-import { CONFRONT_EXPOSURE } from '../../src/sim/constants';
+import { CONFRONT_EXPOSURE, SIDE_FLAG } from '../../src/sim/constants';
 import { seasonsIntoAct } from '../../src/sim/events/conditions';
 
 // Every card, the ambient pools included: the pools' Bearing and Cunning cards are how the player arrives in Act 3 with
@@ -100,12 +101,12 @@ interface Shown {
   intoAct: number;
 }
 
-/** Plays to the end; `at` keeps the state at the first card of each Act 3 beat (by its id up to the beat number). */
+/** Plays until Act 3 is over: the game ends, or the Strike leads on into Act 4. `at` keeps the state at the first card of each Act 3 beat (by its id up to the beat number). */
 function playOut(seed: number, registry = reg): { state: GameState; shown: Shown[]; at: Map<string, GameState> } {
   let state = startGame(newGame({ seed, content: canonContent, player: lykosRed }), registry);
   const shown: Shown[] = [];
   const at = new Map<string, GameState>();
-  for (let i = 0; i < MAX_CARDS && state.status === 'playing'; i++) {
+  for (let i = 0; i < MAX_CARDS && state.status === 'playing' && state.act < 4; i++) {
     const view = getPending(state, registry);
     if (view === null) throw new Error('no card waiting');
     shown.push({ event: view.event, act: state.act, intoAct: seasonsIntoAct(state) });
@@ -115,6 +116,9 @@ function playOut(seed: number, registry = reg): { state: GameState; shown: Shown
   }
   return { state, shown, at };
 }
+
+/** Act 3 came to something: an ending, or the war of Act 4. */
+const over = (s: GameState): boolean => s.status !== 'playing' || s.act === 4;
 
 const run42 = playOut(42);
 
@@ -178,13 +182,13 @@ const choose = (s: GameState, re: RegExp): GameState => {
 };
 
 describe('the Act 3 spine, played', () => {
-  it('seed 42: a scripted game goes from Lykos through the Institute into Act 3, to an ending of the Strike', () => {
+  it('seed 42: a scripted game goes from Lykos through the Institute into Act 3, and through the Strike', () => {
     const { state, shown } = run42;
     const placement = shown.findIndex((s) => s.event.startsWith('a2.spine.07_placement'));
     expect(placement).toBeGreaterThan(0);
     expect(shown[placement + 1]?.act).toBe(3);
-    expect(state.act).toBe(3);
-    expect(state.status).not.toBe('playing');
+    expect(over(state)).toBe(true);
+    expect(state.act).toBe(['rising', 'gold'].includes(String(state.flags[ENDING_FLAG])) ? 4 : 3);
     expect(state.lastResult?.event).toMatch(/^a3\.spine\.07_strike/);
     expect(['rising', 'gold', 'fallen', 'knifed']).toContain(state.flags[ENDING_FLAG]);
     expect(state.flags[PATRON_FLAG]).toBeDefined();
@@ -216,21 +220,22 @@ describe('the Act 3 spine, played', () => {
     expect(last?.intoAct).toBeLessThanOrEqual(14);
   });
 
-  it.each([1, 2, 3, 7, 11, 42])('seed %i: Act 3 never stalls, and the game always ends', (seed) => {
+  it.each([1, 2, 3, 7, 11, 42])('seed %i: Act 3 never stalls, and always ends', (seed) => {
     const { state, shown } = seed === 42 ? run42 : playOut(seed);
-    expect(state.status).not.toBe('playing');
-    if (state.act === 3) {
+    expect(over(state)).toBe(true);
+    if (state.act >= 3) {
       expect(shown.some((s) => s.event.startsWith('a3.spine.01_oath'))).toBe(true);
-      // Act 3 ends only at the Strike, by exposure, or by health or morale.
-      if (state.status === 'won') expect(state.lastResult?.event).toMatch(/^a3\.spine\.07_strike/);
+      // Act 3 ends only at the Strike, by exposure, or by health or morale. Nobody has won yet.
+      expect(state.status).not.toBe('won');
+      if (state.act === 4) expect(state.lastResult?.event).toMatch(/^a3\.spine\.07_strike/);
       if (state.lastResult?.event.startsWith('a3.spine.07_strike')) expect(state.flags[ENDING_FLAG]).toBeDefined();
     }
   });
 
-  it('seed 42 on the spine alone: Act 3 begins, and the game still ends', () => {
+  it('seed 42 on the spine alone: Act 3 begins, and still ends', () => {
     const { state, shown } = playOut(42, spineReg);
     expect(shown.some((s) => s.event.startsWith('a3.spine.01_oath'))).toBe(true);
-    expect(state.status).not.toBe('playing');
+    expect(over(state)).toBe(true);
   });
 });
 
@@ -748,10 +753,13 @@ describe('beat 7: the Strike', () => {
   });
 
   describe.each([/^Turn your soldiers/, /^Open the gates/, /^Broadcast the truth/])('striking: %s', (way) => {
-    it('succeeds: the rising, a win, and the world moves', () => {
+    it('succeeds: the rising begins, the war of Act 4 with it, and the world moves', () => {
       const s = redrawn(7, both(at(0, 1, false), stats(20)));
       const after = choose(s, way);
-      expect(after.status).toBe('won');
+      expect(after.status).toBe('playing');
+      expect(after.act).toBe(4);
+      expect(after.flags[SIDE_FLAG]).toBe('rising');
+      expect(after.world.rising).toBeDefined();
       expect(after.flags[ENDING_FLAG]).toBe('rising');
       expect(after.flags['a3.beat7']).toBe(true);
       expect(lykosOf(after)?.unrest).toBeGreaterThan(lykosOf(s)?.unrest ?? 0);
@@ -767,11 +775,14 @@ describe('beat 7: the Strike', () => {
     });
   });
 
-  it('keeping your power is a Gold’s win', () => {
+  it('keeping your power puts you on the Gold side of the war', () => {
     const after = choose(redrawn(7, at(30, 2, false)), /^Keep the power you built$/);
-    expect(after.status).toBe('won');
+    expect(after.status).toBe('playing');
+    expect(after.act).toBe(4);
     expect(after.flags[ENDING_FLAG]).toBe('gold');
-    expect(after.lastResult?.endText).toMatch(/Lykos/);
+    expect(after.flags[SIDE_FLAG]).toBe('gold');
+    expect(after.world.rising).toBeDefined();
+    expect(after.lastResult?.texts.join(' ')).toMatch(/Lykos/);
   });
 
   it('with the Sons’ trust gone, they come for you: no gates, and keeping your power is a roll', () => {
@@ -780,8 +791,10 @@ describe('beat 7: the Strike', () => {
     expect(labels.some((l) => /^Open the gates/.test(l))).toBe(false);
     expect(dcOf(s).at(-1)).toBe(knifeDc('low'));
     const survived = choose(produce(s, stats(20)), /Sons’ knife/);
-    expect(survived.status).toBe('won');
+    expect(survived.status).toBe('playing');
+    expect(survived.act).toBe(4);
     expect(survived.flags[ENDING_FLAG]).toBe('gold');
+    expect(survived.flags[KNIFE_FLAG]).toBe(true);
     const killed = choose(produce(s, stats(0)), /Sons’ knife/);
     expect(killed.status).toBe('dead');
     expect(killed.flags[ENDING_FLAG]).toBe('knifed');

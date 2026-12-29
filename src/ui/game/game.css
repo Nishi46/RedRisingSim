@@ -246,10 +246,10 @@
   font: 600 11px/16px var(--font-mono);
   animation: game-fade 400ms ease-out;
 }
-.game-delta[data-dir='down'] {
+.game-delta[data-way='worse'] {
   color: var(--color-war);
 }
-.game-delta[data-dir='up'] {
+.game-delta[data-way='better'] {
   color: var(--color-ally);
 }
 .game-stat {
@@ -286,6 +286,8 @@
 /* ---- The card --------------------------------------------------------------------------------------------------- */
 
 .game-card {
+  /* overflow: clip lets a flex item shrink below its content, which would cut a long card's last choices off. */
+  flex: none;
   width: 100%;
   max-width: calc(62ch + 48px);
   padding: 0 0 24px;
@@ -314,6 +316,20 @@
   inset: 0 0 -1px;
   background: var(--act1-surface);
   border-bottom: 1px solid var(--color-mars-rust);
+  opacity: 0;
+  animation: game-dissolve 1200ms ease-in-out;
+}
+/* Changing sides (Act 4): the Gold frieze dissolves into the crust, the Carving's way back, once per game. */
+.game-surface[data-shift='turning'] {
+  position: relative;
+}
+.game-surface[data-shift='turning']::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 -1px;
+  background: var(--act2-surface);
+  border-top: 2px solid var(--color-c-gold);
+  border-bottom: 1px solid var(--color-c-gold);
   opacity: 0;
   animation: game-dissolve 1200ms ease-in-out;
 }
@@ -550,6 +566,180 @@
 }
 .game-quiet {
   margin: 0;
+  color: var(--color-text-faint);
+}
+
+/* ---- Act 4: the war for Mars (game.md § Act 4 on the game screen) ------------------------------------------------ */
+
+/* Side line (game.md token addition): Plex Sans 13/500/18, after a 20 × 22 standard. */
+.game-sideline {
+  display: flex;
+  align-items: center;
+  font: 500 13px/18px var(--font-sans);
+}
+.game-you .game-sideline {
+  margin-top: 8px;
+}
+.game-warrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 16px;
+  min-height: 44px;
+  padding: 0 24px;
+  border-bottom: 1px solid var(--color-hairline);
+}
+.game-warrow .game-sideline {
+  padding: 6px 0;
+}
+.game-warlink {
+  min-height: 44px;
+  font: 500 12px/16px var(--font-sans);
+  text-align: left;
+}
+/* Place line and choice note (game.md token addition): Plex Sans 13/400/18, upright. */
+.game-placeline {
+  margin: -8px 0 16px;
+  font: 400 13px/18px var(--font-sans);
+  color: var(--color-text-muted);
+}
+.game-placeline b {
+  font-weight: 500;
+  color: var(--color-text);
+}
+.game-note {
+  display: block;
+  margin-top: 2px;
+  font: 400 13px/18px var(--font-sans);
+  color: var(--color-text-muted);
+}
+.game-stop {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  /* 12 px over the rule with the list's own 8 px gap. */
+  margin: 4px 0 8px;
+  font: 500 12px/16px var(--font-sans);
+  color: var(--color-text-muted);
+}
+.game-stop::before,
+.game-stop::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--color-hairline);
+}
+.game-choice[data-ends] {
+  background: transparent;
+}
+.game-choices .game-confirm {
+  margin-top: 0;
+}
+.game-confirm-text {
+  flex: 1 0 100%;
+  font: 400 13px/20px var(--font-sans);
+}
+.game-chip [data-temperament] {
+  margin: -4px 4px -4px 2px;
+}
+.game-war-now {
+  margin: 0 0 12px;
+}
+.game-war-now b {
+  font-weight: 600;
+}
+.game-warmap {
+  position: relative;
+}
+.game-warmap svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.game-warmap line {
+  stroke: var(--color-text-faint);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+.game-warmap line[data-lift] {
+  stroke-dasharray: 2 3;
+}
+.game-warmap ul {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: 18px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.game-place {
+  position: relative;
+  padding: 6px 4px;
+  text-align: center;
+  overflow-wrap: anywhere;
+  background: var(--game-solid);
+  border: 1px solid var(--color-hairline);
+  border-radius: 2px;
+}
+.game-place[data-sons] {
+  background: var(--crust-3);
+  border-color: var(--color-text-muted);
+}
+/* Outside the border, so the border still says who holds the place. */
+.game-place[data-fought] {
+  outline: 1px dashed var(--color-war);
+  outline-offset: 2px;
+}
+.game-place[data-changed] {
+  animation: game-fade 400ms ease-out;
+}
+.game-place-in {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.game-place [data-temperament] {
+  margin: 0 0 4px;
+}
+.game-place b {
+  font: 500 12px/16px var(--font-sans);
+}
+.game-place-holder {
+  font: 400 12px/16px var(--font-sans);
+  color: var(--color-text-muted);
+}
+.game-place-mark {
+  font: 600 12px/16px var(--font-sans);
+}
+.game-fights {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.game-fights li {
+  padding: 3px 0;
+  font: 400 12px/16px var(--font-sans);
+  color: var(--color-text-muted);
+}
+.game-fights b {
+  font-weight: 500;
+  color: var(--color-text);
+}
+.game-need {
+  margin: 16px 0 2px;
+  font: 500 12px/16px var(--font-sans);
+  color: var(--color-text-muted);
+}
+.game-need-sq {
+  margin-right: 8px;
+}
+.game-need-rest {
+  margin: 6px 0 0;
+  font: 400 12px/16px var(--font-sans);
   color: var(--color-text-faint);
 }
 
@@ -1116,6 +1306,10 @@ a.game-btn {
   }
   .game-app .game-choice {
     min-height: 56px;
+  }
+  .game-warrow {
+    min-height: 48px;
+    padding: 0 16px;
   }
   .game-why {
     font-style: normal;

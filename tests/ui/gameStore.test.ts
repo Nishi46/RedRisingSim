@@ -120,7 +120,18 @@ describe('the game store', () => {
         event: 'x',
         title: 't',
         text: '',
-        choices: [{ label: 'locked', enabled: false, reason: 'Needs more', odds: [] }],
+        place: null,
+        choices: [
+          {
+            label: 'locked',
+            enabled: false,
+            reason: 'Needs more',
+            odds: [],
+            place: null,
+            endsStory: false,
+            joinsRising: false,
+          },
+        ],
       },
     });
     store.getState().choose(0);

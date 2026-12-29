@@ -4,6 +4,7 @@ import {
   ENDING_FLAG,
   KEEPER_SAFE_OPINION,
   PATRON_FLAG,
+  SIDE_FLAG,
   TRUST_FLAG,
   TRUST_MAX,
 } from '../../../sim/constants';
@@ -40,12 +41,14 @@ import { BLOOD_GRUDGE_TAG } from '../darrow/tags';
 //   unset, then the rolls alone. Passing leaves exposure at CONFRONT_RESET; failing ends the game 'exposed'.
 // - beat 7: the Strike, one card per command band × trust band × world (see STRIKE below for the dc). Three ways to
 //   strike (Might, Cunning, Bearing; the gates need the Sons), or keep your power; with the Sons' trust gone, keeping
-//   it means the Sons' knife (a Might roll). Every ending sets ENDING_FLAG before its `end`.
+//   it means the Sons' knife (a Might roll). A failed Strike or the knife ends the game. A Strike that works, power
+//   kept and a knife that missed go on into Act 4 (TO_WAR). All of them set ENDING_FLAG.
 //
 // Sons' trust is a ladder, not a meter: the flag TRUST_FLAG holds a rung 0..TRUST_MAX, set at the Oath and moved by
 // 'bump' effects (`RUNG.down` for orders that hurt lowColors, `RUNG.up` for ones that serve the Sons).
 // Flags: a3.beat1..a3.beat7, a3.patron (PATRON_FLAG), a3.sons_trust (TRUST_FLAG), a3.keeper_saved (the keeper's one
-// rescue at the confrontation), a3.ending (ENDING_FLAG: 'rising', 'gold', 'fallen', or 'knifed' for the Sons' knife). NPC tags added: 'a3-patron',
+// rescue at the confrontation), a3.ending (ENDING_FLAG: 'rising', 'gold', 'fallen', or 'knifed' for the Sons' knife),
+// a3.knife_missed (KNIFE_FLAG) and a4.side (SIDE_FLAG, which side of Act 4's war you are on). NPC tags added: 'a3-patron',
 // 'a3-lieutenant', 'a3-rival', 'a3-friend'.
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -1887,6 +1890,25 @@ const RIPE: Condition = {
   ],
 };
 
+/** Set when the Sons' knife came and missed: Act 4's morning after reads it. */
+export const KNIFE_FLAG = 'a3.knife_missed';
+/**
+ * The bridge into Act 4 (docs/ACT4_STORY.md): the side, the act, and the war on the map. On the Gold side the mines
+ * rise without you, so the war is the same one; only a Strike that worked tells the world what you are. A Gold starts
+ * the war with WAR_FRESH_START: while the Reds in the mines are shooting, fewer people wonder about the one at dinner.
+ */
+export const WAR_FRESH_START = { exposure: 40, morale: 30 } as const;
+const TO_WAR: Record<'rising' | 'gold', Effect[]> = {
+  rising: [set(SIDE_FLAG, 'rising'), { k: 'setAct', act: 4 }, { k: 'rising' }, { k: 'unmask' }],
+  gold: [
+    set(SIDE_FLAG, 'gold'),
+    { k: 'setAct', act: 4 },
+    { k: 'rising' },
+    exposure(-WAR_FRESH_START.exposure),
+    morale(WAR_FRESH_START.morale),
+  ],
+};
+
 /** What a Strike that works does to the world: the mines rise, the patron's forces break, the Sons grow. */
 const ROSE: Effect[] = [
   lykos('unrest', 25),
@@ -1956,6 +1978,11 @@ const WAYS: readonly Way[] = [
   },
 ];
 
+/** What every Strike that works comes to, after its own lines. */
+const ROSE_TEXT =
+  'By the end of the week Lykos has risen and thrown its masters out, and for the first time the Sons have an army. ' +
+  'It starts with you, and it does not stop.';
+
 const strikeChoice = (w: Way, dc: number): ChoiceDef => ({
   label: w.label,
   effects: [
@@ -1964,21 +1991,9 @@ const strikeChoice = (w: Way, dc: number): ChoiceDef => ({
       k: 'roll',
       stat: w.stat,
       dc,
-      pass: [
-        ending('rising'),
-        ...ROSE,
-        ...w.extra,
-        story(w.line, 'world'),
-        {
-          k: 'end',
-          status: 'won',
-          text:
-            'The rising starts with you and does not stop. Lykos is the first mine to stop digging, and not the ' +
-            'last. You will not live to see where it ends. You lived to see it start.',
-        },
-      ],
+      pass: [ending('rising'), ...ROSE, ...w.extra, story(w.line, 'world'), ...TO_WAR.rising],
       fail: [ending('fallen'), ...CRUSHED, story(w.failLine, 'world'), { k: 'end', status: 'dead', text: w.failEnd }],
-      passText: w.passText,
+      passText: `${w.passText} ${ROSE_TEXT}`,
     },
   ],
 });
@@ -1990,14 +2005,11 @@ const keepPower: ChoiceDef = {
     ending('gold'),
     force('patron', 'power', 5),
     story('{player.name} chose to stay what the Society had made of them.'),
-    {
-      k: 'end',
-      status: 'won',
-      text:
-        'You keep your rank, your ships and your face. You do good where a Gold can, quietly, and it is never ' +
-        'enough. Some nights you dream of the dark under Lykos, and wake in silk, and cannot say which is the dream.',
-    },
+    ...TO_WAR.gold,
   ],
+  resultText:
+    'You keep your rank, your command and your face, and you send no word to anyone. It makes no difference. By the ' +
+    'end of the week the mines have risen without you. Lykos goes first.',
 };
 
 const knifeChoice = (cmd: CommandBand): ChoiceDef => ({
@@ -2010,15 +2022,10 @@ const knifeChoice = (cmd: CommandBand): ChoiceDef => ({
       dc: knifeDc(cmd),
       pass: [
         ending('gold'),
+        set(KNIFE_FLAG),
         force('fac_sons', 'reserve', -5),
         story('Sons of Ares came for {player.name} in the night, and did not leave.', 'world'),
-        {
-          k: 'end',
-          status: 'won',
-          text:
-            'They come for you in the night, Reds with your old accent, and your guards kill them all. You keep ' +
-            'your rank and your face. You do not keep the names of the dead. You never asked them.',
-        },
+        ...TO_WAR.gold,
       ],
       fail: [
         ending('knifed'),
@@ -2031,7 +2038,9 @@ const knifeChoice = (cmd: CommandBand): ChoiceDef => ({
             'mine tongue: traitor. It is the first time in years anyone has called you by what you were.',
         },
       ],
-      passText: 'Steel in the dark, and then quiet.',
+      passText:
+        'They come for you in the night, Reds with your old accent, and your guards kill them all. You keep your ' +
+        'rank and your face. By the end of the week the mines have risen without you, and Lykos went first.',
     },
   ],
 });

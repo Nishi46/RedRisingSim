@@ -11,15 +11,18 @@ import {
   INSTITUTE_HEAL_PER_SEASON,
   EXPOSURE_PER_LOOSE_KEEPER,
   EXPOSURE_PER_LOOSE_KEEPER_ACT3,
+  EXPOSURE_PER_LOOSE_KEEPER_ACT4,
   KEEPER_SAFE_OPINION,
   PASSING_STRAIN_ACT3,
+  PASSING_STRAIN_ACT4,
   PASSING_STRAIN_PER_SEASON,
   PLAYER_METER_MAX,
   PLAYER_METER_MIN,
   SUSPICION_EXPOSURE,
+  UNMASKED_FLAG,
   WHISPERS_PER_SEASON,
 } from '../constants';
-import type { EntityId, EventId, GameState, NpcId, PendingEvent } from '../types';
+import type { Act, EntityId, EventId, GameState, NpcId, PendingEvent } from '../types';
 import { clamp, sortedIds } from '../world/helpers';
 import { worldTick } from '../world/tick';
 import type { EventDef } from './dsl';
@@ -29,10 +32,15 @@ import { eligibleCast, pendingFor } from './select';
 /** Set while the confrontation has been shown and exposure hasn't dropped below CONFRONT_EXPOSURE since. */
 export const CONFRONTED_FLAG = 'exposure.confronted';
 
-/** The player is passing: Act 2 or later, and presenting as a Color other than their own. */
+/** The player's secret is public (the 'unmask' effect), so exposure means nothing any more. */
+export function isUnmasked(state: Pick<GameState, 'flags'>): boolean {
+  return state.flags[UNMASKED_FLAG] === true;
+}
+
+/** The player is passing: Act 2 or later, presenting as a Color other than their own, and not unmasked. */
 export function isPassing(state: GameState): boolean {
   const p = state.player;
-  return p !== null && state.act >= 2 && p.presentedColor !== p.trueColor;
+  return p !== null && state.act >= 2 && p.presentedColor !== p.trueColor && !isUnmasked(state);
 }
 
 /** Living NPCs who know the secret and think less of the player than KEEPER_SAFE_OPINION, in id order. */
@@ -43,7 +51,14 @@ export function looseKeepers(state: GameState): NpcId[] {
   });
 }
 
-/** One season's talk: EXPOSURE_PER_LOOSE_KEEPER per loose keeper, while the player passes. */
+/** What a season of passing costs by itself, and what each loose keeper adds, in this act. */
+function seasonCosts(act: Act): { strain: number; talk: number } {
+  if (act >= 4) return { strain: PASSING_STRAIN_ACT4, talk: EXPOSURE_PER_LOOSE_KEEPER_ACT4 };
+  if (act === 3) return { strain: PASSING_STRAIN_ACT3, talk: EXPOSURE_PER_LOOSE_KEEPER_ACT3 };
+  return { strain: PASSING_STRAIN_PER_SEASON, talk: EXPOSURE_PER_LOOSE_KEEPER };
+}
+
+/** One season's strain and talk, while the player passes. */
 export function driftExposure(draft: GameState): void {
   const p = draft.player;
   if (p === null || !isPassing(draft)) return;
@@ -53,9 +68,8 @@ export function driftExposure(draft: GameState): void {
   // The whispers are the Institute's rumour mill (Act 2); at court a named Peerless is questioned less (ticket 6.6).
   const whispers = before >= SUSPICION_EXPOSURE && draft.act < 3 ? WHISPERS_PER_SEASON : 0;
   // Every season of lying costs a little: a habit slips, a word comes out wrong. Cards have to win it back. A Gold of
-  // rank (Act 3) is questioned less, so the strain drops.
-  const strain = draft.act >= 3 ? PASSING_STRAIN_ACT3 : PASSING_STRAIN_PER_SEASON;
-  const talk = draft.act >= 3 ? EXPOSURE_PER_LOOSE_KEEPER_ACT3 : EXPOSURE_PER_LOOSE_KEEPER;
+  // rank (Act 3) is questioned less, so the strain drops; in Act 4 the war raises it again.
+  const { strain, talk } = seasonCosts(draft.act);
   p.exposure = clamp(before + keepers.length * talk + whispers + strain, PLAYER_METER_MIN, PLAYER_METER_MAX);
   const causes = keepers.map((id) => findCause(draft, id, 'story'));
   noteSuspicion(draft, before, { refs: keepers, causes });
@@ -99,9 +113,9 @@ export function noteSuspicion(
   });
 }
 
-/** Exposure has reached CONFRONT_EXPOSURE. */
+/** Exposure has reached CONFRONT_EXPOSURE, and there is still a secret to lose. */
 export function atConfrontation(state: GameState): boolean {
-  return (state.player?.exposure ?? 0) >= CONFRONT_EXPOSURE;
+  return !isUnmasked(state) && (state.player?.exposure ?? 0) >= CONFRONT_EXPOSURE;
 }
 
 /** Forgets that the confrontation was shown once exposure is below CONFRONT_EXPOSURE again. */

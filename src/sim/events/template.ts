@@ -1,30 +1,39 @@
 // Card text templates (ARCHITECTURE.md §8): "{friend.name} drags you from the rubble…". A variable is
-// `{root.field}`: root is `player`, `here` (the player's location) or a role from the event's cast.
+// `{root.field}`: root is `player`, `here` (the player's location) or a role from the event's cast; or `{place}`, the
+// place the card picked from the map (EventDef.place), which reads well in the middle of a sentence too.
 // render() fills them in; templateProblems() finds the ones that could fail, for the content linter.
 
 import { CLANS } from '../constants';
 import { rngFor } from '../rng';
-import type { GameState, NpcId } from '../types';
+import type { GameState, LocId, NpcId } from '../types';
 import { playerClanTag } from './clan';
+import { midSentence } from '../world/helpers';
 import { evaluateAll } from './conditions';
 import type { Effect, EventContext, EventDef } from './dsl';
 
 export interface TemplateVar {
   root: string;
+  /** '' for {place}, which has none. */
   field: string;
   /** The variable as written, braces included. */
   raw: string;
 }
 
-const VAR = /\{([A-Za-z_][A-Za-z0-9_]*)\.([A-Za-z_][A-Za-z0-9_]*)\}/g;
+const VAR = /\{(?:place|([A-Za-z_][A-Za-z0-9_]*)\.([A-Za-z_][A-Za-z0-9_]*))\}/g;
+/** What comes before a word that starts a sentence or a quotation: nothing, a paragraph break, or . ! ? and a space. */
+const SENTENCE_START = /(?:^|\n\s*\n|[.!?…]["'”’)]*\s+|["“‘])["'“‘(]*$/;
 
 /** Fields each root offers. Roles all share ROLE_FIELDS. */
-const BUILTIN_FIELDS: Readonly<Record<string, readonly string[]>> = { player: ['name', 'clan'], here: ['name'] };
+const BUILTIN_FIELDS: Readonly<Record<string, readonly string[]>> = {
+  player: ['name', 'clan'],
+  here: ['name'],
+  place: [],
+};
 const ROLE_FIELDS: readonly string[] = ['name', 'firstName'];
 
-/** Every `{root.field}` in the text, in order. */
+/** Every `{root.field}` and `{place}` in the text, in order. */
 export function templateVars(text: string): TemplateVar[] {
-  return [...text.matchAll(VAR)].map((m) => ({ root: m[1] ?? '', field: m[2] ?? '', raw: m[0] }));
+  return [...text.matchAll(VAR)].map((m) => ({ root: m[1] ?? 'place', field: m[2] ?? '', raw: m[0] }));
 }
 
 function isBuiltin(root: string): boolean {
@@ -69,9 +78,24 @@ function value(v: TemplateVar, state: GameState, cast: Readonly<Record<string, N
   return shared ? npc.name : first;
 }
 
-/** The text with every variable filled in. Throws, naming the variable, on one it can't fill. */
-export function render(text: string, state: GameState, cast: Readonly<Record<string, NpcId>>): string {
-  return text.replace(VAR, (raw: string, root: string, field: string) => value({ root, field, raw }, state, cast));
+/** The card's place by name, for {place}: "The Institute" at the start of a sentence, "the Institute" inside one. */
+function placeName(state: GameState, place: LocId | undefined, before: string): string {
+  const name = place === undefined ? undefined : state.world.locations[place]?.name;
+  if (name === undefined) {
+    throw new Error(
+      `Template variable {place}: the card has ${place === undefined ? 'no place' : `no place ${place}`}`,
+    );
+  }
+  return SENTENCE_START.test(before) ? name : midSentence(name);
+}
+
+/** The text with every variable filled in. Throws, naming the variable, on one it can't fill. `place` is the card's. */
+export function render(text: string, state: GameState, cast: Readonly<Record<string, NpcId>>, place?: LocId): string {
+  return text.replace(VAR, (raw: string, root: string | undefined, field: string | undefined, at: number) =>
+    root === undefined || field === undefined
+      ? placeName(state, place, text.slice(0, at))
+      : value({ root, field, raw }, state, cast),
+  );
 }
 
 /**
@@ -103,8 +127,12 @@ export function nextWording(def: EventDef, state: GameState, ctx: EventContext):
 /** The waiting card's story text (EventDef.variants), as drawn: the same words after a reload or in a replay. */
 export function cardText(def: EventDef, state: GameState, ctx: EventContext): string {
   const wording = state.eventHistory[def.id]?.words?.at(-1) ?? nextWording(def, state, ctx);
-  return render(def.variants?.[wording - 1]?.text ?? def.text, state, ctx.cast);
+  return render(def.variants?.[wording - 1]?.text ?? def.text, state, ctx.cast, ctx.place);
 }
+
+/** What the lint says about 'place' and {place} on a card that has none. */
+export const NO_PLACE =
+  "the card has no `place`; give it one, or trigger: 'chain' if only cards that have a place chain to it";
 
 /** Every text an event can show, with where it was found. */
 function eventTexts(def: EventDef): { where: string; text: string }[] {
@@ -144,9 +172,10 @@ function eventTexts(def: EventDef): { where: string; text: string }[] {
 /**
  * Template mistakes in an event, as messages naming the event id, where, and the variable; [] when clean.
  * Flags unknown roots and fields, roles not declared in the cast, roles that are optional (they may be unbound
- * when the text is shown), lone braces, and roles named after a built-in root.
+ * when the text is shown), lone braces, roles named after a built-in root, and {place} on a card without one: `hasPlace`
+ * is false when it neither picks a place nor gets one from the cards that chain to it.
  */
-export function templateProblems(def: EventDef): string[] {
+export function templateProblems(def: EventDef, hasPlace = def.place !== undefined): string[] {
   const roles = def.cast ?? {};
   const problems: string[] = [];
   for (const role of Object.keys(roles).sort()) {
@@ -157,6 +186,11 @@ export function templateProblems(def: EventDef): string[] {
   for (const { where, text } of eventTexts(def)) {
     for (const v of templateVars(text)) {
       const at = `${def.id}: ${where}: ${v.raw}`;
+      if (v.root === 'place') {
+        if (v.field !== '') problems.push(`${at}: 'place' has no fields; write {place}`);
+        else if (!hasPlace) problems.push(`${at}: ${NO_PLACE}`);
+        continue;
+      }
       if (isBuiltin(v.root)) {
         if (!fieldsOf(v.root).includes(v.field)) {
           problems.push(`${at}: '${v.root}' has no field '${v.field}' (has: ${fieldsOf(v.root).join(', ')})`);

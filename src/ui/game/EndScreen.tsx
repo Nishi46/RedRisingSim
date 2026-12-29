@@ -3,90 +3,15 @@
 // terminal command), and one left-aligned row of actions with New game the only gold button.
 
 import { useEffect, useRef, useState } from 'react';
-import type { EndStatus, EoFate, NpcId, Placement, RunSummary } from '../../sim';
+import type { EndStatus, EoFate, NpcId, RunSummary } from '../../sim';
 import { patronName, SONS_TRUSTED } from './PlayerPanel';
 import { copyText } from './clipboard';
+import { endingOf } from './endings';
 import { useFocusOn } from './focus';
 import { paragraphs } from './format';
-import { Surface, type SurfaceKind } from './Surface';
+import { Surface } from './Surface';
+import { mid, OUTCOME_WORDS } from './war';
 import { playedAs, replayCommand } from './who';
-
-const ENDINGS: Record<EndStatus, { heading: string; sub?: string; surface: SurfaceKind }> = {
-  dead: { heading: 'You died.', surface: 'dark' },
-  broken: { heading: 'You broke.', surface: 'dark' },
-  exposed: { heading: 'You were found out.', surface: 'exposed' },
-  quiet: { heading: 'You chose a quiet life.', surface: 'act1' },
-  won: { heading: 'You made it.', surface: 'act2' },
-};
-
-/** A win's heading names where Placement sent the player (Act 2's end). */
-function wonHeading(placement: Placement | null): { heading: string; sub?: string } {
-  if (placement === null) return { heading: 'You made it.' };
-  switch (placement.kind) {
-    case 'house':
-      return { heading: 'You were placed.', sub: `Peerless Scarred, with ${placement.name}.` };
-    case 'fleet':
-      return { heading: 'You were placed.', sub: 'Peerless Scarred, in the Sovereign’s fleet.' };
-    case 'sons':
-      return { heading: 'You made it out.', sub: 'The Sons pulled you back from the Institute.' };
-  }
-}
-
-/** The Strike's endings (game.md § Act 3 addendum), from runSummary's ending; null when the Strike never came. */
-function act3End(status: EndStatus, s: RunSummary): { heading: string; sub?: string; surface: SurfaceKind } | null {
-  if (s.ending === 'knifed' && status === 'dead')
-    return { heading: 'You died.', sub: 'The Sons’ knife found you.', surface: 'dark' };
-  if (s.ending === 'rising' && status === 'won')
-    return {
-      heading: 'You rose.',
-      // At rung 0, or with the Sons destroyed, the player struck without them (the Strike's 'alone' band).
-      sub:
-        s.sonsTrust === 0 || s.sonsGone
-          ? 'The mines are burning, and you lit them alone.'
-          : 'The mines are burning, and the Sons have their Gold.',
-      surface: 'rising',
-    };
-  if (s.ending === 'gold' && status === 'won') {
-    const where =
-      s.patron?.kind === 'house'
-        ? `with ${s.patron.name}`
-        : s.patron?.kind === 'fleet'
-          ? 'in the Sovereign’s fleet'
-          : 'still among the Golds';
-    // At trust 0 keeping your power is the Sons' knife, survived; a living keeper who might talk can still name you.
-    const secret =
-      s.sonsTrust === 0
-        ? 'The Sons have named you traitor.'
-        : s.keepers.some((k) => k.alive && !k.kept)
-          ? 'A Red someone may yet name.'
-          : 'A Red no one will ever know.';
-    return {
-      heading: 'You kept your power.',
-      sub: `Peerless Scarred, ${where}. ${secret}`,
-      surface: 'act3',
-    };
-  }
-  if (s.ending === 'fallen' && status === 'dead')
-    return { heading: 'You died.', sub: 'The Strike failed.', surface: 'dark' };
-  return null;
-}
-
-/** Darrow's subline on the endings that have none of their own, by whether Eo is alive at the end; null for a win. */
-function darrowSub(status: EndStatus, eo: EoFate, name: string): string | null {
-  switch (status) {
-    case 'quiet':
-      if (!eo.alive) return 'Without Eo.';
-      return eo.fate === 'silenced' ? 'With Eo beside you, and no songs.' : 'With Eo beside you.';
-    case 'dead':
-      return eo.alive ? 'Eo outlives you.' : 'Eo went before you.';
-    case 'broken':
-      return eo.alive ? 'Eo is still alive.' : 'Eo was already gone.';
-    case 'exposed':
-      return `They know you for ${name}.`;
-    case 'won':
-      return null;
-  }
-}
 
 /** Eo's row in Your run: what the player's choices did, then how it ended. */
 function eoWords(eo: EoFate): string {
@@ -102,7 +27,24 @@ const STRIKE_WORDS = {
   gold: 'you chose not to strike',
   knifed: 'you chose not to strike',
 };
-const ROMAN = ['I', 'II', 'III'] as const;
+const ROMAN = ['I', 'II', 'III', 'IV'] as const;
+
+type Act4 = NonNullable<RunSummary['act4']>;
+
+/** "the Society, then the rising from Winter 745". */
+const sideWords = ({ side, changedSides }: Act4): string =>
+  side === 'gold'
+    ? 'the Society'
+    : changedSides === null
+      ? 'the rising'
+      : `the Society, then the rising from ${changedSides}`;
+
+/** "Agea, Lykos, Phobos, Yorkton (4 of 9)", "all nine" or "nothing". */
+function heldWords({ held }: Act4): string {
+  if (held.length === 0) return 'nothing';
+  if (held.length >= 9) return 'all nine';
+  return `${held.map((h) => mid(h.name)).join(', ')} (${String(held.length)} of 9)`;
+}
 
 const seasons = (n: number): string => `${String(n)} ${n === 1 ? 'season' : 'seasons'}`;
 
@@ -136,13 +78,10 @@ export interface EndScreenProps {
 
 export function EndScreen(p: EndScreenProps) {
   const heading = useRef<HTMLHeadingElement>(null);
-  const end: { heading: string; sub?: string; surface: SurfaceKind } =
-    act3End(p.status, p.summary) ??
-    (p.status === 'won' ? { ...ENDINGS.won, ...wonHeading(p.summary.placement) } : ENDINGS[p.status]);
+  const end = endingOf(p.status, p.summary, p.player.name);
   useFocusOn(heading, p.status);
   const replay = p.choices.map((c) => String(c + 1));
   const cli = replayCommand({ seed: p.seed, choices: p.choices, npc: p.player.npc });
-  const sub = end.sub ?? (p.summary.eo ? darrowSub(p.status, p.summary.eo, p.player.name) : null);
   const count = `${String(p.choices.length)} ${p.choices.length === 1 ? 'choice' : 'choices'}`;
   return (
     <article className="game-card panel" aria-labelledby="game-end-heading" data-ending={p.status}>
@@ -153,7 +92,7 @@ export function EndScreen(p: EndScreenProps) {
         </span>
         <h1 ref={heading} id="game-end-heading" className="game-end-h" tabIndex={-1}>
           {end.heading}
-          {sub && <span className="game-end-sub">{sub}</span>}
+          {end.sub && <span className="game-end-sub">{end.sub}</span>}
         </h1>
         {p.endText !== null &&
           paragraphs(p.endText).map((text, i) => (
@@ -299,6 +238,22 @@ function YourRun({ summary: s }: { summary: RunSummary }) {
             <dt>The Strike</dt>
             <dd>{STRIKE_WORDS[s.ending]}</dd>
           </div>
+        )}
+        {s.act4 && (
+          <>
+            <div className="game-run-row">
+              <dt>Your side</dt>
+              <dd>{sideWords(s.act4)}</dd>
+            </div>
+            <div className="game-run-row">
+              <dt>The war</dt>
+              <dd>{s.act4.outcome === null ? 'not over when your story ended' : OUTCOME_WORDS[s.act4.outcome]}</dd>
+            </div>
+            <div className="game-run-row">
+              <dt>The Sons held</dt>
+              <dd>{heldWords(s.act4)}</dd>
+            </div>
+          </>
         )}
         {s.command !== null && (
           <div className="game-run-row">
