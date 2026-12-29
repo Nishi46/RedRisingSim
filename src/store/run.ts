@@ -27,7 +27,12 @@ export function openRun(text: string, { content, events, players }: RunEngine): 
   const def = player && players.find((p) => (p.npc ?? null) === (player.npc ?? null));
   if (!def) return { ok: false, error: { k: 'damaged' } };
   try {
-    const start = newGame({ seed: state.seed, content, player: { ...def, name: player.name } });
+    const start = newGame({
+      seed: state.seed,
+      content,
+      player: { ...def, name: player.name },
+      canon: state.canon !== undefined,
+    });
     const seasons = replayRun(start, choices, events);
     const last = seasons[seasons.length - 1];
     if (last && told(last) === told(state)) return { ok: true, seasons };

@@ -20,9 +20,10 @@ export const saved = (
   season: string,
   when = at(22, 14, 2),
   who: { name: string; npc: NpcId | null } = { name: 'Doran of Lykos', npc: null },
+  canon = false,
 ): SlotSummary => ({
   slot,
-  save: { season, ...who, act: 1, savedAt: when, status: 'playing' },
+  save: { season, ...who, canon, act: 1, savedAt: when, status: 'playing' },
   unreadable: false,
 });
 export const empty = (slot: SlotSummary['slot']): SlotSummary => ({ slot, save: null, unreadable: false });
@@ -40,6 +41,7 @@ export function fakeStore(over: Partial<GameUiState> = {}): GameStore {
   return createStore<GameUiState>()((set) => ({
     screen: 'game',
     playable: [null, 'npc_darrow'],
+    books: true,
     game: gameAt(),
     pending: null,
     result: null,

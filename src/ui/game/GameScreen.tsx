@@ -251,12 +251,18 @@ export function GameScreen({ side, onNewGame }: GameScreenProps) {
         story={storyOf(game)}
         seed={game.seed}
         player={{ name: game.player?.name ?? '', npc: game.player?.npc ?? null }}
+        canon={game.canon !== undefined}
         choices={choices}
         season={seasonLabel(game.turn, game.startYear)}
-        viewerHref={`/?${run === null ? '' : `run=${String(run)}&`}seed=${String(game.seed)}&turn=${String(game.turn)}`}
+        viewerHref={`/?${run === null ? '' : `run=${String(run)}&`}seed=${String(game.seed)}&turn=${String(game.turn)}${game.canon ? '&canon=1' : ''}`}
         onNewGame={onNewGame ?? toTitle}
         onPlayAgain={() => {
-          newGame({ seed: game.seed, name: game.player?.name ?? '', npc: game.player?.npc ?? null });
+          newGame({
+            seed: game.seed,
+            name: game.player?.name ?? '',
+            npc: game.player?.npc ?? null,
+            canon: game.canon !== undefined,
+          });
         }}
         onTitle={toTitle}
       />

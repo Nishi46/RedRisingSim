@@ -11,6 +11,7 @@ import { useFocusOn } from './focus';
 import { paragraphs } from './format';
 import { Surface } from './Surface';
 import { mid, OUTCOME_WORDS } from './war';
+import { FOLLOWS_BOOKS } from './saveCopy';
 import { playedAs, replayCommand } from './who';
 
 /** Eo's row in Your run: what the player's choices did, then how it ended. */
@@ -65,6 +66,8 @@ export interface EndScreenProps {
   seed: number;
   /** Who was played: their name, and the NPC they are (null: an original Red). */
   player: { name: string; npc: NpcId | null };
+  /** Its world follows the books. */
+  canon: boolean;
   /** The replay log, 0-based (the store's). */
   choices: readonly number[];
   /** The season the game ended in. */
@@ -81,7 +84,7 @@ export function EndScreen(p: EndScreenProps) {
   const end = endingOf(p.status, p.summary, p.player.name);
   useFocusOn(heading, p.status);
   const replay = p.choices.map((c) => String(c + 1));
-  const cli = replayCommand({ seed: p.seed, choices: p.choices, npc: p.player.npc });
+  const cli = replayCommand({ seed: p.seed, choices: p.choices, npc: p.player.npc, canon: p.canon });
   const count = `${String(p.choices.length)} ${p.choices.length === 1 ? 'choice' : 'choices'}`;
   return (
     <article className="game-card panel" aria-labelledby="game-end-heading" data-ending={p.status}>
@@ -119,7 +122,8 @@ export function EndScreen(p: EndScreenProps) {
         <h2 className="section-title">This game</h2>
         <p className="game-gameline">
           <span className="game-num">
-            Seed {p.seed} · as {playedAs(p.player.name, p.player.npc)} · {count} · {p.season}
+            Seed {p.seed}
+            {p.canon && ` · ${FOLLOWS_BOOKS}`} · as {playedAs(p.player.name, p.player.npc)} · {count} · {p.season}
           </span>
         </p>
         <div className="game-gameline">

@@ -12,8 +12,13 @@ const registry = buildRegistry(events);
 const engine = { content: canonContent, events: registry, players: [lykosRed, darrow] };
 
 /** Plays `cards` cards on a mix of choices and saves. */
-function played(def: PlayerDef, cards: number, seed = 7): { state: GameState; choices: number[]; text: string } {
-  let state = startGame(newGame({ seed, content: canonContent, player: def }), registry);
+function played(
+  def: PlayerDef,
+  cards: number,
+  seed = 7,
+  canon = false,
+): { state: GameState; choices: number[]; text: string } {
+  let state = startGame(newGame({ seed, content: canonContent, player: def, canon }), registry);
   const choices: number[] = [];
   for (let i = 0; i < cards && state.status === 'playing'; i++) {
     const open = (getPending(state, registry)?.choices ?? []).flatMap((c, j) => (c.enabled ? [j] : []));
@@ -43,6 +48,27 @@ describe('openRun', () => {
     expect(seasons.map((s) => s.turn)).toEqual(seasons.map((_s, i) => i));
     expect(JSON.stringify(seasons.at(-1))).toBe(JSON.stringify(state));
   });
+
+  it.each([
+    ['an original Red', lykosRed],
+    ['Darrow', darrow],
+  ])(
+    'replays a game of %s that follows the books, exactly',
+    (_, def) => {
+      // Seeds whose games last into the years when the great houses' beats come.
+      let beats = 0;
+      for (let seed = 1; seed <= 12; seed++) {
+        const { state, text } = played(def, 60, seed, true);
+        expect(JSON.stringify(opened(text).at(-1))).toBe(JSON.stringify(state));
+        const own = new Set(state.canon?.beats.filter((b) => !b.inGame).map((b) => `canon:${b.id}`));
+        const tags = state.chronicle.flatMap((e) => e.tags);
+        expect(tags.filter((t) => own.has(t))).toEqual([]); // the player's story covers these
+        beats += tags.filter((t) => t.startsWith('canon:')).length;
+      }
+      expect(beats).toBeGreaterThan(0);
+    },
+    60_000,
+  );
 
   it('opens a save made before the first choice', () => {
     const { state, text } = played(lykosRed, 0);

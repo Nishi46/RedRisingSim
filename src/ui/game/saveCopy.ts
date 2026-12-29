@@ -22,6 +22,9 @@ export function saveErrorText(e: SaveError): string {
 /** "Slot 2", "Auto". */
 export const slotName = (slot: SlotId): string => (slot === 'auto' ? 'Auto' : `Slot ${String(slot)}`);
 
+/** How a game in canon mode is named, on its saves and at its end. */
+export const FOLLOWS_BOOKS = 'follows the books';
+
 type Saved = NonNullable<SlotSummary['save']>;
 
 /** "Winter 738 · Doran of Lykos · Act I". */
@@ -31,9 +34,9 @@ export const slotLine = (save: Saved): string => `${save.season} · ${save.name}
 export const slotNote = (slot: SlotId, save: Saved, now?: Date): string =>
   `${save.npc === null ? 'an original Red · ' : ''}${slotWhen(slot, save, now)}`;
 
-/** "autosaved today 14:31" for the autosave, "saved yesterday 21:40" for a slot. */
+/** "autosaved today 14:31" for the autosave, "saved yesterday 21:40" for a slot; the kind of world first if it's canon. */
 export const slotWhen = (slot: SlotId, save: Saved, now?: Date): string =>
-  `${slot === 'auto' ? 'autosaved' : 'saved'} ${savedWhen(save.savedAt, now)}`;
+  `${save.canon ? `${FOLLOWS_BOOKS} · ` : ''}${slot === 'auto' ? 'autosaved' : 'saved'} ${savedWhen(save.savedAt, now)}`;
 
 export const findSlot = (slots: readonly SlotSummary[], slot: SlotId): SlotSummary =>
   slots.find((s) => s.slot === slot) ?? { slot, save: null, unreadable: false };

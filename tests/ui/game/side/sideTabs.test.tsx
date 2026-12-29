@@ -41,6 +41,7 @@ function makeStore(init: Partial<GameUiState> = {}): GameStore {
     busy: false,
     crash: null,
     playable: [null],
+    books: false,
     tab: 'world',
     chronFilter: 'yours',
     changedTabs: [],

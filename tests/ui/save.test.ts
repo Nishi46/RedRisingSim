@@ -120,6 +120,10 @@ describe('save files', () => {
   it('says when the player was Darrow, in the file name and the slot; a save with no npc is an original Red’s', () => {
     const his = newGame({ seed: 42, content: canonContent, player: darrow });
     expect(exportFileName({ ...his, turn: 7, startYear: 737 })).toBe('red-rising-seed42-darrow-winter738.rrsim.json');
+    const canon = { beats: [], shields: {} };
+    expect(exportFileName({ ...his, canon, turn: 7, startYear: 737 })).toBe(
+      'red-rising-seed42-darrow-books-winter738.rrsim.json',
+    );
     const slot = summarize(1, serializeSave({ ...file, state: his }));
     expect(slot.save).toMatchObject({ name: 'Darrow of Lykos', npc: 'npc_darrow' });
     expect(state.player).not.toHaveProperty('npc');
@@ -135,6 +139,7 @@ describe('save files', () => {
         season: seasonLabel(state.turn, state.startYear),
         name: state.player?.name,
         npc: null,
+        canon: false,
         act: state.act,
         savedAt: file.savedAt,
         status: state.status,

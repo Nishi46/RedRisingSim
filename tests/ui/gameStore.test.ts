@@ -375,3 +375,35 @@ describe('saving and loading', () => {
     expect(store.getState().slotOfGame()).toBeNull();
   });
 });
+
+describe('a game that follows the books (docs/CANON_MODE.md, ticket C.4)', () => {
+  const canonGame = (storage: SaveStorage) => {
+    const store = started(42, undefined, storage);
+    store.getState().newGame({ seed: 42, canon: true });
+    return store;
+  };
+
+  it('is only made when asked for, and survives a save', () => {
+    const storage = new MemoryStorage();
+    expect(started().getState().game?.canon).toBeUndefined();
+    const store = canonGame(storage);
+    expect(store.getState().books).toBe(true);
+    expect(store.getState().game?.canon).toEqual(canonContent.canon);
+    store.getState().save(1);
+    expect(store.getState().slots.find((s) => s.slot === 1)?.save?.canon).toBe(true);
+    const other = started(7, undefined, storage);
+    other.getState().load(1);
+    expect(other.getState().game).toEqual(store.getState().game);
+  });
+
+  it('is not mistaken for the free game of the same seed and choices', () => {
+    const storage = new MemoryStorage();
+    const store = canonGame(storage);
+    store.getState().save(1);
+    storage.removeItem(slotKey('auto'));
+    expect(store.getState().slotOfGame()).toBe(1);
+    store.getState().newGame({ seed: 42 });
+    storage.removeItem(slotKey('auto'));
+    expect(store.getState().slotOfGame()).toBeNull();
+  });
+});

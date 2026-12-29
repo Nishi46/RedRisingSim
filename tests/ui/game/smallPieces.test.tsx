@@ -24,6 +24,13 @@ afterEach(() => {
 describe('the crash banner', () => {
   const crash = { message: 'boom', seed: 42, choices: [0, 0, 2], npc: null };
 
+  it('its repro names the books only when the game follows them', () => {
+    expect(crashRepro(crash, null)).not.toContain('canon');
+    const books = JSON.parse(crashRepro({ ...crash, canon: true }, null)) as { canon: boolean; cli: string };
+    expect(books.canon).toBe(true);
+    expect(books.cli).toContain('--interactive --canon --seed 42');
+  });
+
   it('says where it crashed and copies a repro with the 1-based CLI replay', async () => {
     const writeText = vi.fn(() => Promise.resolve());
     setClipboard(writeText);

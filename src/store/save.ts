@@ -28,6 +28,8 @@ export interface SlotSummary {
     name: string;
     /** The NPC the player is (Darrow), or null for an original Red, as in every save from before there was a choice. */
     npc: NpcId | null;
+    /** The world follows the books (docs/CANON_MODE.md). */
+    canon: boolean;
     act: number;
     savedAt: string;
     status: GameState['status'];
@@ -113,11 +115,12 @@ export function parseSave(text: string, table: Readonly<Record<number, Migration
   return { ok: true, file: current as unknown as SaveFile };
 }
 
-/** "red-rising-seed42-winter738.rrsim.json", or "red-rising-seed42-darrow-winter738.rrsim.json" when playing Darrow. */
+/** "red-rising-seed42-winter738.rrsim.json", with "-darrow" when playing Darrow and "-books" in canon mode. */
 export function exportFileName(state: GameState): string {
   const season = seasonLabel(state.turn, state.startYear).toLowerCase().replace(' ', '');
   const who = state.player?.npc === DARROW_NPC ? '-darrow' : '';
-  return `red-rising-seed${String(state.seed)}${who}-${season}.rrsim.json`;
+  const books = state.canon ? '-books' : '';
+  return `red-rising-seed${String(state.seed)}${who}${books}-${season}.rrsim.json`;
 }
 
 export function summarize(slot: SlotId, text: string | null): SlotSummary {
@@ -131,6 +134,7 @@ export function summarize(slot: SlotId, text: string | null): SlotSummary {
       season: seasonLabel(state.turn, state.startYear),
       name: state.player?.name ?? '',
       npc: state.player?.npc ?? null,
+      canon: state.canon !== undefined,
       act: state.act,
       savedAt,
       status: state.status,

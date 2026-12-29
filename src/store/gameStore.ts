@@ -73,6 +73,8 @@ export interface GameCrash {
   choices: number[];
   /** Who was played: an NPC (Darrow), or null for an original Red. The replay needs it. */
   npc: NpcId | null;
+  /** Set when the world follows the books; the replay needs that too. */
+  canon?: true;
 }
 
 /** What the new-game form decides. */
@@ -80,12 +82,16 @@ export interface NewGameChoice {
   seed: number;
   name?: string;
   npc?: NpcId | null;
+  /** Make the world follow the books (docs/CANON_MODE.md). */
+  canon?: boolean;
 }
 
 export interface GameUiState {
   screen: 'title' | 'game';
   /** Who a new game can be played as, the default first: an NPC (Darrow), or null for an original Red. */
   playable: readonly (NpcId | null)[];
+  /** Whether a new game can follow the books: the content has some. */
+  books: boolean;
   /** null on the title screen. */
   game: GameState | null;
   pending: CardView | null;
@@ -168,6 +174,7 @@ const crashOf = (e: unknown, game: GameState, choices: number[]): GameCrash => (
   seed: game.seed,
   choices,
   npc: game.player?.npc ?? null,
+  ...(game.canon ? { canon: true } : {}),
 });
 
 /** The UI state of a fresh game, or of the title screen; numberKeys is a setting and survives both. */
@@ -249,6 +256,7 @@ export function createGameStore(options: GameStoreOptions): GameStore {
     return {
       screen: 'title',
       playable: players.map(npcOf),
+      books: content.canon !== undefined,
       game: null,
       ...FRESH,
       choices: [],
@@ -295,19 +303,20 @@ export function createGameStore(options: GameStoreOptions): GameStore {
             file.state.seed === game.seed &&
             file.state.player?.name === game.player?.name &&
             (file.state.player?.npc ?? null) === (game.player?.npc ?? null) &&
+            (file.state.canon === undefined) === (game.canon === undefined) &&
             file.choices.join() === choices.join()
           );
         };
         return SLOTS.find(same) ?? null;
       },
 
-      newGame({ seed, name, npc = npcOf(player) }) {
+      newGame({ seed, name, npc = npcOf(player), canon = false }) {
         try {
           const chosen = players.find((p) => npcOf(p) === npc);
           if (!chosen) throw new Error(`Nobody to play as ${npc ?? 'an original Red'}`);
           const trimmed = name?.trim() ?? '';
           const def = trimmed === '' || chosen.npc !== undefined ? chosen : { ...chosen, name: trimmed };
-          const game = startGame(newGame({ seed, content, player: def }), events);
+          const game = startGame(newGame({ seed, content, player: def, canon }), events);
           set({
             ...FRESH,
             choices: [],
@@ -320,7 +329,7 @@ export function createGameStore(options: GameStoreOptions): GameStore {
           });
           autosave(game, []);
         } catch (e) {
-          set({ crash: { message: errorMessage(e), seed, choices: [], npc } });
+          set({ crash: { message: errorMessage(e), seed, choices: [], npc, ...(canon ? { canon } : {}) } });
         }
       },
 

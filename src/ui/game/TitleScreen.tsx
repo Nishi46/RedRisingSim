@@ -186,6 +186,8 @@ function NewGameForm({ onStart, onCancel }: { onStart: (choice: NewGameChoice) =
   const [name, setName] = useState('');
   const [seed, setSeed] = useState('');
   const [bad, setBad] = useState(false);
+  const books = useGame((s) => s.books);
+  const [canon, setCanon] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   // The form's first control: the chosen radio, which is also where Tab enters the group.
   useEffect(() => {
@@ -199,7 +201,7 @@ function NewGameForm({ onStart, onCancel }: { onStart: (choice: NewGameChoice) =
       setBad(true);
       return;
     }
-    onStart({ seed: parsed ?? randomSeed(), name: fixedName === null ? name.trim() : '', npc });
+    onStart({ seed: parsed ?? randomSeed(), name: fixedName === null ? name.trim() : '', npc, canon });
   };
 
   return (
@@ -283,6 +285,24 @@ function NewGameForm({ onStart, onCancel }: { onStart: (choice: NewGameChoice) =
         </span>
         {bad && <ErrorLine>A seed is a whole number from 0 to {MAX_SEED}.</ErrorLine>}
       </div>
+      {books && (
+        <div>
+          <label className="game-check game-books">
+            <input
+              type="checkbox"
+              checked={canon}
+              aria-describedby="game-new-books-help"
+              onChange={(e) => {
+                setCanon(e.target.checked);
+              }}
+            />
+            Follow the books
+          </label>
+          <span id="game-new-books-help" className="game-help">
+            Wars and deaths in the world around you are nudged toward the novels. Your choices still come first.
+          </span>
+        </div>
+      )}
       <div className="game-actions game-actions-start">
         <button type="submit" className="btn btn-primary game-btn">
           Start

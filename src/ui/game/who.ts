@@ -31,8 +31,14 @@ export const WHO: readonly WhoChoice[] = [
 export const playedAs = (name: string, npc: NpcId | null): string => (npc === null ? `${name}, an original Red` : name);
 
 /** The terminal command that replays a game. `choices` is the store's 0-based log; the CLI counts from 1. */
-export function replayCommand(game: { seed: number; choices: readonly number[]; npc: NpcId | null }): string {
+export function replayCommand(game: {
+  seed: number;
+  choices: readonly number[];
+  npc: NpcId | null;
+  canon?: boolean;
+}): string {
+  const books = game.canon ? ' --canon' : '';
   const who = game.npc === DARROW_NPC ? ' --darrow' : '';
   const choices = game.choices.length > 0 ? ` --choices ${game.choices.map((c) => String(c + 1)).join(',')}` : '';
-  return `npm run simulate -- --interactive${who} --seed ${String(game.seed)}${choices}`;
+  return `npm run simulate -- --interactive${who}${books} --seed ${String(game.seed)}${choices}`;
 }

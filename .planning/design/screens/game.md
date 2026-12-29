@@ -499,7 +499,7 @@ In order: Who are you?, the name, the seed, Start and Cancel.
   no fill and with no border, so it reads as a fact rather than a box to fill in. The field keeps its place and height,
   so nothing under the pointer moves when you switch. A name already typed comes back if you switch back.
 - **The panel** never grows past the top of the window: its height is capped at what is left above its foot, and it
-  scrolls inside. In a window under 820 px tall the foot drops to 16 px from the bottom, so the form gets the height.
+  scrolls inside. In a window under 980 px tall (820 before the books' box) the foot drops to 16 px from the bottom, so the form gets the height.
 
 ### Saves: who you were playing
 - The name is already on every row and on Continue ("Winter 738 · Darrow of Lykos · Act I"). An original Red can be
@@ -959,3 +959,63 @@ act4: {
 
 Decided at the gate: the single confirm, the three rows and "You freed Mars." stay; the Gold side line is "With the
 Society, still hidden".
+
+## Follow the books addendum (ticket C.4)
+
+A new game can be made in a world that follows the books (`docs/CANON_MODE.md`). Four places change: the new-game form,
+the rows that name a save, the end screen, and the crash repro. No new colours, type styles or components. Nothing
+changes on the cards, the result or the side tabs: what the nudges bring is ordinary world news.
+
+### New-game form
+In order: Who are you?, the name, the seed, **Follow the books**, Start and Cancel.
+
+- One native checkbox in the menu's `.game-check` row: 20 px box, `accent-color: --accent`, at least 44 px tall, the
+  whole row its label, "Follow the books" in Plex Sans 12/16 500 `--text`. **Off** every time the form opens. On the
+  title screen the input is 20 × 20 with `min-height: 0` and `margin: 0`; the row is 48 px tall below 768 px, and its
+  words stay `--text` (it is not styled as a field label). Focus: the 2 px gold outline goes round the whole row.
+- Its help sits under it in the seed help's style, tied by `aria-describedby`, and is always shown, so nothing moves
+  when the box is ticked: "Wars and deaths in the world around you are nudged toward the novels. Your choices still
+  come first."
+- Changing who you are keeps the box as it is. It means the same for both characters.
+- `color-scheme: dark`, as on the radios, keeps the empty box from being a white square.
+
+The viewer has a switch for the same thing, because there it acts at once. Here it is one field of a form that acts on
+Start, so it is a checkbox.
+
+### Saves
+A row's second line, and Continue's one line, name it only when it is on, before when it was saved:
+"an original Red · follows the books · saved today 14:02". Continue: "Winter 738 · Darrow of Lykos · follows the books ·
+autosaved today 14:31", or at its longest "Winter 738 · Doran of Lykos, an original Red · follows the books · autosaved
+today 14:31". It wraps; it is never cut. A save from before this choice is an ordinary game and reads as one.
+
+An exported file says so too: `red-rising-seed42-darrow-books-winter738.rrsim.json` (`-books` after the player, only
+when it is on), so the two games a seed can hold never share a name.
+
+### End screen
+- "This game" says so after the seed: "Seed 42 · follows the books · as Darrow of Lykos · 44 choices · Spring 741".
+- "Play seed 42 again" keeps it, as it keeps who you were. New game opens the form with the box off.
+- Copy replay carries it (`--canon`), and "Watch this world go on" opens the same kind of world.
+- *The books so far* isn't on the end screen or anywhere in the game: before the end it would tell what is coming, and
+  afterwards "Watch this world go on" leads to the viewer, whose Books tab holds the list for the played game.
+
+### Crash repro
+It carries `"canon": true` and the `--canon` flag only when the game follows the books, so other repros are unchanged.
+
+### States
+| State | What shows |
+|---|---|
+| Form opened, or opened again | Box empty, help shown |
+| Ticked | Box filled gold with its check; nothing else moves |
+| Bad seed | The error line stays under the seed help, above the box, which keeps its tick |
+| No books in the content (tests only) | No box and no help |
+
+### Accessibility and widths
+Tab reaches the box after Random seed and before Start; Space toggles it. It is read as "Follow the books, checkbox, not
+checked" with the help as its description. At 375 px the help wraps to two lines. The form is about 90 px taller, so the
+short-window rule moves from under 820 px to under 980 px tall (foot 16 px from the bottom, height `100% - 32px`): Start
+and Cancel show without scrolling in a 900 px window, with the seed error too. Below about 750 px the panel scrolls. No
+motion.
+
+### Review
+Round 1 of the design gate asked for three changes, all made above: the short-window rule, the box's size on the title
+screen, and the exported file's name.

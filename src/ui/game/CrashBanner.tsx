@@ -9,8 +9,13 @@ import { replayCommand } from './who';
 
 /** The repro as JSON, with who was played (null: an original Red). */
 export function crashRepro(crash: GameCrash, card: string | null): string {
-  const { seed, npc, choices, message } = crash;
-  return JSON.stringify({ seed, playing: npc, choices, card, error: message, cli: replayCommand(crash) }, null, 2);
+  const { seed, npc, canon, choices, message } = crash;
+  const books = canon ? { canon } : {};
+  return JSON.stringify(
+    { seed, playing: npc, ...books, choices, card, error: message, cli: replayCommand(crash) },
+    null,
+    2,
+  );
 }
 
 export interface CrashBannerProps {

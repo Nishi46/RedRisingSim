@@ -74,7 +74,7 @@ describe('the title screen', () => {
     fireEvent.change(name, { target: { value: 'Eo of Lykos' } });
     fireEvent.change(seed, { target: { value: '42' } });
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
-    expect(fn(store, 'newGame')).toHaveBeenCalledWith({ seed: 42, name: 'Eo of Lykos', npc: null });
+    expect(fn(store, 'newGame')).toHaveBeenCalledWith({ seed: 42, name: 'Eo of Lykos', npc: null, canon: false });
   });
 
   it('Who are you? is a radio group on the original Red, and takes the focus when the form opens', () => {
@@ -102,7 +102,7 @@ describe('the title screen', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Darrow of Lykos' }));
     fireEvent.change(screen.getByLabelText('Seed'), { target: { value: '7' } });
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
-    expect(fn(store, 'newGame')).toHaveBeenCalledWith({ seed: 7, name: '', npc: 'npc_darrow' });
+    expect(fn(store, 'newGame')).toHaveBeenCalledWith({ seed: 7, name: '', npc: 'npc_darrow', canon: false });
   });
 
   it('a save of Darrow’s shows his name alone, on Continue and on its row', () => {
@@ -163,5 +163,39 @@ describe('the title screen', () => {
     await waitFor(() => {
       expect(screen.getByRole('alert').textContent).toBe(copy);
     });
+  });
+});
+
+describe('Follow the books', () => {
+  const box = () => screen.getByRole<HTMLInputElement>('checkbox', { name: 'Follow the books' });
+  const start = () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+  };
+
+  it('is off until ticked, explained, and kept when you change who you are', () => {
+    const store = setup({}, 'new');
+    expect(box().checked).toBe(false);
+    expect(document.getElementById(box().getAttribute('aria-describedby') ?? '')?.textContent).toMatch(/novels/);
+    start();
+    expect(fn(store, 'newGame')).toHaveBeenLastCalledWith(expect.objectContaining({ canon: false }));
+    fireEvent.click(box());
+    fireEvent.click(screen.getByRole('radio', { name: 'Darrow of Lykos' }));
+    expect(box().checked).toBe(true);
+    start();
+    expect(fn(store, 'newGame')).toHaveBeenLastCalledWith(expect.objectContaining({ npc: 'npc_darrow', canon: true }));
+  });
+
+  it('is not offered when the content has no books', () => {
+    setup({ books: false }, 'new');
+    expect(screen.queryByRole('checkbox')).toBeNull();
+  });
+
+  it('is named on the saves that have it', () => {
+    setup({ slots: [saved('auto', 'Winter 738', undefined, undefined, true)] });
+    expect(screen.getByRole('button', { name: /^Continue/ }).textContent).toContain(
+      'an original Red · follows the books · autosaved',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Load' }));
+    expect(screen.getByRole('list', { name: 'Saves' }).textContent).toContain('follows the books');
   });
 });

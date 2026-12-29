@@ -67,6 +67,7 @@ const props = (over: Partial<EndScreenProps> = {}): EndScreenProps => ({
   ],
   seed: 42,
   player: { name: 'Doran of Lykos', npc: null },
+  canon: false,
   choices: [0, 0, 2],
   season: 'Winter 738',
   viewerHref: '/?seed=42&turn=7',
@@ -328,5 +329,21 @@ describe('the end screen', () => {
       await Promise.resolve();
     });
     expect(writeText).toHaveBeenLastCalledWith('npm run simulate -- --interactive --darrow --seed 42 --choices 1,1,3');
+  });
+});
+
+describe('a game that followed the books', () => {
+  const code = () => document.querySelector<HTMLElement>('code.game-code')?.title;
+  it('says so by the seed, and its replay does too', () => {
+    render(<EndScreen {...props({ canon: true })} />);
+    expect(screen.getByText(/Seed 42/, { selector: '.game-num' }).textContent).toContain(
+      'Seed 42 · follows the books · as Doran of Lykos',
+    );
+    expect(code()).toContain('--interactive --canon --seed 42');
+  });
+  it('an ordinary game says nothing about them', () => {
+    render(<EndScreen {...props()} />);
+    expect(screen.queryByText(/follows the books/)).toBeNull();
+    expect(code()).not.toContain('--canon');
   });
 });
