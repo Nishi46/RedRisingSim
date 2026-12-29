@@ -180,7 +180,7 @@ export function startRising(
   const world = draft.world;
   const sons = world.factions[SONS];
   const home = world.locations[RISING_HOME];
-  if (world.rising || !sons?.alive || !home) return null;
+  if (world.rising || world.peace || !sons?.alive || !home) return null;
   const allTags = [...new Set(['rising', ...tags])];
 
   const deltas: Delta[] = [{ entity: SONS, field: 'reserve', from: sons.reserve, to: sons.reserve + RISING_RESERVE }];
@@ -205,6 +205,28 @@ export function startRising(
   world.rising = { since: draft.turn, origin };
   takePlace(draft, home.id, SONS, RISING_GARRISON, [origin], allTags);
   return origin;
+}
+
+/**
+ * The war for Mars is over: every war there stops, the Sons' army stands down, and whoever holds a place keeps it. Does
+ * nothing the second time. Canon mode's rising, in a world with no player, never comes here.
+ */
+export function makePeace(draft: GameState, causes: readonly EventId[], tags: readonly string[] = []): EventId | null {
+  const world = draft.world;
+  if (world.peace) return null;
+  const fought = findCause(draft, SONS, 'battle') ?? findCause(draft, SONS, 'control_change');
+  const own = fought ?? world.rising?.origin;
+  const id = emit(draft, {
+    type: 'peace',
+    text: 'The guns stopped on Mars, and each side kept what it held.',
+    refs: [SONS, ...theatre(world).map((l) => l.id)],
+    causes: [...causes, ...(own ? [own] : [])],
+    tags: [...new Set(['rising', ...tags])],
+  });
+  world.conflicts = world.conflicts.filter((c) => !inTheatre(c.target));
+  delete world.rising;
+  world.peace = id;
+  return id;
 }
 
 /**

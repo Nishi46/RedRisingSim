@@ -6,6 +6,7 @@
 import {
   DARROW_CLASS_FLAG,
   DARROW_TOLD_FLAG,
+  EPILOGUE_ACT,
   EVENT_CHOICES_MAX,
   EVENT_CHOICES_MIN,
   EVENT_ID_PATTERN,
@@ -71,7 +72,7 @@ interface At<T> {
   required: boolean;
 }
 
-const ACTS: readonly unknown[] = [1, 2, 3, 4, 'any'];
+const ACTS: readonly unknown[] = [1, 2, 3, 4, EPILOGUE_ACT, 'any'];
 
 /** Every condition of the event, nested ones included, with where it is. */
 function conditionsOf(def: EventDef): At<Condition>[] {
@@ -156,7 +157,7 @@ function anyEffect(effects: readonly Effect[], match: (e: Effect) => boolean): b
 
 const raisesExposure = (e: Effect): boolean => e.k === 'player' && e.field === 'exposure' && e.d > 0;
 const lowersExposureOrEnds = (e: Effect): boolean =>
-  (e.k === 'player' && e.field === 'exposure' && e.d < 0) || e.k === 'end';
+  (e.k === 'player' && e.field === 'exposure' && e.d < 0) || e.k === 'end' || e.k === 'settle';
 
 /** Static checks on a set of events. Pass `world` to also check location, faction and tag names. */
 /** A memory note: second person, lowercase, plain text, no closing full stop ("you pulled her from the cave-in"). */
@@ -239,7 +240,7 @@ export function lintEvents(defs: readonly EventDef[], world?: LintWorld): LintRe
       err('id', "must be dot-separated lowercase segments of a-z, 0-9 and _, like 'a1.mine.cave_in'");
     }
 
-    if (!ACTS.includes(def.act)) warn('act', `${String(def.act)} is not 1, 2, 3, 4 or 'any', so it can never fire`);
+    if (!ACTS.includes(def.act)) warn('act', `${String(def.act)} is not 1 to 5 or 'any', so it can never fire`);
     if (def.weight !== undefined && !(def.weight > 0)) err('weight', `${String(def.weight)} must be above 0`);
     (def.weightMods ?? []).forEach((m, i) => {
       if (!(m.mul >= 0)) err(`weightMod ${String(i + 1)}`, `mul ${String(m.mul)} must be 0 or more`);
@@ -294,10 +295,10 @@ export function lintEvents(defs: readonly EventDef[], world?: LintWorld): LintRe
     const checkFac = (where: string, fac: string): void => {
       if (factions && !factions.has(fac)) err(where, `unknown faction '${fac}'`);
     };
-    // 'patron' and 'patronEnemy' resolve against the patron flag, which Act 3 sets and Act 4 keeps.
+    // 'patron' and 'patronEnemy' resolve against the patron flag, which Act 3 sets and the later acts keep.
     const checkFacRef = (where: string, ref: FacRef): void => {
       if (ref === 'patron' || ref === 'patronEnemy') {
-        if (def.act !== 3 && def.act !== 4)
+        if (def.act !== 3 && def.act !== 4 && def.act !== EPILOGUE_ACT)
           warn(where, `'${ref}' is an Act 3 faction, but this event is act ${String(def.act)}`);
         return;
       }
@@ -438,6 +439,12 @@ export function lintEvents(defs: readonly EventDef[], world?: LintWorld): LintRe
           break;
         case 'march':
           checkLoc(where, e.on);
+          break;
+        case 'settle':
+          if (def.act !== 4) err(where, `'settle' ends Act 4's war, but this event is act ${String(def.act)}`);
+          break;
+        case 'close':
+          if (def.act !== EPILOGUE_ACT) err(where, `'close' ends Act 5, but this event is act ${String(def.act)}`);
           break;
         default:
           break;

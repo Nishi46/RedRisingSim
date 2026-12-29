@@ -156,14 +156,22 @@ export function PlayerPanel({ player, changes }: PlayerPanelProps) {
         </div>
       )}
       <div className="game-small mt-1 text-text-muted">
-        at {player.location.name}
+        {player.dead
+          ? 'dead since the last battle'
+          : player.away
+            ? 'gone where nobody knows you'
+            : `at ${player.location.name}`}
         {player.servingFallen ? ' · serving the Society' : player.patron && ` · serving ${patronName(player.patron)}`}
       </div>
       {player.side && player.standard && <SideLine side={player.side} standard={player.standard} />}
 
-      <h3 className="section-title">Body and spirit</h3>
-      <Meter label="Health" value={player.health} tone="--color-text" delta={d.health} />
-      <Meter label="Morale" value={player.morale} tone="--color-ring" delta={d.morale} />
+      {!player.dead && (
+        <>
+          <h3 className="section-title">Body and spirit</h3>
+          <Meter label="Health" value={player.health} tone="--color-text" delta={d.health} />
+          <Meter label="Morale" value={player.morale} tone="--color-ring" delta={d.morale} />
+        </>
+      )}
       {player.exposure !== null && (
         <>
           <Meter label="Exposure" value={player.exposure} tone="--color-sons" delta={d.exposure} worseUp />
@@ -229,17 +237,23 @@ export function StatusStrip({ player, open, onToggle }: { player: PlayerView; op
       id="game-status-strip"
       className="game-strip panel"
       aria-expanded={open}
-      aria-label={`${player.name}: health ${String(player.health)}, morale ${String(player.morale)}. Show your full panel`}
+      aria-label={`${player.name}: ${player.dead ? 'dead' : `health ${String(player.health)}, morale ${String(player.morale)}`}. Show your full panel`}
       onClick={onToggle}
     >
       <Pip color={player.secretOut ? player.trueColor : player.presentedColor} />
       <b className="font-semibold">{player.name}</b>
-      <span>
-        Health <span className="game-num">{player.health}</span>
-      </span>
-      <span>
-        Morale <span className="game-num">{player.morale}</span>
-      </span>
+      {player.dead ? (
+        <span>Dead</span>
+      ) : (
+        <>
+          <span>
+            Health <span className="game-num">{player.health}</span>
+          </span>
+          <span>
+            Morale <span className="game-num">{player.morale}</span>
+          </span>
+        </>
+      )}
       {player.command !== null && (
         <span className="game-strip-wide">
           Command <span className="game-num">{player.command}</span>

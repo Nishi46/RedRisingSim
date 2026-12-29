@@ -1,7 +1,7 @@
 // The words for saves (game.md § Menu, § Title screen): the error copy, fixed by the design, and how a slot reads.
 
 import type { LoadError, SaveError, SlotId, SlotSummary } from '../../store/save';
-import { roman, savedWhen } from './format';
+import { actName, savedWhen } from './format';
 import { whatTheyAre } from './who';
 
 export function loadErrorText(e: LoadError): string {
@@ -28,8 +28,8 @@ export const FOLLOWS_BOOKS = 'follows the books';
 
 type Saved = NonNullable<SlotSummary['save']>;
 
-/** "Winter 738 · Doran of Lykos · Act I". */
-export const slotLine = (save: Saved): string => `${save.season} · ${save.name} · Act ${roman(save.act)}`;
+/** "Winter 738 · Doran of Lykos · Act I", or "… · After the war". */
+export const slotLine = (save: Saved): string => `${save.season} · ${save.name} · ${actName(save.act)}`;
 
 /** A row's second line: "saved today 14:02", with what they are first for a player who can have any name. */
 export const slotNote = (slot: SlotId, save: Saved, now?: Date): string =>

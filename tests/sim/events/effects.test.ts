@@ -49,7 +49,7 @@ const player = (state: GameState): Player => {
 
 describe('newResolution', () => {
   it('starts empty', () => {
-    expect(newResolution()).toEqual({ texts: [], chain: null, end: null });
+    expect(newResolution()).toEqual({ texts: [], chain: null, end: null, settled: false });
   });
 });
 

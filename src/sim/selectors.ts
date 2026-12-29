@@ -22,6 +22,15 @@ import {
   EO_NPC,
   EO_SILENCED_FLAG,
   FATE_FLAG,
+  beatFlag,
+  BUILT_FLAG,
+  DOOR_FLAG,
+  DOOR_TAG,
+  EPILOGUE_ACT,
+  HOME_FLAG,
+  KIN_FLAG,
+  TOLD_FLAG,
+  YEARS_NEWS_MAX_LINES,
   HANGED_FLAG,
   HOUSE_FLAG,
   KEEPER_SAFE_OPINION,
@@ -37,6 +46,7 @@ import {
   REPUTATION_KNOWN_MIN,
   REPUTATION_TRUSTED_MIN,
   RIOT_UNREST,
+  SEASONS_PER_YEAR,
   RISING_FREED_KEYS,
   RISING_FREED_OTHERS,
   ROLE_BY_TAG,
@@ -148,6 +158,10 @@ export interface PlayerView {
   /** Clan or affiliation line under the name, e.g. "Clan Omicron", or a Gold's "House Valerii"; null when none. */
   affiliation: string | null;
   location: NamedRef<LocId>;
+  /** They died in the war's last battle, and the one page after it is on the screen: there is nothing to measure. */
+  dead: boolean;
+  /** They went where nobody knows them after the war, and no card has said where: `location` is where they left. */
+  away: boolean;
   act: number;
   health: number;
   morale: number;
@@ -266,8 +280,8 @@ export interface MeanwhileGroup {
 
 /** The war for Mars (Act 4): news everyone hears, so exact everywhere. It never says how strong anyone is there. */
 export interface WarView {
-  /** 'over': the last beat read the map. 'stopped': the game ended before it. */
-  phase: 'on' | 'over' | 'stopped';
+  /** 'over': the last beat read the map. 'stopped': the game ended before it. 'peace': the years after it. */
+  phase: 'on' | 'over' | 'stopped' | 'peace';
   /** The nine places, in map order. */
   places: { location: NamedRef<LocId>; holder: HolderRef; sons: boolean; fought: boolean; here: boolean }[];
   /** How many the Sons hold. */
@@ -280,6 +294,8 @@ export interface WarView {
   more: number;
   /** What the map gives now, or gave when it was read. */
   outcome: WarOutcome;
+  /** In the years after the war: the places whose holder isn't who the peace left there, in map order. */
+  sincePeace: NamedRef<LocId>[];
 }
 
 /** Who holds the place a card or a choice is about, and how the player's side would get there. */
@@ -458,6 +474,61 @@ const round1 = (v: number): number => Math.round(v * 10) / 10;
 
 // ---- Act 4: sides ----
 
+/**
+ * The state as the war's last card left the screen: Act 4's, though the engine has begun Act 5. For that card's result,
+ * and for the end of a game that played none of the years after: whoever died, or stopped on their first card.
+ */
+export const asWarsEnd = (state: GameState): GameState => (state.act === EPILOGUE_ACT ? { ...state, act: 4 } : state);
+
+/** The state its screens go by: Act 4's again once a game has ended without any of the years after the war. */
+const told = (state: GameState): GameState =>
+  state.status !== 'playing' && state.flags[beatFlag(1)] !== true ? asWarsEnd(state) : state;
+
+/** The act a save or a screen names: Act 4 for a game that ended without the years after it. */
+export const actShown = (state: GameState): number => told(state).act;
+
+/** The years after the war are being played, or were. */
+const inYears = (state: GameState): boolean => told(state).act === EPILOGUE_ACT;
+
+/** Whole years since the peace, while they are played and at their end; null in any other game. */
+export function yearsAfter(state: GameState): number | null {
+  if (!inYears(state)) return null;
+  return Math.floor((state.turn - (actStart(state, EPILOGUE_ACT) ?? state.turn)) / SEASONS_PER_YEAR);
+}
+
+/** Beat 1's 'away', until a card moves them to a place on the map. */
+const isAway = (state: GameState): boolean => {
+  const since = inYears(state) && state.flags[HOME_FLAG] === 'away' ? actStart(state, EPILOGUE_ACT) : null;
+  if (since === null) return false;
+  // The flight to Luna is the war's last card's, in the season the first year starts in.
+  const onLuna = state.flags[FATE_FLAG] === 'fled' && state.player?.location === LUNA;
+  return !(state.player?.left ?? []).some((l) => l.turn > since || (l.turn === since && !onLuna));
+};
+
+/** Who held each place when the guns stopped: the holders now, with every change since taken back. */
+function heldAtPeace(state: GameState): Partial<Record<LocId, FacId>> {
+  const { world, chronicle } = state;
+  const held: Partial<Record<LocId, FacId>> = {};
+  for (const l of warPlaces(world)) held[l.id] = l.controller;
+  for (let i = chronicle.length - 1; i >= 0 && chronicle[i]?.id !== world.peace; i--) {
+    const e = chronicle[i];
+    if (!world.peace || e?.type !== 'control_change') continue;
+    // Every change of hands names its new holder first, then the old one.
+    const [, was] = e.refs;
+    const place = e.refs.find((r): r is LocId => r in held);
+    if (place && was?.startsWith('fac_')) held[place] = was as FacId;
+  }
+  return held;
+}
+
+/**
+ * The state that goes with a result on the screen: the war's last card (`settles`) is still Act 4's, and a card that ended
+ * the years after the war keeps its own look until the end screen.
+ */
+export const behindResult = (state: GameState, settles: boolean): GameState =>
+  settles ? asWarsEnd(state) : state.act === EPILOGUE_ACT ? { ...state, status: 'playing' } : state;
+
+const LUNA: LocId = 'loc_luna';
 const SONS: FacId = 'fac_sons';
 const THRONE: FacId = 'fac_sovereign';
 
@@ -503,12 +574,15 @@ function houseOf(state: GameState): string | null {
 
 // ---- You ----
 
-export function playerView(state: GameState): PlayerView {
+export function playerView(now: GameState): PlayerView {
+  const state = told(now);
   const p: Player = requirePlayer(state, 'playerView');
   const clan = playerClanTag(state);
-  const side = sideOf(state);
+  const years = inYears(state);
+  // Nobody has a side, a patron or an army in the years after the war.
+  const side = years ? null : sideOf(state);
   const secretOut = secretOutIn(state);
-  const patron = secretOut ? null : patronOf(state);
+  const patron = secretOut || years ? null : patronOf(state);
   const servingFallen =
     side === 'gold' &&
     !secretOut &&
@@ -531,7 +605,8 @@ export function playerView(state: GameState): PlayerView {
     name: p.name,
     trueColor: p.trueColor,
     presentedColor: p.presentedColor,
-    passing: isPassing(state) && !secretOut,
+    // Nobody looks for it after the war (so the engine's isPassing is false there), but it is still a secret.
+    passing: isPassing(asWarsEnd(state)) && !secretOut,
     side,
     secretOut,
     servingFallen,
@@ -548,11 +623,13 @@ export function playerView(state: GameState): PlayerView {
         ? (CLANS[clan]?.name ?? null)
         : null,
     location: locRef(state, p.location),
+    dead: years && state.ending?.status === 'dead',
+    away: isAway(state),
     act: state.act,
     health: p.health,
     morale: p.morale,
     exposure: exposureOf(state),
-    command: state.act >= 3 ? (p.command ?? 0) : null,
+    command: state.act >= 3 && !years ? (p.command ?? 0) : null,
     patron,
     sonsTrust: sonsTrustOf(state),
     sonsGone: sonsGoneIn(state),
@@ -561,8 +638,9 @@ export function playerView(state: GameState): PlayerView {
   };
 }
 
-/** Exposure from Act 2 on, or for a Gold from their first treason on; null once everyone knows by the player's own doing, for then it means nothing. */
+/** Exposure from Act 2 on, or for a Gold from their first treason on; null once everyone knows by the player's own doing, for then it means nothing, and in the years after the war, when nobody is looking. */
 const exposureOf = (state: GameState): number | null =>
+  !inYears(state) &&
   (bornGold(state) ? state.flags[TREASON_FLAG] === true : state.act >= 2) &&
   sideOf(state) !== 'rising' &&
   !isUnmasked(state)
@@ -711,17 +789,21 @@ const isFought = (world: World, loc: Location): boolean =>
   world.conflicts.some((c) => c.target === loc.id && c.attacker !== loc.controller);
 
 /** The war as the news tells it, or null when the game has none: before Act 4, or stopped on the morning after. */
-export function warView(state: GameState): WarView | null {
+export function warView(now: GameState): WarView | null {
+  const state = told(now);
   const { world } = state;
   if (sideOf(state) === null || stoppedEarly(state)) return null;
   const read = warEnding(state);
-  const over = read !== null;
+  const years = inYears(state);
+  const gone = isAway(state) || (years && state.ending?.status === 'dead');
+  // Houses can still fight over a place of the nine in the years after.
+  const over = read !== null && !years;
   const places = warPlaces(world).map((l) => ({
     location: locRef(state, l.id),
     holder: holderRef(state, l.controller),
     sons: l.controller === SONS,
     fought: !over && isFought(world, l),
-    here: state.player?.location === l.id,
+    here: state.player?.location === l.id && !gone,
   }));
   const fights = over
     ? []
@@ -740,11 +822,12 @@ export function warView(state: GameState): WarView | null {
               (a.attacker.name < b.attacker.name ? -1 : a.attacker.name > b.attacker.name ? 1 : 0),
           ),
       );
+  const atPeace = years ? heldAtPeace(state) : {};
   const held = places.filter((p) => p.sons).map((p) => p.location.id);
   const more = held.filter((id) => !RISING_FREED_KEYS.includes(id)).length;
   const freed = RISING_FREED_KEYS.every((id) => held.includes(id)) && more >= RISING_FREED_OTHERS;
   return {
-    phase: over ? 'over' : state.status === 'playing' ? 'on' : 'stopped',
+    phase: years ? 'peace' : over ? 'over' : state.status === 'playing' ? 'on' : 'stopped',
     places,
     held: held.length,
     fights,
@@ -752,6 +835,7 @@ export function warView(state: GameState): WarView | null {
     phobos: held.includes('loc_phobos'),
     more,
     outcome: read ?? (freed ? 'freed' : held.length > 0 ? 'truce' : 'crushed'),
+    sincePeace: years ? places.filter((p) => atPeace[p.location.id] !== p.holder.id).map((p) => p.location) : [],
   };
 }
 
@@ -831,6 +915,12 @@ function choicePlace(
 /** The choice tag of "Let the story end here" (src/content/events/act4/opening.ts). */
 const ENDS_STORY_TAG = 'endsStory';
 
+/** The same choice on the first card after the war: it closes the game with the ending the war gave, word for word. */
+const stopsAtOnce = (state: GameState, choice: ChoiceDef): boolean =>
+  state.ending?.status !== 'dead' &&
+  state.flags[beatFlag(1)] !== true &&
+  choice.effects.some((e) => e.k === 'close' && e.text === undefined);
+
 const joinsRising = (choice: ChoiceDef): boolean =>
   choice.effects.some((e) => e.k === 'flag' && e.flag === TURNED_FLAG && e.v === true);
 
@@ -839,7 +929,8 @@ export function cardView(state: GameState, events: EventRegistry): CardView | nu
   const view = getPending(state, events);
   if (view === null) return null;
   const def = lookupEvent(events, view.event, 'cardView: the pending card');
-  const side = sideOf(state);
+  const years = inYears(state);
+  const side = years ? null : sideOf(state);
   const place = state.pending?.place;
   return {
     ...view,
@@ -849,7 +940,9 @@ export function cardView(state: GameState, events: EventRegistry): CardView | nu
       return {
         ...c,
         place: side === null || !choice ? null : choicePlace(state, side, choice, c.label, events),
-        endsStory: side !== null && choice?.tags?.includes(ENDS_STORY_TAG) === true,
+        endsStory: years
+          ? choice !== undefined && stopsAtOnce(state, choice)
+          : side !== null && choice?.tags?.includes(ENDS_STORY_TAG) === true,
         joinsRising: side === 'gold' && choice !== undefined && joinsRising(choice),
       };
     }),
@@ -1024,6 +1117,7 @@ const FIGHTING: ReadonlySet<WorldEventType> = new Set([
  * other fighting.
  */
 export function meanwhile(before: GameState, after: GameState): MeanwhileGroup[] {
+  if (before.act === EPILOGUE_ACT) return yearsNews(before, after);
   const places = [before.player?.location, after.player?.location].filter(
     (l, i, all): l is LocId => l !== undefined && all.indexOf(l) === i,
   );
@@ -1065,34 +1159,112 @@ export function meanwhile(before: GameState, after: GameState): MeanwhileGroup[]
   }));
 }
 
+/** News of the years after the war that is always told, by how much it matters: people first, then the place. */
+const YEARS_NEWS: Partial<Record<WorldEventType, number>> = {
+  npc_death: 0,
+  birth: 2,
+  control_change: 3,
+  house_fall: 3,
+  succession: 4,
+  regency: 4,
+};
+
+/**
+ * What an Act 5 card's seasons brought, as one group: deaths and births among people the player knows (their family and
+ * whoever they have met before the rest of the clan), the nine places that changed hands, houses that fell, and each
+ * house's latest head. YEARS_NEWS_MAX_LINES of them, the ones that matter most, oldest first. None if no time passed.
+ */
+function yearsNews(before: GameState, after: GameState): MeanwhileGroup[] {
+  if (after.turn === before.turn) return [];
+  const seen = asSeen(after);
+  const { ids } = knownIds(seen);
+  const close = new Set<string>([...npcsTagged(seen, PLAYER_FAMILY_TAG).map((n) => n.id), ...(seen.player?.met ?? [])]);
+  const known = (e: WorldEvent): NpcId[] => e.refs.filter((r): r is NpcId => ids.has(r as NpcId));
+  const news = newEvents(before, after);
+  const moved = new Set(
+    warPlaces(after.world).flatMap((l) => (before.world.locations[l.id]?.controller === l.controller ? [] : [l.id])),
+  );
+  /** Only the last word on a place, or on who leads a house. */
+  const latest = new Map<string, EventId>();
+  const subject = (e: WorldEvent): string | undefined =>
+    e.type === 'control_change'
+      ? e.refs.find((r) => moved.has(r as LocId))
+      : e.type === 'succession' || e.type === 'regency'
+        ? e.refs[0]
+        : undefined;
+  for (const e of news) {
+    const of = subject(e);
+    if (of !== undefined) latest.set(of, e.id);
+  }
+  const rank = (e: WorldEvent): number | null => {
+    const base = YEARS_NEWS[e.type];
+    if (base === undefined) return null;
+    if (e.type === 'npc_death') {
+      // A death names whoever died first.
+      const [dead] = e.refs;
+      return !ids.has(dead as NpcId) ? null : close.has(dead ?? '') ? base : base + 1;
+    }
+    if (e.type === 'birth') return known(e).length > 0 ? base : null;
+    if (e.type === 'house_fall') return base;
+    return latest.get(subject(e) ?? '') === e.id ? base : null;
+  };
+  const chosen = news.flatMap((event, at) => {
+    const r = rank(event);
+    return r === null ? [] : [{ r, at, event }];
+  });
+  const shown = [...chosen]
+    .sort((a, b) => a.r - b.r || a.at - b.at)
+    .slice(0, YEARS_NEWS_MAX_LINES)
+    .sort((a, b) => a.at - b.at);
+  return [
+    {
+      turn: after.turn,
+      season: seasonLabel(after.turn, after.startYear),
+      place: '',
+      entries: shown.map((n) => entry(n.event)),
+      more: chosen.length - shown.length,
+    },
+  ];
+}
+
 /**
  * In Act 4 first joining the rising and the places that changed hands; then meter changes (exposure while it is shown, command from Act 3), a move on the Sons' trust ladder, then known people who
  * died, then opinion changes of known people (the people as known after), then the living known people who remember
  * something new (one each, the newest), each in People order.
  */
-export function resultChanges(before: GameState, after: GameState): Change[] {
+export function resultChanges(before: GameState, now: GameState): Change[] {
+  const years = before.act === EPILOGUE_ACT;
+  // The war's last card has a result of Act 4's.
+  const after = years ? now : asWarsEnd(now);
   const a = requirePlayer(before, 'resultChanges');
   const b = requirePlayer(after, 'resultChanges');
   const changes: Change[] = [];
   if (sideOf(after) === 'rising' && sideOf(before) !== 'rising') changes.push({ k: 'side', to: 'rising' });
-  changes.push(...placeChanges(before, after));
+  // In the years after the war, places and deaths are in the news, and the meters of the war are over.
+  if (!years) changes.push(...placeChanges(before, after));
   const meters =
-    after.act >= 3
+    after.act >= 3 && !years
       ? (['health', 'morale', 'exposure', 'command'] as const)
       : (['health', 'morale', 'exposure'] as const);
   for (const meter of meters) {
-    if (meter === 'exposure' && exposureOf(after) === null) continue;
+    if (meter === 'exposure' && (years || exposureOf(after) === null)) continue;
     const from = a[meter] ?? 0;
     const to = b[meter] ?? 0;
     if (from !== to) changes.push({ k: 'meter', meter, from, to });
   }
   const trustFrom = before.flags[TRUST_FLAG];
   const trustTo = after.flags[TRUST_FLAG];
-  if (typeof trustFrom === 'number' && typeof trustTo === 'number' && trustFrom !== trustTo && !sonsGoneIn(after))
+  if (
+    typeof trustFrom === 'number' &&
+    typeof trustTo === 'number' &&
+    trustFrom !== trustTo &&
+    !sonsGoneIn(after) &&
+    !years
+  )
     changes.push({ k: 'trust', from: trustFrom, to: trustTo });
   const people = peopleView(after);
   for (const row of people) {
-    if (!row.alive && before.npcs[row.npc.id]?.alive === true) changes.push({ k: 'death', npc: row.npc });
+    if (!years && !row.alive && before.npcs[row.npc.id]?.alive === true) changes.push({ k: 'death', npc: row.npc });
   }
   for (const row of people) {
     const was = before.npcs[row.npc.id]?.opinionOfPlayer;
@@ -1166,12 +1338,12 @@ function patronOf(state: GameState): Patron | null {
 }
 
 function sonsGoneIn(state: GameState): boolean {
-  return state.act >= 3 && state.world.factions.fac_sons?.alive === false;
+  return state.act >= 3 && !inYears(state) && state.world.factions.fac_sons?.alive === false;
 }
 
 function sonsTrustOf(state: GameState): number | null {
   const v = state.flags[TRUST_FLAG];
-  return state.act >= 3 && typeof v === 'number' ? v : null;
+  return state.act >= 3 && !inYears(state) && typeof v === 'number' ? v : null;
 }
 
 /** The turn an act began: its own flag, else (older saves) the shared ACT_STARTED_FLAG if it is the current act. */
@@ -1209,6 +1381,8 @@ export interface RunSummary {
     /** What the Sons held at the end, by name. */
     held: NamedRef<LocId>[];
   } | null;
+  /** The years after the war; null unless some of them were played. Command, exposure and trust are null with them. */
+  years: YearsRun | null;
   /** Command at the end, from Act 3 on; null before. */
   command: number | null;
   /** The Sons' trust at the end, from Act 3 on; null before. */
@@ -1225,6 +1399,49 @@ export interface RunSummary {
   hangingFaked: boolean;
   /** What became of the heir's house and secret; absent for the Reds. */
   heir?: HeirRun;
+}
+
+/** What the years after the war came to, from the flags their cards set; null for what never came. */
+export interface YearsRun {
+  count: number;
+  /** `place` is null when nobody could say where that is. */
+  home: { place: NamedRef<LocId> | null; how: 'post' | 'trade' | 'away' } | null;
+  door: { how: 'settled' | 'open' | 'nobody'; who: NamedRef<NpcId> | null } | null;
+  built: 'school' | 'names' | 'machine' | 'bread' | null;
+  kin: 'kept' | 'apart' | 'none' | null;
+  told: 'true' | 'kind' | 'other' | null;
+}
+
+function yearsRunOf(state: GameState): YearsRun | null {
+  const count = yearsAfter(state);
+  if (count === null) return null;
+  const answer = <T extends string>(flag: string, of: readonly T[]): T | null =>
+    of.find((v) => v === state.flags[flag]) ?? null;
+  const how = answer(HOME_FLAG, ['post', 'trade', 'away'] as const);
+  const door = answer(DOOR_FLAG, ['settled', 'open', 'nobody'] as const);
+  const [who] = npcsTagged(asSeen(state), DOOR_TAG);
+  return {
+    count,
+    home: how && {
+      place: isAway(state) ? null : locRef(state, requirePlayer(state, 'yearsRunOf').location),
+      how,
+    },
+    door: door && { how: door, who: who && door !== 'nobody' ? named(who.id, who.name) : null },
+    built: answer(BUILT_FLAG, ['school', 'names', 'machine', 'bread'] as const),
+    kin: answer(KIN_FLAG, ['kept', 'apart', 'none'] as const),
+    told: answer(TOLD_FLAG, ['true', 'kind', 'other'] as const),
+  };
+}
+
+/**
+ * The end screen's text, and after the last page of the years its own words as well: `text` is then still the ending the
+ * war gave.
+ */
+export function endWords(state: GameState): { text: string | null; closing: string | null } {
+  const last = state.lastResult?.endText ?? null;
+  const kept = state.ending?.text;
+  if (yearsAfter(state) === null || kept === undefined) return { text: last, closing: null };
+  return { text: kept, closing: last === kept ? null : last };
 }
 
 export interface HeirRun {
@@ -1317,23 +1534,26 @@ function act4Of(state: GameState): RunSummary['act4'] {
   const side = sideOf(state);
   const war = warView(state);
   if (side === null || war === null) return null;
+  const atPeace = heldAtPeace(state);
   return {
     side,
     changedSides: changedSidesIn(state),
     outcome: warEnding(state),
     fate: FATES.find((f) => f === state.flags[FATE_FLAG]) ?? null,
     held: war.places
-      .filter((p) => p.sons)
+      .filter((p) => atPeace[p.location.id] === SONS)
       .map((p) => p.location)
       .sort(byName),
   };
 }
 
-export function runSummary(state: GameState): RunSummary {
+export function runSummary(now: GameState): RunSummary {
+  const state = told(now);
   const p = requirePlayer(state, 'runSummary');
   const act2From = state.act >= 2 ? actStart(state, 2) : null;
   const act3From = state.act >= 3 ? actStart(state, 3) : null;
   const act4From = state.act >= 4 ? actStart(state, 4) : null;
+  const act5From = state.act >= EPILOGUE_ACT ? actStart(state, EPILOGUE_ACT) : null;
   const act4 = act4Of(state);
   const gold = bornGold(state);
   const people = peopleView(state);
@@ -1343,7 +1563,8 @@ export function runSummary(state: GameState): RunSummary {
   ];
   if (act2From !== null) acts.push({ act: 2, place: ACT_PLACES[2], seasons: (act3From ?? state.turn) - act2From });
   if (act3From !== null) acts.push({ act: 3, place: ACT_PLACES[3], seasons: (act4From ?? state.turn) - act3From });
-  if (act4 !== null && act4From !== null) acts.push({ act: 4, place: ACT_PLACES[4], seasons: state.turn - act4From });
+  if (act4 !== null && act4From !== null)
+    acts.push({ act: 4, place: ACT_PLACES[4], seasons: (act5From ?? state.turn) - act4From });
   const house = state.flags[HOUSE_FLAG];
   const placed = state.flags[PLACED_FLAG];
   let placement: Placement | null = null;
@@ -1375,7 +1596,8 @@ export function runSummary(state: GameState): RunSummary {
     hangingFaked: hangingFakedIn(state),
     patron: patronOf(state),
     ending: endingOf(state),
-    command: state.act >= 3 ? (p.command ?? 0) : null,
+    years: yearsRunOf(state),
+    command: state.act >= 3 && !inYears(state) ? (p.command ?? 0) : null,
     sonsTrust: sonsTrustOf(state),
     sonsGone: sonsGoneIn(state),
     ...(gold ? { heir: heirRunOf(state, family) } : {}),

@@ -16,11 +16,13 @@ export { buildRegistry, type EventRegistry } from './events/registry';
 export { lintEvents, lintWorldOf, type LintResult, type LintWorld } from './events/lint';
 export {
   DARROW_NPC,
+  EPILOGUE_ACT,
   HEIR_NPC,
   PATRON_FLAG,
   REVOLT_UNREST,
   RIOT_UNREST,
   SAVE_VERSION,
+  SEASONS_PER_YEAR,
   SHIPPING_HUB,
   SOVEREIGN_TITHE,
 } from './constants';

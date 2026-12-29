@@ -550,6 +550,8 @@ export interface World {
    * 'rising' effect and canon mode set it, so a free world with no player never has one.
    */
   rising?: Rising;
+  /** The event that ended the rising for good, once the player has seen the war out: it can't start again. */
+  peace?: EventId;
   ledger: SeasonLedger;
   /** Each faction's latest decision. */
   decisions: Partial<Record<FacId, FactionDecision>>;
@@ -588,7 +590,8 @@ export type PlayerMeter = 'health' | 'morale' | 'exposure' | 'command';
 export type EndStatus = 'dead' | 'exposed' | 'broken' | 'quiet' | 'won';
 export type GameStatus = 'playing' | EndStatus;
 
-export type Act = 1 | 2 | 3 | 4;
+/** 5 is the years after the war (docs/EPILOGUE_STORY.md). */
+export type Act = 1 | 2 | 3 | 4 | 5;
 
 /** What a story flag can hold. */
 export type FlagValue = boolean | number | string;
@@ -741,6 +744,8 @@ export interface GameState {
   eventHistory: Record<string, EventRecord>;
   /** Story memory, e.g. 'a1.beat2': true. */
   flags: Record<string, FlagValue>;
+  /** How the war ended for the player (the 'settle' effect), kept while the years after it are played. */
+  ending?: { status: EndStatus; text: string };
   /** Set in canon mode only: the beats this world is pushed toward. */
   canon?: CanonBook;
 }

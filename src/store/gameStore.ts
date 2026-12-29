@@ -28,6 +28,7 @@ import {
   advance,
   changedTabs,
   cardView,
+  EPILOGUE_ACT,
   meanwhile,
   newGame,
   playerView,
@@ -63,6 +64,8 @@ export interface ShownResult {
   endText: string | null;
   /** This card opened Act 4's war (the Strike): its result is still Act 3's, and the war shows from the next card. */
   opensWar?: boolean;
+  /** This card settled Act 4's war: its result is still Act 4's, and the years after start with the next card. */
+  settlesWar?: boolean;
 }
 
 /** When the engine throws: what to show and what reproduces it. */
@@ -353,6 +356,7 @@ export function createGameStore(options: GameStoreOptions): GameStore {
             meanwhile: meanwhile(game, next),
             endText: next.status === 'playing' ? null : (next.lastResult?.endText ?? null),
             ...(playerView(game).side === null && playerView(next).side !== null ? { opensWar: true } : {}),
+            ...(game.act !== EPILOGUE_ACT && next.act === EPILOGUE_ACT ? { settlesWar: true } : {}),
           };
           set({
             game: next,

@@ -8,11 +8,13 @@ import { canonContent, darrow, lykosRed } from '../../src/content';
 import { events } from '../../src/content/events';
 import { act4Finale, ALL_IN_COMMAND, BARGAIN_FLAG, READ_FROM, TURNED_REP } from '../../src/content/events/act4/finale';
 import { BEAT_FROM, SIDE_FLAG, TURNED_FLAG, WAR_ENDING_FLAG, type Side } from '../../src/content/events/act4/shared';
+import { act5Events } from '../../src/content/events/act5';
 import { darrowAct4 } from '../../src/content/events/darrow/act4';
 import { forPlayer } from '../../src/content/events/playing';
 import { advance, buildRegistry, getPending, lintEvents, lintWorldOf, newGame, startGame } from '../../src/sim';
 import {
   ACT_STARTED_FLAG,
+  EPILOGUE_ACT,
   FATE_FLAG,
   CONFRONT_EXPOSURE,
   CONFRONT_RESET,
@@ -30,8 +32,12 @@ import type { FacId, GameState, LocId, NpcId, PlayerDef, StatKey } from '../../s
 import { marchTargets, risingOutcome } from '../../src/sim/world/rising';
 
 const reg = buildRegistry(events);
-/** Only this file's cards and Darrow's, so a beat's card is the only thing that can come. */
-const spine = buildRegistry([...act4Finale, ...forPlayer('npc_darrow', darrowAct4)]);
+/** Only this file's cards, Darrow's and the beats of the years after, so a beat's card is the only thing that can come. */
+const spine = buildRegistry([
+  ...act4Finale,
+  ...forPlayer('npc_darrow', darrowAct4),
+  ...act5Events.filter((d) => d.kind === 'spine'),
+]);
 type Edit = (d: GameState) => void;
 
 const SONS: FacId = 'fac_sons';
@@ -208,11 +214,11 @@ describe('Act 4, beats 5 to 7: the act never stalls', () => {
       const walk = (s: GameState, first: number): void => {
         let at = s;
         for (let n = 0; at.status === 'playing'; n++) {
-          if (n > 12) throw new Error(`no ending after ${at.pending?.event ?? '?'}`);
+          if (n > 24) throw new Error(`no ending after ${at.pending?.event ?? '?'}`);
           const on = getPending(at, spine)?.choices.flatMap((c, i) => (c.enabled ? [i] : [])) ?? [];
           at = advance(at, { choice: on[(first + n) % on.length] ?? 0 }, spine);
         }
-        const read = at.lastResult?.event.startsWith('a4.spine.08_read') === true;
+        const read = at.act === EPILOGUE_ACT;
         expect(at.flags[WAR_ENDING_FLAG] !== undefined).toBe(read);
         expect(at.flags[FATE_FLAG] !== undefined).toBe(read);
       };
@@ -458,7 +464,7 @@ describe('beat 7, the last field', () => {
   const STATUS: Record<string, string> = { died: 'dead', underground: 'quiet', unmasked: 'quiet' };
 
   it.each(READINGS)(
-    '%s, %s: every choice ends the game, and records the map and the fate',
+    '%s, %s: every choice settles the war, and records the map, the fate and the ending',
     (side, outcome, map, id, fates) => {
       const s = open(atBeat(8, side, held(...map)));
       expect(risingOutcome(s.world)).toBe(outcome);
@@ -471,8 +477,17 @@ describe('beat 7, the last field', () => {
         const fate = String(end.flags[FATE_FLAG]);
         seen.add(fate);
         expect(end.flags[WAR_ENDING_FLAG]).toBe(outcome);
-        expect(end.status).toBe(STATUS[fate] ?? 'won');
-        expect(end.lastResult?.endText).toBeTruthy();
+        expect(end.status).toBe('playing');
+        expect(end.act).toBe(EPILOGUE_ACT);
+        expect(end.ending?.status).toBe(STATUS[fate] ?? 'won');
+        expect(end.lastResult?.texts.at(-1)).toBe(end.ending?.text);
+        // Stopping there gives the same ending, word for word; the dead have a page to read first.
+        const stop = getPending(end, spine)?.choices.findIndex((c) => c.label === 'Let the story end here') ?? -1;
+        expect(stop >= 0).toBe(fate !== 'died');
+        if (stop >= 0) {
+          const over = advance(end, { choice: stop }, spine);
+          expect([over.status, over.lastResult?.endText]).toEqual([end.ending?.status, end.ending?.text]);
+        }
         expect(end.player?.location === 'loc_luna').toBe(fate === 'fled');
         if (side === 'gold') expect(end.flags[UNMASKED_FLAG] === true).toBe(fate === 'unmasked');
       });

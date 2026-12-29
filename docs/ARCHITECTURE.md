@@ -344,6 +344,12 @@ While `world.rising` is set (only a card or canon mode, §7.7, sets it, so a fre
 - **Held places calm down.** No quota pressure, no crackdown for a shortfall and no riots; unrest falls by `RISING_CALM` a season to resentment's floor, and oppression drifts to `RISING_OPPRESSION`. The Sons recruit and stir riots only in places they don't hold.
 - **The outcome** (`risingOutcome`): `freed` when they hold Agea, Phobos and `RISING_FREED_OTHERS` more of the theatre, `crushed` when they hold none of it, else `truce`. The rising stays set after a defeat, and a revolt can still win a place back.
 
+
+**The peace (Act 5, ticket E.1).** `makePeace` ends every war on the theatre's places, removes `world.rising` and sets
+`world.peace` to its event. After that no house attacks the Sons, and the rising can't start again, in canon mode either.
+Revolts still can: they are the mines' own. `advance` runs `EPILOGUE_STEP` world ticks after each Act 5 card, so replays and
+the viewer see every season.
+
 ### 7.5 NPCs
 - Age +1 every 4 turns. Death chance per year rises after 65 (Golds live long). War and revolt deaths are separate.
 - Dead leaders are replaced by an adult (16+) of the faction; houses and the throne take only a Gold heir, while the Sons can be led by anyone. A house or the throne goes first to the dead head's blood (the same family name): their children's generation (at least `PARENT_AGE_MIN` younger), eldest first, then siblings and cousins, eldest first. With only children of the blood, a regent holds the seat (below). With none of the blood at all, or for the Sons, the most ambitious member takes the seat, and the succession is tagged `outsider`. With 30% chance the new leader's traits shift the faction's temperament, and a war that new leader declares cites the succession as a cause. A house with no heir of any age, or no one to hold the seat for a child, falls. The viewer's house panel shows who would inherit now (`pickSuccessor`).

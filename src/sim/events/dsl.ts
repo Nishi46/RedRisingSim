@@ -135,6 +135,11 @@ export interface CastRole {
   newHead?: NewHead;
   /** The regent of a faction, or the child they hold it for. The card cites the regency as a cause. */
   regency?: InRegency;
+  /**
+   * Only the one candidate who remembers the player most: the most memories (of the kinds in `remembers`, if given), then
+   * the latest, then by id. Nobody if none of them remembers anything.
+   */
+  closest?: true;
   /** Inclusive range of ages. */
   age?: [min: number, max: number];
   /** If no NPC matches, the event is still eligible and the role stays unbound. */
@@ -218,6 +223,13 @@ export type Effect =
   | { k: 'setAct'; act: 2 | 3 | 4 }
   | { k: 'carve'; presentAs: Color }
   | { k: 'end'; status: EndStatus; text: string }
+  /**
+   * Act 4's reading: this is how the war ended for the player. The text is shown as the card's result and kept with the
+   * status (GameState.ending); the rising stands down (makePeace), Act 5 begins, and its first card comes at once.
+   */
+  | { k: 'settle'; status: EndStatus; text: string }
+  /** Act 5: ends the game with the status 'settle' kept, and with `text`, or the kept text word for word. */
+  | { k: 'close'; text?: string }
   /** Act 2 arrival: the player and the living 542nd class go to the Institute; Ares learns the secret (institute.ts). */
   | { k: 'enrol' }
   /** The first trial: sorts the enrolled class into houses, the player into this one ('drawn': the seed's third). */

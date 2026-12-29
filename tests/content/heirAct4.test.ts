@@ -10,6 +10,7 @@ import { READ_FROM } from '../../src/content/events/act4/finale';
 import { ENDS_STORY_TAG } from '../../src/content/events/act4/opening';
 import { BEAT_FROM, SIDE_FLAG, TURNED_FLAG, WAR_ENDING_FLAG, type Side } from '../../src/content/events/act4/shared';
 import { heirAct4 } from '../../src/content/events/heir/act4';
+import { heirAct5 } from '../../src/content/events/heir/act5';
 import { heirAct4Ambient } from '../../src/content/events/heir/act4Ambient';
 import { CROSSED_TAG, HEIR_ENDING_FLAG, HEIR_SIBLING_FLAG } from '../../src/content/events/heir/act4Shared';
 import { MATCH_TAG, NURSE_GONE, PRICE_FLAG } from '../../src/content/events/heir/shared';
@@ -37,7 +38,7 @@ const reg = buildRegistry(events);
 const spine = buildRegistry(
   forPlayer(
     HEIR_NPC,
-    heirAct4.filter((d) => d.kind === 'spine'),
+    [...heirAct4, ...heirAct5].filter((d) => d.kind === 'spine'),
   ),
 );
 const byId = new Map(heirAct4.map((d) => [d.id, d]));

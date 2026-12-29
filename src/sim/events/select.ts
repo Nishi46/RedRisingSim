@@ -2,7 +2,7 @@
 // advance), then the first eligible spine card in id order, then a world reaction (WORLD_EVENT_CHANCE), then a weighted
 // ambient card. Every roll uses the 'events' stream keyed by the card slot, so the two cards of a season roll apart.
 
-import { EVENT_WEIGHT, WORLD_EVENT_CHANCE } from '../constants';
+import { EPILOGUE_ACT, EVENT_WEIGHT, WORLD_EVENT_CHANCE } from '../constants';
 import { rngFor } from '../rng';
 import type { EventId, GameState, LocId, NpcId, PendingEvent, World } from '../types';
 import { heldPlaces, marchTargets, threatenedPlaces } from '../world/rising';
@@ -14,7 +14,8 @@ import type { EventRegistry } from './registry';
 
 /** The card is open to be drawn on its own terms: act, unique, cooldown. Conditions and cast aren't checked here. */
 function openByHistory(state: GameState, def: EventDef): boolean {
-  if (def.act !== 'any' && def.act !== state.act) return false;
+  // 'any' is a card for the story; the years after the war have only their own.
+  if (def.act === 'any' ? state.act === EPILOGUE_ACT : def.act !== state.act) return false;
   const record = state.eventHistory[def.id];
   if (!record) return true;
   if (def.unique === true && record.count > 0) return false;

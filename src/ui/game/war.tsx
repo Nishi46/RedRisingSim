@@ -83,12 +83,17 @@ const COUNT = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'e
 /** The nine places, where a sentence would rather count than list. */
 const LISTED_MAX = 3;
 
+/** "Agea, Lykos and Phobos". */
+export function listed(places: readonly NamedRef[]): string {
+  const names = places.map((h) => mid(h.name));
+  const last = names.pop() ?? '';
+  return names.length > 0 ? `${names.join(', ')} and ${last}` : last;
+}
+
 /** "Agea, Lykos and Phobos", else "five of the nine places". */
 export function placesWords(held: readonly NamedRef[]): string {
   if (held.length > LISTED_MAX) return `${COUNT[held.length] ?? String(held.length)} of the nine places`;
-  const names = held.map((h) => mid(h.name));
-  const last = names.pop() ?? '';
-  return names.length > 0 ? `${names.join(', ')} and ${last}` : last;
+  return listed(held);
 }
 
 /** Mars freed, by what the Sons hold: Agea and Phobos are always among it. */

@@ -65,6 +65,7 @@ describe('remember effects on the cards', () => {
     const story = made.filter(
       ({ def }) =>
         def.act !== 4 &&
+        def.act !== 5 &&
         !has(callbacks, def) &&
         !has(darrowEvents, def) &&
         !forGold(def) &&

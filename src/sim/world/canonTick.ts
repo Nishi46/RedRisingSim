@@ -80,7 +80,12 @@ function canDo(state: GameState, d: CanonDeed): boolean {
       return f?.alive === true && state.npcs[d.npc]?.alive === true && f.leader !== d.npc && !isPlayed(state, f.leader);
     }
     case 'rising':
-      return !world.rising && world.factions.fac_sons?.alive === true && world.locations[RISING_HOME] !== undefined;
+      return (
+        !world.rising &&
+        !world.peace &&
+        world.factions.fac_sons?.alive === true &&
+        world.locations[RISING_HOME] !== undefined
+      );
     default:
       return true;
   }

@@ -161,9 +161,10 @@ export function nearestWeakest(world: World, f: FacId, locs: Location[]): Locati
  * attack: hostile enough, strong enough, not already at war (both bars are lower for a house's own lost land); pulled in by a strong ally at war with them. The target
  * may be a peer or the Sons of Ares, whose seized land a house or the throne will march to retake: a grudge at court
  * fades, but nobody forgives a rising. While Act 4's rising is on, being marched on by the Sons doesn't stop a house
- * from marching on them.
+ * from marching on them. Once the war for Mars is settled the borders stand, and nobody marches on the Sons again.
  */
 function attackCandidate(world: World, f: Faction, t: Faction, military: number): Candidate | null {
+  if (world.peace && t.kind === 'rebellion') return null;
   const rel = relation(world, f.id, t.id);
   const targetLocs = controlledLocations(world, t.id);
   const ratio = military / Math.max(1, militaryOf(world, t.id));

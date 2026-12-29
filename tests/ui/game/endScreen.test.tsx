@@ -30,6 +30,7 @@ const act1Summary: RunSummary = {
   hangingFaked: false,
   knifeMissed: false,
   act4: null,
+  years: null,
 };
 
 const act2Summary = (placement: RunSummary['placement']): RunSummary => ({
@@ -55,6 +56,7 @@ const act2Summary = (placement: RunSummary['placement']): RunSummary => ({
   hangingFaked: false,
   knifeMissed: false,
   act4: null,
+  years: null,
 });
 
 const props = (over: Partial<EndScreenProps> = {}): EndScreenProps => ({

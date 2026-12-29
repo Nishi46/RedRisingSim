@@ -3,6 +3,7 @@
 
 import { useMemo, type ReactNode } from 'react';
 import {
+  behindResult,
   playerView,
   REVOLT_UNREST,
   RIOT_UNREST,
@@ -35,6 +36,8 @@ export interface WorldTabViewProps {
   changed?: ReadonlySet<LocId>;
   /** The Color the player was born: a Gold never hears it in the mines. */
   born?: Color;
+  /** After the war: they are nowhere on the map, or dead. */
+  gone?: boolean;
 }
 
 const NONE: ReadonlySet<LocId> = new Set();
@@ -88,10 +91,13 @@ function Stat({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function Here({ here, first }: { here: HereView; first: boolean }) {
+function Here({ here, first, gone }: { here: HereView; first: boolean; gone: boolean }) {
+  const what = gone ? 'where you were last' : 'you are here';
   return (
-    <section aria-label={`${here.location.name}, where you are`}>
-      <SectionTitle first={first}>{here.location.name} · you are here</SectionTitle>
+    <section aria-label={`${here.location.name}, ${gone ? what : 'where you are'}`}>
+      <SectionTitle first={first}>
+        {here.location.name} · {what}
+      </SectionTitle>
       <div className="text-xs text-text-muted">
         held by <Held controller={here.controller} />
       </div>
@@ -123,18 +129,21 @@ export function WorldTabView({
   war = null,
   changed = NONE,
   born = 'red',
+  gone = false,
 }: WorldTabViewProps) {
   const ears =
-    side === 'rising'
-      ? 'What reaches the rising'
-      : act >= 2 || born === 'gold'
-        ? "What reaches a Gold's ears"
-        : 'What reaches the mines';
+    war?.phase === 'peace'
+      ? 'What reaches you'
+      : side === 'rising'
+        ? 'What reaches the rising'
+        : act >= 2 || born === 'gold'
+          ? "What reaches a Gold's ears"
+          : 'What reaches the mines';
   return (
     <div>
       <Eyebrow>Orbis</Eyebrow>
       {war && <WarSection war={war} changed={changed} />}
-      <Here here={world.here} first={war === null} />
+      <Here here={world.here} first={war === null} gone={gone} />
       {world.been.length > 0 && (
         <section aria-label="Where you've been">
           <SectionTitle>Where you've been</SectionTitle>
@@ -175,17 +184,19 @@ export function WorldTabView({
 }
 
 export function WorldTab() {
-  const game = useGame((s) => s.game);
+  const state = useGame((s) => s.game);
   const result = useGame((s) => s.result);
+  // The result of the war's last card is still Act 4's.
   const view = useMemo(() => {
-    if (!game) return null;
-    const { act, side, trueColor } = playerView(game);
-    return { world: visibleWorld(game), act, side, born: trueColor, war: warView(game) };
-  }, [game]);
+    if (!state) return null;
+    const game = result ? behindResult(state, result.settlesWar === true) : state;
+    const { act, side, trueColor, away, dead } = playerView(game);
+    return { gone: away || dead, world: visibleWorld(game), act, side, born: trueColor, war: warView(game) };
+  }, [state, result]);
   const changed = useMemo(
     () => new Set((result?.changes ?? []).flatMap((c) => (c.k === 'place' ? [c.location.id] : []))),
     [result],
   );
-  if (!game || !view) return null;
-  return <WorldTabView {...view} startYear={game.startYear} changed={changed} />;
+  if (!state || !view) return null;
+  return <WorldTabView {...view} startYear={state.startYear} changed={changed} />;
 }

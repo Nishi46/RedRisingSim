@@ -9,6 +9,7 @@ import { emit, findCause } from '../chronicle';
 import {
   CONFRONT_EXPOSURE,
   INSTITUTE_HEAL_PER_SEASON,
+  EPILOGUE_ACT,
   EXPOSURE_PER_LOOSE_KEEPER,
   EXPOSURE_PER_LOOSE_KEEPER_ACT3,
   EXPOSURE_PER_LOOSE_KEEPER_ACT4,
@@ -45,12 +46,12 @@ export function hasSecret(state: Pick<GameState, 'player' | 'flags'>): boolean {
 }
 
 /**
- * The player has a secret to keep, and it isn't out. A Red is passing: Act 2 or later, presenting as a Color other than
+ * The player has a secret to keep, it isn't out, and somebody is still looking for it (not after the war). A Red is passing: Act 2 or later, presenting as a Color other than
  * their own. A Gold hides what they have done, in any act, once they have done it.
  */
 export function isPassing(state: GameState): boolean {
   const p = state.player;
-  if (p === null || isUnmasked(state)) return false;
+  if (p === null || state.act === EPILOGUE_ACT || isUnmasked(state)) return false;
   if (p.trueColor === 'gold') return hasSecret(state);
   return state.act >= 2 && p.presentedColor !== p.trueColor;
 }

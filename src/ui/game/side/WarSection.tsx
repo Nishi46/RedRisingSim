@@ -4,7 +4,7 @@
 
 import { useId } from 'react';
 import type { LocId, WarOutcome, WarView } from '../../../sim';
-import { mid, OUTCOME_WORDS } from '../war';
+import { listed, mid, OUTCOME_WORDS } from '../war';
 import { ROW, SectionTitle, StandardGlyph, standardOf } from './parts';
 
 /** The ten lanes between the nine places, in the map's own units (each plate is 2 × 2, centred on odd numbers). */
@@ -32,7 +32,9 @@ const MORE_NEEDED = 2;
 function Now({ war }: { war: WarView }) {
   if (war.phase === 'stopped') return <>It was not over when your story ended.</>;
   const [lead, words] =
-    war.phase === 'over' ? ENDED[war.outcome] : ['If it ended this season:', OUTCOME_WORDS[war.outcome]];
+    war.phase === 'over' || war.phase === 'peace'
+      ? ENDED[war.outcome]
+      : ['If it ended this season:', OUTCOME_WORDS[war.outcome]];
   return (
     <>
       {lead} <b>{words}</b>.
@@ -60,14 +62,20 @@ export interface WarSectionProps {
 
 export function WarSection({ war, changed }: WarSectionProps) {
   const id = useId();
+  const peace = war.phase === 'peace';
   const more = Math.min(war.more, MORE_NEEDED);
   return (
     <section aria-labelledby={id}>
       <SectionTitle first id={id}>
-        The war for Mars
+        {peace ? 'Mars after the war' : 'The war for Mars'}
       </SectionTitle>
       <p className="game-war-now">
-        The Sons hold {war.held} of 9. <Now war={war} />
+        {peace && (
+          <>
+            <Now war={war} />{' '}
+          </>
+        )}
+        The Sons hold {war.held} of 9. {!peace && <Now war={war} />}
       </p>
       <div className="game-warmap">
         <svg viewBox="0 0 6 6" preserveAspectRatio="none" aria-hidden="true">
@@ -116,19 +124,24 @@ export function WarSection({ war, changed }: WarSectionProps) {
           })}
         </ul>
       </div>
-      <ul className="game-fights" aria-label="Where they are fighting">
-        {war.fights.map((f) => (
-          <li key={`${f.location.id} ${f.kind} ${f.attacker.id}`}>
-            <b>{f.location.name}</b> ·{' '}
-            {f.kind === 'revolt'
-              ? `in revolt against ${mid(f.holder.name)}`
-              : `${mid(f.attacker.name)} against ${mid(f.holder.name)}`}
-          </li>
-        ))}
-        {war.fights.length === 0 && (
-          <li>No one is fighting over any of them{war.phase === 'on' ? ' this season' : ''}.</li>
-        )}
-      </ul>
+      {war.sincePeace.length > 0 && (
+        <p className="game-since">Changed hands since the peace: {listed(war.sincePeace)}.</p>
+      )}
+      {(!peace || war.fights.length > 0) && (
+        <ul className="game-fights" aria-label="Where they are fighting">
+          {war.fights.map((f) => (
+            <li key={`${f.location.id} ${f.kind} ${f.attacker.id}`}>
+              <b>{f.location.name}</b> ·{' '}
+              {f.kind === 'revolt'
+                ? `in revolt against ${mid(f.holder.name)}`
+                : `${mid(f.attacker.name)} against ${mid(f.holder.name)}`}
+            </li>
+          ))}
+          {war.fights.length === 0 && (
+            <li>No one is fighting over any of them{war.phase === 'on' ? ' this season' : ''}.</li>
+          )}
+        </ul>
+      )}
       {war.phase === 'on' && (
         <>
           <p className="game-need">At the last battle, Mars is freed if the Sons hold:</p>

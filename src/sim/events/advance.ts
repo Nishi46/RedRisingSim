@@ -4,7 +4,14 @@
 // same next state. The rendered result of the choice is kept in state.lastResult (see CardResult).
 
 import { produce } from 'immer';
-import { CARDS_PER_SEASON_MAX, MAX_IDLE_SEASONS, TREASON_FLAG, TREASON_TAG } from '../constants';
+import {
+  CARDS_PER_SEASON_MAX,
+  EPILOGUE_ACT,
+  EPILOGUE_STEP,
+  MAX_IDLE_SEASONS,
+  TREASON_FLAG,
+  TREASON_TAG,
+} from '../constants';
 import type { GameState, GameStatus, NpcId, PendingEvent } from '../types';
 import { evaluateAll, requirePlayer } from './conditions';
 import { describeCondition } from './describe';
@@ -105,9 +112,12 @@ export function advance(
   // An `end` effect ends the game at once. Otherwise a chain keeps the scene going: the meters are only checked
   // when the scene's last card resolves, so a scene can give the player a last chance (§9).
   if (out.end) return resolved;
+  if (out.settled) return drawSeasonOpener(resolved, events, onSeason);
   if (out.chain !== null) return drawChain(resolved, events, out.chain, pending);
-  const checked = clearConfronted(resolved);
-  const ended = endStatus(checked);
+  const years = resolved.act === EPILOGUE_ACT;
+  const checked = years ? resolved : clearConfronted(resolved);
+  // Nothing in the years after the war can end the game but its own cards.
+  const ended = years ? null : endStatus(checked);
   // Exposure at the top brings the confrontation once, as a last chance, before it ends the game (ticket 5.1).
   const confrontation = ended === 'exposed' ? confrontationCard(checked, events) : null;
   if (confrontation !== null) {
@@ -124,8 +134,11 @@ export function advance(
     const second = drawWorldReaction(checked, events, checked.seasonCards + 1);
     if (second !== null) return show(checked, events, second, true);
   }
-  const next = gameTick(checked);
-  onSeason?.(next);
+  let next = checked;
+  for (let i = 0; i < (years ? EPILOGUE_STEP : 1); i++) {
+    next = gameTick(next);
+    onSeason?.(next);
+  }
   return drawSeasonOpener(next, events, onSeason);
 }
 

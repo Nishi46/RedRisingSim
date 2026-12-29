@@ -3,7 +3,7 @@
 // migrations from the file's version up to SAVE_VERSION; a file from a newer version is refused, never guessed at.
 //
 
-import { DARROW_NPC, HEIR_NPC, SAVE_VERSION, seasonLabel, type GameState, type NpcId } from '../sim';
+import { actShown, DARROW_NPC, HEIR_NPC, SAVE_VERSION, seasonLabel, type GameState, type NpcId } from '../sim';
 
 export type SlotId = 1 | 2 | 3 | 'auto';
 export const SLOTS: readonly SlotId[] = [1, 2, 3, 'auto'];
@@ -136,7 +136,7 @@ export function summarize(slot: SlotId, text: string | null): SlotSummary {
       name: state.player?.name ?? '',
       npc: state.player?.npc ?? null,
       canon: state.canon !== undefined,
-      act: state.act,
+      act: actShown(state),
       savedAt,
       status: state.status,
     },

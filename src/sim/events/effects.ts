@@ -8,6 +8,7 @@ import {
   actStartedFlag,
   LOC_METER_MAX,
   LOC_METER_MIN,
+  EPILOGUE_ACT,
   ODDS_LIKELY_MIN,
   ODDS_RISKY_MIN,
   OPINION_MAX,
@@ -23,9 +24,9 @@ import {
   UNMASKED_FLAG,
 } from '../constants';
 import { rngFor } from '../rng';
-import type { EndStatus, EntityId, GameState, Location, LocId, Npc } from '../types';
+import type { Act, EndStatus, EntityId, GameState, Location, LocId, Npc } from '../types';
 import { clamp } from '../world/helpers';
-import { openMarch, startRising, takePlace } from '../world/rising';
+import { makePeace, openMarch, startRising, takePlace } from '../world/rising';
 import { cardTag, changeGarrison, endWars, forceFaction, resolveFac, startWar } from './command';
 import { requirePlayer, resolveLoc } from './conditions';
 import type { Effect, EventContext, LocRef } from './dsl';
@@ -43,10 +44,12 @@ export interface Resolution {
   /** The next card in the same scene; the last `chain` wins. */
   chain: string | null;
   end: { status: EndStatus; text: string } | null;
+  /** The war is over ('settle'): the next card comes at once, with no season between. */
+  settled: boolean;
 }
 
 export function newResolution(): Resolution {
-  return { texts: [], chain: null, end: null };
+  return { texts: [], chain: null, end: null, settled: false };
 }
 
 /** The chance that d(ROLL_DIE_SIDES) + stat ≥ dc. */
@@ -158,11 +161,7 @@ function applyOne(draft: GameState, e: Effect, ctx: EventContext, out: Resolutio
       });
       return;
     case 'setAct':
-      if (draft.act !== e.act) {
-        draft.flags[ACT_STARTED_FLAG] = draft.turn;
-        draft.flags[actStartedFlag(e.act)] = draft.turn;
-      }
-      draft.act = e.act;
+      beginAct(draft, e.act);
       return;
     case 'carve':
       requirePlayer(draft, "effect 'carve'").presentedColor = e.presentAs;
@@ -171,6 +170,20 @@ function applyOne(draft: GameState, e: Effect, ctx: EventContext, out: Resolutio
       draft.status = e.status;
       out.end = { status: e.status, text: e.text };
       return;
+    case 'settle':
+      draft.ending = { status: e.status, text: render(e.text, draft, ctx.cast, ctx.place) };
+      out.texts.push(e.text);
+      out.settled = true;
+      makePeace(draft, ctx.causes ?? [], [cardTag(ctx)]);
+      beginAct(draft, EPILOGUE_ACT);
+      return;
+    case 'close': {
+      const { ending } = draft;
+      if (!ending) throw new Error(`event ${ctx.event}: 'close' needs an ending that 'settle' kept`);
+      draft.status = ending.status;
+      out.end = { status: ending.status, text: e.text ?? ending.text };
+      return;
+    }
     case 'enrol':
       enrol(draft, ctx);
       return;
@@ -207,6 +220,14 @@ function applyOne(draft: GameState, e: Effect, ctx: EventContext, out: Resolutio
       familyAnswers(draft, ctx);
       return;
   }
+}
+
+function beginAct(draft: GameState, act: Act): void {
+  if (draft.act !== act) {
+    draft.flags[ACT_STARTED_FLAG] = draft.turn;
+    draft.flags[actStartedFlag(act)] = draft.turn;
+  }
+  draft.act = act;
 }
 
 /** The id a LocRef names; 'place' on a card that has none is a content error. */

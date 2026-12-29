@@ -437,6 +437,24 @@ export const ODDS_RISKY_MIN = 0.4;
 export const ACT_STARTED_FLAG = 'act.started';
 /** Each act's own start, so a later act doesn't overwrite an earlier one's (ticket 6.5): 'act.started.2'. */
 export const actStartedFlag = (act: number): string => `${ACT_STARTED_FLAG}.${String(act)}`;
+/** The years after the war (docs/EPILOGUE_STORY.md): no meter ends the game there, and only its own cards come. */
+export const EPILOGUE_ACT = 5;
+/** Seasons that pass after each of its cards: two years. */
+export const EPILOGUE_STEP = 8;
+// What its cards record, which later cards and the end screen read (src/content/events/act5/shared.ts re-exports these).
+/** Each beat, as it is played. */
+export const beatFlag = (n: number): string => `a5.beat${String(n)}`;
+/** Beat 1, where you live: 'post' (you took a post), 'trade' (you work with your hands), 'away' (you left). */
+export const HOME_FLAG = 'a5.home';
+/** Beat 2, whoever came to the door: 'settled', 'open' (it isn't over) or 'nobody'. They get the tag DOOR_TAG. */
+export const DOOR_FLAG = 'a5.door';
+export const DOOR_TAG = 'a5-door';
+/** Beat 3, the one thing there was enough for: 'school', 'names', 'machine' or 'bread'. */
+export const BUILT_FLAG = 'a5.built';
+/** Beat 4, your own people: 'kept', 'apart' or 'none' (nobody was left). */
+export const KIN_FLAG = 'a5.kin';
+/** Beat 5, what you told the one who asked: 'true', 'kind' or 'other' (you said it was somebody else). */
+export const TOLD_FLAG = 'a5.told';
 /** How many seasons back a `happened` condition looks by default: 1 reaches the world tick that just ran. */
 export const HAPPENED_WITHIN = 1;
 /** How many seasons a head of a house counts as new, for a card's `newHead` cast filter. */
@@ -486,6 +504,8 @@ export const REPUTATION_HUNTED_MAX = -60;
 export const REPUTATION_DISTRUSTED_MAX = -30;
 /** Lines per season in the result's Meanwhile block; the rest are counted as "+N more". */
 export const MEANWHILE_MAX_LINES = 4;
+/** Lines of news for all the seasons an Act 5 card lets pass. */
+export const YEARS_NEWS_MAX_LINES = 5;
 /** The NPC tag that marks the player's own family (PlayerDef.kin); 'family' is Darrow's, whoever is playing. */
 export const PLAYER_FAMILY_TAG = 'player-family';
 /** The tag of generated clansfolk at the player's mine. */

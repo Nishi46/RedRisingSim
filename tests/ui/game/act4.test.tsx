@@ -391,6 +391,15 @@ const take = (label: RegExp) => {
 const goOn = () => {
   fireEvent.click(screen.getByRole('button', { name: /^Continue/ }));
 };
+/** Out of the years after the war: at once for the living, after one page for the dead. */
+const stopHere = () => {
+  if (screen.queryByRole('button', { name: /Let the story end here/ })) {
+    take(/Let the story end here/);
+    const sure = screen.queryByRole('button', { name: 'End it here' });
+    if (sure) fireEvent.click(sure);
+  } else take(/./);
+  goOn();
+};
 const heading = () => text(screen.getByRole('heading', { level: 1 }));
 const warButton = () => screen.queryByRole('button', { name: /Show the war in the World tab/ });
 const you = () => text(document.querySelector('.game-you'));
@@ -537,6 +546,7 @@ describe('the whole screen in Act 4', () => {
     play(atBeat(side, 8, map));
     take(label);
     goOn();
+    stopHere();
     expect(heading()).toBe(words);
     expect(document.querySelector('.game-surface')?.getAttribute('data-surface')).toBe(surface);
     expect(screen.getByText('Act IV')).toBeTruthy();

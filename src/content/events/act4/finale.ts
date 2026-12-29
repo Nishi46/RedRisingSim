@@ -1529,7 +1529,7 @@ const finish = (e: Ending): ChoiceDef => ({
     set(FATE_FLAG, e.fate),
     ...(e.extra ?? []),
     story(e.line, 'world'),
-    { k: 'end', status: e.status, text: e.text },
+    { k: 'settle', status: e.status, text: e.text },
   ],
 });
 

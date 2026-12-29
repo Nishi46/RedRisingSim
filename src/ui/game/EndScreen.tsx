@@ -3,12 +3,12 @@
 // terminal command), and one left-aligned row of actions with New game the only gold button.
 
 import { useEffect, useRef, useState } from 'react';
-import type { EndStatus, EoFate, HeirRun, NpcId, RunSummary } from '../../sim';
+import type { EndStatus, EoFate, HeirRun, NpcId, RunSummary, YearsRun } from '../../sim';
 import { patronName, SONS_TRUSTED } from './PlayerPanel';
 import { copyText } from './clipboard';
 import { endingOf } from './endings';
 import { useFocusOn } from './focus';
-import { paragraphs } from './format';
+import { paragraphs, yearsLater, yearsLong } from './format';
 import { Surface } from './Surface';
 import { mid, OUTCOME_WORDS } from './war';
 import { FOLLOWS_BOOKS } from './saveCopy';
@@ -63,6 +63,28 @@ function heldWords({ held }: Act4): string {
   return `${held.map((h) => mid(h.name)).join(', ')} (${String(held.length)} of 9)`;
 }
 
+const HOME_WORDS = { post: 'you took a post', trade: 'you worked with your hands', away: 'where nobody knew you' };
+const DOOR_WORDS = { settled: 'it is settled', open: 'it isn’t over' };
+const BUILT_WORDS = {
+  school: 'a school',
+  names: 'a wall, with the names on',
+  machine: 'nothing new: the old machinery was kept',
+  bread: 'nothing: it went on bread',
+};
+const KIN_WORDS = { kept: 'you stayed close', apart: 'you lived apart', none: 'nobody was left' };
+const TOLD_WORDS = {
+  true: 'you told it as it was',
+  kind: 'you told it kindly',
+  other: 'you said it was somebody else',
+};
+
+/** "Cassius au Bellona · it is settled". A knock nobody answered has no name. */
+function doorWords({ how, who }: NonNullable<YearsRun['door']>): string {
+  if (how === 'nobody') return 'nobody you knew';
+  if (who) return `${who.name} · ${DOOR_WORDS[how]}`;
+  return how === 'open' ? 'you didn’t open it' : DOOR_WORDS[how];
+}
+
 const seasons = (n: number): string => `${String(n)} ${n === 1 ? 'season' : 'seasons'}`;
 
 export interface StoryLine {
@@ -77,6 +99,8 @@ export interface EndScreenProps {
   /** What the run came to: its acts, house, placement, exposure and secret-keepers (runSummary). */
   summary: RunSummary;
   endText: string | null;
+  /** The last page's own words, when the years after the war were played to it. */
+  closing?: string | null;
   /** The player's chronicle, oldest first. */
   story: StoryLine[];
   seed: number;
@@ -119,6 +143,16 @@ export function EndScreen(p: EndScreenProps) {
               {text}
             </p>
           ))}
+        {p.closing && (
+          <>
+            <h2 className="section-title">{yearsLater(p.summary.years?.count ?? 0)}</h2>
+            {paragraphs(p.closing).map((text, i) => (
+              <p key={i} className="game-story">
+                {text}
+              </p>
+            ))}
+          </>
+        )}
         {p.story.length > 0 && (
           <>
             <h2 className="section-title" id="game-end-story">
@@ -318,6 +352,38 @@ function YourRun({ summary: s }: { summary: RunSummary }) {
           </div>
         )}
       </dl>
+      {s.years && <YearsAfter years={s.years} />}
     </section>
+  );
+}
+
+/** What the years after the war came to; an answer that never came has no row. */
+function YearsAfter({ years: y }: { years: YearsRun }) {
+  const home = y.home && [y.home.place?.name, HOME_WORDS[y.home.how]].filter(Boolean).join(' · ');
+  const rows: readonly (readonly [label: string, words: string | null])[] = [
+    ['How long', yearsLong(y.count)],
+    ['Where you lived', home],
+    ['Who came to the door', y.door && doorWords(y.door)],
+    ['What was built', y.built && BUILT_WORDS[y.built]],
+    ['Your own people', y.kin && KIN_WORDS[y.kin]],
+    ['The one who asked', y.told && TOLD_WORDS[y.told]],
+  ];
+  return (
+    <>
+      <h3 className="section-title" id="game-end-years">
+        The years after
+      </h3>
+      <dl className="game-run" aria-labelledby="game-end-years">
+        {rows.map(
+          ([label, words]) =>
+            words !== null && (
+              <div key={label} className="game-run-row">
+                <dt>{label}</dt>
+                <dd>{words}</dd>
+              </div>
+            ),
+        )}
+      </dl>
+    </>
   );
 }

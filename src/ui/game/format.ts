@@ -1,5 +1,7 @@
 // Presentation helpers for the game screen: numerals and words only, never game rules.
 
+import { EPILOGUE_ACT, SEASONS_PER_YEAR } from '../../sim';
+
 const NUMERALS: readonly (readonly [number, string])[] = [
   [1000, 'M'],
   [900, 'CM'],
@@ -39,6 +41,34 @@ const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'e
 
 /** 2 → "two"; past ten, digits. */
 export const numberWord = (n: number): string => WORDS[n] ?? String(n);
+
+const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+const plural = (n: number, unit: string): string => (n === 1 ? unit : `${unit}s`);
+
+/** What the top bar and the saves say of an act: "Act IV", and "After the war" for the years after it. */
+export const actName = (act: number): string => (act === EPILOGUE_ACT ? 'After the war' : `Act ${roman(act)}`);
+
+/** "2 years after the war": how long the peace has lasted. */
+export const yearsAfterWar = (years: number): string =>
+  years < 1 ? 'After the war' : `${String(years)} ${plural(years, 'year')} after the war`;
+
+/** The same for a phone's top bar: "2 years on". */
+export const yearsOn = (years: number): string =>
+  years < 1 ? 'after the war' : `${String(years)} ${plural(years, 'year')} on`;
+
+/** "Two years pass.", "A year passes.", "Three seasons pass." */
+export function timePasses(seasons: number): string {
+  const whole = seasons % SEASONS_PER_YEAR === 0;
+  const n = whole ? seasons / SEASONS_PER_YEAR : seasons;
+  const unit = whole ? 'year' : 'season';
+  return n === 1 ? `A ${unit} passes.` : `${capital(numberWord(n))} ${unit}s pass.`;
+}
+
+/** "Ten years later", over the last page's words. */
+export const yearsLater = (years: number): string => `${capital(numberWord(years))} ${plural(years, 'year')} later`;
+
+/** "ten years". */
+export const yearsLong = (years: number): string => `${numberWord(years)} ${plural(years, 'year')}`;
 
 /** −10 → "−10", 5 → "+5": the sign always shows, so colour is never the only signal. */
 export const signed = (n: number): string => (n > 0 ? `+${String(n)}` : n < 0 ? `−${String(-n)}` : '0');

@@ -190,6 +190,7 @@ stricter: once one holds, that player sees only such variants, in later seasons 
 | `faction: 'fac_augustus'` | belong to this faction. |
 | `sameLocationAsPlayer: true` | be where the player is. |
 | `opinion: [20, 100]` | have an opinion of the player in this range, inclusive. |
+| `closest: true` | of everyone the role allows, the one person with the most memories of the player (of the kinds in `remembers`, if given), then the latest. |
 | `remembers: ['saved', 'owed']` | remember at least one of these kinds of thing the player did (see *Memory*). |
 | `newHead: { of: 'house' }` | have just become the head of a faction, and still be it (see below). |
 | `regency: { of: 'fac_sovereign', as: 'heir' }` | be the regent, or the child heir, of a seat held in regency (see below). |
@@ -281,6 +282,8 @@ Every effect kind, with an example:
 | `march` | `{ k: 'march', on: 'place' }` | the Sons march on the place: an ordinary war. Nothing if they can't reach it. |
 | `unmask` | `{ k: 'unmask' }` | everyone learns the player was born Red, or what a Gold has done: exposure goes to 0 and stops mattering, and a Gold's family answers for it. |
 | `end` | `{ k: 'end', status: 'dead', text: 'The mine takes you.' }` | ends the game: `won`, `dead`, `exposed`, `broken` or `quiet` (the player turns away from the fight and lives out their life: an ending, not a defeat). |
+| `settle` | `{ k: 'settle', status: 'won', text: '…' }` | Act 4's last card only: keeps the ending, makes the peace and begins Act 5. See *Act 5: the years after*. |
+| `close` | `{ k: 'close', text: '…' }` | Act 5 only: ends the game with the kept ending's status, and with this text. Without a text, the kept ending word for word. |
 
 `kill.cause` is the rest of the sentence after the NPC's name, with no name and no capital: `'was crushed in the
 cave-in'` gives "Kieran was crushed in the cave-in." A final full stop is added if missing.
@@ -414,6 +417,25 @@ Act 3. `unmask` writes no chronicle line and changes nobody's `knowsSecret`; add
   ],
 }
 ```
+
+
+## Act 5: the years after
+
+Act 5 is a short epilogue (`docs/EPILOGUE_STORY.md`). The war's reading ends in `settle`, not `end`: its text is shown as the
+card's result, the wars on Mars stop where they stand, and the first card of Act 5 comes in the same season.
+
+- **Time.** Every card lets `EPILOGUE_STEP` (8) seasons pass, and the world really runs through them. Don't say how long ago
+  the last card was; say how long it is since the war only on the last page.
+- **Nothing ends it early.** Health, morale and exposure can't end the game, nobody hunts for a secret, and cards with
+  `act: 'any'` stay out. Only `close` ends it.
+- **Beats** use `gate(n)` and the answer flags from `act5/shared.ts` (home, door, built, kin, told). Each beat has a plain
+  fallback that sorts last (`_z`), so a card of yours can be as specific as it likes.
+- **Beat 1** ends with `STORY_ENDS` and a `close` with no text: today's ending, for anybody who wants to stop. No other choice
+  on that card may be a `close` with no text.
+- **Whoever comes to the door** gets `DOOR_TAG`, or the end screen can't name them.
+- **Small cards** (`act5/small.ts`) use `smallGate`, and `tookSmall` on every choice. They come in the same season as beats 2
+  and 4, and must be true for a Red, for Darrow and for the heir unless they say who they are for.
+- **The dead** (`DIED`) see one page, whose choices are all `close` with a text.
 
 ## Rolls
 

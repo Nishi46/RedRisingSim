@@ -24,6 +24,8 @@ export const doran = (over: Partial<PlayerView> = {}): PlayerView => ({
   standard: null,
   affiliation: 'Clan Omicron',
   location: { id: 'loc_lykos', name: 'Lykos' },
+  dead: false,
+  away: false,
   act: 1,
   health: 60,
   morale: 78,
@@ -143,6 +145,7 @@ export const warOn = (over: Partial<WarView> = {}): WarView => ({
   phobos: false,
   more: 2,
   outcome: 'truce',
+  sincePeace: [],
   ...over,
 });
 

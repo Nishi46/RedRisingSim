@@ -9,7 +9,7 @@ import type { GameState, NpcId } from '../types';
 import type { CastRole, EventDef } from './dsl';
 import { regencyRole, seatingOf } from './heads';
 import { isSpokenFor, publicFace } from './mask';
-import { remembersAny } from './memory';
+import { closestOf, remembersAny } from './memory';
 
 function needsPlayer(role: CastRole): boolean {
   return role.sameLocationAsPlayer === true || role.opinion !== undefined;
@@ -42,7 +42,12 @@ export function castCandidates(state: GameState, role: CastRole, taken: Iterable
     if (role.age && (npc.age < role.age[0] || npc.age > role.age[1])) continue;
     out.push(id);
   }
-  return out;
+  if (!role.closest) return out;
+  const id = closestOf(
+    out.flatMap((c) => state.npcs[c] ?? []),
+    role.remembers,
+  );
+  return id === null ? [] : [id];
 }
 
 /** Can every one of these roles get its own NPC from its candidates, none of them in `taken`? (bipartite matching) */

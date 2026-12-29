@@ -81,7 +81,7 @@ const finish = (e: HeirEnd): ChoiceDef => ({
     set(HEIR_ENDING_FLAG, e.ending),
     ...(e.extra ?? []),
     story(e.line, 'world'),
-    { k: 'end', status: e.status, text: e.text },
+    { k: 'settle', status: e.status, text: e.text },
   ],
 });
 

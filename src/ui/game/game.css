@@ -532,6 +532,9 @@
   margin-top: 2px;
   color: var(--color-text);
 }
+.game-years-pass {
+  animation: game-fade 400ms ease-out;
+}
 .game-season-h {
   margin: 12px 0 4px;
   font: 500 10px/14px var(--font-mono);
@@ -717,6 +720,11 @@
 }
 .game-place-mark {
   font: 600 12px/16px var(--font-sans);
+}
+.game-since {
+  margin: 12px 0 0;
+  font: 400 13px/18px var(--font-sans);
+  color: var(--color-text-muted);
 }
 .game-fights {
   margin: 12px 0 0;

@@ -3,7 +3,8 @@
 // accessible name and tooltip carry it; a failed autosave is always visible text that opens the menu.
 
 import type { Ref } from 'react';
-import { roman, yearOf } from './format';
+import { STRIP, useMediaQuery } from './media';
+import { actName, roman, yearOf, yearsAfterWar, yearsOn } from './format';
 
 export const MENU_BUTTON_ID = 'game-menu-button';
 export const TABS_BUTTON_ID = 'game-tabs-button';
@@ -15,6 +16,8 @@ export interface TopBarProps {
   /** "Winter 738"; null before the game has a state. */
   season: string | null;
   act: number | null;
+  /** Whole years since the peace, in the years after the war: they stand where the act's number would. */
+  years?: number | null;
   /** Where the player is. */
   place: string | null;
   menuButton?: Ref<HTMLButtonElement>;
@@ -30,6 +33,7 @@ export interface TopBarProps {
 export function TopBar({
   season,
   act,
+  years = null,
   place,
   menuButton,
   onMenu,
@@ -38,8 +42,10 @@ export function TopBar({
   onTabs,
   autosave = null,
 }: TopBarProps) {
-  const actLabel = act === null ? null : `Act ${roman(act)}`;
-  const main = [season && `${season} PCE`, actLabel, place].filter(Boolean).join(' · ');
+  const actLabel = years !== null ? yearsAfterWar(years) : act === null ? null : actName(act);
+  const narrow = useMediaQuery(STRIP);
+  const short = years === null ? actLabel : yearsOn(years);
+  const main = [season && `${season} PCE`, narrow ? short : actLabel, place].filter(Boolean).join(' · ');
   return (
     <header className="game-top panel">
       <div className="game-brand">
@@ -51,7 +57,7 @@ export function TopBar({
           <small className="game-brand-latin" aria-hidden="true">
             Fabula
           </small>
-          {season && <small className="game-brand-season">{[season, actLabel].filter(Boolean).join(' · ')}</small>}
+          {season && <small className="game-brand-season">{[season, short].filter(Boolean).join(' · ')}</small>}
         </div>
       </div>
       <div className="game-readout">
@@ -66,7 +72,7 @@ export function TopBar({
         )}
       </div>
       <span className="sr-only" aria-live="polite">
-        {season}
+        {years === null ? season : [season, yearsAfterWar(years)].filter(Boolean).join(', ')}
       </span>
       <div className="game-top-right">
         <Autosave status={autosave} onFix={onMenu} />

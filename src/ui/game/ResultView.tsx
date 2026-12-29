@@ -5,8 +5,9 @@
 import { useId, useRef } from 'react';
 import type { Change, ChronEntry, Color, MeanwhileGroup, WarSide } from '../../sim';
 import type { ShownResult } from '../../store/gameStore';
+import type { Ending } from './endings';
 import { useFocusOn } from './focus';
-import { numberWord } from './format';
+import { numberWord, timePasses } from './format';
 import { CountUp } from './motion';
 import { trustWord } from './PlayerPanel';
 import { actSurface, Surface } from './Surface';
@@ -28,6 +29,9 @@ export interface ResultViewProps {
   front?: Front | null;
   /** The Color the player was born, for the strip. */
   born?: Color;
+  /** The years after the war: the ending the war gave, whose strip every card wears, and the seasons that passed. */
+  after?: Ending | null;
+  passed?: number;
   numberKeys: boolean;
   keysBlocked?: boolean;
   busy?: boolean;
@@ -44,6 +48,8 @@ export function ResultView({
   side = null,
   front = null,
   born,
+  after = null,
+  passed = 0,
   numberKeys,
   keysBlocked = false,
   busy = false,
@@ -65,7 +71,7 @@ export function ResultView({
       aria-describedby={textIds.length > 0 ? textIds.join(' ') : undefined}
     >
       <Surface
-        kind={actSurface(act, side, born)}
+        kind={after?.surface ?? actSurface(act, side, born)}
         turning={side === 'rising' && result.changes.some((c) => c.k === 'side')}
       />
       {front && <WarRow {...front} />}
@@ -94,7 +100,11 @@ export function ResultView({
             {line}
           </p>
         ))}
-        <Meanwhile groups={result.meanwhile} where={front ? 'on Mars' : `in ${place}`} onMore={onMoreNews} />
+        {after ? (
+          passed > 0 && <YearsPass seasons={passed} news={result.meanwhile[0]} onMore={onMoreNews} />
+        ) : (
+          <Meanwhile groups={result.meanwhile} where={front ? 'on Mars' : `in ${place}`} onMore={onMoreNews} />
+        )}
         <div className="game-actions game-continue-row">
           <button type="button" className="btn btn-primary game-continue" disabled={busy} onClick={onContinue}>
             Continue <span aria-hidden="true">⏎</span>
@@ -181,20 +191,51 @@ function Meanwhile({ groups, where, onMore }: MeanwhileProps) {
               {g.season} · {g.place}
             </h3>
           )}
-          <ul className="game-news">
-            {g.entries.map((e) => (
-              <NewsLine key={e.id} entry={e} />
-            ))}
-          </ul>
-          {g.more > 0 && (
-            <p className="game-more">
-              <button type="button" className="game-link" onClick={onMore}>
-                +{g.more} more in the Chronicle
-              </button>
-            </p>
-          )}
+          <News group={g} onMore={onMore} />
         </div>
       ))}
+    </div>
+  );
+}
+
+function News({ group, onMore }: { group: MeanwhileGroup; onMore: () => void }) {
+  return (
+    <>
+      <ul className="game-news">
+        {group.entries.map((e) => (
+          <NewsLine key={e.id} entry={e} />
+        ))}
+      </ul>
+      {group.more > 0 && (
+        <p className="game-more">
+          <button type="button" className="game-link" onClick={onMore}>
+            +{group.more} more in the Chronicle
+          </button>
+        </p>
+      )}
+    </>
+  );
+}
+
+interface YearsPassProps {
+  seasons: number;
+  news: MeanwhileGroup | undefined;
+  onMore: () => void;
+}
+
+/** Between two cards of the years after the war: how long it was, and the little that reached you. */
+function YearsPass({ seasons, news, onMore }: YearsPassProps) {
+  return (
+    <div className="game-meanwhile">
+      <span className="eyebrow" aria-hidden="true">
+        Interea
+      </span>
+      <h2 className="section-title game-meanwhile-title game-years-pass">{timePasses(seasons)}</h2>
+      {news && news.entries.length > 0 ? (
+        <News group={news} onMore={onMore} />
+      ) : (
+        <p className="game-quiet">No news of anyone you know.</p>
+      )}
     </div>
   );
 }

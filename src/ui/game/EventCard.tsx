@@ -5,7 +5,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { CardView, Color, WarSide } from '../../sim';
 import { ChoiceButton } from './ChoiceButton';
-import { KEPT_POWER, ROSE } from './endings';
+import { KEPT_POWER, ROSE, type Ending } from './endings';
 import { useFocusOn } from './focus';
 import { paragraphs } from './format';
 import { actSurface, Surface } from './Surface';
@@ -25,6 +25,8 @@ export interface EventCardProps {
   front?: Front | null;
   /** The Color the player was born, for the strip. */
   born?: Color;
+  /** The years after the war: the ending the war gave, whose strip every card wears. */
+  after?: Ending | null;
   /** The store is resolving a choice. */
   busy: boolean;
   /** The engine crashed: every choice is locked. */
@@ -45,6 +47,7 @@ export function EventCard({
   side = null,
   front = null,
   born,
+  after = null,
   busy,
   locked = false,
   numberKeys,
@@ -119,11 +122,11 @@ export function EventCard({
 
   return (
     <article ref={root} className="game-card panel" aria-labelledby={`${id}-title`} aria-busy={busy || undefined}>
-      <Surface kind={actSurface(act, side, born)} />
+      <Surface kind={after?.surface ?? actSurface(act, side, born)} />
       {front && <WarRow {...front} />}
       <div className="game-card-in">
         <span className="eyebrow" aria-hidden="true">
-          Fatum · {season}
+          {after ? 'Post bellum' : 'Fatum'} · {season}
         </span>
         <h1 ref={title} id={`${id}-title`} className="game-card-title" tabIndex={-1} {...{ [CARD_FOCUS]: '' }}>
           {card.title}
@@ -148,7 +151,7 @@ export function EventCard({
                 look={pressed === null ? 'rest' : pressed === i ? 'chosen' : 'faded'}
                 locked={locked}
                 idPrefix={id}
-                endsWith={side === 'rising' ? ROSE : KEPT_POWER}
+                endsWith={after?.heading ?? (side === 'rising' ? ROSE : KEPT_POWER)}
                 asking={asking}
                 confirmId={`${id}-end`}
                 onPress={press}
@@ -157,7 +160,9 @@ export function EventCard({
                 <div id={`${id}-end`} className="game-confirm" role="group" aria-labelledby={`${id}-end-q`}>
                   <span className="game-confirm-text">
                     <span id={`${id}-end-q`}>End your story in {season}?</span>{' '}
-                    <span id={`${id}-end-cost`}>End it here and you won’t play the war.</span>
+                    <span id={`${id}-end-cost`}>
+                      End it here and you won’t play {after ? 'the years after' : 'the war'}.
+                    </span>
                   </span>
                   <button
                     type="button"
@@ -198,28 +203,35 @@ export interface CardSkeletonProps {
   front?: Front | null;
   /** The Color the player was born: a Gold's first card comes from a house, not a mine. */
   born?: Color;
+  after?: Ending | null;
 }
 
 /** Before the first card: startGame can run the world a few seasons first (game.md § Loading and crash). */
-export function CardSkeleton({ act, side = null, front = null, born = 'red' }: CardSkeletonProps) {
+export function CardSkeleton({ act, side = null, front = null, born = 'red', after = null }: CardSkeletonProps) {
   return (
     <article
       className="game-card panel"
       aria-busy="true"
-      aria-label={front ? 'Loading the next card' : 'Loading the first card'}
+      aria-label={front || after ? 'Loading the next card' : 'Loading the first card'}
     >
-      <Surface kind={actSurface(act, side, born)} />
+      <Surface kind={after?.surface ?? actSurface(act, side, born)} />
       {front && <WarRow {...front} />}
       <div className="game-card-in">
         <span className="eyebrow" aria-hidden="true">
-          Fatum · …
+          {after ? 'Post bellum' : 'Fatum'} · …
         </span>
         <div className="game-skel" data-title="" />
         <div className="game-skel" />
         <div className="game-skel" />
         <div className="game-skel" data-short="" />
         <p className="game-quiet mt-5">
-          {front ? 'Word is on its way from the front…' : born === 'gold' ? 'The house wakes…' : 'The mine wakes…'}
+          {after
+            ? 'The years go by…'
+            : front
+              ? 'Word is on its way from the front…'
+              : born === 'gold'
+                ? 'The house wakes…'
+                : 'The mine wakes…'}
         </p>
       </div>
     </article>

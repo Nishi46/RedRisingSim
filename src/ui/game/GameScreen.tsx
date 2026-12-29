@@ -7,11 +7,16 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import {
+  actShown,
+  behindResult,
   chronicleView,
+  endWords,
+  EPILOGUE_ACT,
   playerView,
   runSummary,
   seasonLabel,
   warView,
+  yearsAfter,
   type ChronFilter,
   type GameState,
   type SideTab,
@@ -20,6 +25,7 @@ import '../../viewer/styles/app.css';
 import { CrashBanner } from './CrashBanner';
 import { EndScreen, type StoryLine } from './EndScreen';
 import { CardSkeleton, EventCard, PRESS_MS } from './EventCard';
+import { endingOf } from './endings';
 import { trapTab } from './focus';
 import './game.css';
 import { GameMenu } from './GameMenu';
@@ -58,7 +64,7 @@ export interface GameScreenProps {
 }
 
 export function GameScreen({ side, onNewGame }: GameScreenProps) {
-  const game = useGame((s) => s.game);
+  const state = useGame((s) => s.game);
   const pending = useGame((s) => s.pending);
   const result = useGame((s) => s.result);
   const choices = useGame((s) => s.choices);
@@ -98,9 +104,24 @@ export function GameScreen({ side, onNewGame }: GameScreenProps) {
   }, [store]);
   const { choose, continueOn, setTab, setChronFilter, setMenuOpen, newGame, toTitle } = actions;
 
+  // The result of the war's last card is still Act 4's; the years after start with the next one.
+  const game = useMemo(
+    () => (state && result ? behindResult(state, result.settlesWar === true) : state),
+    [state, result],
+  );
   const player = useMemo(() => (game?.player ? playerView(game) : null), [game]);
   const season = game ? seasonLabel(game.turn, game.startYear) : null;
-  const act = game?.act ?? 1;
+  const act = game ? actShown(game) : 1;
+  const years = useMemo(() => (game ? yearsAfter(game) : null), [game]);
+  /** On every card and result of the years after the war: how it ended, which they wear and the first one offers. */
+  const after = useMemo(
+    () =>
+      game?.act === EPILOGUE_ACT && game.ending
+        ? endingOf(game.ending.status, runSummary(game), game.player?.name ?? '')
+        : null,
+    [game],
+  );
+  const place = player && !player.away && !player.dead ? player.location.name : null;
   const born = player?.trueColor;
   const war = useMemo(() => (game ? warView(game) : null), [game]);
 
@@ -220,10 +241,11 @@ export function GameScreen({ side, onNewGame }: GameScreenProps) {
   const run = useMemo(() => (over ? slotOfGame() : null), [over, slotOfGame]);
 
   // The Strike's result is still Act 3's; the war shows from the morning after on, and not if the story stopped there.
-  const warSide = result?.opensWar ? null : (player?.side ?? null);
+  const warSide = result?.opensWar || after ? null : (player?.side ?? null);
   const front: Front | null =
     warSide !== null && war && player ? { side: warSide, standard: player.standard, war, onShow: showWar } : null;
 
+  const end = game ? endWords(game) : { text: null, closing: null };
   let center: ReactNode;
   if (!game) center = <CardSkeleton act={act} />;
   else if (result)
@@ -237,6 +259,8 @@ export function GameScreen({ side, onNewGame }: GameScreenProps) {
         side={warSide}
         front={front}
         born={born}
+        after={after}
+        passed={game.turn - result.turn}
         numberKeys={numberKeys}
         keysBlocked={keysBlocked}
         busy={busy}
@@ -249,7 +273,8 @@ export function GameScreen({ side, onNewGame }: GameScreenProps) {
       <EndScreen
         status={game.status}
         summary={runSummary(game)}
-        endText={game.lastResult?.endText ?? null}
+        endText={end.text}
+        closing={end.closing}
         story={storyOf(game)}
         seed={game.seed}
         player={{ name: game.player?.name ?? '', npc: game.player?.npc ?? null }}
@@ -279,6 +304,7 @@ export function GameScreen({ side, onNewGame }: GameScreenProps) {
         side={warSide}
         front={front}
         born={born}
+        after={after}
         busy={busy}
         locked={crash !== null}
         numberKeys={numberKeys}
@@ -287,14 +313,15 @@ export function GameScreen({ side, onNewGame }: GameScreenProps) {
         onChoose={choose}
       />
     );
-  else center = <CardSkeleton act={act} side={warSide} front={front} born={born} />;
+  else center = <CardSkeleton act={act} side={warSide} front={front} born={born} after={after} />;
 
   return (
     <div className="game-app" data-act={act >= 2 ? '2' : '1'}>
       <TopBar
         season={season}
         act={game ? act : null}
-        place={player?.location.name ?? null}
+        years={years}
+        place={place}
         menuButton={menuButton}
         onMenu={() => {
           setMenuOpen(true);
