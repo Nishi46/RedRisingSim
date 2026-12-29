@@ -203,6 +203,7 @@
   margin: 0 0 4px;
   font: 600 17px/22px var(--font-display);
   letter-spacing: 0.08em;
+  overflow-wrap: anywhere;
 }
 .game-secret {
   font: italic 400 11px/16px var(--font-sans);
@@ -302,7 +303,8 @@
   background: var(--act1-surface);
   border-bottom: 1px solid var(--color-mars-rust);
 }
-.game-surface[data-surface='act2'] {
+.game-surface[data-surface='act2'],
+.game-surface[data-surface='court'] {
   background: var(--act2-surface);
   border-bottom-color: var(--color-c-gold);
 }
@@ -354,6 +356,7 @@
 }
 .game-card-in {
   padding: 24px 24px 0;
+  overflow-wrap: break-word;
 }
 /* Card title (game.md token addition): Cinzel 24/600/30, tracking 0.06em, sentence case. */
 .game-card-title {
@@ -885,7 +888,9 @@
   color: var(--color-text-muted);
 }
 .game-run-row dd {
+  min-width: 0;
   margin: 0;
+  overflow-wrap: anywhere;
 }
 @media (max-width: 767px) {
   .game-run-row {
@@ -930,6 +935,13 @@ a.game-btn {
   border: 1px solid var(--color-hairline);
   border-radius: 2px;
   transition: border-color 150ms ease-out;
+}
+/* A long name breaks inside its row (game.md § A Gold of a small house addendum). */
+.game-slot > span,
+.game-continue-save > span,
+.game-gameline > .game-num {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .game-slot:hover,
 .game-slot[aria-expanded='true'] {
@@ -1003,6 +1015,7 @@ a.game-btn {
   max-height: calc(74% - 16px);
   overflow: auto;
   padding: 32px 24px 24px;
+  overflow-wrap: break-word;
 }
 .game-title-big {
   margin: 4px 0 8px;
@@ -1262,6 +1275,15 @@ a.game-btn {
     gap: 10px;
     white-space: nowrap;
   }
+  /* A long name wraps, so the meters and the caret stay in the window. */
+  .game-strip > .game-pip {
+    flex: none;
+  }
+  .game-strip > b {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
   /* Under 768 px the strip keeps Health and Morale; Command is in the full panel (game.md § Act 3 addendum). */
   .game-strip-wide {
     display: none;
@@ -1370,7 +1392,7 @@ a.game-btn {
 }
 
 /* A short window: the title panel drops to the foot, so the new-game form gets the height. */
-@media (height < 980px) {
+@media (height < 1080px) {
   .game-title-panel {
     bottom: 16px;
     max-height: calc(100% - 32px);

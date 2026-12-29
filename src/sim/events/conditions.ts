@@ -78,6 +78,8 @@ export function evaluateCondition(state: GameState, c: Condition, ctx: EventCont
       return compare(seasonsIntoAct(state), c.op, c.v);
     case 'playing':
       return (requirePlayer(state, "condition 'playing'").npc ?? null) === c.npc;
+    case 'born':
+      return requirePlayer(state, "condition 'born'").trueColor === c.color;
     case 'happened':
       return findHappened(state, c, ctx.place) !== null;
     case 'cast': {

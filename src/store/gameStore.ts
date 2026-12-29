@@ -71,7 +71,7 @@ export interface GameCrash {
   seed: number;
   /** The choices taken so far: `npm run simulate -- --interactive --seed N --choices 1,2,…` (1-based there). */
   choices: number[];
-  /** Who was played: an NPC (Darrow), or null for an original Red. The replay needs it. */
+  /** Who was played: an NPC (Darrow, the heir), or null for an original Red. The replay needs it. */
   npc: NpcId | null;
   /** Set when the world follows the books; the replay needs that too. */
   canon?: true;
@@ -88,7 +88,7 @@ export interface NewGameChoice {
 
 export interface GameUiState {
   screen: 'title' | 'game';
-  /** Who a new game can be played as, the default first: an NPC (Darrow), or null for an original Red. */
+  /** Who a new game can be played as, the default first: an NPC (Darrow, the heir), or null for an original Red. */
   playable: readonly (NpcId | null)[];
   /** Whether a new game can follow the books: the content has some. */
   books: boolean;
@@ -112,7 +112,7 @@ export interface GameUiState {
 
   /**
    * Starts a new game and draws the first card, as `npc` (left out: the default player). A blank name lets the engine
-   * pick one; a player who is an NPC keeps their own name.
+   * pick one; Darrow keeps his own name.
    */
   newGame(input: NewGameChoice): void;
   /** Takes choice i (0-based) of the pending card. Ignored while busy, or when the choice is disabled. */
@@ -315,7 +315,9 @@ export function createGameStore(options: GameStoreOptions): GameStore {
           const chosen = players.find((p) => npcOf(p) === npc);
           if (!chosen) throw new Error(`Nobody to play as ${npc ?? 'an original Red'}`);
           const trimmed = name?.trim() ?? '';
-          const def = trimmed === '' || chosen.npc !== undefined ? chosen : { ...chosen, name: trimmed };
+          // Darrow's name is his own; the heir's house is made for this game, so they can be called anything.
+          const fixed = chosen.npc !== undefined && chosen.household === undefined;
+          const def = trimmed === '' || fixed ? chosen : { ...chosen, name: trimmed };
           const game = startGame(newGame({ seed, content, player: def, canon }), events);
           set({
             ...FRESH,

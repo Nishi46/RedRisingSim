@@ -101,6 +101,7 @@ export function GameScreen({ side, onNewGame }: GameScreenProps) {
   const player = useMemo(() => (game?.player ? playerView(game) : null), [game]);
   const season = game ? seasonLabel(game.turn, game.startYear) : null;
   const act = game?.act ?? 1;
+  const born = player?.trueColor;
   const war = useMemo(() => (game ? warView(game) : null), [game]);
 
   const drawerWide = useMediaQuery(DRAWER);
@@ -235,6 +236,7 @@ export function GameScreen({ side, onNewGame }: GameScreenProps) {
         place={player?.location.name ?? ''}
         side={warSide}
         front={front}
+        born={born}
         numberKeys={numberKeys}
         keysBlocked={keysBlocked}
         busy={busy}
@@ -276,6 +278,7 @@ export function GameScreen({ side, onNewGame }: GameScreenProps) {
         act={act}
         side={warSide}
         front={front}
+        born={born}
         busy={busy}
         locked={crash !== null}
         numberKeys={numberKeys}
@@ -284,7 +287,7 @@ export function GameScreen({ side, onNewGame }: GameScreenProps) {
         onChoose={choose}
       />
     );
-  else center = <CardSkeleton act={act} side={warSide} front={front} />;
+  else center = <CardSkeleton act={act} side={warSide} front={front} born={born} />;
 
   return (
     <div className="game-app" data-act={act >= 2 ? '2' : '1'}>

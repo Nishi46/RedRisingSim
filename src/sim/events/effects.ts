@@ -29,7 +29,8 @@ import { openMarch, startRising, takePlace } from '../world/rising';
 import { cardTag, changeGarrison, endWars, forceFaction, resolveFac, startWar } from './command';
 import { requirePlayer, resolveLoc } from './conditions';
 import type { Effect, EventContext, LocRef } from './dsl';
-import { isUnmasked } from './exposure';
+import { hasSecret, isUnmasked } from './exposure';
+import { familyAnswers } from './family';
 import { enrol, sortClass } from './institute';
 import { remember } from './memory';
 import { render } from './template';
@@ -123,7 +124,7 @@ function applyOne(draft: GameState, e: Effect, ctx: EventContext, out: Resolutio
     }
     case 'reveal': {
       const npc = castNpc(draft, ctx, e.role);
-      if (npc) npc.knowsSecret = true;
+      if (npc && hasSecret(draft)) npc.knowsSecret = true;
       return;
     }
     case 'kill':
@@ -203,6 +204,7 @@ function applyOne(draft: GameState, e: Effect, ctx: EventContext, out: Resolutio
     case 'unmask':
       requirePlayer(draft, "effect 'unmask'").exposure = PLAYER_METER_MIN;
       draft.flags[UNMASKED_FLAG] = true;
+      familyAnswers(draft, ctx);
       return;
   }
 }

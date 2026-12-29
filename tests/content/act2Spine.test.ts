@@ -30,7 +30,7 @@ import { seasonsIntoAct } from '../../src/sim/events/conditions';
 
 // The beats are tested on every card but Act 2's ambient pool, so the scripted path through the Institute is the
 // spine's alone; the pool's own effects (reputation, exposure) would reroute it. The full game is played below.
-const reg = buildRegistry(events.filter((e) => !act2Ambient.includes(e)));
+const reg = buildRegistry(events.filter((e) => !act2Ambient.some((a) => a.id === e.id)));
 const fullReg = buildRegistry(events);
 const MAX_CARDS = 300;
 

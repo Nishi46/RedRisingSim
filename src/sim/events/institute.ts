@@ -30,6 +30,7 @@ import { TRAITS, type EntityId, type GameState, type Npc, type NpcId } from '../
 import { getNpc, sortedIds } from '../world/helpers';
 import { requirePlayer } from './conditions';
 import type { EventContext } from './dsl';
+import { hasSecret } from './exposure';
 import { travel } from './travel';
 
 /** The seed's own draws for the Institute, independent of the season they happen in. */
@@ -69,7 +70,8 @@ const ares = (draft: GameState): Npc | undefined =>
     .find((n) => n.alive && n.tags.includes(ARES_TAG));
 
 /**
- * The player and every living class member go to the Institute; Ares learns the player's secret. Idempotent: Ares's
+ * The player and every living class member go to the Institute; Ares learns the player's secret, if they have one (a
+ * loyal Gold has none). Idempotent: Ares's
  * opinion is set only when he first learns it, and nothing is written when nothing moved.
  */
 export function enrol(draft: GameState, ctx: EventContext): void {
@@ -86,7 +88,7 @@ export function enrol(draft: GameState, ctx: EventContext): void {
     changed = true;
   }
   const fitchner = ares(draft);
-  if (fitchner && !fitchner.knowsSecret) {
+  if (fitchner && !fitchner.knowsSecret && hasSecret(draft)) {
     fitchner.knowsSecret = true;
     fitchner.opinionOfPlayer = ARES_STARTING_OPINION;
     changed = true;

@@ -1,6 +1,6 @@
 import { produce } from 'immer';
 import { describe, expect, it } from 'vitest';
-import { canonContent, lykosRed } from '../../src/content';
+import { canonContent, heir, lykosRed } from '../../src/content';
 import { events } from '../../src/content/events';
 import {
   advance,
@@ -37,6 +37,7 @@ import {
   HANGED_FLAG,
   HOUSE_FLAG,
   PATRON_FLAG,
+  TREASON_FLAG,
   TRUST_FLAG,
   MEANWHILE_MAX_LINES,
   OPINION_COLD_MAX,
@@ -47,6 +48,7 @@ import {
   POWER_WORDS,
   REPUTATION_KNOWN_MIN,
   RIOT_UNREST,
+  UNMASKED_FLAG,
   UNREST_QUIET_BELOW,
   UNREST_UNEASY_BELOW,
 } from '../../src/sim/constants';
@@ -803,5 +805,142 @@ describe('NPC memory in the views (ticket 7.3)', () => {
       npc(d, 'npc_mara').memories = [mem('saved', 0, 'you pulled her from the cave-in')];
     });
     expect(changedTabs(before, after)).toEqual(['people']);
+  });
+});
+
+describe('the heir in the views (ticket G.7)', () => {
+  const heirGame = (mutate?: (d: GameState) => void, name?: string): GameState =>
+    produce(
+      newGame({ seed: 42, content: canonContent, player: name === undefined ? heir : { ...heir, name } }),
+      (d) => {
+        mutate?.(d);
+      },
+    );
+  const treason = (d: GameState): void => {
+    d.flags[TREASON_FLAG] = true;
+    pl(d).exposure = 12;
+  };
+  const houseName = (s: GameState): string => npc(s, 'npc_heir_parent').name.split(' au ')[1] ?? '';
+
+  it('before any treason: Gold of their house, with nothing to hide and no exposure', () => {
+    const s = heirGame((d) => {
+      pl(d).exposure = 5;
+    });
+    expect(playerView(s)).toMatchObject({
+      trueColor: 'gold',
+      presentedColor: 'gold',
+      passing: false,
+      secretOut: false,
+      exposure: null,
+      affiliation: `House ${houseName(s)}`,
+    });
+  });
+
+  it('the house is the family’s, whatever full name was typed, and is left out when nobody carries it', () => {
+    const s = heirGame(undefined, 'Portia au Nerva');
+    expect(playerView(s).affiliation).toBe(`House ${houseName(s)}`);
+    const alone = heirGame((d) => {
+      for (const n of Object.values(d.npcs)) if (n.id !== 'npc_heir') n.tags = [];
+    });
+    expect(playerView(alone).affiliation).toBeNull();
+  });
+
+  it('after treason: a secret and its exposure, in any act', () => {
+    for (const act of [1, 2, 3] as const) {
+      const v = playerView(
+        heirGame((d) => {
+          treason(d);
+          d.act = act;
+        }),
+      );
+      expect(v).toMatchObject({ passing: true, secretOut: false, exposure: 12 });
+    }
+  });
+
+  it('once named, everyone knows, in any act', () => {
+    const named = heirGame((d) => {
+      treason(d);
+      d.status = 'exposed';
+    });
+    expect(playerView(named)).toMatchObject({ passing: false, secretOut: true, exposure: 12 });
+    const unmasked = heirGame((d) => {
+      treason(d);
+      d.flags[UNMASKED_FLAG] = true;
+    });
+    expect(playerView(unmasked)).toMatchObject({ passing: false, secretOut: true, exposure: null });
+  });
+
+  it('a Red found out in Act 1 to 3 still reads as passing, as before', () => {
+    const s = fixture((d) => {
+      d.act = 2;
+      d.status = 'exposed';
+      pl(d).presentedColor = 'gold';
+    });
+    expect(playerView(s)).toMatchObject({ passing: true, secretOut: false });
+  });
+
+  it('the first treason shows its exposure in the result of that card, in Act 1', () => {
+    expect(resultChanges(heirGame(), heirGame(treason))).toContainEqual({
+      k: 'meter',
+      meter: 'exposure',
+      from: 0,
+      to: 12,
+    });
+    const innocent = heirGame((d) => {
+      pl(d).exposure = 12;
+    });
+    expect(resultChanges(heirGame(), innocent)).toEqual([]);
+  });
+
+  it('the family has neutral roles, and there is no clan group', () => {
+    const s = heirGame((d) => {
+      const miner = must(
+        Object.values(d.npcs).find((n) => n.tags.includes('clan')),
+        'clansfolk',
+      );
+      pl(d).met = [miner.id];
+    });
+    const rows = peopleView(s);
+    expect(
+      rows
+        .filter((r) => r.group === 'family')
+        .map((r) => r.role)
+        .sort(),
+    ).toEqual(['your nurse', 'your parent', 'your younger sibling']);
+    expect(rows.map((r) => r.group)).toEqual(['family', 'family', 'family', 'others']);
+    expect(rows[3]?.role).not.toMatch(/clan/i);
+  });
+
+  it('runSummary: Agea, the family with how each died, and treason; the family is not repeated under Lost', () => {
+    const start = runSummary(heirGame());
+    expect(start.acts).toEqual([{ act: 1, place: 'Agea', seasons: 0 }]);
+    expect(start).toMatchObject({ eo: null, hangingFaked: false, exposure: null, keepers: [] });
+    expect(start.heir).toMatchObject({ treason: 'none', houseLives: true });
+    expect(start.heir?.family.map((f) => f.alive)).toEqual([true, true, true]);
+
+    const s = heirGame((d) => {
+      treason(d);
+      npc(d, 'npc_heir_nurse').knowsSecret = true;
+      npc(d, 'npc_heir_parent').alive = false;
+      npc(d, 'npc_heir_sibling').alive = false;
+      d.chronicle.push(
+        event({ type: 'npc_death', text: 'The parent was hanged at Agea.', refs: ['npc_heir_parent'], turn: 7 }),
+      );
+    });
+    const run = runSummary(s);
+    expect(run.heir).toMatchObject({ treason: 'secret', houseLives: false });
+    expect(run.heir?.family.find((f) => f.role === 'your parent')).toMatchObject({
+      alive: false,
+      death: { how: 'hanged', season: 'Winter 738' },
+    });
+    expect(run.lost).toEqual([]);
+    expect(run.exposure).toBe(12);
+    expect(run.keepers).toHaveLength(1);
+    expect(runSummary({ ...s, status: 'exposed' }).heir?.treason).toBe('known');
+  });
+
+  it('nobody else has a house in their summary', () => {
+    expect(runSummary(fixture())).not.toHaveProperty('heir');
+    expect(runSummary(fixture()).acts[0]?.place).toBe('Lykos');
   });
 });

@@ -103,6 +103,17 @@ const unmasked: EventDef = {
         'you too, from the first day. Above ground they are going back through everything he ever signed, and one of ' +
         'the things he signed was your year at the Institute.',
     },
+    {
+      when: [
+        { k: 'born', color: 'gold' },
+        { k: 'not', c: serves('sons') },
+      ],
+      text: 'They have put a name to Ares at last, and it is Fitchner au Barca, who used to chew grass and lose reports. They killed him for it. The pictures are everywhere. You sat in his classes. Now there are people going back through everything he ever signed, to see which of his students he was fond of, and one of the things he signed was your year at the Institute.',
+    },
+    {
+      when: [{ k: 'born', color: 'gold' }, serves('sons')],
+      text: 'Nobody in the cellar is speaking. Fitchner au Barca was Ares, the screens say, and the screens have pictures. Some of the people in this room took his orders for years and never knew whose they were. A few of them look at you: he was a Gold as well. Above ground they are going back through everything he ever signed, and one of the things he signed was your year at the Institute.',
+    },
   ],
   choices: [
     {

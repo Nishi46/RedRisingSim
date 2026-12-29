@@ -11,6 +11,12 @@ const STATS: readonly (readonly [StatKey, string, string])[] = [
   ['bearing', 'Bearing', 'Bearing: how you carry yourself; helps you pass as Gold'],
   ['lore', 'Lore', 'Lore: what you know of songs, tunnels and the Society'],
 ];
+/** The tips that are worded for a Red's life, in a Gold's words. */
+const GOLD_TIPS: Partial<Record<StatKey, string>> = {
+  might: 'Might: strength and nerve in a fight',
+  bearing: 'Bearing: how you carry yourself; what other Golds judge you by',
+  lore: 'Lore: what you know of history, ledgers and the Society',
+};
 const STAT_MAX = 10;
 
 const colorName = (c: Color) => c.charAt(0).toUpperCase() + c.slice(1);
@@ -98,6 +104,8 @@ export function PlayerPanel({ player, changes }: PlayerPanelProps) {
           ? 'forces loyal to you: the more, the harder the houses fight'
           : 'forces loyal to you, not to your patron';
   const cellsAlone = player.side === 'rising' && (player.sonsTrust ?? 0) <= CELLS_ALONE_MAX;
+  // Born Gold (the heir): the face is their own, and the secret is what they did.
+  const gold = player.trueColor === 'gold';
   return (
     <div className="game-you">
       <span className="eyebrow" aria-hidden="true">
@@ -105,7 +113,20 @@ export function PlayerPanel({ player, changes }: PlayerPanelProps) {
       </span>
       <h2 className="panel-title">You</h2>
       <p className="game-name">{player.name}</p>
-      {player.secretOut ? (
+      {gold ? (
+        <>
+          <div>
+            <Pip color="gold" />
+            Gold
+            {player.secretOut ? (
+              <span className="text-text-faint"> · a traitor, as everyone knows</span>
+            ) : (
+              player.affiliation && <span className="text-text-faint"> · {player.affiliation}</span>
+            )}
+          </div>
+          {player.passing && <div className="game-secret">guilty of treason, a secret</div>}
+        </>
+      ) : player.secretOut ? (
         <>
           <div>
             <Pip color={player.trueColor} />
@@ -146,7 +167,11 @@ export function PlayerPanel({ player, changes }: PlayerPanelProps) {
       {player.exposure !== null && (
         <>
           <Meter label="Exposure" value={player.exposure} tone="--color-sons" delta={d.exposure} worseUp />
-          <div className="game-secret game-meter-note">how close the world is to finding you out</div>
+          {!(gold && player.secretOut) && (
+            <div className="game-secret game-meter-note">
+              how close the world is to finding {gold ? 'out what you did' : 'you out'}
+            </div>
+          )}
         </>
       )}
       {player.command !== null && (
@@ -166,7 +191,7 @@ export function PlayerPanel({ player, changes }: PlayerPanelProps) {
 
       <h3 className="section-title">What you are</h3>
       {STATS.map(([key, label, tip]) => (
-        <div key={key} className="game-stat" title={tip}>
+        <div key={key} className="game-stat" title={(gold ? GOLD_TIPS[key] : undefined) ?? tip}>
           <span className="game-small text-text-muted">{label}</span>
           <span className="game-num">{player.stats[key]}</span>
           <span aria-hidden="true">

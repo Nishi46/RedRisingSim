@@ -571,8 +571,9 @@ export interface Player {
    * them, and neither age nor battle kills them. Their record stays, so the chronicle can still name them.
    */
   npc?: NpcId;
-  trueColor: 'red';
-  /** 'red' until the Carving. */
+  /** What they were born: 'red', or 'gold' for the heir (docs/GOLD_STORY.md). */
+  trueColor: 'red' | 'gold';
+  /** The same as trueColor until a Red is Carved. */
   presentedColor: Color;
   /** 1..10 each. */
   stats: Record<StatKey, number>;
@@ -608,6 +609,10 @@ export interface LeftPlace {
  * Who the player starts as, given to newGame: an original Red, or an existing NPC (Darrow) named by `npc`.
  */
 export interface PlayerDef {
+  /** Default 'red'. */
+  born?: 'red' | 'gold';
+  /** People who exist only in this player's game, the player's own record (`npc`) among them (GOLD_STORY.md). */
+  household?: Household;
   /** Play this NPC: the player takes their name and starts where they live. */
   npc?: NpcId;
   /** Tags added to NPCs in this player's game only: who their family is, and which role each one plays in the cards. */
@@ -622,6 +627,20 @@ export interface PlayerDef {
   reputation?: Partial<Record<FacId, number>>;
   /** Starting opinions of the player (OPINION_MIN..OPINION_MAX), e.g. their own family's. Every other NPC starts at 0. */
   opinions?: Partial<Record<NpcId, number>>;
+}
+
+/** The player's own house: people added at world creation for this player only, so no other world changes. */
+export interface Household {
+  /** The seed picks the family name from these; none may be a name the world already uses. */
+  names: readonly string[];
+  people: readonly HouseholdPerson[];
+}
+
+/** Named by the seed: from their Color's table, with the house's name if they are `blood`. */
+export interface HouseholdPerson extends Omit<NpcDef, 'name'> {
+  blood: boolean;
+  /** Names to pick from instead of their Color's table, for a Color that has none. */
+  given?: readonly string[];
 }
 
 /** The event card waiting for the player's choice. Its text and choices are looked up by id in the event registry. */

@@ -102,7 +102,8 @@ export function render(text: string, state: GameState, cast: Readonly<Record<str
  * Which wording a card about to be shown gets (0 is `text`, n is variant n), from the state before the draw is recorded.
  * The variants whose conditions hold come first, then the plain ones; a card that comes back in a later season moves on
  * to words it hasn't shown, and starts over when there are none. One that a chain brings back in the same season keeps
- * to the words that fit. Its own stream picks among equals, so nothing else shifts.
+ * to the words that fit. Words written for what the player was born (a top-level `born` condition) replace all the
+ * others for them: the rest may assume a past they don't have. Its own stream picks among equals, so nothing else shifts.
  */
 export function nextWording(def: EventDef, state: GameState, ctx: EventContext): number {
   const fitting: number[] = [];
@@ -111,11 +112,12 @@ export function nextWording(def: EventDef, state: GameState, ctx: EventContext):
     if (v.when === undefined) plain.push(i + 1);
     else if (evaluateAll(state, v.when, ctx)) fitting.push(i + 1);
   });
+  const own = fitting.filter((i) => def.variants?.[i - 1]?.when?.some((c) => c.k === 'born'));
   const record = state.eventHistory[def.id];
   const shown = record?.words ?? [];
   const rng = rngFor(state, 'text', def.id);
-  const first = fitting.length > 0 ? fitting : plain;
-  const groups = record?.lastFired === state.turn ? [first] : [first, plain];
+  const first = own.length > 0 ? own : fitting.length > 0 ? fitting : plain;
+  const groups = own.length > 0 || record?.lastFired === state.turn ? [first] : [first, plain];
   for (const group of groups) {
     const fresh = group.filter((i) => !shown.includes(i));
     if (fresh.length > 0) return rng.pick(fresh);

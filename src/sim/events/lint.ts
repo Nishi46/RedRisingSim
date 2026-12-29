@@ -7,6 +7,9 @@ import {
   EVENT_CHOICES_MAX,
   EVENT_CHOICES_MIN,
   EVENT_ID_PATTERN,
+  FAMILY_ANSWERED_FLAG,
+  FAMILY_PAID_TAG,
+  FAMILY_RENOUNCED_TAG,
   HOUSE_FLAG,
   HOUSE_LEADER_TAG,
   HOUSE_PROCTOR_TAG,
@@ -16,6 +19,8 @@ import {
   LINT_DC_MAX,
   LINT_DC_MIN,
   PATRON_FLAG,
+  TREASON_FLAG,
+  TREASON_TAG,
   UNMASKED_FLAG,
 } from '../constants';
 import type { FlagValue, GameState } from '../types';
@@ -162,9 +167,12 @@ export function lintEvents(defs: readonly EventDef[], world?: LintWorld): LintRe
 
   // Flags across all content: who sets which values, who reads them.
   const flagValues = new Map<string, FlagValue[]>();
-  // The engine reads the patron flag itself, for the FacRef 'patron' (command.ts), and the unmasked flag (exposure.ts).
-  const flagsRead = new Set<string>([PATRON_FLAG, UNMASKED_FLAG]);
-  const addedTags = new Set<string>();
+  // The engine reads the patron flag itself, for the FacRef 'patron' (command.ts), and the unmasked and treason flags
+  // (exposure.ts). It sets and reads the one that says the player's family has answered for them, and tags the family
+  // (family.ts); a card sets it to spare them.
+  const flagsRead = new Set<string>([PATRON_FLAG, UNMASKED_FLAG, TREASON_FLAG, FAMILY_ANSWERED_FLAG]);
+  flagValues.set(FAMILY_ANSWERED_FLAG, [true]);
+  const addedTags = new Set<string>([FAMILY_PAID_TAG, FAMILY_RENOUNCED_TAG]);
   // Memory kinds some event makes an NPC remember (ticket 7.1).
   const remembered = new Set<string>();
   // Acts with an 'enrol' effect somewhere: a 'sort' needs the class enrolled first.
@@ -194,6 +202,8 @@ export function lintEvents(defs: readonly EventDef[], world?: LintWorld): LintRe
       }
     }
     for (const { node } of conditionsOf(def)) if (node.k === 'flag') flagsRead.add(node.flag);
+    // A choice tagged as treason sets the flag for a Gold (advance.ts).
+    if (def.choices.some((c) => c.tags?.includes(TREASON_TAG))) flagValues.set(TREASON_FLAG, [true]);
   }
   const npcTags = world?.npcTags ? new Set([...world.npcTags, ...addedTags]) : null;
 

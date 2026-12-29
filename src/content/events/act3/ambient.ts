@@ -693,6 +693,7 @@ const senatorBribe: EventDef = {
     },
     {
       label: 'Send it to the Sons',
+      tags: ['treason'],
       effects: [rep('fac_sons', 8), TRUST_UP, exposure(4)],
       resultText: 'A senator’s gold buys a Sons cell rifles. The money leaves a trail, and trails can be followed.',
     },
@@ -798,6 +799,14 @@ const silverLoan: EventDef = {
         'The Silver has brought his own chair. He thinks you are going to rise, he says, and he likes to be ' +
         'early. You could have as much as you wanted, on terms so easy that they make you look for the hook. ' +
         'There is a ledger under his arm. Half the court is in it.',
+    },
+    {
+      when: [{ k: 'born', color: 'gold' }],
+      text: 'A Silver banker offers credit on easy terms, the way Silvers do when they think a Gold is rising. He also keeps very good books on who owes what to whom. Your family has a page in them. He is too polite to say how long it is.',
+    },
+    {
+      when: [{ k: 'born', color: 'gold' }],
+      text: 'The Silver has brought his own chair. He thinks you are going to rise, he says, and he likes to be early. You could have as much as you wanted, on easy terms. There is a ledger under his arm. Half the court is in it, and so is your house, in red ink, and that is why he has come to you and not to your parent.',
     },
   ],
   choices: [
@@ -1133,11 +1142,19 @@ const famine: EventDef = {
         'Food shipments have not. The Reds are on half rations, and some of them are not living on it, and this ' +
         'is expected to affect output. Someone turns the page.',
     },
+    {
+      when: [{ k: 'born', color: 'gold' }],
+      text: 'The quotas went up and the food shipments did not. In the Martian mines, Reds are starving on half rations. At court it comes up as a line in a report about helium yields. You know the clerk’s hand, and you know how that line is made: you learned to read from those columns.',
+    },
+    {
+      when: [{ k: 'born', color: 'gold' }],
+      text: 'It is the fourth item in the report, under helium yields. Quotas have been raised in the Martian mines. Food shipments have not. The Reds are on half rations, and this is expected to affect output. Your family will have sent in the figures for Lykos, neatly ruled and quite correct. Someone turns the page.',
+    },
   ],
   choices: [
     {
       label: 'Send grain, and lose it in the accounts',
-      tags: ['redInstinct'],
+      tags: ['redInstinct', 'treason'],
       effects: [exposure(6), force('patron', 'wealth', -4), lykos('unrest', -6), morale(6), TRUST_UP],
       resultText: 'The grain goes down the lifts. A steward asks, very politely, why a Peerless cares what Reds eat.',
     },
@@ -1440,6 +1457,14 @@ const keeperRequest: EventDef = {
         '{keeper.firstName} knows what you are. Nobody has heard it from that quarter, not once. And now there is' +
         ' a small thing you could do: a post for a cousin, a debt paid off, one name taken off a list.',
     },
+    {
+      when: [{ k: 'born', color: 'gold' }],
+      text: '{keeper.name} knows what you have done, and has kept it. Now there is a favour: a cousin who needs a post, a debt that needs paying, a name that needs to disappear from a list.',
+    },
+    {
+      when: [{ k: 'born', color: 'gold' }],
+      text: '{keeper.name} never mentions it, and that is how you know it is about to be mentioned. {keeper.firstName} knows what you did. Nobody has heard it from that quarter, not once. And now there is a small thing you could do: a post for a cousin, a debt paid off, one name taken off a list.',
+    },
   ],
   choices: keeperChoices(),
 };
@@ -1464,6 +1489,14 @@ const aresRequest: EventDef = {
         '{keeper.name} never mentions it, and that is how you know it is about to be mentioned. ' +
         '{keeper.firstName} knows what you are. Nobody has heard it from that quarter, not once. And now there is' +
         ' a small thing you could do: a post for a cousin, a debt paid off, one name taken off a list.',
+    },
+    {
+      when: [{ k: 'born', color: 'gold' }],
+      text: '{keeper.name} knows what you have done, and has kept it. Now there is a favour: a cousin who needs a post, a debt that needs paying, a name that needs to disappear from a list.',
+    },
+    {
+      when: [{ k: 'born', color: 'gold' }],
+      text: '{keeper.name} never mentions it, and that is how you know it is about to be mentioned. {keeper.firstName} knows what you did. Nobody has heard it from that quarter, not once. And now there is a small thing you could do: a post for a cousin, a debt paid off, one name taken off a list.',
     },
   ],
   choices: keeperChoices(),
@@ -1538,6 +1571,14 @@ const rivalDossier: EventDef = {
         'A clerk lets you see it for the length of one breath, for a price. It is a file. It has your name on it,' +
         ' in {rival.name}’s hand. There is something a servant said, and something from a doctor, and a word you ' +
         'once used at dinner. There are not many pages yet. There is a great deal of room left in the folder.',
+    },
+    {
+      when: [{ k: 'born', color: 'gold' }],
+      text: '{rival.name} has been collecting things: a servant’s story, a letter that was opened on its way, a sum in your family’s books that does not come out. The file is thin yet. It is getting thicker.',
+    },
+    {
+      when: [{ k: 'born', color: 'gold' }],
+      text: 'A clerk lets you see it for the length of one breath, for a price. It is a file. It has your name on it, in {rival.name}’s hand. There is something a servant said, and a copy of a letter, and a page of your family’s quota books with one figure ringed. There are not many pages yet. There is a great deal of room left in the folder.',
     },
   ],
   choices: [

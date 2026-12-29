@@ -3,7 +3,7 @@
 // migrations from the file's version up to SAVE_VERSION; a file from a newer version is refused, never guessed at.
 //
 
-import { DARROW_NPC, SAVE_VERSION, seasonLabel, type GameState, type NpcId } from '../sim';
+import { DARROW_NPC, HEIR_NPC, SAVE_VERSION, seasonLabel, type GameState, type NpcId } from '../sim';
 
 export type SlotId = 1 | 2 | 3 | 'auto';
 export const SLOTS: readonly SlotId[] = [1, 2, 3, 'auto'];
@@ -26,7 +26,7 @@ export interface SlotSummary {
     /** "Winter 738". */
     season: string;
     name: string;
-    /** The NPC the player is (Darrow), or null for an original Red, as in every save from before there was a choice. */
+    /** The NPC the player is (Darrow, the heir), or null for an original Red, as in every save from before there was a choice. */
     npc: NpcId | null;
     /** The world follows the books (docs/CANON_MODE.md). */
     canon: boolean;
@@ -115,10 +115,11 @@ export function parseSave(text: string, table: Readonly<Record<number, Migration
   return { ok: true, file: current as unknown as SaveFile };
 }
 
-/** "red-rising-seed42-winter738.rrsim.json", with "-darrow" when playing Darrow and "-books" in canon mode. */
+/** "red-rising-seed42-winter738.rrsim.json", with "-darrow" or "-heir" for who was played and "-books" in canon mode. */
 export function exportFileName(state: GameState): string {
   const season = seasonLabel(state.turn, state.startYear).toLowerCase().replace(' ', '');
-  const who = state.player?.npc === DARROW_NPC ? '-darrow' : '';
+  const npc = state.player?.npc;
+  const who = npc === DARROW_NPC ? '-darrow' : npc === HEIR_NPC ? '-heir' : '';
   const books = state.canon ? '-books' : '';
   return `red-rising-seed${String(state.seed)}${who}${books}-${season}.rrsim.json`;
 }

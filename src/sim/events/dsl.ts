@@ -56,7 +56,8 @@ export interface EventDef {
   text: string;
   /**
    * Other wordings of `text`: the same scene, facts and choices. One whose conditions all hold is shown before the rest;
-   * otherwise `text` takes turns with the variants that have no conditions. The seed picks among equals (cardText).
+   * otherwise `text` takes turns with the variants that have no conditions. The seed picks among equals (cardText). Once
+   * one with a top-level `born` condition holds, that player is shown no words but those, however often the card comes.
    */
   variants?: TextVariant[];
   /** 2..4 */
@@ -147,7 +148,10 @@ export interface ChoiceDef {
   effects: Effect[];
   /** Shown after choosing. */
   resultText?: string;
-  /** Content tags the lint checks, e.g. 'redInstinct' (the choice must raise exposure). */
+  /**
+   * Content tags. 'redInstinct': the choice must raise exposure (lint). 'treason': a Gold who takes it has something to
+   * hide from then on (TREASON_FLAG); it means nothing for a Red.
+   */
   tags?: string[];
 }
 
@@ -166,6 +170,8 @@ export type Condition =
   | { k: 'actTurn'; op: Op; v: number }
   /** The player is this NPC (Darrow), or null: an original Red. */
   | { k: 'playing'; npc: NpcId | null }
+  /** What the player was born, whatever face they wear: 'red' for the original Red and Darrow, 'gold' for the heir. */
+  | { k: 'born'; color: 'red' | 'gold' }
   /**
    * An event of this type is in the chronicle from the last `within` seasons (default HAPPENED_WITHIN, which reaches
    * the world tick that just ran), involving `at` and `who` and carrying `tag`, if given. How world-reaction cards respond to the world.
@@ -200,7 +206,7 @@ export type Effect =
    * again replaces the old one; past MEMORY_MAX_PER_NPC the oldest is forgotten. `note` is second person, past tense.
    */
   | { k: 'remember'; role: string; kind: MemoryKind; note: string }
-  /** The NPC learns the player's secret. */
+  /** The NPC learns the player's secret, if there is one: a Gold who has done no treason has none. */
   | { k: 'reveal'; role: string }
   | { k: 'move'; to: LocRef }
   /** d10 + stat ≥ dc */
@@ -235,7 +241,10 @@ export type Effect =
   | { k: 'take'; loc: LocRef; by: FacRef; garrison?: number }
   /** The Sons march on a place one lane from their land: an ordinary war, traced to the card. Nothing if they can't. */
   | { k: 'march'; on: LocRef }
-  /** Everyone learns what the player is: exposure goes to 0 and stops mattering for the rest of the game. */
+  /**
+   * Everyone learns what the player is, or what a Gold has done: exposure goes to 0 and stops mattering for the rest of
+   * the game. A Gold's family answers for it (family.ts).
+   */
   | { k: 'unmask' };
 
 /** What conditions and effects of one card are evaluated against: the card's bound roles. */

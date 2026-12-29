@@ -14,7 +14,6 @@ import { loadErrorText, slotWhen } from './saveCopy';
 import { playedAs, WHO } from './who';
 
 const MAX_SEED = 4_294_967_295;
-const NAME_PLACEHOLDER = 'Doran of Lykos';
 
 /** A typed seed: blank → null (pick one), a whole number in range → it, anything else → 'bad'. */
 function parseSeed(text: string): number | null | 'bad' {
@@ -182,8 +181,12 @@ function NewGameForm({ onStart, onCancel }: { onStart: (choice: NewGameChoice) =
   const playable = useGame((s) => s.playable);
   const choices = WHO.filter((w) => playable.includes(w.npc));
   const [npc, setNpc] = useState(playable[0] ?? null);
-  const fixedName = WHO.find((w) => w.npc === npc)?.name ?? null;
-  const [name, setName] = useState('');
+  const who = WHO.find((w) => w.npc === npc);
+  const label = who?.label ?? '';
+  const fixedName = who?.name ?? null;
+  // The name typed for each choice, by its label, so one's never becomes another's.
+  const [names, setNames] = useState<Partial<Record<string, string>>>({});
+  const name = names[label] ?? '';
   const [seed, setSeed] = useState('');
   const [bad, setBad] = useState(false);
   const books = useGame((s) => s.books);
@@ -193,6 +196,11 @@ function NewGameForm({ onStart, onCancel }: { onStart: (choice: NewGameChoice) =
   useEffect(() => {
     form.current?.querySelector<HTMLInputElement>('input:checked, input')?.focus();
   }, []);
+  // In a short window the panel scrolls, and the seed's error would push Start out of it: keep the foot in view.
+  useEffect(() => {
+    const panel = form.current?.closest('.game-title-panel');
+    if (bad && panel) panel.scrollTop = panel.scrollHeight;
+  }, [bad]);
 
   const submit = (e: SyntheticEvent) => {
     e.preventDefault();
@@ -235,18 +243,17 @@ function NewGameForm({ onStart, onCancel }: { onStart: (choice: NewGameChoice) =
         </fieldset>
       )}
       <div className="game-field">
-        <label htmlFor="game-new-name">
-          {fixedName === null ? 'Your name (or leave it to the clan)' : 'Your name'}
-        </label>
+        <label htmlFor="game-new-name">{who?.nameLabel}</label>
         <input
           id="game-new-name"
           className="game-input"
-          placeholder={NAME_PLACEHOLDER}
+          placeholder={who?.placeholder}
           autoComplete="off"
           readOnly={fixedName !== null}
           value={fixedName ?? name}
           onChange={(e) => {
-            setName(e.target.value);
+            const typed = e.target.value;
+            setNames((n) => ({ ...n, [label]: typed }));
           }}
         />
       </div>

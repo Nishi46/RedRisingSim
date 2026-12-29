@@ -41,7 +41,7 @@ import { seasonsIntoAct } from '../../src/sim/events/conditions';
 // exposure to spare.
 const reg = buildRegistry(events);
 /** Without Act 2's pool, as the Act 2 spine test plays: the spine's own route. */
-const spineReg = buildRegistry(events.filter((e) => !act2Ambient.includes(e)));
+const spineReg = buildRegistry(events.filter((e) => !act2Ambient.some((a) => a.id === e.id)));
 const MAX_CARDS = 400;
 
 /** The choice script: the first enabled choice whose label matches, in this order; else the first enabled one. */

@@ -1,7 +1,7 @@
 // The viewer's way to the player's saves: main.tsx hands it in, since the viewer itself reaches only the engine. The
 // event cards are a separate chunk, loaded when a game is opened.
 
-import { canonContent, darrow, lykosRed } from './content';
+import { canonContent, darrow, heir, lykosRed } from './content';
 import { buildRegistry } from './sim';
 import { openRun, type RunError } from './store/run';
 import { browserStorage, readSlot, SLOTS, summarize } from './store/save';
@@ -22,7 +22,7 @@ async function replay(text: string, slot: string | null): Promise<OpenResult> {
   const result = openRun(text, {
     content: canonContent,
     events: buildRegistry(events),
-    players: [lykosRed, darrow],
+    players: [lykosRed, darrow, heir],
   });
   return result.ok
     ? { ok: true, run: { slot, seasons: result.seasons } }

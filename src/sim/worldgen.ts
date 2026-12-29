@@ -12,6 +12,7 @@ import {
   type Faction,
   type FillerSpec,
   type GameState,
+  type Household,
   type LocId,
   type Location,
   type NameTable,
@@ -64,6 +65,8 @@ export function newGame({ seed, content, player, canon = false }: NewGameInput):
   for (const spec of [...content.fillers].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))) {
     for (const npc of generateFillers(spec, content.names[spec.color], rng, usedNames)) npcs[npc.id] = npc;
   }
+  if (player?.household)
+    addHousehold(npcs, player.household, player.npc, player.name, { seed, names: content.names, usedNames });
   if (player?.opinions) setOpinions(npcs, player.opinions);
   if (player?.kin) addKin(npcs, player.kin);
 
@@ -101,6 +104,54 @@ export function newGame({ seed, content, player, canon = false }: NewGameInput):
     flags: {},
     ...(canon && content.canon ? { canon: content.canon } : {}),
   };
+}
+
+/**
+ * Adds the player's own house, each person named by the seed. The draws have their own stream, so the rest of the world
+ * is the one every other player gets. `given` is the name typed for the player's own record: a bare first name takes
+ * the house's name.
+ */
+function addHousehold(
+  npcs: Record<NpcId, Npc>,
+  household: Household,
+  self: NpcId | undefined,
+  given: string | undefined,
+  world: { seed: number; names: WorldContent['names']; usedNames: Set<string> },
+): void {
+  if (household.names.length === 0) throw new Error('The player’s household has no family name to pick');
+  const rng = rngFor({ seed: world.seed, turn: 0 }, 'worldgen', 'household');
+  const house = rng.pick(household.names);
+  // First names too, so a card never shows two people of the house, or the house and a canon character, alike.
+  const givenNames = new Set([...world.usedNames].map((n) => n.split(' ')[0]));
+  for (const { blood, given: own, ...def } of household.people) {
+    if (npcs[def.id]) throw new Error(`The player's household adds ${def.id}, who is already in the world`);
+    const table = own ? { given: [...own] } : world.names[def.color];
+    if (!table) throw new Error(`No name table for ${def.id} (${def.color})`);
+    const free = table.given.filter((g) => !givenNames.has(g));
+    const drawn = drawNewName(
+      { ...table, given: free.length > 0 ? free : table.given },
+      rng,
+      world.usedNames,
+      blood ? house : undefined,
+    );
+    const typed = def.id === self ? given?.trim() : undefined;
+    const name = !typed
+      ? drawn
+      : typed.includes(' ') || !table.particle
+        ? typed
+        : `${typed} ${table.particle} ${house}`;
+    world.usedNames.add(name);
+    givenNames.add(name.split(' ')[0]);
+    npcs[def.id] = {
+      ...def,
+      name,
+      traits: [...def.traits],
+      tags: [...def.tags],
+      alive: true,
+      opinionOfPlayer: 0,
+      knowsSecret: false,
+    };
+  }
 }
 
 /** The player's starting ties: each named NPC's opinion of the player. */
@@ -146,10 +197,11 @@ function createPlayer(
     throw new Error(`The player is ${def.npc}, who isn't an NPC living at ${def.location}`);
   }
   return {
-    name: def.name ?? self?.name ?? playerName(world, place.name),
+    // A household's record already carries the name typed for the player.
+    name: (def.household ? self?.name : undefined) ?? def.name ?? self?.name ?? playerName(world, place.name),
     ...(def.npc === undefined ? {} : { npc: def.npc }),
-    trueColor: 'red',
-    presentedColor: 'red',
+    trueColor: def.born ?? 'red',
+    presentedColor: def.born ?? 'red',
     stats: { ...def.stats },
     health: def.health,
     morale: def.morale,

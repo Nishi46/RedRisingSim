@@ -3,7 +3,7 @@
 // terminal command), and one left-aligned row of actions with New game the only gold button.
 
 import { useEffect, useRef, useState } from 'react';
-import type { EndStatus, EoFate, NpcId, RunSummary } from '../../sim';
+import type { EndStatus, EoFate, HeirRun, NpcId, RunSummary } from '../../sim';
 import { patronName, SONS_TRUSTED } from './PlayerPanel';
 import { copyText } from './clipboard';
 import { endingOf } from './endings';
@@ -20,6 +20,22 @@ function eoWords(eo: EoFate): string {
   if (eo.fate === null) return end;
   if (eo.fate === 'silenced') return `you stopped her song · ${end}`;
   return `escaped the gallows${eo.death?.how === 'hanged' ? ' once' : ''} · ${end}`;
+}
+
+const TREASON_WORDS: Record<HeirRun['treason'], string> = {
+  none: 'none',
+  secret: 'still a secret',
+  known: 'everyone knows',
+};
+
+/** "all alive at the end", or "2 of 3 alive at the end · Wren, your nurse, hanged, Autumn 739". */
+function familyWords(family: HeirRun['family']): string {
+  const dead = family.filter((r) => !r.alive);
+  if (dead.length === 0) return 'all alive at the end';
+  const living = family.length - dead.length;
+  const count = living === 0 ? 'none' : `${String(living)} of ${String(family.length)}`;
+  const lost = dead.map((r) => `${r.npc.name}, ${r.role}, ${r.death ? `${r.death.how}, ${r.death.season}` : 'dead'}`);
+  return [`${count} alive at the end`, ...lost].join(' · ');
 }
 
 const STRIKE_WORDS = {
@@ -229,6 +245,18 @@ function YourRun({ summary: s }: { summary: RunSummary }) {
           <div className="game-run-row">
             <dt>Your own hanging</dt>
             <dd>the Sons faked it</dd>
+          </div>
+        )}
+        {s.heir && s.heir.family.length > 0 && (
+          <div className="game-run-row">
+            <dt>Your family</dt>
+            <dd>{familyWords(s.heir.family)}</dd>
+          </div>
+        )}
+        {s.heir && (
+          <div className="game-run-row">
+            <dt>Treason</dt>
+            <dd>{TREASON_WORDS[s.heir.treason]}</dd>
           </div>
         )}
         {s.house !== null && (

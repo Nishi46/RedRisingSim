@@ -5,11 +5,11 @@
 //   npm run simulate -- --canon --seed 42                      (a world that follows the books; also with --interactive)
 //   npm run simulate -- --interactive --seed 42                (play Act 1 in the terminal: type a choice's number)
 //   npm run simulate -- --interactive --seed 42 --choices 1,3,2 (replay those choices first, then keep playing)
-//   npm run simulate -- --interactive --darrow                  (play as Darrow instead of the original Red)
+//   npm run simulate -- --interactive --darrow                  (play as Darrow instead of the original Red; --heir: the Gold)
 
 import { createInterface } from 'node:readline/promises';
 import { parseArgs } from 'node:util';
-import { canonContent, darrow, lykosRed } from '../src/content';
+import { canonContent, darrow, heir, lykosRed } from '../src/content';
 import { events } from '../src/content/events';
 import {
   advance,
@@ -39,6 +39,7 @@ const { values } = parseArgs({
     interactive: { type: 'boolean', default: false },
     choices: { type: 'string' },
     darrow: { type: 'boolean', default: false },
+    heir: { type: 'boolean', default: false },
     canon: { type: 'boolean', default: false },
   },
 });
@@ -121,7 +122,7 @@ async function play(seed: number, scripted: string): Promise<void> {
     .map((c) => c.trim())
     .filter((c) => c !== '');
   const made: number[] = [];
-  const flags = `${values.darrow ? ' --darrow' : ''}${values.canon ? ' --canon' : ''}`;
+  const flags = `${values.darrow ? ' --darrow' : ''}${values.heir ? ' --heir' : ''}${values.canon ? ' --canon' : ''}`;
   const rl = createInterface({ input: process.stdin, output: process.stdout, terminal: process.stdin.isTTY });
   const lines = rl[Symbol.asyncIterator]();
   const ask = async (): Promise<string | null> => {
@@ -136,7 +137,12 @@ async function play(seed: number, scripted: string): Promise<void> {
   };
 
   let state = startGame(
-    newGame({ seed, content: canonContent, player: values.darrow ? darrow : lykosRed, canon: values.canon }),
+    newGame({
+      seed,
+      content: canonContent,
+      player: values.heir ? heir : values.darrow ? darrow : lykosRed,
+      canon: values.canon,
+    }),
     registry,
   );
   console.log(`Red Rising Sim, seed ${String(seed)}. Type a choice's number; q quits.\n`);

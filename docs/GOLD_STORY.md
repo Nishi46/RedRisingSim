@@ -1,6 +1,6 @@
-# Playing as a Gold (story outline, draft for approval)
+# Playing as a Gold (story outline)
 
-Status: **draft, decisions made**, 2026-12-28; not yet approved to build. Event ids, flags and numbers are proposals; the cards are the source of truth once written.
+Status: **approved 2026-12-28; G.1 to G.3 built**, with the part of G.7 that Act 1 needs. Next: the user plays Act 1, then G.4 to G.8. Event ids, flags and numbers are proposals; the cards are the source of truth once written.
 
 Decided (2026-12-28): the third character is a **true-born Gold of the 542nd class**, **someone new** named by the seed, with **four full acts**.
 
@@ -47,6 +47,36 @@ All new. Home is Agea; two beats go down to Lykos.
 4. **The list.** Somebody at Lykos is to hang, and your parent wants your name on the order beside their own. It is time you learned. Who it is comes from the world; it can be Eo.
 5. **The Sons.** A Red in a dyer's cellar has no reason to believe you. *Work for them, help once and no more, or walk away.* Walking away does not end the game: what you hid is still hidden.
 6. **The black car.** The Institute sends for you. What you say to each of your family is what they will remember.
+
+### As built (ticket G.3)
+
+The cards are in `src/content/events/heir/`: 28 for the beats and the confrontation (`act1Spine.ts`), 26 ambient (`act1Ambient.ts`), 5 callbacks (`act1Memory.ts`) and 6 answers to the world (`act1World.ts`). `index.ts` shows them to the heir only. The tests are in `tests/content/heirAct1.test.ts`.
+
+- **Seasons.** Beats open at turns 0, 2, 4, 6, 9 and 11, so the car comes in the twelfth season.
+- **Nobody is needed.** Each beat has versions in order of preference (`_a_`, `_b_`…). The last one needs nobody alive and nothing of the world.
+- **You stay at Agea.** Trips to Lykos are told in the card and the player is never moved, so the shared cards that need a Red beside you don't come up.
+- **The list** holds, in this order: a miner you told about the rain, Eo if Lykos is restless, or one of the clans. If you refuse, your sibling signs. The hanging is a real death and stirs Lykos.
+- **Treason** is set by the first thing you hide or do against the Society: telling the miner (beat 2), the hem (beat 3), or later. Exposure rises only on a choice that sets it, or on a card that needs it. A loyal heir can finish the act with none.
+- **The Board comes to breakfast** at full exposure. You can lie, let your parent take it, name the nurse, or confess. The first leaves the secret where it is, the middle two cost a life, and confessing ends the game and spares the house.
+- **The end.** The car ends the game as won for now. Ticket G.4 replaces it, at the comment `TICKET G.4 REPLACES THIS` in `act1Spine.ts`.
+
+| Flag | Values |
+|---|---|
+| `h1.beat1`–`h1.beat6` | set as each beat is done |
+| `h1.laurel` | handed, asked, slipped, caught |
+| `h1.lie` | joke, told, silent |
+| `h1.nurse`, `h1.nurse_gone` | burned, delivered, reported; the Board has the nurse, who may still be alive |
+| `h1.list`, `h1.hanged` | signed, refused, struck, bought; who was on it (eo, clan, told), not whether they died |
+| `h1.sibling_signed`, `h1.sibling_stopped` | your sibling signed in your place; and gave it up because of you |
+| `h1.sons`, `h1.cellar_told` | sworn, helped, refused; you gave the Board the address |
+| `h1.sibling`, `h1.sibling_told` | what you said at the car (doubt, duty, truth); they know of the treason |
+| `h1.parent`, `h1.parent_took` | duty, quarrel, silence; they took the blame and died of it |
+| `h1.hem`, `h1.questioned`, `h1.horse_sold`, `h1.silver_gone` | something of the Sons' is in your coat; the Board has been once; small things sold or given up |
+| `h1.debt`, `h1.sibling_doubt` | numbers, 0–6 and 0–4 |
+
+Tags on people: `h1-told`, `h1-listed`, `h1-cellar`, `h1-clerk`, `h1-friend`.
+
+**Balance, random choices.** Canon off, 300 seeds: 80% reach the car, 8% are exposed, 13% break. Canon on, 100 seeds: 80%, 10%, 10%. Always taking the loyal option at the beats (100 seeds): 87% reach the car and 13% break. Dying of wounds is possible but rare. `h1.world.holo` and `h1.world.broadcast` never came up in those games. The first waits for the books' hanging of Eo, which doesn't run for the heir yet, and the second for the Lie to come out inside the act.
 
 ## Act 2: The Institute (7 beats, shared frame)
 

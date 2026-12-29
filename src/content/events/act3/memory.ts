@@ -234,7 +234,7 @@ const oldDebt: EventDef = {
   ],
 };
 
-const oldGrudge: EventDef = {
+export const oldGrudge: EventDef = {
   id: 'a3.memory.old_grudge',
   act: 3,
   kind: 'ambient',
@@ -306,11 +306,13 @@ const debtRepaid: EventDef = {
   choices: [
     {
       label: 'Keep the key for the day the Sons rise',
+      tags: ['treason'],
       effects: [command(10), morale(5), opinion('debtor', 10)],
       resultText: 'You sew the key into the lining of your coat. It weighs nothing, and it is never not there.',
     },
     {
       label: 'Send it on to the Sons',
+      tags: ['treason'],
       effects: [TRUST_UP, { k: 'rep', fac: 'fac_sons', d: 10 }, exposure(3)],
       resultText: 'The cell sends back a single mark: a broken chain. They know whose door it is now.',
     },

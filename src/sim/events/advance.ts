@@ -4,7 +4,7 @@
 // same next state. The rendered result of the choice is kept in state.lastResult (see CardResult).
 
 import { produce } from 'immer';
-import { CARDS_PER_SEASON_MAX, MAX_IDLE_SEASONS } from '../constants';
+import { CARDS_PER_SEASON_MAX, MAX_IDLE_SEASONS, TREASON_FLAG, TREASON_TAG } from '../constants';
 import type { GameState, GameStatus, NpcId, PendingEvent } from '../types';
 import { evaluateAll, requirePlayer } from './conditions';
 import { describeCondition } from './describe';
@@ -18,6 +18,7 @@ import {
   gameTick,
   noteSuspicion,
 } from './exposure';
+import { familyAnswers } from './family';
 import { lookupEvent, type EventRegistry } from './registry';
 import { castAndCheck, drawCard, eligibleOfKind, pendingFor, pickWeighted } from './select';
 import { cardText, nextWording, render } from './template';
@@ -79,7 +80,9 @@ export function advance(
   const out = newResolution();
   const exposureBefore = requirePlayer(state, 'advance').exposure;
   const resolved = produce(state, (draft) => {
+    if (choice.tags?.includes(TREASON_TAG) && draft.player?.trueColor === 'gold') draft.flags[TREASON_FLAG] = true;
     applyEffects(draft, choice.effects, ctx, out);
+    if (draft.status === 'exposed') familyAnswers(draft, ctx);
     noteSuspicion(draft, exposureBefore, {
       refs: Object.values(ctx.cast).sort(),
       causes: [...draft.chronicle.slice(state.chronicle.length).map((e) => e.id), ...(ctx.causes ?? [])],
@@ -110,7 +113,12 @@ export function advance(
   if (confrontation !== null) {
     return show({ ...checked, flags: { ...checked.flags, [CONFRONTED_FLAG]: true } }, events, confrontation, false);
   }
-  if (ended !== null) return { ...checked, status: ended };
+  if (ended !== null) {
+    return produce(checked, (draft) => {
+      draft.status = ended;
+      if (ended === 'exposed') familyAnswers(draft, ctx);
+    });
+  }
 
   if (checked.seasonCards < CARDS_PER_SEASON_MAX) {
     const second = drawWorldReaction(checked, events, checked.seasonCards + 1);

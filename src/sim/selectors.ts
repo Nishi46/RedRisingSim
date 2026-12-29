@@ -12,6 +12,7 @@ import {
   actStartedFlag,
   ENDING_FLAG,
   PATRON_FLAG,
+  TREASON_FLAG,
   TRUST_FLAG,
   CLAN_TAG,
   CLANS,
@@ -125,23 +126,26 @@ export interface PlayerView {
   name: string;
   trueColor: Color;
   presentedColor: Color;
-  /** True from the Carving until the secret is out: presentedColor, with "born Red, a secret" under it. */
+  /**
+   * There is a secret, and it isn't out: for a Red from the Carving on, "born Red, a secret" under presentedColor; for
+   * a Gold (trueColor 'gold') from their first treason on, what they did.
+   */
   passing: boolean;
   /** The side in Act 4's war; null when this game has no Act 4. Kept when it ended at the morning after. */
   side: WarSide | null;
-  /** In Act 4, everyone knows: the rising side, the mask taken off, or found out. */
+  /** Everyone knows: the rising side, the mask taken off, or found out. For a Red in Act 4; for a Gold in any act. */
   secretOut: boolean;
   /** On the Gold side, the patron has fallen or was the Sons: "serving the Society". */
   servingFallen: boolean;
   /** The standard on the side line: the Sons', the patron's, or the throne's. Null before Act 4 and once `side` lies. */
   standard: FactionMark | null;
-  /** Clan or affiliation line under the name, e.g. "Clan Omicron"; null when none. */
+  /** Clan or affiliation line under the name, e.g. "Clan Omicron", or a Gold's "House Valerii"; null when none. */
   affiliation: string | null;
   location: NamedRef<LocId>;
   act: number;
   health: number;
   morale: number;
-  /** Shown only from Act 2 (null in Act 1), and only while there is a secret left to lose, or it has just been lost. */
+  /** Shown only from Act 2 (null in Act 1; for a Gold, from their first treason in any act), and only while there is a secret left to lose, or it has just been lost. */
   exposure: number | null;
   /** Act 3's command meter, 0..100; null before Act 3. */
   command: number | null;
@@ -471,11 +475,25 @@ function warEnding(state: GameState): WarOutcome | null {
   return v === 'freed' || v === 'truce' || v === 'crushed' ? v : null;
 }
 
-/** In Act 4, the whole Society knows what the player is. */
+/** The player was born Gold (the heir, docs/GOLD_STORY.md): their secret is what they did, not what they are. */
+const bornGold = (state: GameState): boolean => state.player?.trueColor === 'gold';
+
+/** The whole Society knows the player's secret: read for a Red only in Act 4, for a Gold in any act. */
 const secretOutIn = (state: GameState): boolean => {
   const side = sideOf(state);
-  return side !== null && (side === 'rising' || isUnmasked(state) || state.status === 'exposed');
+  return (side !== null || bornGold(state)) && (side === 'rising' || isUnmasked(state) || state.status === 'exposed');
 };
+
+/** Where the heir's Act 1 is played: their house is at Agea. */
+const HEIR_HOME: LocId = 'loc_agea';
+/** What stands between a Gold's first name and their house's. */
+const GOLD_PARTICLE = ' au ';
+
+/** "House Valerii": the name the player's Gold relatives carry, living or dead; null when there are none. */
+function houseOf(state: GameState): string | null {
+  const kin = npcsTagged(state, PLAYER_FAMILY_TAG).find((n) => n.color === 'gold' && n.name.includes(GOLD_PARTICLE));
+  return kin ? `House ${kin.name.slice(kin.name.indexOf(GOLD_PARTICLE) + GOLD_PARTICLE.length)}` : null;
+}
 
 // ---- You ----
 
@@ -518,7 +536,11 @@ export function playerView(state: GameState): PlayerView {
           ? markOf(state, patron?.kind === 'house' && !servingFallen ? patron.fac : THRONE)
           : null,
     // Once passing as another Color, the clan is part of the secret.
-    affiliation: p.presentedColor === p.trueColor && clan !== null ? (CLANS[clan]?.name ?? null) : null,
+    affiliation: bornGold(state)
+      ? houseOf(state)
+      : p.presentedColor === p.trueColor && clan !== null
+        ? (CLANS[clan]?.name ?? null)
+        : null,
     location: locRef(state, p.location),
     act: state.act,
     health: p.health,
@@ -533,9 +555,13 @@ export function playerView(state: GameState): PlayerView {
   };
 }
 
-/** Exposure from Act 2 on; null once everyone knows by the player's own doing, for then it means nothing. */
+/** Exposure from Act 2 on, or for a Gold from their first treason on; null once everyone knows by the player's own doing, for then it means nothing. */
 const exposureOf = (state: GameState): number | null =>
-  state.act >= 2 && sideOf(state) !== 'rising' && !isUnmasked(state) ? (state.player?.exposure ?? 0) : null;
+  (bornGold(state) ? state.flags[TREASON_FLAG] === true : state.act >= 2) &&
+  sideOf(state) !== 'rising' &&
+  !isUnmasked(state)
+    ? (state.player?.exposure ?? 0)
+    : null;
 
 // ---- World (fog of war) ----
 
@@ -854,6 +880,8 @@ const colorName = (c: Color): string => c.charAt(0).toUpperCase() + c.slice(1);
 
 function roleOf(state: GameState, npc: Npc, group: PersonRow['group'], clan: string | null): string {
   const clanName = clan !== null ? (CLANS[clan]?.name ?? 'the clan') : 'the clan';
+  // The heir's parent is whoever the seed made them, so there is no "mother" or "father" to say.
+  if (bornGold(state) && npc.tags.includes('parent')) return 'your parent';
   const byTag = ROLE_BY_TAG.find(([tag]) => npc.tags.includes(tag));
   if (byTag) return byTag[1].replace('{clan}', clanName);
   if (group === 'family') return 'your kin';
@@ -905,13 +933,14 @@ function knownIds(state: GameState): { ids: Set<NpcId>; clan: string | null } {
 export function peopleView(state: GameState): PersonRow[] {
   requirePlayer(state, 'peopleView');
   const { ids, clan } = knownIds(state);
+  const hasClan = !bornGold(state);
   const rows: PersonRow[] = [];
   for (const id of ids) {
     const npc = state.npcs[id];
     if (!npc || id === state.player?.npc) continue;
     const group: PersonRow['group'] = npc.tags.includes(PLAYER_FAMILY_TAG)
       ? 'family'
-      : npc.tags.includes(CLAN_TAG) || (clan !== null && npc.tags.includes(clan))
+      : hasClan && (npc.tags.includes(CLAN_TAG) || (clan !== null && npc.tags.includes(clan)))
         ? 'clan'
         : 'others';
     rows.push({
@@ -1025,7 +1054,7 @@ export function meanwhile(before: GameState, after: GameState): MeanwhileGroup[]
 }
 
 /**
- * In Act 4 first joining the rising and the places that changed hands; then meter changes (exposure from Act 2, command from Act 3), a move on the Sons' trust ladder, then known people who
+ * In Act 4 first joining the rising and the places that changed hands; then meter changes (exposure while it is shown, command from Act 3), a move on the Sons' trust ladder, then known people who
  * died, then opinion changes of known people (the people as known after), then the living known people who remember
  * something new (one each, the newest), each in People order.
  */
@@ -1038,9 +1067,7 @@ export function resultChanges(before: GameState, after: GameState): Change[] {
   const meters =
     after.act >= 3
       ? (['health', 'morale', 'exposure', 'command'] as const)
-      : after.act >= 2
-        ? (['health', 'morale', 'exposure'] as const)
-        : (['health', 'morale'] as const);
+      : (['health', 'morale', 'exposure'] as const);
   for (const meter of meters) {
     if (meter === 'exposure' && exposureOf(after) === null) continue;
     const from = a[meter] ?? 0;
@@ -1174,14 +1201,36 @@ export interface RunSummary {
   sonsTrust: number | null;
   /** The Sons of Ares were destroyed by the end of Act 3. */
   sonsGone: boolean;
-  /** Everyone who knew the player was born Red: the living first, then by id. `kept` means alive and fond enough. */
+  /** Everyone who knew the player's secret: the living first, then by id. `kept` means alive and fond enough. */
   keepers: { npc: NamedRef<NpcId>; alive: boolean; kept: boolean }[];
-  /** The known people who died during the game (the People tab's dead), without Eo when `eo` tells of her. */
+  /** The known people who died during the game (the People tab's dead), without those `eo` or `heir` tells of. */
   lost: PersonRow[];
   /** Eo's fate when the player was Darrow; null for an original Red. */
   eo: EoFate | null;
   /** Darrow was hanged and the Sons faked it, and the game went on long enough for him to learn it. */
   hangingFaked: boolean;
+  /** What became of the heir's house and secret; absent for the Reds. */
+  heir?: HeirRun;
+}
+
+export interface HeirRun {
+  /** 'none': they never did anything to hide. 'known': it came out. */
+  treason: 'none' | 'secret' | 'known';
+  /** A relative by blood is alive at the end, so the house goes on (their nurse is family, but not of the house). */
+  houseLives: boolean;
+  /** Everyone in their family, in the People tab's order, with how the dead died. */
+  family: (Pick<PersonRow, 'npc' | 'role' | 'alive'> & { death: Death | null })[];
+}
+
+function heirRunOf(state: GameState, family: readonly PersonRow[]): HeirRun {
+  return {
+    treason: state.flags[TREASON_FLAG] !== true ? 'none' : secretOutIn(state) ? 'known' : 'secret',
+    houseLives: family.some((r) => r.alive && r.color === 'gold'),
+    family: family.map(({ npc, role, alive }) => {
+      const record = state.npcs[npc.id];
+      return { npc, role, alive, death: alive || !record ? null : deathOf(state, record) };
+    }),
+  };
 }
 
 export interface EoFate {
@@ -1265,7 +1314,12 @@ export function runSummary(state: GameState): RunSummary {
   const act3From = state.act >= 3 ? actStart(state, 3) : null;
   const act4From = state.act >= 4 ? actStart(state, 4) : null;
   const act4 = act4Of(state);
-  const acts: RunSummary['acts'] = [{ act: 1, place: ACT_PLACES[1], seasons: act2From ?? state.turn }];
+  const gold = bornGold(state);
+  const people = peopleView(state);
+  const family = people.filter((r) => r.group === 'family');
+  const acts: RunSummary['acts'] = [
+    { act: 1, place: gold ? locRef(state, HEIR_HOME).name : ACT_PLACES[1], seasons: act2From ?? state.turn },
+  ];
   if (act2From !== null) acts.push({ act: 2, place: ACT_PLACES[2], seasons: (act3From ?? state.turn) - act2From });
   if (act3From !== null) acts.push({ act: 3, place: ACT_PLACES[3], seasons: (act4From ?? state.turn) - act3From });
   if (act4 !== null && act4From !== null) acts.push({ act: 4, place: ACT_PLACES[4], seasons: state.turn - act4From });
@@ -1280,7 +1334,7 @@ export function runSummary(state: GameState): RunSummary {
   const eo = eoFateOf(state);
   const keepers = sortedIds(state.npcs)
     .map((id) => state.npcs[id])
-    .filter((n): n is Npc => n?.knowsSecret === true)
+    .filter((n): n is Npc => n?.knowsSecret === true && (!gold || state.flags[TREASON_FLAG] === true))
     .map((n) => ({
       npc: named(n.id, n.name),
       alive: n.alive,
@@ -1295,7 +1349,7 @@ export function runSummary(state: GameState): RunSummary {
     knifeMissed: knifeMissedIn(state),
     act4,
     keepers,
-    lost: peopleView(state).filter((r) => !r.alive && !(eo !== null && r.npc.id === EO_NPC)),
+    lost: people.filter((r) => !r.alive && !(eo !== null && r.npc.id === EO_NPC) && !(gold && r.group === 'family')),
     eo,
     hangingFaked: hangingFakedIn(state),
     patron: patronOf(state),
@@ -1303,5 +1357,6 @@ export function runSummary(state: GameState): RunSummary {
     command: state.act >= 3 ? (p.command ?? 0) : null,
     sonsTrust: sonsTrustOf(state),
     sonsGone: sonsGoneIn(state),
+    ...(gold ? { heir: heirRunOf(state, family) } : {}),
   };
 }

@@ -19,6 +19,7 @@ import {
   PLAYER_METER_MAX,
   PLAYER_METER_MIN,
   SUSPICION_EXPOSURE,
+  TREASON_FLAG,
   UNMASKED_FLAG,
   WHISPERS_PER_SEASON,
 } from '../constants';
@@ -38,10 +39,20 @@ export function isUnmasked(state: Pick<GameState, 'flags'>): boolean {
   return state.flags[UNMASKED_FLAG] === true;
 }
 
-/** The player is passing: Act 2 or later, presenting as a Color other than their own, and not unmasked. */
+/** There is something to find out about the player: what a Red is, or what a Gold has done (TREASON_FLAG). */
+export function hasSecret(state: Pick<GameState, 'player' | 'flags'>): boolean {
+  return state.player?.trueColor !== 'gold' || state.flags[TREASON_FLAG] === true;
+}
+
+/**
+ * The player has a secret to keep, and it isn't out. A Red is passing: Act 2 or later, presenting as a Color other than
+ * their own. A Gold hides what they have done, in any act, once they have done it.
+ */
 export function isPassing(state: GameState): boolean {
   const p = state.player;
-  return p !== null && state.act >= 2 && p.presentedColor !== p.trueColor && !isUnmasked(state);
+  if (p === null || isUnmasked(state)) return false;
+  if (p.trueColor === 'gold') return hasSecret(state);
+  return state.act >= 2 && p.presentedColor !== p.trueColor;
 }
 
 /** Living NPCs who know the secret and think less of the player than KEEPER_SAFE_OPINION, in id order. */
@@ -56,7 +67,8 @@ export function looseKeepers(state: GameState): NpcId[] {
 function seasonCosts(act: Act): { strain: number; talk: number } {
   if (act >= 4) return { strain: PASSING_STRAIN_ACT4, talk: EXPOSURE_PER_LOOSE_KEEPER_ACT4 };
   if (act === 3) return { strain: PASSING_STRAIN_ACT3, talk: EXPOSURE_PER_LOOSE_KEEPER_ACT3 };
-  return { strain: PASSING_STRAIN_PER_SEASON, talk: EXPOSURE_PER_LOOSE_KEEPER };
+  // Only a Gold can have a secret in Act 1, and at home nobody is watching yet.
+  return { strain: act === 1 ? 0 : PASSING_STRAIN_PER_SEASON, talk: EXPOSURE_PER_LOOSE_KEEPER };
 }
 
 /** One season's strain and talk, while the player passes. */

@@ -2,6 +2,7 @@
 
 import type { LoadError, SaveError, SlotId, SlotSummary } from '../../store/save';
 import { roman, savedWhen } from './format';
+import { whatTheyAre } from './who';
 
 export function loadErrorText(e: LoadError): string {
   switch (e.k) {
@@ -30,9 +31,9 @@ type Saved = NonNullable<SlotSummary['save']>;
 /** "Winter 738 · Doran of Lykos · Act I". */
 export const slotLine = (save: Saved): string => `${save.season} · ${save.name} · Act ${roman(save.act)}`;
 
-/** A row's second line: "saved today 14:02", with who they are first for an original Red, who can have any name. */
+/** A row's second line: "saved today 14:02", with what they are first for a player who can have any name. */
 export const slotNote = (slot: SlotId, save: Saved, now?: Date): string =>
-  `${save.npc === null ? 'an original Red · ' : ''}${slotWhen(slot, save, now)}`;
+  [whatTheyAre(save.npc), slotWhen(slot, save, now)].filter(Boolean).join(' · ');
 
 /** "autosaved today 14:31" for the autosave, "saved yesterday 21:40" for a slot; the kind of world first if it's canon. */
 export const slotWhen = (slot: SlotId, save: Saved, now?: Date): string =>

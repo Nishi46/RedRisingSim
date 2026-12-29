@@ -495,6 +495,8 @@ export const CLANS: Readonly<Record<string, { name: string; place: string }>> = 
   omicron: { name: 'Clan Omicron', place: 'Omicron' },
   lambda: { name: 'Clan Lambda', place: 'Lambda' },
 };
+/** On someone of the player's household the Board of Quality Control has taken, until they are sent somewhere. */
+export const HELD_TAG = 'held-by-the-board';
 /** A person's role in the People tab, from the first of their tags found here, in this order. {clan} is the player's clan. */
 export const ROLE_BY_TAG: readonly (readonly [tag: string, role: string])[] = [
   ['parent', 'your mother'],
@@ -502,6 +504,9 @@ export const ROLE_BY_TAG: readonly (readonly [tag: string, role: string])[] = [
   ['sister', 'your sister'],
   ['uncle', 'your uncle'],
   ['cousin', 'your cousin'],
+  ['younger-sibling', 'your younger sibling'],
+  [HELD_TAG, 'your nurse, held by the Board'],
+  ['nurse', 'your nurse'],
   ['sibling', 'your brother'],
   ['beloved', 'your beloved'],
   ['elder', "{clan}'s elder"],
@@ -523,6 +528,10 @@ export const DEATH_WORDS: readonly (readonly [match: string, word: string])[] = 
 
 // ---- Playing as Darrow (ticket D.4, docs/DARROW_STORY.md): what the run summary reads. His Act 1 cards set the flags. ----
 export const DARROW_NPC = 'npc_darrow' as const;
+/** The Gold the player can be (docs/GOLD_STORY.md): a record that exists only in that player's game. */
+export const HEIR_NPC = 'npc_heir' as const;
+/** The heir has done something the Society would call treason, so from now on there is a secret to keep. */
+export const TREASON_FLAG = 'treason';
 export const EO_NPC = 'npc_eo' as const;
 /** Eo was hanged, or was dead before the song. */
 export const EO_DEAD_FLAG = 'd1.eo_dead';
@@ -656,3 +665,32 @@ export const WAR_ENDING_FLAG = 'a4.ending';
  */
 export const FATE_FLAG = 'a4.fate';
 export type Fate = 'won' | 'died' | 'underground' | 'fled' | 'unmasked' | 'signed';
+
+// ---- What a traitor's family pays (ticket G.1, docs/GOLD_STORY.md; src/sim/events/family.ts) ----
+/** The choice tag of an act of treason: a Gold who takes it has a secret from then on (TREASON_FLAG). */
+export const TREASON_TAG = 'treason';
+/** Set once the player's house has answered for their treason, so that it never answers twice. */
+export const FAMILY_ANSWERED_FLAG = 'family.answered';
+/** On the chronicle events of the answer: 'family:answer' for the summons, 'family:<fate>' for each person. */
+export const FAMILY_TAG_PREFIX = 'family:';
+/** The NPC tag of a relative who lived, and paid for the player. */
+export const FAMILY_PAID_TAG = 'family-paid';
+/** The NPC tag of a relative who swore they were no kin of the player's, and so paid nothing. */
+export const FAMILY_RENOUNCED_TAG = 'family-renounced';
+/** 'killed'; 'sent' away, a hostage or to the mines; 'stripped' of what they had; or 'renounced' the player. */
+export type FamilyFate = 'killed' | 'sent' | 'stripped' | 'renounced';
+/**
+ * How likely each fate is, by who they are to the player: the parent, any other Gold of the blood, or a servant of the
+ * house. Weights: a fate that can't happen now is left out and the rest share its chance.
+ */
+export const FAMILY_FATES: Readonly<Record<'parent' | 'kin' | 'servant', Partial<Record<FamilyFate, number>>>> = {
+  parent: { killed: 30, stripped: 45, renounced: 25 },
+  kin: { killed: 10, sent: 50, stripped: 10, renounced: 30 },
+  servant: { killed: 60, sent: 30, stripped: 10 },
+};
+/** Someone who thinks at least this well of the player never renounces them. */
+export const FAMILY_STANDS_BY_OPINION = 50;
+/** What paying does to a living relative's opinion of the player. */
+export const FAMILY_BLAME = 30;
+/** Where a servant is sent; a hostage of the blood goes to the fleet at SHIPPING_HUB. */
+export const LYKOS = 'loc_lykos' as const;

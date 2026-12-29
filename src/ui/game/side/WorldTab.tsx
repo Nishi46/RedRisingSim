@@ -9,6 +9,7 @@ import {
   seasonLabel,
   visibleWorld,
   warView,
+  type Color,
   type ControllerRef,
   type HereView,
   type LocId,
@@ -32,6 +33,8 @@ export interface WorldTabViewProps {
   side?: WarSide | null;
   war?: WarView | null;
   changed?: ReadonlySet<LocId>;
+  /** The Color the player was born: a Gold never hears it in the mines. */
+  born?: Color;
 }
 
 const NONE: ReadonlySet<LocId> = new Set();
@@ -112,9 +115,21 @@ function Here({ here, first }: { here: HereView; first: boolean }) {
   );
 }
 
-export function WorldTabView({ world, act, startYear, side = null, war = null, changed = NONE }: WorldTabViewProps) {
+export function WorldTabView({
+  world,
+  act,
+  startYear,
+  side = null,
+  war = null,
+  changed = NONE,
+  born = 'red',
+}: WorldTabViewProps) {
   const ears =
-    side === 'rising' ? 'What reaches the rising' : act >= 2 ? "What reaches a Gold's ears" : 'What reaches the mines';
+    side === 'rising'
+      ? 'What reaches the rising'
+      : act >= 2 || born === 'gold'
+        ? "What reaches a Gold's ears"
+        : 'What reaches the mines';
   return (
     <div>
       <Eyebrow>Orbis</Eyebrow>
@@ -164,8 +179,8 @@ export function WorldTab() {
   const result = useGame((s) => s.result);
   const view = useMemo(() => {
     if (!game) return null;
-    const { act, side } = playerView(game);
-    return { world: visibleWorld(game), act, side, war: warView(game) };
+    const { act, side, trueColor } = playerView(game);
+    return { world: visibleWorld(game), act, side, born: trueColor, war: warView(game) };
   }, [game]);
   const changed = useMemo(
     () => new Set((result?.changes ?? []).flatMap((c) => (c.k === 'place' ? [c.location.id] : []))),

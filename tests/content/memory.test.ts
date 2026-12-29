@@ -9,6 +9,7 @@ import { events } from '../../src/content/events';
 import { act1Memory } from '../../src/content/events/act1/memory';
 import { act2Memory } from '../../src/content/events/act2/memory';
 import { darrowEvents } from '../../src/content/events/darrow';
+import { heirEvents } from '../../src/content/events/heir';
 import { act3Memory } from '../../src/content/events/act3/memory';
 import { PATRON_FLAG, TRUST_FLAG } from '../../src/content/events/act3/spine';
 import { advance, buildRegistry, getPending, newGame, startGame } from '../../src/sim';
@@ -19,6 +20,9 @@ import type { GameState, MemoryKind, Npc, NpcId } from '../../src/sim/types';
 
 const KINDS: readonly MemoryKind[] = ['saved', 'betrayed', 'spared', 'wronged', 'owed', 'witnessed'];
 const callbacks: readonly EventDef[] = [...act1Memory, ...act2Memory, ...act3Memory];
+const has = (list: readonly EventDef[], def: EventDef): boolean => list.some((d) => d.id === def.id);
+/** A Gold's version of a Red's card: the same effects over again. */
+const forGold = (def: EventDef): boolean => (def.conditions ?? []).some((c) => c.k === 'born' && c.color === 'gold');
 const registry = buildRegistry(events);
 
 type Remember = Extract<Effect, { k: 'remember' }>;
@@ -57,10 +61,15 @@ describe('remember effects on the cards', () => {
     }
   });
 
-  it('are weighted to Act 1, about 30 to 45 in Acts 1 to 3 outside the callbacks, Darrow’s and the regents’ cards', () => {
+  it('are weighted to Act 1, about 30 to 45 in Acts 1 to 3 outside the callbacks, Darrow’s, the heir’s and the regents’ cards', () => {
     const story = made.filter(
       ({ def }) =>
-        def.act !== 4 && !callbacks.includes(def) && !darrowEvents.includes(def) && !def.id.includes('.regents.'),
+        def.act !== 4 &&
+        !has(callbacks, def) &&
+        !has(darrowEvents, def) &&
+        !forGold(def) &&
+        !has(heirEvents, def) &&
+        !def.id.includes('.regents.'),
     );
     const perAct = (act: number): number => story.filter(({ def }) => def.act === act).length;
     expect(story.length).toBeGreaterThanOrEqual(30);
@@ -95,7 +104,7 @@ describe('the callback cards', () => {
         expect(def.act).toBe(act);
         expect(def.kind).toBe('ambient');
         expect(def.unique).toBe(true);
-        expect(events).toContain(def);
+        expect(events.map((e) => e.id)).toContain(def.id);
       }
     }
   });

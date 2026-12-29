@@ -15,6 +15,7 @@ export { buildRegistry, type EventRegistry } from './events/registry';
 export { lintEvents, lintWorldOf, type LintResult, type LintWorld } from './events/lint';
 export {
   DARROW_NPC,
+  HEIR_NPC,
   PATRON_FLAG,
   REVOLT_UNREST,
   RIOT_UNREST,

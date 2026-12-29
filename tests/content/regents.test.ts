@@ -80,7 +80,7 @@ describe('the regent cards', () => {
   it('are unique ambient cards, with a way down in exposure and Red instinct at 5 to 10', () => {
     for (const def of all) {
       expect([def.kind, def.unique], def.id).toEqual(['ambient', true]);
-      expect(events).toContain(def);
+      expect(events.map((e) => e.id)).toContain(def.id);
       expect(
         def.choices.some((c) => exposureOf(c.effects).some((d) => d < 0)),
         def.id,

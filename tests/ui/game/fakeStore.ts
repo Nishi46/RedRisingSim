@@ -40,7 +40,7 @@ export const noSlots = (): SlotSummary[] => [empty(1), empty(2), empty(3), empty
 export function fakeStore(over: Partial<GameUiState> = {}): GameStore {
   return createStore<GameUiState>()((set) => ({
     screen: 'game',
-    playable: [null, 'npc_darrow'],
+    playable: [null, 'npc_darrow', 'npc_heir'],
     books: true,
     game: gameAt(),
     pending: null,

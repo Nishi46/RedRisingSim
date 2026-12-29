@@ -10,7 +10,7 @@ import { Eyebrow, Pip, ROW, SectionTitle, signed } from './parts';
 
 export interface PeopleTabViewProps {
   people: readonly PersonRow[];
-  /** The player's clan line ("Clan Omicron"), the clan group's heading; null falls back to "Clan". */
+  /** The player's clan line ("Clan Omicron"), the clan group's heading; null falls back to "Clan". A Gold has no such group. */
   clan: string | null;
 }
 
@@ -79,11 +79,14 @@ function Memories({ name, memories, dead }: { name: string; memories: readonly P
   );
 }
 
+/** A long name breaks before it pushes the numbers out of the row. */
+const NAME = 'min-w-36 [overflow-wrap:anywhere]';
+
 function Person({ p }: { p: PersonRow }) {
   if (!p.alive) {
     return (
       <li className={`${ROW} text-text-faint`}>
-        <span>
+        <span className={NAME}>
           <Pip color={p.color} dim />
           <s className="text-text-muted">{p.npc.name}</s> <span className="text-xs">· {p.role}</span>
         </span>
@@ -94,7 +97,7 @@ function Person({ p }: { p: PersonRow }) {
   }
   return (
     <li className={ROW}>
-      <span>
+      <span className={NAME}>
         <Pip color={p.color} />
         {p.npc.name} <span className="text-xs text-text-muted">· {p.role}</span>
       </span>

@@ -11,8 +11,10 @@ every change.
 
 ## The player
 
-The player is an original young Red of Lykos (`src/content/player.ts`), not Darrow. Darrow is an NPC the world runs,
-like everyone else. Playing as him may come later.
+The player is an original young Red of Lykos (`src/content/player.ts`), or Darrow, or the **heir**: a Gold of a small,
+indebted house at Agea that keeps the quota books for Lykos (`docs/GOLD_STORY.md`). See *Cards for a Gold* below before
+writing a card that all three can draw. What follows is about the original Red. Unless he is the player, Darrow is an NPC the
+world runs, like everyone else.
 
 The player's own people are original NPCs of Clan Omicron at Lykos (`src/content/npcs.ts`): Sorcha (mother, tag
 `parent`), Tadhg (older brother, `sibling`), Brigid (sweetheart, `beloved`), all tagged `player-family` and `omicron`, and
@@ -49,7 +51,9 @@ A choice:
 - `effects`: what happens, applied in order.
 - `resultText`: shown after the player picks it.
 - `tags`: content tags the linter checks. `'redInstinct'` marks a choice where the Red shows through (mercy to a
-  lowColor, mining slang, flinching at Gold cruelty); it must raise exposure.
+  lowColor, mining slang, flinching at Gold cruelty); it must raise exposure. `'conscience'` is the same choice on a
+  card for a Gold. `'treason'` marks an act against the Society: a Gold who takes it has a secret from then on (it sets
+  the flag `treason`, before the choice's effects). It does nothing for a Red.
 
 ## How a card is picked
 
@@ -91,6 +95,9 @@ is still 100, the game ends as `exposed`. Health 0 still ends the game as `dead`
 
 The `unmask` effect ends all of this for the rest of the game; see *Act 4: the rising*.
 
+**A Gold's exposure** is suspicion of what they have done, in any act, and it drifts only once the flag `treason` is set. Until
+then they have no secret: `reveal` tells nobody anything, and `enrol` leaves Ares knowing nothing. Cards still move it.
+
 ## Template variables
 
 `title`, `text`, choice `label` and `resultText`, roll `passText` and `failText`, and the `text` of `chronicle` and
@@ -108,6 +115,42 @@ The `unmask` effect ends all of this for the rest of the game; see *Act 4: the r
 Nothing else works. A role must be declared in `cast`. An **optional role can't be used in text**: it may be unbound
 when the text is shown. A brace that isn't part of a variable is an error. Don't name a role `player`, `here` or `place`.
 
+## Cards for a Gold
+
+A card with no `born` or `playing` condition can be drawn by the heir as well, who isn't Carved, has no scar, accent or
+stolen face, has a family at Agea (tags `parent`, `younger-sibling`, `nurse`), and may never have done anything against
+the Society. So a shared card must be true for them. Each shared card of Acts 2 to 4 has one of these verdicts:
+
+- **Open to all**, as it stands. Say nothing about it anywhere.
+- **Only the text is wrong**, and the card already has `variants`: add one or two at the **end** of the list, with
+  `when: [{ k: 'born', color: 'gold' }]`. A Gold is then shown those and no others. (Add them at the end, because the
+  history records wordings by number. On a card with no variants, split it instead: a first variant changes a Red's saved history.)
+- **Choices, results or title are wrong**: split it. In the act's `gold.ts`, give the card's id a `GoldVersion` with only what
+  changes. The Red's card is gated, and a second card with the id `<id>_heir` is made for the Gold
+  (`src/content/events/gold.ts`). `redInstinct` becomes `conscience`, and the numbers stay the same.
+- **Red only**: give its id `'red only'` there, or wrap a whole list in `forBorn('red', …)`, as the spines and the world
+  reactions are.
+
+A choice that helps the Sons, or hides somebody from the Society, gets `treason: true` in a `GoldVersion`, or the tag
+`'treason'` on an open card. A choice that only makes sense for someone with a secret `requires` the flag `treason`.
+`tests/content/heirCards.test.ts` renders everything a Gold can be shown and fails on a list of telltale phrases; when you
+find a new one, add it there.
+
+### What a traitor's family pays (`src/sim/events/family.ts`)
+
+When a Gold's treason comes out (the game ends as `exposed`, or the `unmask` effect), whoever holds the town their family
+lives in makes them answer for it: one summons in the chronicle, then one fate for each living relative, by a roll of the seed. It
+happens once a game, and never to a Red's family. After an `unmask` the game goes on, so a card can read it:
+
+```ts
+{ k: 'flag', flag: 'family.answered' }                                     // it has happened
+{ k: 'happened', type: 'npc_death', tag: 'family:killed', within: 4 }      // somebody died of it lately
+cast: { kin: { tags: ['family-paid'] } }                                   // a relative who lived, and paid
+cast: { kin: { tags: ['family-renounced'] } }                              // one who swore they were no kin
+```
+
+The tags of the living ones' events are `family:sent`, `family:stripped` and `family:renounced` (type `story`).
+
 ## Variants: other wordings of a card
 
 `variants` gives a card's `text` other wordings, so that the cards everyone meets don't read the same in every game:
@@ -123,7 +166,8 @@ If any variant with a `when` has all its conditions met, one of those is shown. 
 variants that have no `when`. When a card comes back in a later season it moves on to words it hasn't shown, the plain ones
 included, so `text` must stay true even while a variant's conditions hold. A card that a chain brings back in the same
 season keeps to the variants that fit. The seed picks among equals and the draw records the choice
-(`eventHistory[id].words`), so a reload or a replay shows the same words.
+(`eventHistory[id].words`), so a reload or a replay shows the same words. A variant with a top-level `born` condition is
+stricter: once one holds, that player sees only such variants, in later seasons too (*Cards for a Gold*).
 
 - **Same scene, same facts.** Every wording must lead to the same choices and results: who is there, what they want,
   what is at stake. Read each choice and result against it. A variant can't add a promise the card doesn't keep.
@@ -185,6 +229,7 @@ Every condition kind, with an example:
 | `world` | `{ k: 'world', field: 'atWar', v: true }` | `atWar` (any war), `revoltActive` (a revolt at the player's location), `quotaShortfall` (the last quota was missed) or `lieRevealed` (the Sons have broadcast that the surface is habitable) equals `v`. |
 | `turn` | `{ k: 'turn', op: '>=', v: 6 }` | the season number compares true. |
 | `playing` | `{ k: 'playing', npc: 'npc_darrow' }` | the player is this NPC; `npc: null` is an original Red. Don't write it by hand on a whole list: `forPlayer` (`src/content/events/playing.ts`) adds it, as it does for everything in `src/content/events/darrow/`. A card without it is for every player, so it must cast family by role tag and say `{player.clan}`, never name them. |
+| `born` | `{ k: 'born', color: 'gold' }` | the player was born this Color, whatever face they wear: `'red'` is the original Red and Darrow, `'gold'` the heir. For a whole list use `forBorn`, and for a shared card see *Cards for a Gold*. |
 | `actTurn` | `{ k: 'actTurn', op: '>=', v: 4 }` | the seasons since the current act began compare true (`setAct` records the turn in the flag `act.started`; Act 1 counts from 0). Act 2's spine gates its beats with it, since Act 2 starts at a different season in every run. |
 | `happened` | `{ k: 'happened', type: 'crackdown', at: 'here' }` | an event of that type is in the chronicle from the last `within` seasons (default 1: the world tick that just ran), involving `at` (a place id, `'here'` or `'place'`), involving `who` (an NPC id, dead or alive) and carrying `tag` (such as `canon:triumph`, a beat of the books) if given. The card cites that event as its cause. |
 | `cast` | `{ k: 'cast', role: 'friend', field: 'opinion', op: '>=', v: 50 }` | the NPC in the role has this `opinion` of the player, is `alive`, or `knowsSecret`. |
@@ -233,7 +278,7 @@ Every effect kind, with an example:
 | `rising` | `{ k: 'rising' }` | starts the rising, with Lykos in the Sons' hands. Nothing if it is already on. See *Act 4: the rising*. |
 | `take` | `{ k: 'take', loc: 'place', by: 'fac_sons', garrison: 20 }` | the place changes hands at once, with that garrison (`RISING_GARRISON` if left out). |
 | `march` | `{ k: 'march', on: 'place' }` | the Sons march on the place: an ordinary war. Nothing if they can't reach it. |
-| `unmask` | `{ k: 'unmask' }` | everyone learns the player was born Red: exposure goes to 0 and stops mattering. |
+| `unmask` | `{ k: 'unmask' }` | everyone learns the player was born Red, or what a Gold has done: exposure goes to 0 and stops mattering, and a Gold's family answers for it. |
 | `end` | `{ k: 'end', status: 'dead', text: 'The mine takes you.' }` | ends the game: `won`, `dead`, `exposed`, `broken` or `quiet` (the player turns away from the fight and lives out their life: an ending, not a defeat). |
 
 `kill.cause` is the rest of the sentence after the NPC's name, with no name and no capital: `'was crushed in the

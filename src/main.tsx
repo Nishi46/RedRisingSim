@@ -18,19 +18,20 @@ const GAME_PATH = '/play';
 const isGame = (pathname: string): boolean => pathname === GAME_PATH || pathname.startsWith(`${GAME_PATH}/`);
 
 async function game(): Promise<ReactNode> {
-  const [{ darrow, lykosRed }, { events }, { buildRegistry }, { createGameStore }, { GameApp }] = await Promise.all([
-    import('./content'),
-    import('./content/events'),
-    import('./sim'),
-    import('./store/gameStore'),
-    import('./ui/game/GameApp'),
-  ]);
+  const [{ darrow, heir, lykosRed }, { events }, { buildRegistry }, { createGameStore }, { GameApp }] =
+    await Promise.all([
+      import('./content'),
+      import('./content/events'),
+      import('./sim'),
+      import('./store/gameStore'),
+      import('./ui/game/GameApp'),
+    ]);
   document.title = 'Red Rising · Fabula';
   const store = createGameStore({
     content: canonContent,
     events: buildRegistry(events),
     player: lykosRed,
-    others: [darrow],
+    others: [darrow, heir],
   });
   return <GameApp store={store} />;
 }

@@ -197,6 +197,13 @@ const grayJoins: EventDef = {
         'Gold who’d do that." The Gray wants a rifle, and to be on your side of it. Your Reds are listening at the ' +
         'door. One of them had a brother.',
     },
+    {
+      when: [
+        { k: 'born', color: 'gold' },
+        { k: 'remembers', role: 'prisoner', kinds: ['saved', 'spared', 'owed'] },
+      ],
+      text: 'You know the face before the guard reads the name. {prisoner.name} served near you when you were still on the other side, and has not forgotten a good turn. "I wondered about you," says {prisoner.firstName}. "A Gold who’d do that." The Gray wants a rifle, and to be on your side of it. Your Reds are listening at the door. One of them had a brother.',
+    },
   ],
   choices: [
     {
@@ -578,6 +585,14 @@ const song: EventDef = {
         'has a different one. There used to be a lamp in it, and a man who went back. Now there is somebody with a ' +
         'Gold’s face, whom no bullet can find. He sees who is listening, and stops, and goes as red as his hands.',
     },
+    {
+      when: [{ k: 'born', color: 'gold' }],
+      text: 'It is an old digging song, about a man who went back for his lamp. Somebody had to tell you that. Tonight they are singing it two fires away with new words, and it is about you. Gold in the face and Gold in the bone, it goes, and here all the same, which is not bad. In the third verse you cannot be killed.',
+    },
+    {
+      when: [{ k: 'born', color: 'gold' }],
+      text: 'A boy is whistling as he cleans his rifle, and one of your Reds is humming under it, a different line. There used to be a lamp in the song, and a man who went back. Now there is a Gold in it, whom no bullet can find. The boy sees who is listening, and stops, and goes as red as his hands.',
+    },
   ],
   choices: [
     {
@@ -661,7 +676,7 @@ const hangingList: EventDef = {
     },
     {
       label: 'Lose it, and then lose the second copy',
-      tags: ['redInstinct'],
+      tags: ['redInstinct', 'treason'],
       effects: [exposure(7), morale(7), at('unrest', 3), trust(1)],
       resultText:
         'Both of them go into the stove. It will be weeks before anyone draws up another. The officer has been asking ' +
@@ -839,7 +854,7 @@ const servantVanishes: EventDef = {
     },
     {
       label: 'Say it was an errand, and that it may take some time',
-      tags: ['redInstinct'],
+      tags: ['redInstinct', 'treason'],
       effects: [exposure(6), morale(6), trust(1)],
       resultText:
         'The steward asks what sort of errand. You run your own bath for a fortnight, and he hears you do it.',
@@ -1072,6 +1087,14 @@ const truceWounded: EventDef = {
         'to. Someone over there has put a white shirt on a pick and is standing up beside it. One hour, he shouts, ' +
         'and no tricks, and then a word that nobody near you understands. It means before the lamp goes out. Your ' +
         'gunners are looking along their sights, and then at you.',
+    },
+    {
+      when: [{ k: 'born', color: 'gold' }],
+      text: 'At noon the guns stop, on nobody’s order. There are wounded lying between the lines, yours and theirs. A man has walked out from the other side with a white shirt tied to a pick handle. He wants an hour. He says please, and then he says my lord. Your gunners would like to know if you have noticed how plainly they can see him.',
+    },
+    {
+      when: [{ k: 'born', color: 'gold' }],
+      text: 'You can hear them calling, out in the middle, and at this distance you cannot tell which side they belong to. Someone over there has put a white shirt on a pick and is standing up beside it. One hour, he shouts, and no tricks. He is about as old as you are. Your gunners are looking along their sights, and then at you.',
     },
   ],
   choices: [
@@ -1431,6 +1454,14 @@ const houseFallsGold: EventDef = {
         'they heard that you came from nowhere, and got on. "How is it done?" says the younger one. He really would ' +
         'like to know.',
     },
+    {
+      when: [{ k: 'born', color: 'gold' }],
+      text: 'A great house has fallen. At the officers’ club they have turned its portrait to the wall, and somebody has already measured the space. Two of its captains are at your door with their swords wrapped in a blanket. They would take any post at all. "You will understand," says one of them. "Your family has known hard times as well."',
+    },
+    {
+      when: [{ k: 'born', color: 'gold' }],
+      text: 'The news is that a great house is finished, and the talk is about who gets the horses. Nobody at the club will sit with its two captains. So they come and sit with you. They are very correct. They want work, and they heard that your people have lived on credit for years. "How is it done?" says the younger one. He really would like to know.',
+    },
   ],
   choices: [
     {
@@ -1739,6 +1770,14 @@ const sovereignGold: EventDef = {
         'pardon. The next sentence explains to officers, in a lower tone, what the pardon will be worth. Everyone ' +
         'nods. They are filling the glasses for the toast, and somebody has put one in your hand.',
     },
+    {
+      when: [{ k: 'born', color: 'gold' }],
+      text: 'You all stand up for it, with your glasses filled. The speech is from Luna, in the Sovereign’s name, and it says that Mars will be quiet by the end of the year. Then it thanks the loyal officers of Mars. It thanks them in alphabetical order, and there you are, with your family’s name said correctly for once.',
+    },
+    {
+      when: [{ k: 'born', color: 'gold' }],
+      text: 'It is on in the mess, in the hall and in the baths, in the Sovereign’s name. The rebels will be offered a pardon. The next sentence explains to officers, in a lower tone, what the pardon will be worth. Everyone nods. They are filling the glasses. You have drunk this toast since you were given water to do it with, and somebody has put one in your hand.',
+    },
   ],
   choices: [
     {
@@ -1846,6 +1885,14 @@ const winterGold: EventDef = {
         'the name sewn in. The Gray who carries yours up the stairs has rags round his hands. He holds it open for ' +
         'you, and waits. It weighs about as much as a child. It is the warmest thing you have ever touched.',
     },
+    {
+      when: [{ k: 'born', color: 'gold' }],
+      text: 'There is ice on the inside of the windows. The Grays at the outposts are still in their autumn coats, and the patrols say that the Reds over the way are wearing curtains. This morning a wagon of furs arrived, for officers. Yours is white, and fits perfectly. When you were small you had one just like it, and lost it, and nobody minded.',
+    },
+    {
+      when: [{ k: 'born', color: 'gold' }],
+      text: 'The wagon that got through the snow turns out to be full of fur coats. There is one for every officer, with the name sewn in. The Gray who carries yours up the stairs has rags round his hands. He holds it open for you, and waits. It weighs about as much as a child, and he has carried nine of them up before yours.',
+    },
   ],
   choices: [
     {
@@ -1863,7 +1910,7 @@ const winterGold: EventDef = {
     },
     {
       label: 'Leave a sledge of blankets where the other side will find it',
-      tags: ['redInstinct'],
+      tags: ['redInstinct', 'treason'],
       effects: [exposure(7), morale(8), trust(1)],
       resultText:
         'In the morning the sledge has gone. In the snow where it stood is a tin cup, turned the right way up. A ' +

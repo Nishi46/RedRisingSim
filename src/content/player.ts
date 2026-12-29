@@ -44,3 +44,71 @@ export const darrow: PlayerDef = {
     npc_narol: ['player-family', 'elder', 'uncle'],
   },
 };
+
+// The heir (docs/GOLD_STORY.md): a true-born Gold of a small, indebted house sworn to Augustus, which keeps the quota
+// books of Lykos. The house exists only in this player's game. They belong to no faction, so none of them is ever in
+// line for a great house's seat. Schooled for the Institute, soft from the citadel.
+export const heir: PlayerDef = {
+  npc: 'npc_heir',
+  born: 'gold',
+  location: 'loc_agea',
+  stats: { might: 4, cunning: 4, bearing: 6, lore: 5 },
+  health: 85,
+  morale: 65,
+  reputation: { fac_augustus: 10 },
+  opinions: { npc_heir_parent: 60, npc_heir_sibling: 65, npc_heir_nurse: 75 },
+  household: {
+    names: ['Valerii', 'Fulvii', 'Sergii', 'Manlii', 'Porcii', 'Calpurnii'],
+    people: [
+      {
+        id: 'npc_heir',
+        blood: true,
+        color: 'gold',
+        age: 16,
+        faction: null,
+        location: 'loc_agea',
+        traits: ['curious'],
+        loyalty: 60,
+        ambition: 40,
+        tags: ['heir-house'],
+      },
+      {
+        id: 'npc_heir_parent',
+        blood: true,
+        color: 'gold',
+        age: 47,
+        faction: null,
+        location: 'loc_agea',
+        traits: ['proud', 'loyal'],
+        loyalty: 85,
+        ambition: 55,
+        tags: ['player-family', 'parent', 'heir-house'],
+      },
+      {
+        id: 'npc_heir_sibling',
+        blood: true,
+        color: 'gold',
+        age: 15,
+        faction: null,
+        location: 'loc_agea',
+        traits: ['ambitious', 'loyal'],
+        loyalty: 80,
+        ambition: 65,
+        tags: ['player-family', 'younger-sibling', 'heir-house'],
+      },
+      {
+        id: 'npc_heir_nurse',
+        blood: false,
+        given: ['Tilda', 'Marrow', 'Hesper', 'Odalys', 'Wren'],
+        color: 'brown',
+        age: 52,
+        faction: null,
+        location: 'loc_agea',
+        traits: ['patient', 'kind'],
+        loyalty: 30,
+        ambition: 10,
+        tags: ['player-family', 'nurse', 'secret-member'],
+      },
+    ],
+  },
+};

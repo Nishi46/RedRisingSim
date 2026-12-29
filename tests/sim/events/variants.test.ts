@@ -87,6 +87,35 @@ describe('cardText', () => {
     expect(nextWording(def, s, ctx)).toBe(2);
   });
 
+  it('gives a player only the words written for what they were born, once there are any that fit', () => {
+    const def = event([
+      { text: 'B' },
+      { when: [early], text: 'C' },
+      { when: [{ k: 'born', color: 'gold' }], text: 'G' },
+    ]);
+    const shown = (born: 'red' | 'gold', seed: number): string[] => {
+      const words: number[] = [];
+      for (let time = 1; time <= 4; time++) {
+        const s = gameState((d) => {
+          d.seed = seed;
+          d.turn = time * 5;
+          if (d.player) d.player.trueColor = born;
+          if (words.length > 0)
+            d.eventHistory[def.id] = { lastFired: d.turn - 5, count: words.length, words: [...words] };
+        });
+        words.push(nextWording(def, s, ctx));
+      }
+      return words.map((w) => def.variants?.[w - 1]?.text ?? def.text);
+    };
+    const withoutGold = event([{ text: 'B' }, { when: [early], text: 'C' }]);
+    for (let seed = 0; seed < 20; seed++) {
+      expect(shown('gold', seed)).toEqual(['G', 'G', 'G', 'G']);
+      expect(shown('red', seed)).not.toContain('G');
+      const s = gameState((d) => void (d.seed = seed));
+      expect(nextWording(def, s, ctx)).toBe(nextWording(withoutGold, s, ctx));
+    }
+  });
+
   it('shows the words recorded when the card was drawn', () => {
     const def = event([{ text: 'B' }, { text: 'C' }]);
     const s = gameState((d) => void (d.eventHistory[def.id] = { lastFired: d.turn, count: 2, words: [0, 2] }));

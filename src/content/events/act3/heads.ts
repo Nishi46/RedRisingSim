@@ -57,6 +57,7 @@ const newSovereign: EventDef = {
     },
     {
       label: 'Let the Sons know which posts stand empty while the captains mourn',
+      tags: ['treason'],
       effects: [exposure(5), morale(6), TRUST_UP],
       resultText:
         'For three nights the Society watches a funeral. Things go missing from its depots, and are not found.',
@@ -157,6 +158,7 @@ const rivalLord: EventDef = {
     },
     {
       label: 'Sell the razor, and pass the money down to the Sons',
+      tags: ['treason'],
       effects: [exposure(4), morale(6), opinion('lord', -5), TRUST_UP],
       resultText:
         'It buys medicine for a whole township. You think about that every time you are asked where the razor went.',

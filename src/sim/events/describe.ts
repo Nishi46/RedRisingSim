@@ -81,6 +81,8 @@ export function describeCondition(
       return `${OP_WORDS[c.op]} ${String(c.v)} seasons into this act`;
     case 'playing':
       return c.npc === null ? 'an original Red' : `to be ${state.npcs[c.npc]?.name ?? c.npc}`;
+    case 'born':
+      return `to be born ${c.color === 'red' ? 'Red' : 'Gold'}`;
     case 'happened':
       return `a recent ${c.type.replace(/_/g, ' ')}${c.at === undefined ? '' : ` at ${placeName(state, c.at, place)}`}`;
     case 'cast': {

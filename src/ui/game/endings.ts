@@ -1,7 +1,7 @@
 // How each game ends, in words (game.md § End screen and the addenda): the heading, the subline and the card's strip. Act
 // 4's record is read first, then the Strike's, then the endings any act can have.
 
-import type { EndStatus, EoFate, Placement, RunSummary } from '../../sim';
+import type { EndStatus, EoFate, HeirRun, Placement, RunSummary } from '../../sim';
 import type { SurfaceKind } from './Surface';
 import { freedWords, placesWords } from './war';
 
@@ -36,6 +36,42 @@ function wonHeading(placement: Placement | null): { heading: string; sub?: strin
   }
 }
 
+const HOUSE_GOES_ON = 'Your house goes on without you.';
+
+/** The heir's own words for the endings any act can have (game.md § A Gold of a small house addendum). */
+function heirEnd(status: EndStatus, s: RunSummary, { treason, houseLives }: HeirRun): Ending | null {
+  switch (status) {
+    case 'won':
+      if (s.acts.length > 1) return null;
+      return {
+        heading: 'You left for the Institute.',
+        sub: treason === 'none' ? 'With nothing to hide.' : 'With a secret nobody has found.',
+        surface: 'court',
+      };
+    case 'exposed':
+      return {
+        heading: 'You were named a traitor.',
+        sub: houseLives ? 'Your house falls with you.' : 'You were the last of your house.',
+        surface: 'exposed',
+      };
+    case 'dead':
+      return { ...ENDINGS.dead, sub: houseLives ? HOUSE_GOES_ON : 'Your house ends with you.' };
+    case 'broken':
+      return { ...ENDINGS.broken, sub: houseLives ? HOUSE_GOES_ON : 'Your house was already gone.' };
+    case 'quiet':
+      return { ...ENDINGS.quiet, surface: 'court' };
+  }
+}
+
+/** What is left of the secret of someone who kept their power. */
+function keptSecret(s: RunSummary): string {
+  if (s.knifeMissed) return 'The Sons have named you traitor.';
+  const loose = s.keepers.some((k) => k.alive && !k.kept);
+  if (!s.heir) return loose ? 'A Red someone may yet name.' : 'A Red no one will ever know.';
+  if (s.heir.treason === 'none') return 'You had nothing to hide.';
+  return loose ? 'Somebody may yet name you.' : 'Nobody will ever know what you did.';
+}
+
 /** The Strike's endings (game.md § Act 3 addendum), from runSummary's ending; null when the Strike never came. */
 function act3End(status: EndStatus, s: RunSummary): Ending | null {
   if (s.ending === 'knifed' && status === 'dead')
@@ -58,14 +94,9 @@ function act3End(status: EndStatus, s: RunSummary): Ending | null {
           ? 'in the Sovereign’s fleet'
           : 'still among the Golds';
     // The Sons' knife, survived, has named you; and a living keeper who might talk still can.
-    const secret = s.knifeMissed
-      ? 'The Sons have named you traitor.'
-      : s.keepers.some((k) => k.alive && !k.kept)
-        ? 'A Red someone may yet name.'
-        : 'A Red no one will ever know.';
     return {
       heading: KEPT_POWER,
-      sub: `Peerless Scarred, ${where}. ${secret}`,
+      sub: `Peerless Scarred, ${where}. ${keptSecret(s)}`,
       surface: 'act3',
     };
   }
@@ -99,6 +130,7 @@ function act4End(status: EndStatus, s: RunSummary, name: string): Ending | null 
   if (s.act4 === null) return null;
   const { side, changedSides, outcome, fate, held } = s.act4;
   const rising = side === 'rising';
+  const onGoldSide = s.heir ? 'On the Society’s side.' : 'With a Gold’s face on.';
   if (status === 'exposed')
     return {
       ...ENDINGS.exposed,
@@ -107,7 +139,7 @@ function act4End(status: EndStatus, s: RunSummary, name: string): Ending | null 
   const dead = (sub: string): Ending => ({ ...ENDINGS.dead, sub });
   if (outcome === null || status === 'broken') {
     const line = !rising
-      ? 'With a Gold’s face on.'
+      ? onGoldSide
       : held.length === 0
         ? 'The Sons hold nothing.'
         : 'The rising goes on without you.';
@@ -132,9 +164,19 @@ function act4End(status: EndStatus, s: RunSummary, name: string): Ending | null 
       };
     }
     if (status === 'dead') return dead('The rising was crushed.');
-    return { heading: 'You went back underground.', sub: 'The rising was crushed, and you lived.', surface: 'act1' };
+    return {
+      heading: 'You went back underground.',
+      sub: 'The rising was crushed, and you lived.',
+      surface: s.heir ? 'court' : 'act1',
+    };
   }
-  if (status === 'dead') return dead(outcome === 'freed' ? 'On the side that lost Mars.' : 'With a Gold’s face on.');
+  if (status === 'dead') return dead(outcome === 'freed' ? 'On the side that lost Mars.' : onGoldSide);
+  if (outcome === 'freed' && fate === 'unmasked' && s.heir)
+    return {
+      heading: 'You told them what you did.',
+      sub: 'Mars is free, and it knows whose side you were on.',
+      surface: 'rising',
+    };
   if (outcome === 'freed')
     return fate === 'unmasked'
       ? { heading: 'You took off the mask.', sub: 'Mars is free, and it knows you were born Red.', surface: 'rising' }
@@ -147,15 +189,18 @@ function act4End(status: EndStatus, s: RunSummary, name: string): Ending | null 
     };
   return {
     heading: 'You were on the winning side.',
-    sub: 'The Society has won, and the mine you were born in is its own again.',
+    sub: `The Society has won, and ${s.heir ? 'Lykos' : 'the mine you were born in'} is its own again.`,
     surface: 'act3',
   };
 }
 
 export function endingOf(status: EndStatus, s: RunSummary, name: string): Ending {
+  const own = s.heir ? heirEnd(status, s, s.heir) : null;
   const end =
+    (status === 'exposed' ? own : null) ??
     act4End(status, s, name) ??
     act3End(status, s) ??
+    own ??
     (status === 'won' ? { ...ENDINGS.won, ...wonHeading(s.placement) } : ENDINGS[status]);
   const sub = end.sub ?? (s.eo ? darrowSub(status, s.eo, name) : null);
   return { heading: end.heading, surface: end.surface, ...(sub ? { sub } : {}) };

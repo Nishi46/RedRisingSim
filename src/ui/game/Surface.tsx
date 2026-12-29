@@ -7,12 +7,14 @@
 // or the Gold frieze. The result that changes sides passes `turning`, and the frieze dissolves into the crust.
 
 import { useEffect, useState } from 'react';
-import type { WarSide } from '../../sim';
+import type { Color, WarSide } from '../../sim';
 
-export type SurfaceKind = 'act1' | 'act2' | 'act3' | 'dark' | 'exposed' | 'rising';
+/** 'court' is Act 2's frieze for someone born to it (the heir): never a change of face, so it has no Carving to play. */
+export type SurfaceKind = 'act1' | 'court' | 'act2' | 'act3' | 'dark' | 'exposed' | 'rising';
 
-export const actSurface = (act: number, side: WarSide | null = null): SurfaceKind =>
-  side === 'rising' ? 'rising' : act >= 3 ? 'act3' : act >= 2 ? 'act2' : 'act1';
+/** The strip of an act, for a player born this Color (the Reds by default). */
+export const actSurface = (act: number, side: WarSide | null = null, born: Color = 'red'): SurfaceKind =>
+  side === 'rising' ? 'rising' : act >= 3 ? 'act3' : born === 'gold' ? 'court' : act >= 2 ? 'act2' : 'act1';
 
 /** The last act strip drawn in this page (cards, results and endings remount the strip, so it lives here). */
 let lastActStrip: SurfaceKind | null = null;
@@ -25,7 +27,8 @@ export function resetSurfaceMemory(): void {
 export function Surface({ kind, turning = false }: { kind: SurfaceKind; turning?: boolean }) {
   const [carving] = useState(() => kind === 'act2' && lastActStrip === 'act1');
   useEffect(() => {
-    if (kind === 'act1' || kind === 'act2' || kind === 'act3' || kind === 'rising') lastActStrip = kind;
+    if (kind === 'act1' || kind === 'court' || kind === 'act2' || kind === 'act3' || kind === 'rising')
+      lastActStrip = kind;
   }, [kind]);
   return (
     <div

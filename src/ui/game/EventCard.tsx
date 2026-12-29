@@ -3,7 +3,7 @@
 // In Act 4 it also shows the war row, and "Let the story end here" asks every time before it ends the game.
 
 import { useEffect, useId, useRef, useState } from 'react';
-import type { CardView, WarSide } from '../../sim';
+import type { CardView, Color, WarSide } from '../../sim';
 import { ChoiceButton } from './ChoiceButton';
 import { KEPT_POWER, ROSE } from './endings';
 import { useFocusOn } from './focus';
@@ -23,6 +23,8 @@ export interface EventCardProps {
   /** Act 4: the side whose strip the card wears, and the war row. */
   side?: WarSide | null;
   front?: Front | null;
+  /** The Color the player was born, for the strip. */
+  born?: Color;
   /** The store is resolving a choice. */
   busy: boolean;
   /** The engine crashed: every choice is locked. */
@@ -42,6 +44,7 @@ export function EventCard({
   act,
   side = null,
   front = null,
+  born,
   busy,
   locked = false,
   numberKeys,
@@ -116,7 +119,7 @@ export function EventCard({
 
   return (
     <article ref={root} className="game-card panel" aria-labelledby={`${id}-title`} aria-busy={busy || undefined}>
-      <Surface kind={actSurface(act, side)} />
+      <Surface kind={actSurface(act, side, born)} />
       {front && <WarRow {...front} />}
       <div className="game-card-in">
         <span className="eyebrow" aria-hidden="true">
@@ -193,17 +196,19 @@ export interface CardSkeletonProps {
   act: number;
   side?: WarSide | null;
   front?: Front | null;
+  /** The Color the player was born: a Gold's first card comes from a house, not a mine. */
+  born?: Color;
 }
 
 /** Before the first card: startGame can run the world a few seasons first (game.md § Loading and crash). */
-export function CardSkeleton({ act, side = null, front = null }: CardSkeletonProps) {
+export function CardSkeleton({ act, side = null, front = null, born = 'red' }: CardSkeletonProps) {
   return (
     <article
       className="game-card panel"
       aria-busy="true"
       aria-label={front ? 'Loading the next card' : 'Loading the first card'}
     >
-      <Surface kind={actSurface(act, side)} />
+      <Surface kind={actSurface(act, side, born)} />
       {front && <WarRow {...front} />}
       <div className="game-card-in">
         <span className="eyebrow" aria-hidden="true">
@@ -213,7 +218,9 @@ export function CardSkeleton({ act, side = null, front = null }: CardSkeletonPro
         <div className="game-skel" />
         <div className="game-skel" />
         <div className="game-skel" data-short="" />
-        <p className="game-quiet mt-5">{front ? 'Word is on its way from the front…' : 'The mine wakes…'}</p>
+        <p className="game-quiet mt-5">
+          {front ? 'Word is on its way from the front…' : born === 'gold' ? 'The house wakes…' : 'The mine wakes…'}
+        </p>
       </div>
     </article>
   );

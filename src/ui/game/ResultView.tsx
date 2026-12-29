@@ -3,7 +3,7 @@
 // Continue is the next Tab stop, and Enter or Space press it while focus is on the result itself.
 
 import { useId, useRef } from 'react';
-import type { Change, ChronEntry, MeanwhileGroup, WarSide } from '../../sim';
+import type { Change, ChronEntry, Color, MeanwhileGroup, WarSide } from '../../sim';
 import type { ShownResult } from '../../store/gameStore';
 import { useFocusOn } from './focus';
 import { numberWord } from './format';
@@ -26,6 +26,8 @@ export interface ResultViewProps {
   /** Act 4: the side whose strip the card wears, and the war row; Meanwhile is then the news of Mars. */
   side?: WarSide | null;
   front?: Front | null;
+  /** The Color the player was born, for the strip. */
+  born?: Color;
   numberKeys: boolean;
   keysBlocked?: boolean;
   busy?: boolean;
@@ -41,6 +43,7 @@ export function ResultView({
   place,
   side = null,
   front = null,
+  born,
   numberKeys,
   keysBlocked = false,
   busy = false,
@@ -61,7 +64,10 @@ export function ResultView({
       aria-labelledby={`${id}-title`}
       aria-describedby={textIds.length > 0 ? textIds.join(' ') : undefined}
     >
-      <Surface kind={actSurface(act, side)} turning={side === 'rising' && result.changes.some((c) => c.k === 'side')} />
+      <Surface
+        kind={actSurface(act, side, born)}
+        turning={side === 'rising' && result.changes.some((c) => c.k === 'side')}
+      />
       {front && <WarRow {...front} />}
       <div className="game-card-in">
         <span className="eyebrow" aria-hidden="true">

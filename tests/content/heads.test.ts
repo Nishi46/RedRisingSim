@@ -35,7 +35,7 @@ describe('the new-head cards', () => {
       for (const def of list) {
         expect(def.id.startsWith(`a${String(act)}.heads.`), def.id).toBe(true);
         expect([def.act, def.kind, def.unique], def.id).toEqual([act, 'ambient', true]);
-        expect(events).toContain(def);
+        expect(events.map((e) => e.id)).toContain(def.id);
         expect(Object.values(def.cast ?? {}).filter((r) => r.newHead).length, def.id).toBe(1);
       }
     }

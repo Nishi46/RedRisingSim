@@ -2,13 +2,14 @@
 // factions and NPC tags. Prints warnings, then errors, and exits 1 if there is any error.
 //   npm run lint:content
 
-import { canonContent, darrow, lykosRed } from '../src/content';
+import { canonContent, darrow, heir, lykosRed } from '../src/content';
 import { events } from '../src/content/events';
 import { lintEvents, lintWorldOf, newGame } from '../src/sim';
 
 const world = lintWorldOf(
   newGame({ seed: 42, content: canonContent, player: lykosRed }),
   newGame({ seed: 42, content: canonContent, player: darrow, canon: true }),
+  newGame({ seed: 42, content: canonContent, player: heir }),
 );
 const { errors, warnings } = lintEvents(events, world);
 
