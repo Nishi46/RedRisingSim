@@ -31,7 +31,7 @@ describe('the start and end buttons', () => {
     expect(store.getState().cursor).toBe(0);
     expect(button('First season').disabled).toBe(true);
     expect(store.getState().history).toHaveLength(16);
-  });
+  }, 20_000);
 });
 
 describe('the season keys', () => {

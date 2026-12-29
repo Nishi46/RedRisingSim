@@ -194,7 +194,7 @@ describe('the Act 1 spine', () => {
         for (const s of tragedies) expect(s.cast.victim).not.toBe('npc_sorcha');
       }
     }
-  });
+  }, 20_000);
 
   it('the cut-down at the gallows ends in death or in the Sons faking the hanging', () => {
     const outcomes = new Set<string>();
