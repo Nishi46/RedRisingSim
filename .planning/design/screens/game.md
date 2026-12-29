@@ -267,6 +267,14 @@ These go into `tokens.md` under a new "Game" section, and into `ui/theme/tokens.
 | `--act3-surface` (6.5) | 8 px: a 2 px `--c-gold` top rule (the lintel) over the `--act2-surface` frieze, with its 1 px `--c-gold` lower edge | Act 3, the court proper; and the kept-your-power ending |
 | `--rising-surface` (6.5) | the 6 px `--act1-surface` crust with a 1 px `--sons` lower edge instead of `--mars-rust` | The Rising ending: the mine, risen |
 | Trust line (6.5) | Plex Sans 13 / 400 / 18, `--text-muted`, after a 6 px `--sons` diamond pip | The Sons' trust in the You panel; it feeds the Strike's odds, so it reads as data, not a footnote |
+| `--rising-surface` on cards (A4.5) | unchanged value | Until Act 4 only an ending's strip; now also the strip of the rising side's cards |
+| Side line (A4.5) | Plex Sans 13 / 500 / 18, `--text`, after a 20 × 22 standard | Which side you are on, in the You panel and on the card |
+| Place line, choice note (A4.5) | Plex Sans 13 / 400 / 18, upright, `--text-muted`; the place's name 500 `--text` | A card's place, and what a choice's place or ending means |
+| War row's button, "or stop here", the heading over the three rows, their "held" words (A4.5) | Plex Sans 12 / 500 / 16 | The Small / labels style, unchanged |
+| Place plate (A4.5) | name 12 / 500 / 16 `--text`; holder 12 / 400 / 16 `--text-muted`; "changed hands" and "fought over" 12 / 600 / 16 `--text` | Small / labels in three weights: what it is, whose it is, what is happening to it |
+| Fighting list, the last line under the three rows (A4.5) | Plex Sans 12 / 400 / 16, `--text-muted` and `--text-faint`; the place's name 500 `--text` | As the memory line |
+| War sentence, the three rows' labels, the confirm (A4.5) | Plex Sans 13 / 400 / 20, `--text`; the outcome 600 | The Body style |
+| Held plate (A4.5) | `--crust-3` fill, 1 px `--text-muted` border | The Sons' places on the war map, by shape as well as colour |
 
 Tints used in the prototype, all from existing tokens, listed so a developer doesn't have to guess:
 - `--war` at 8% behind the crash banner, and at 50% as the border of a "dead" chip;
@@ -568,3 +576,386 @@ Red with the same name.
 ### Motion
 None added. The switch between the two choices is an instant change, apart from the 150 ms border transition the slots
 already have.
+
+## Act 4 on the game screen (ticket A4.5)
+
+**Status**: round 1 of the design gate: NEEDS CHANGES, one blocking item and nine minor, all addressed below. Waiting for
+round 2.
+
+Act 4 (`docs/ACT4_STORY.md`) is one war seen from two sides, and the live map decides how it ends. The layout stays.
+What the player has to know at any moment is which side they are on, how the war stands, and what their last order did to
+it. No new colours; every type size used here is listed under [Token additions](#token-additions-for-approval).
+Prototype states: every option that starts with **Act 4** in the picker (33).
+
+**When this applies.** Everything here shows from the morning-after card on, and only if the game has an Act 4.
+- **A game finished in an older save** has none of it: the screen is Act 3's, unchanged.
+- **A story that ends on the morning-after card** keeps the Act 3 ending: its heading, subline and surface, no war
+  section, and no Act 4 rows in Your run. The You panel stays as it was on the card just played: a rising player keeps
+  "Red · as everyone knows" and the side line, with no patron and no Exposure meter, so the panel never turns back to
+  "born Red, a secret" after the whole planet has heard. Your run leaves out Exposure at the end for the same reason. A
+  Gold player's panel had not changed, so nothing differs.
+
+### Which side you are on
+One **side line**, the same glyph and the same words in two places:
+
+| Side | Line | Glyph | Card strip |
+|---|---|---|---|
+| The rising | With the rising | the Sons' torn standard | `--rising-surface`: solid crust bands |
+| The Society | With the Society, still hidden | your patron's standard | `--act3-surface`: the columned Gold frieze |
+
+- **In the You panel**, under where you are. Plex Sans 13/18 500, `--text`, the 20 × 22 standard before it.
+- **On the card**, in a **war row** between the strip and the eyebrow, on every card, result and loading card of Act 4:
+  the side line on the left, "Sons hold 4 of 9 · a truce" on the right, a 1 px `--hairline` under both. The words after
+  the dot are the World tab's: **Mars freed**, **a truce** or **the rising crushed**. At least 44 px tall, 48 under
+  768 px. When the halves don't fit side by side, the button drops to a second row, left-aligned (Gold side at 375 px,
+  and both sides there with "the rising crushed"). The end screen has no war row: its heading says it.
+- The words carry the side. The strip's pattern (bands or columns) and the standard's outline (torn or swallowtailed)
+  differ in shape too, so nothing depends on red against gold.
+- "Still hidden" goes with the badge's "born Red, a secret" above it and the Exposure meter below it.
+
+### You panel
+
+| | The rising | The Society |
+|---|---|---|
+| Badge | **Red** · as everyone knows; under it, small, a Gold pip and "with a Gold's face" | unchanged: **Gold** · seen by all; "born Red, a secret" |
+| Where | at Lykos | at Agea · serving House Augustus |
+| Exposure | no meter | unchanged |
+| Command | note: "your army: the more of it, the harder the Sons fight" | note: "forces loyal to you: the more, the harder the houses fight" (Command sways every battle of the war; `commandSway` in the engine) |
+| The Sons' trust | the same line; at rungs 0 and 1 it adds "Some cells act without you" | unchanged |
+
+- The badge turns over: Act 2 put Gold large and Red small, and the rising side reverses it.
+- If the patron's house has fallen, or the patron was the Sons, the Gold side reads "serving the Society", with the
+  throne's standard on the side line. "Serving the Sovereign's fleet" stays as it is.
+- The status strip's pip follows the badge (Red on the rising side). Its text doesn't change.
+
+### Changing sides (beat 5, once)
+- **The choice** carries a line under its label, in the choice-note style below: "You join the rising. This is the only
+  time you can change sides." It has no confirm step, because the game goes on either way. It should not be the card's
+  first choice, where a stray `1` or a quick press would take it.
+- **The result** is already on the new side: the strip, the war row and the You panel have all turned over. The gold
+  frieze dissolves into the crust, using the Carving's 1200 ms animation the other way, once per game.
+- **Chips**, first in What changed: "You are **with the rising** now", then "Exposure is over: everyone knows". That
+  second chip replaces the exposure number, so the meter doesn't vanish without a word. Command and trust follow as usual.
+
+### The war for Mars (World tab)
+A section at the top of the World tab, before "you are here", because in this act it decides the ending. The war row's
+button opens it, so the count and today's outcome are on screen at every width and the map is one press away.
+I chose this over a permanent map strip on the card: the card stays the only big thing on the screen, and at 375 px a
+nine-place strip would push the story below the fold.
+
+```
+THE WAR FOR MARS ────────────────
+The Sons hold 2 of 9. If it ended this season: a truce.
+
+  [S] Lykos · you    [L] Phobos      [L] The Institute
+        │                  ┊                │
+  [S] Yorkton ─────── [A] Agea ────── [B] Olympia
+     fought over       ╱   │          ╱     │
+  [T] Elysium        [J] Hellas      [B] Cydonia
+
+Yorkton · House Augustus against the Sons of Ares
+
+At the last battle, Mars is freed if the Sons hold:
+▫ Agea                               not held
+▫ Phobos                             not held
+▪ Any two more                    2 of 2 held
+If they hold nothing, the rising is crushed. Anything else is a truce.
+```
+
+- **The map** is a 3 × 3 grid. It isn't geography: this order lets all ten lanes between the nine places run straight
+  between neighbours, so you can see what can be reached from where. Lanes are 1 px `--text-faint`; the lift from Agea to
+  Phobos is dotted. Columns 16 px apart, rows 18 px.
+- **A place** is a plate (`#100F0D`, 1 px `--hairline`, 2 px radius) with the holder's standard, its name (Small 12/16
+  500), and the holder's short name (12/16 400, `--text-muted`: "Augustus", "Sovereign", "Sons of Ares"). The name
+  adds " · you" where you are.
+  - **Held by the Sons:** the plate fills with `--crust-3`, the torn standard's own cloth, and its 1 px border turns from
+    `--hairline` to `--text-muted`, so the front shows as a line of outlined plates even without the fill. The holder's
+    name is what says it.
+  - **Fought over:** a dashed 1 px `--war` ring, 2 px outside the plate, and the words "fought over" (12/16 600,
+    `--text`). The ring is outside so that the border still says who holds the place.
+  - **Changed hands** since the last card: the words "changed hands", until Continue is pressed.
+- **The fighting** is a list under the map: "Yorkton · House Augustus against the Sons of Ares" (attacker first), or
+  "Hellas · in revolt against House Julii". One line per fight, in the map's order (left to right, top to bottom); two
+  fights over one place put the war before the revolt, then go by the attacker's name. With none: "No one is fighting
+  over any of them this season."
+- **How near the end is** comes twice: the sentence above the map gives today's answer (**Mars freed**, **a truce** or
+  **the rising crushed**), and the three rows under it give what is missing, each with a filled or empty square *and* its
+  words. "Any two more" never counts past 2 of 2. The wording is the same on both sides: the rule doesn't change with
+  who you want to win.
+- **When the story is over** the three rows go, and the sentence becomes "It ended with **Mars free**", "It ended in **a
+  truce**", "It ended with **the rising crushed**", or, if you were gone before the last field, "It was not over when
+  your story ended." A war that ended has no fights: no ring is drawn, and the list says "No one is fighting over any of
+  them." A war that was not over keeps its rings and its list.
+
+**Fog of war.** Who holds a place, and that it is being fought over, is news everyone hears: exact, everywhere. How a
+place feels stays a rumour word in Elsewhere, and unrest, oppression and garrison stay exact only where you are. The
+map therefore never shows how strong a garrison is, or who is winning a battle.
+
+**The rest of the tab** keeps its order: you are here, Where you've been, Elsewhere. Two changes:
+- Where you've been drops the standard in Act 4, and its hint becomes "Exact, but only as of when you left. Who holds
+  them now is above." Its frozen holder would otherwise contradict the map (Lykos under House Augustus, as of 739).
+- On the rising side Elsewhere's hint reads "What reaches the rising: rumour, not numbers."
+
+### How a holder is written
+One rule for the map, the notes, the chips and the lists:
+- **Full name**, everywhere but on a plate. The leading "The" of "The Sons of Ares", "The Sovereign (House Lune)" and "The
+  Rim (House Raa and the Moon Lords)" is a capital only when it starts the line or the note; inside one it is "the". The
+  same goes for the Institute. "House" always keeps its capital.
+- **hold / holds:** the Sons of Ares *hold*. Every house, the Sovereign and the Rim *holds*.
+- **Short name** (`short`), on a plate only: the full name without a leading "The " or "House " and without a closing
+  part in brackets. So Augustus, Sovereign, Rim, Sons of Ares. A long one is never shortened further: it wraps between
+  words, breaks inside a word only if that word alone is wider than the plate, and the plate grows.
+- **Initial:** the first letter of the short name, except the Sovereign, whose standard carries **L**, for House Lune.
+  That is a decision, not a tidy-up: S already belongs to the Sons of Ares, and on this map the two stand side by side.
+  It applies wherever the game draws the throne's standard (`initialOf` gives S today).
+
+### Cards about a place
+- **A card about one place** (the place is cast from the map) has a **place line** under its title: the holder's
+  standard, then "**Yorkton** · held by House Augustus · fought over". Plex Sans 13/18, `--text-muted`, the name 500
+  `--text`. The last part shows only while it is true. The title and the text name the place themselves.
+- **A choice about a place** has a **choice note** under its label: "House Telemanus holds it · by road from Yorkton", or
+  "by lift" along the lane between Agea and Phobos.
+  - It says **"it"** when the label names the place ("March on Elysium"), and names the place when the label doesn't
+    ("Ask for help": "The Rim (House Raa and the Moon Lords) holds the Institute · by road from Olympia").
+  - "By road from" names a neighbour held by the side that marches: the Sons on the rising side; on the Gold side your
+    patron, else any other holder but the Sons. With several, the first in map order. With none, that part is left out.
+  - It is Plex Sans 13/18 upright, `--text-muted`: the disabled reason's size, but brighter and never italic, so it
+    can't be mistaken for a lock. A locked choice shows its reason instead.
+- Names wrap; none is ever cut.
+
+### Result: places taken and lost
+One chip per place of the nine whose holder changed, before the meters, in the existing chip style: "Elysium taken ·
+[standard] the Sons of Ares". The standard and the name are the new holder's.
+
+| Who took it | On the rising side | On the Gold side |
+|---|---|---|
+| The Sons, from anyone | Elysium **taken** · the Sons of Ares | Elysium **lost** · the Sons of Ares |
+| Anyone, from the Sons | Yorkton **lost** · House Bellona | Yorkton **taken back** · House Bellona |
+| One house from another | Olympia **changed hands** · House Augustus | the same |
+
+- No red or green: the word says which way it went, and in this act a place taken is not always good news.
+- The chips cover the whole time since the last card, your order or not. A place that changed and changed back has no
+  chip. After the player changes sides, the words are the new side's.
+- **Meanwhile** also covers the nine places in Act 4, under "Meanwhile on Mars": places changing hands first, then where
+  you are, then the other fighting, still at most 4 lines a season. A season with nothing: "A quiet season on Mars."
+- The World tab's dot also lights when any of the nine changes holder or starts or stops being fought over.
+
+### "Let the story end here"
+The last choice of the morning-after card. It ends the game, so it must not look like a fourth plan.
+
+- **Set apart:** a rule with "or stop here" in its middle (Small 12/16, `--text-muted`), 12 px above and 8 px below it.
+- **Quieter:** no fill (the ghost button), the same border and its own key cap.
+- **Says what you get:** the choice note reads "This is an ending: “You rose.”", or "“You kept your power.”" It is the
+  exact heading the end screen will show.
+- **Asks every time.** Pressing it, by mouse or its number key, opens the menu's inline confirm under it: "End your
+  story in Autumn 744? End it here and you won't play the war." with **End it here** and **Play on**. Focus goes to
+  **Play on**. `Esc` and Play on close it and return focus to the choice; number keys do nothing while focus is in it.
+  Each new press of the choice asks again: Play on is never remembered. Pressing it while the question is open only
+  moves focus back to Play on. Taking another choice closes the question and plays that choice. This is the only choice in the
+  game that asks: every other ending follows from a story choice, while this one can be pressed by a stray `4` with the
+  whole act still ahead. Neither button is gold.
+- The replay log records it like any other choice. The confirm is the screen's, not the engine's.
+- It leads to today's Act 3 ending, with the You panel as described under When this applies.
+
+### End screen
+Read from the run's Act 4 record, before the older endings. "Changed sides" means the player joined the rising at beat 5.
+
+| Side | How it ended | Heading | Subline | Surface |
+|---|---|---|---|---|
+| Rising | Mars freed | You freed Mars. | *The Sons hold Agea, Phobos and two more.* | `--rising-surface` |
+| Rising, changed sides | Mars freed | You helped free Mars. | the same | `--rising-surface` |
+| Rising | the truce | You won a border. | *The Sons hold Lykos and Yorkton. The Society keeps the rest.* | `--rising-surface` |
+| Rising, changed sides | the truce | You helped win a border. | the same | `--rising-surface` |
+| Rising | crushed, you died | You died. | *The rising was crushed.* | Dead's surface |
+| Rising | crushed, you lived | You went back underground. | *The rising was crushed, and you lived.* | Crust strip (Act 1's) |
+| Gold | Mars freed, you died | You died. | *On the side that lost Mars.* | Dead's surface |
+| Gold | Mars freed, you fled | You fled to Luna. | *Mars is free. On Luna you are still a Gold.* | `--act3-surface` |
+| Gold | Mars freed, you showed yourself | You took off the mask. | *Mars is free, and it knows you were born Red.* | `--rising-surface` |
+| Gold | the truce | You signed the truce. | *For the Society. The Sons keep Lykos and Yorkton.* | `--act3-surface` |
+| Gold | crushed | You were on the winning side. | *The Society has won, and the mine you were born in is its own again.* | `--act3-surface` |
+| Rising | died in the last battle, Mars freed | You died. | *Mars is free. You did not live to see it.* | Dead's surface |
+| Rising | died in the last battle, the truce | You died. | *The Sons keep Lykos and Yorkton. You did not live to see the border.* | Dead's surface |
+| Rising | died before the end | You died. | *The rising goes on without you.* If the Sons hold nothing: *The Sons hold nothing.* | Dead's surface |
+| Gold | died before the end, or in a last battle that didn't free Mars | You died. | *With a Gold's face on.* | Dead's surface |
+| Rising | broken, always before the end | You broke. | as for died before the end | Dead's surface |
+| Gold | broken | You broke. | *With a Gold's face on.* | Dead's surface |
+| Gold | exposed | You were found out. | *The Society knows you were born Red.* | `--sons` rule |
+
+Why these words hold in every case they cover:
+- **Mars freed** counts the others: "and two more" up to "and six more"; with all nine, *The Sons hold all nine places.*
+  It never says the Society is gone, because houses can still hold up to five of the nine.
+- **The truce**, in all four of its rows, names what the Sons hold: up to three places by name in alphabetical order ("Agea, Lykos and Phobos"),
+  otherwise "five of the nine places". It never assumes Lykos, which they may have lost.
+- **"You were on the winning side"**, not "You put down the rising": on the Gold side the houses can win while the player
+  does the job badly or not at all.
+- **"Its own again"**: crushed means the Sons hold nothing, so Lykos is not theirs. Both possible players were born there.
+- **"With a Gold's face on"** makes no claim about who knew.
+- The rising side can't be exposed: there is nothing left to find out.
+
+**When the meters can end Act 4** (from `src/sim/events/advance.ts` and `effects.ts`):
+- **On the reading card, never,** as long as every branch of every choice on it has an `end` effect. `advance` applies the
+  choice's effects and, if one of them was `end`, returns at once; health, exposure and morale are checked only after
+  that. So the card's own ending wins even with a meter at 0 or exposure at 100. (Effects after an `end` still apply,
+  and a second `end` replaces the first, so a branch needs exactly one.)
+- **On the last order card (beat 7), yes, if it doesn't chain.** It has no `end`, so health 0 gives dead, morale 0 gives
+  broken, and exposure 100 brings the confrontation and then exposed. The map has not been read yet, so these are the
+  "before the end" rows, and "The rising goes on without you" or "The Sons hold nothing" is true. If it **chains** to the
+  reading card, the meters are not checked between the two, and nothing can end the game there but the reading card.
+- So **broken never meets a finished war**, on either side, and needs no subline for one. Dying in a finished war is
+  always a `dead` written on the reading card, and has its own row for each of the three outcomes.
+- The reading card has to keep its half of this: no branch without an `end`. A content test should check it.
+
+**Darrow** has the same endings. Died before the end and broken on either side add his Eo line after the Act 4 one (*The
+rising goes on without you. Eo outlives you.*), and exposed keeps his own (*They know you for Darrow of Lykos.*). The
+others don't mention Eo, who has a row in Your run.
+
+**The You panel at the end:** after "You took off the mask" and after being found out in Act 4, the badge is the rising
+side's ("Red · as everyone knows"), and the side line, the patron and Command's note are gone, so the panel never says "a
+secret" or "serving House Augustus" beside a heading that says otherwise.
+
+**Your run** gains, for a game that played Act 4:
+
+| Row | Where | Value |
+|---|---|---|
+| Act IV | after Act III | "The war for Mars · 12 seasons" |
+| Your side | after The Strike | "the rising" / "the Society" / "the Society, then the rising from Winter 745" |
+| The war | next | "Mars freed" / "a truce" / "the rising crushed" / "not over when your story ended" |
+| The Sons held | next | "Agea, Lykos, Phobos, Yorkton (4 of 9)" / "all nine" / "nothing" |
+
+**Exposure at the end** shows only for a game that ended on the Gold side with the secret kept or found out; it is left
+out on the rising side and after the mask came off. The Strike, Command and The Sons keep their rows and words.
+
+### States
+
+| State | What shows |
+|---|---|
+| No fighting anywhere | No dashed plates; the list's one line: "No one is fighting over any of them this season." |
+| All nine held | Nine crust plates; "The Sons hold 9 of 9. If it ended this season: **Mars freed**." |
+| None held | No crust plates; "Sons hold 0 of 9 · the rising crushed" in the war row; "**the rising crushed**". The act goes on until its last beat |
+| A long place or house name | Wraps inside its plate; every plate grows to the tallest, so the lanes still meet. On cards, chips and lists it wraps onto new lines |
+| Loading | The usual skeleton under the war row, with "Word is on its way from the front…". The side panels show the current state |
+| Finished before Act 4 existed | No war row, side line, war section or new rows: Act 3's end screen |
+| Stopped at the morning after | Act 3's ending, with no war section or new rows; a rising player's You panel stays the rising side's |
+
+### Accessibility
+- **Focus order:** top bar, You, the war row's button, the choices, the tabs. A new card or result still takes focus on
+  its title, so the war row is not read out each time; `Shift+Tab` from the title reaches it.
+- **The war button** is named "Sons hold 4 of 9 · a truce if it ended this season. Show the war in the World tab", which
+  starts with its visible text. It selects the World tab, opening the drawer or sheet where there is one, and moves
+  focus to the tab. Every way of closing what it opened returns focus to the button: `Esc`, the close button, Tabs, and
+  at 375 px the bottom bar's **Card**. (Card only closes the sheet today, so the build has to add that.) Number keys do
+  nothing while it has focus, as on any other control.
+- **The map** is a list, "Who holds the nine places", read row by row: "Yorkton, held by the Sons of Ares, fought over".
+  The full holder's name is in the accessible name and the tooltip; the short name is what is drawn. Lanes and standards
+  are `aria-hidden`: the choice notes say in words what a lane means for you ("by road from Yorkton").
+- The squares in the three rows are `aria-hidden`; the words "held" and "not held" are the row.
+- **The ending choice** is named "Let the story end here, ends the game", described by its note, with `aria-expanded` and
+  `aria-controls` for the confirm. That is a `group` labelled by its visible question, "End your story in Autumn 744?".
+  Play on, which gets the focus, is `aria-describedby` the visible sentence after it, "End it here and you won't play the
+  war.", so a screen reader hears the question, the button and what ending costs.
+- Chips are text in reading order. The side-change chip comes first.
+- **Contrast** on the `--crust-3` plate: `--text` 12.7, `--text-muted` 6.3. Against the panel: the held
+  plate's `--text-muted` border 7.7, the dashed `--war` ring 6.3. The Sons'
+  letter on its cloth is 3.9; it is decoration there, since the plate says "Sons of Ares".
+- Every control is at least 44 px tall, 48 px under 768 px.
+
+### Motion
+
+| Element | Animation | Trigger | Duration | Easing |
+|---|---|---|---|---|
+| Side change | the frieze dissolves into the crust | the result that changes sides | 1200 ms, once per game | ease-in-out |
+| A plate that changed hands | fade in | result shown | 400 ms, once | ease-out |
+
+Nothing on the war map pulses. Reduced motion makes both a cut.
+
+### Responsive
+- **≥ 1280:** the war section heads the side column, 326 px wide inside; the map and the fighting fit above the fold.
+- **1024 and 768:** it is in the drawer, at the same width. The war row on the card is how you see the count.
+- **375:** it is in the World sheet, at 343 px. The war row takes one line on the rising side (two with "the
+  rising crushed") and two on the Gold side.
+- No sideways scroll at any width.
+
+### What the build needs from the selectors
+Names and types only. `selectors.ts` decides every fact; the components choose only the words given above.
+
+```ts
+type WarSide = 'rising' | 'gold';
+type WarOutcome = 'freed' | 'truce' | 'crushed';
+type HolderRef = ControllerRef & { short: string };        // "Augustus", "Sovereign", "Sons of Ares"
+
+// PlayerView
+side: WarSide | null;                 // null: no Act 4 in this game; kept when it ended at the morning after
+secretOut: boolean;                   // the rising side, "took off the mask", or found out in Act 4
+servingFallen: boolean;               // Gold side: the patron is gone or was the Sons ("serving the Society")
+// exposure is null on the rising side; patron is null there too
+
+// warView(state): WarView | null, null also when the game ended at the morning after (so is RunSummary.act4)
+interface WarView {
+  phase: 'on' | 'over' | 'stopped';   // over: the last beat read the map; stopped: the game ended before it
+  places: { location: NamedRef<LocId>; holder: HolderRef; sons: boolean; fought: boolean; here: boolean }[]; // 9, map order
+  held: number;
+  fights: { location: NamedRef<LocId>; kind: 'war' | 'revolt'; attacker: NamedRef<FacId>; holder: NamedRef<FacId> }[];
+                                      // in map order; [] once phase is 'over', and no place is `fought` then
+  agea: boolean;
+  phobos: boolean;
+  more: number;                       // held places other than Agea and Phobos
+  outcome: WarOutcome;                // what the map would give now
+}
+
+// PendingView and ChoiceView
+place: PlaceNote | null;
+endsStory?: boolean;                  // ChoiceView: "Let the story end here"
+joinsRising?: boolean;                // ChoiceView: the change of sides
+interface PlaceNote {
+  location: NamedRef<LocId>;
+  holder: HolderRef;
+  fought: boolean;
+  from: { location: NamedRef<LocId>; lane: 'surface' | 'orbit' } | null;
+  named: boolean;                     // the choice's label names the place, so the note says "it"
+}
+
+// Change, two more kinds
+| { k: 'place'; location: NamedRef<LocId>; to: HolderRef; word: 'taken' | 'lost' | 'taken back' | 'changed hands' }
+| { k: 'side'; to: 'rising' }
+
+// RunSummary
+act4: {
+  side: WarSide;
+  changedSides: string | null;        // the season, "Winter 745"
+  outcome: WarOutcome | null;         // null: the game ended before the last beat
+  fate: 'underground' | 'fled' | 'unmasked' | null; // the living endings that need their own heading
+  held: NamedRef<LocId>[];            // by name
+} | null;
+```
+
+- "Changed hands" on the map comes from the shown result's `place` changes, so `WarView` needs no "before".
+- `meanwhile` and `changedTabs` change as described above. `ACT_PLACES` gains `4: 'the war for Mars'`, and the end
+  screen's list of Roman numerals gains IV.
+
+### For the content tickets
+- Every branch of the reading card needs exactly one `end` (see When the meters can end Act 4).
+- The rising side's exposure has to stop counting in the engine, not only on screen: at 100, `advance` would still end the
+  game as exposed.
+- The three living fates need a flag each (went underground, fled, took off the mask); dying is read from the status.
+- "Fled to Luna" should move the player to Luna, or the You panel will say "at Agea".
+- End texts must not say the Society has left Mars while houses still hold places on the map.
+- If the act number changes only when the player plays on, the morning-after card's top bar says Act III; the design works
+  either way, as long as the side and the war are already set on that card.
+
+### Round 1 of the design gate, and what changed
+
+| # | Critic's issue | Change |
+|---|---|---|
+| 1 | No row for a rising player who dies in the last battle of a truce (blocking) | Row added; when the meters can end the act is worked out from the engine and written down |
+| 2 | Stopping at the morning after turned the panel back to "a secret" | The rising side's panel stays |
+| 3 | The three rows didn't say when the map is read | "At the last battle, Mars is freed if the Sons hold:" |
+| 4 | The war button gave a count without its meaning | It adds today's outcome, and wraps |
+| 5 | The subline for a Gold player when the rising is crushed | "The Society has won, and the mine you were born in is its own again." |
+| 6 | Rules for holders were left to guess | "How a holder is written", the list's order, the finished war's line |
+| 7 | Type sizes weren't listed | Listed in Token additions; the plates' 11/14 became 12/16 |
+| 8 | The confirm's name and description | Labelled and described by its visible words; it asks every time |
+| 9 | Focus after the sheet closes | `Esc` and Card both return to the war button |
+| 10 | The front showed only by fill | A `--text-muted` border on held plates; the fighting ring moved outside |
+
+Decided at the gate: the single confirm, the three rows and "You freed Mars." stay; the Gold side line is "With the
+Society, still hidden".

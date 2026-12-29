@@ -1152,6 +1152,190 @@
         outline-offset: 4px;
       }
 
+      /* Act 4 (ticket A4.5): the side line, the war map, places on cards, and "Let the story end here". */
+      .sideline {
+        display: flex;
+        align-items: center;
+        font: 500 13px/18px var(--sans);
+      }
+      .you .sideline {
+        margin-top: var(--s2);
+      }
+      .warhead {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        column-gap: var(--s4);
+        min-height: 44px;
+        padding: 0 var(--s6);
+        border-bottom: 1px solid var(--hairline);
+      }
+      .warhead .sideline {
+        padding: 6px 0;
+      }
+      .warlink {
+        min-height: 44px;
+        font: 500 12px/16px var(--sans);
+        text-align: left;
+      }
+      .rising.act3 .surface {
+        border-top: 0;
+      }
+      .war-now {
+        margin: 0 0 var(--s3);
+      }
+      .war-now b {
+        font-weight: 600;
+      }
+      .warmap {
+        position: relative;
+      }
+      .warmap svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      .warmap line {
+        stroke: var(--text-faint);
+        stroke-width: 1px;
+        vector-effect: non-scaling-stroke;
+      }
+      .warmap line.lift {
+        stroke-dasharray: 2 3;
+      }
+      .warmap ul {
+        position: relative;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-auto-rows: 1fr;
+        gap: 18px 16px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .place {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 6px 4px;
+        text-align: center;
+        overflow-wrap: anywhere;
+        background: #100f0d;
+        border: 1px solid var(--hairline);
+        border-radius: 2px;
+      }
+      .place.sonsheld {
+        background: var(--crust-3);
+        border-color: var(--text-muted);
+      }
+      .place.fought {
+        outline: 1px dashed var(--war);
+        outline-offset: 2px;
+      }
+      .place .std {
+        margin: 0 0 4px;
+      }
+      .place b {
+        font: 500 12px/16px var(--sans);
+      }
+      .place .holder,
+      .place .mark {
+        font: 400 12px/16px var(--sans);
+        color: var(--text-muted);
+      }
+      .place .mark {
+        color: var(--text);
+        font-weight: 600;
+      }
+      .place.changed {
+        animation: arrive 400ms ease-out;
+      }
+      @keyframes arrive {
+        from {
+          opacity: 0;
+        }
+      }
+      .fights {
+        margin: var(--s3) 0 0;
+        padding: 0;
+        list-style: none;
+      }
+      .fights li {
+        padding: 3px 0;
+        font: 400 12px/16px var(--sans);
+        color: var(--text-muted);
+      }
+      .fights b {
+        font-weight: 500;
+        color: var(--text);
+      }
+      .need {
+        margin: var(--s4) 0 2px;
+        font: 500 12px/16px var(--sans);
+        color: var(--text-muted);
+      }
+      .needs {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .needs .sq {
+        margin-right: var(--s2);
+      }
+      .placeline {
+        margin: calc(-1 * var(--s2)) 0 var(--s4);
+        font: 400 13px/18px var(--sans);
+        color: var(--text-muted);
+      }
+      .placeline b {
+        font-weight: 500;
+        color: var(--text);
+      }
+      .csub {
+        display: block;
+        margin-top: 2px;
+        font: 400 13px/18px var(--sans);
+        color: var(--text-muted);
+      }
+      .stop {
+        display: flex;
+        align-items: center;
+        gap: var(--s2);
+        margin: var(--s3) 0 var(--s2);
+        font: 500 12px/16px var(--sans);
+        color: var(--text-muted);
+      }
+      .stop::before,
+      .stop::after {
+        content: '';
+        flex: 1;
+        height: 1px;
+        background: var(--hairline);
+      }
+      .choice.ends {
+        background: transparent;
+      }
+      .choices .confirm {
+        margin-top: 0;
+      }
+      .choices .confirm > span {
+        flex: 1 0 100%;
+      }
+      .chip .std {
+        margin: -4px 4px -4px 2px;
+      }
+      @media (max-width: 767px) {
+        .warhead {
+          padding: 0 var(--s4);
+        }
+        .warlink,
+        .warhead {
+          min-height: 48px;
+        }
+      }
+
       .bottombar {
         display: none;
       }
@@ -1251,6 +1435,7 @@
           display: none;
         }
         .btn,
+        .tab,
         .seg button,
         .input,
         .slot {
@@ -1397,6 +1582,39 @@
         <option value="mem-people">Tabs: People with memories (one, several, a long note, the dead, none)</option>
         <option value="mem-people-open">Tabs: People with memories, one opened</option>
         <option value="mem-result">Game: result, someone will remember</option>
+        <option value="a4-bridge">Act 4: the morning after, with “let the story end here”</option>
+        <option value="a4-bridge-confirm">Act 4: the morning after, asking before it ends</option>
+        <option value="a4-bridge-gold">Act 4: the morning after, Gold side</option>
+        <option value="a4-rising">Act 4: rising side, choosing the next place</option>
+        <option value="a4-gold">Act 4: Gold side, a card about one place</option>
+        <option value="a4-offer">Act 4: Gold side, the one chance to change sides</option>
+        <option value="a4-switch">Act 4: result, you changed sides</option>
+        <option value="a4-taken">Act 4: result, a place taken (rising side)</option>
+        <option value="a4-lost">Act 4: result, places lost and taken back (Gold side)</option>
+        <option value="a4-quiet">Act 4: no fighting anywhere</option>
+        <option value="a4-all">Act 4: the Sons hold all nine</option>
+        <option value="a4-none">Act 4: the Sons hold nothing</option>
+        <option value="a4-long">Act 4: a long place name and long house names</option>
+        <option value="a4-loading">Act 4: loading the next card</option>
+        <option value="a4-end-freed">Act 4 end: rising, Mars freed</option>
+        <option value="a4-end-freed-joined">Act 4 end: rising, Mars freed, after changing sides</option>
+        <option value="a4-end-truce">Act 4 end: rising, the truce</option>
+        <option value="a4-end-died-truce">Act 4 end: rising, died in the last battle, the truce</option>
+        <option value="a4-end-died-freed">Act 4 end: rising, died in the last battle, Mars freed</option>
+        <option value="a4-end-crushed">Act 4 end: rising, crushed, died</option>
+        <option value="a4-end-underground">Act 4 end: rising, crushed, went underground</option>
+        <option value="a4-end-fell">Act 4 end: Gold, Mars freed, died</option>
+        <option value="a4-end-fled">Act 4 end: Gold, Mars freed, fled to Luna</option>
+        <option value="a4-end-unmasked">Act 4 end: Gold, Mars freed, took off the mask</option>
+        <option value="a4-end-signed">Act 4 end: Gold, the truce</option>
+        <option value="a4-end-hero">Act 4 end: Gold, crushed</option>
+        <option value="a4-end-dead">Act 4 end: rising, died before the war was over</option>
+        <option value="a4-end-dead-gold">Act 4 end: Gold, died before the war was over</option>
+        <option value="a4-end-broken">Act 4 end: rising, broke, the Sons holding nothing</option>
+        <option value="a4-end-exposed">Act 4 end: Gold, found out</option>
+        <option value="a4-end-darrow">Act 4 end: Darrow died, rising side</option>
+        <option value="a4-end-stopped">Act 4 end: rising, stopped at the morning after</option>
+        <option value="a4-end-old">Act 4 end: a finished game from an older save (no Act 4)</option>
       </select>
       <span>Resize the window for 1440 / 1024 / 768 / 375. Keys 1–4, Enter, Esc work in the card states.</span>
     </div>
@@ -1461,6 +1679,10 @@
         },
       };
 
+      // Which side you are on (A4.5): the same words in the You panel and on the card, so neither needs its colour.
+      const sideLine = (sd) =>
+        `<div class="sideline">${sd === 'rising' ? '<span class="std sons" aria-hidden="true">S</span>With the rising' : '<span class="std cunning" aria-hidden="true">A</span>With the Society, still hidden'}</div>`;
+
       const you = (o = {}) => {
         const p = Object.assign(
           {
@@ -1475,6 +1697,10 @@
             command: 0,
             patron: '',
             trust: '',
+            side: null,
+            out: '',
+            dc: null,
+            de: null,
           },
           o,
         );
@@ -1484,20 +1710,24 @@
           ${d ? `<span class="delta ${d < 0 ? 'down' : 'up'}" aria-label="${label} ${d > 0 ? 'up' : 'down'} ${Math.abs(d)}">${d > 0 ? '+' : '−'}${Math.abs(d)}</span>` : '<span></span>'}</div>`;
         const stat = (label, v, tip) =>
           `<div class="stat" title="${tip}"><span class="small muted">${label}</span><span class="num">${v}</span><span aria-hidden="true">${Array.from({ length: 10 }, (_, i) => `<i class="sq ${i < v ? 'on' : ''}"></i>`).join('')}</span></div>`;
-        const badge = p.act2
-          ? `<div><span class="pip" style="background:var(--c-gold)"></span>Gold <span class="faint">· seen by all</span></div><div class="secret"><span class="pip" style="background:var(--c-red);transform:rotate(45deg) scale(.7)"></span>born Red, a secret</div>`
-          : `<div><span class="pip" style="background:var(--c-red)"></span>Red <span class="faint">· Clan ${p.darrow ? 'Lambda' : 'Omicron'}</span></div>`;
+        const badge =
+          p.side === 'rising' || p.out
+            ? `<div><span class="pip" style="background:var(--c-red)"></span>Red <span class="faint">· as everyone knows</span></div><div class="secret"><span class="pip" style="background:var(--c-gold);transform:rotate(45deg) scale(.7)"></span>with a Gold’s face</div>`
+            : p.act2
+              ? `<div><span class="pip" style="background:var(--c-gold)"></span>Gold <span class="faint">· seen by all</span></div><div class="secret"><span class="pip" style="background:var(--c-red);transform:rotate(45deg) scale(.7)"></span>born Red, a secret</div>`
+              : `<div><span class="pip" style="background:var(--c-red)"></span>Red <span class="faint">· Clan ${p.darrow ? 'Lambda' : 'Omicron'}</span></div>`;
         return `
           <div class="eyebrow" aria-hidden="true">Sum</div>
           <h2 class="h2">You</h2>
           <p class="name">${p.darrow ? 'Darrow' : 'Doran'} of Lykos</p>
           ${badge}
-          <div class="small muted" style="margin-top:4px">at ${p.loc}${p.patron ? ` · serving ${p.patron}` : ''}</div>
+          <div class="small muted" style="margin-top:4px">at ${p.loc}${p.patron && !p.out ? ` · serving ${p.patron}` : ''}</div>
+          ${p.side && !p.out ? sideLine(p.side) : ''}
           <h3 class="h3">Body and spirit</h3>
           ${meter('Health', p.health, 'var(--text)', null)}
           ${meter('Morale', p.morale, 'var(--ring)', p.dm)}
-          ${p.act2 ? meter('Exposure', p.exposure, 'var(--sons)', null) + '<div class="secret" style="margin:-2px 0 0 72px">how close the world is to finding you out</div>' : ''}
-          ${p.act3 ? meter('Command', p.command, 'var(--c-gold)', 6) + '<div class="secret" style="margin:-2px 0 0 72px">forces loyal to you, not to your patron</div>' : ''}
+          ${p.act2 && p.side !== 'rising' && p.out !== 'unmasked' ? meter('Exposure', p.exposure, 'var(--sons)', p.de) + '<div class="secret" style="margin:-2px 0 0 72px">how close the world is to finding you out</div>' : ''}
+          ${p.act3 ? meter('Command', p.command, 'var(--c-gold)', p.side ? p.dc : 6) + (p.out ? '' : `<div class="secret" style="margin:-2px 0 0 72px">${p.side === 'rising' ? 'your army: the more of it, the harder the Sons fight' : p.side === 'gold' ? 'forces loyal to you: the more, the harder the houses fight' : 'forces loyal to you, not to your patron'}</div>`) : ''}
           ${p.trust ? `<div class="trust"><span class="pip small" style="background:var(--sons)"></span>The Sons ${p.trust}</div>` : ''}
           <h3 class="h3">What you are</h3>
           ${stat('Might', 5, 'Might: strength and nerve in a fight or a hard shift')}
@@ -1570,6 +1800,151 @@
               `<div class="row"><span><span class="std ${t}">${i}</span>${n}</span><span class="rumour">${w}<span class="rtag">rumour</span></span></div>`,
           )
           .join('')}`;
+
+      // The war for Mars (A4.5). Prototype data: [name, first holder], in the reading order of the 3 × 3 map.
+      const HOLD = {
+        sons: ['The Sons of Ares', 'Sons of Ares', 'sons', 'S'],
+        augustus: ['House Augustus', 'Augustus', 'cunning', 'A'],
+        bellona: ['House Bellona', 'Bellona', 'martial', 'B'],
+        telemanus: ['House Telemanus', 'Telemanus', 'martial', 'T'],
+        julii: ['House Julii', 'Julii', 'mercantile', 'J'],
+        throne: ['The Sovereign (House Lune)', 'Sovereign', 'cunning', 'L'],
+        rim: ['The Rim (House Raa and the Moon Lords)', 'Rim', 'pious', 'R'],
+        long: [
+          'House Valerius-Castellane of the Southern Reach',
+          'Valerius-Castellane of the Southern Reach',
+          'pious',
+          'V',
+        ],
+      };
+      const NINE = [
+        ['Lykos', 'augustus'],
+        ['Phobos', 'throne'],
+        ['The Institute', 'throne'],
+        ['Yorkton', 'augustus'],
+        ['Agea', 'augustus'],
+        ['Olympia', 'bellona'],
+        ['Elysium', 'telemanus'],
+        ['Hellas', 'julii'],
+        ['Cydonia', 'bellona'],
+      ];
+      const std = (k) => `<span class="std ${HOLD[k][2]}" aria-hidden="true">${HOLD[k][3]}</span>`;
+      const LANES = [
+        [1, 1, 1, 3],
+        [3, 1, 3, 3, 'lift'],
+        [5, 1, 5, 3],
+        [1, 3, 3, 3],
+        [3, 3, 5, 3],
+        [1, 3, 1, 5],
+        [3, 3, 1, 5],
+        [3, 3, 3, 5],
+        [5, 3, 3, 5],
+        [5, 3, 5, 5],
+      ];
+      const warOf = (w) => {
+        const places = NINE.map(([n, h]) => {
+          const holder = w.hold?.[n] ?? (w.sons.includes(n) ? 'sons' : h);
+          return { n: w.rename?.[n] ?? n, id: n, holder };
+        });
+        const held = places.filter((p) => p.holder === 'sons').map((p) => p.id);
+        const more = held.filter((n) => n !== 'Agea' && n !== 'Phobos').length;
+        const agea = held.includes('Agea');
+        const phobos = held.includes('Phobos');
+        const outcome = agea && phobos && more >= 2 ? 'freed' : held.length ? 'truce' : 'crushed';
+        return { places, held, more, agea, phobos, outcome };
+      };
+      const OUTCOME = { freed: 'Mars freed', truce: 'a truce', crushed: 'the rising crushed' };
+      const warView = (w) => {
+        const v = warOf(w);
+        const at = (f) => NINE.findIndex(([n]) => n === f[0]);
+        const fights = [...(w.fights ?? [])].sort((a, b) => at(a) - at(b));
+        const now = w.over
+          ? {
+              freed: 'It ended with <b>Mars free</b>.',
+              truce: 'It ended in <b>a truce</b>.',
+              crushed: 'It ended with <b>the rising crushed</b>.',
+            }[v.outcome]
+          : w.stopped
+            ? 'It was not over when your story ended.'
+            : `If it ended this season: <b>${OUTCOME[v.outcome]}</b>.`;
+        const need = (label, ok, words) =>
+          `<li class="row"><span><i class="sq ${ok ? 'on' : ''}" aria-hidden="true"></i>${label}</span><span class="small ${ok ? '' : 'muted'}">${words}</span></li>`;
+        return `
+        <section aria-labelledby="war-h">
+          <h3 class="h3" id="war-h" style="margin-top:0">The war for Mars</h3>
+          <p class="war-now">The Sons hold ${v.held.length} of 9. ${now}</p>
+          <div class="warmap">
+            <svg viewBox="0 0 6 6" preserveAspectRatio="none" aria-hidden="true">${LANES.map(([a, b, c, d, k]) => `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" class="${k ?? ''}" />`).join('')}</svg>
+            <ul aria-label="Who holds the nine places">${v.places
+              .map((p) => {
+                const fought = fights.some((f) => f[0] === p.id);
+                const changed = w.changed?.includes(p.id);
+                return `<li class="place ${p.holder === 'sons' ? 'sonsheld' : ''} ${fought ? 'fought' : ''} ${changed ? 'changed' : ''}" title="${p.n}, held by ${HOLD[p.holder][0]}">${std(p.holder)}<b>${p.n}${w.here === p.id ? ' · you' : ''}</b><span class="holder">${HOLD[p.holder][1]}</span>${changed ? '<span class="mark">changed hands</span>' : ''}${fought ? '<span class="mark">fought over</span>' : ''}</li>`;
+              })
+              .join('')}</ul>
+          </div>
+          <ul class="fights" aria-label="Where they are fighting">${
+            fights.length
+              ? fights
+                  .map(([n, a, kind]) => {
+                    const p = v.places.find((x) => x.id === n);
+                    const who = (k) => HOLD[k][0].replace(/^The /, 'the ');
+                    return `<li><b>${p.n}</b> · ${kind === 'revolt' ? `in revolt against ${who(p.holder)}` : `${who(a)} against ${who(p.holder)}`}</li>`;
+                  })
+                  .join('')
+              : `<li>No one is fighting over any of them${w.over || w.stopped ? '' : ' this season'}.</li>`
+          }</ul>
+          ${
+            w.over || w.stopped
+              ? ''
+              : `<p class="need">At the last battle, Mars is freed if the Sons hold:</p>
+          <ul class="needs">${need('Agea', v.agea, v.agea ? 'held' : 'not held')}${need('Phobos', v.phobos, v.phobos ? 'held' : 'not held')}${need('Any two more', v.more >= 2, `${Math.min(v.more, 2)} of 2 held`)}</ul>
+          <p class="small faint" style="margin:6px 0 0;font-weight:400">If they hold nothing, the rising is crushed. Anything else is a truce.</p>`
+          }
+        </section>`;
+      };
+      const act4World = (w) => {
+        const v = warOf(w);
+        const here = v.places.find((p) => p.id === w.here);
+        const lost = (w.been ?? []).filter(([n]) => n !== w.here);
+        const rest = v.places.filter((p) => p.id !== w.here && !lost.some(([n]) => n === p.id));
+        const words = {
+          sons: 'uneasy',
+          augustus: 'restless',
+          bellona: 'quiet',
+          telemanus: 'uneasy',
+          julii: 'quiet',
+          throne: 'quiet',
+          rim: 'quiet',
+          long: 'quiet',
+        };
+        const rumour = (name, h) =>
+          `<div class="row"><span>${std(h)}${name}</span><span class="rumour">${words[h]}<span class="rtag">rumour</span></span></div>`;
+        return `
+        <div class="eyebrow" aria-hidden="true">Orbis</div>
+        ${w.noWar ? '' : warView(w)}
+        ${
+          here
+            ? `<h3 class="h3">${here.n} · you are here</h3>
+        <div class="small muted">held by ${std(here.holder)}${HOLD[here.holder][0]}</div>
+        <div style="margin-top:8px" class="row"><span class="small muted">Unrest</span><span class="num">34</span></div>
+        <div class="heat" role="img" aria-label="Unrest 34: uneasy. Riots start above 65, revolt above 80."><span class="knob" style="left:34%"></span><span class="tick" style="left:63%">riot</span><span class="tick" style="left:84%">revolt</span></div>
+        <div style="height:14px"></div>
+        <div class="row"><span class="small muted">Oppression</span><span class="num">22</span></div>
+        <div class="row"><span class="small muted">Garrison</span><span class="num">18</span></div>`
+            : ''
+        }
+        ${
+          lost.length
+            ? `<h3 class="h3">Where you've been</h3>
+        <div class="small faint" style="margin-bottom:4px">Exact, but only as of when you left.${w.noWar ? '' : ' Who holds them now is above.'}</div>
+        ${lost.map(([n, u, t]) => `<div class="row"><span>${w.noWar ? std('augustus') : ''}${n}</span><span class="num">unrest ${u} <span class="small faint">as of ${t}</span></span></div>`).join('')}`
+            : ''
+        }
+        <h3 class="h3">Elsewhere</h3>
+        <div class="small faint" style="margin-bottom:4px">${w.side === 'rising' ? 'What reaches the rising' : "What reaches a Gold's ears"}: rumour, not numbers.</div>
+        ${rest.map((p) => rumour(p.n, p.holder)).join('')}${rumour('Luna / Hyperion', 'throne')}${rumour('Earth', 'throne')}${rumour('The Rim', 'rim')}`;
+      };
 
       const sideHouses = () => `
         <div class="eyebrow" aria-hidden="true">Domus</div>
@@ -1726,7 +2101,9 @@
         ].map(([k, l]) => [k, l, ch.includes(k) && tab !== k]);
         const panel =
           tab === 'world'
-            ? sideWorld(opts.act2)
+            ? opts.war
+              ? act4World(opts.war)
+              : sideWorld(opts.act2)
             : tab === 'houses'
               ? sideHouses()
               : tab === 'people'
@@ -1742,23 +2119,59 @@
           .join('')}</div><div id="tp" role="tabpanel" aria-labelledby="tab-${tab}">${panel}</div>`;
       };
 
+      let endAsk = false;
+      const warHead = (w) => {
+        const v = warOf(w);
+        return `<div class="warhead">${sideLine(w.side)}<button class="link warlink" data-war aria-label="Sons hold ${v.held.length} of 9 · ${OUTCOME[v.outcome]} if it ended this season. Show the war in the World tab">Sons hold ${v.held.length} of 9 · ${OUTCOME[v.outcome]}</button></div>`;
+      };
+      const resultA4 = (r) => `
+        <article class="card glass" role="region" aria-labelledby="rt" aria-describedby="rbody">
+          <div class="surface" aria-hidden="true"></div>
+          ${warHead(r.war)}
+          <div class="card-in">
+            <div class="eyebrow" aria-hidden="true">Quod fecisti · ${r.when}</div>
+            <h1 class="card-title" id="rt" tabindex="-1">${r.title}</h1>
+            <p class="chosen">You chose: ${r.chose}</p>
+            <p class="story" id="rbody">${r.text}</p>
+            <div class="chips" aria-label="What changed">${r.chips.map((c) => `<span class="chip">${c}</span>`).join('')}</div>
+            <p class="yours">${r.yours}</p>
+            <div class="eyebrow" aria-hidden="true">Interea</div>
+            <h2 class="h3" style="margin-top:2px">Meanwhile on Mars</h2>
+            ${r.news.length ? `<ul class="news">${r.news.map(([c, t, x]) => `<li><span><span class="tag ${c}">${t}</span></span><span>${x}</span></li>`).join('')}</ul>` : '<p class="faint" style="margin:0">A quiet season on Mars.</p>'}
+            <div class="actions sticky"><button class="btn primary" id="cont">Continue <span aria-hidden="true">⏎</span></button></div>
+          </div>
+        </article>`;
+      const loadingA4 = (w) => `
+        <article class="card glass" aria-busy="true" aria-label="Loading the next card">
+          <div class="surface" aria-hidden="true"></div>
+          ${warHead(w)}
+          <div class="card-in">
+            <div class="eyebrow" aria-hidden="true">Fatum · …</div>
+            <div class="skel" style="width:48%;height:24px;margin:12px 0 20px"></div>
+            <div class="skel"></div><div class="skel"></div><div class="skel" style="width:70%"></div>
+            <p class="faint" style="margin-top:20px">Word is on its way from the front…</p>
+          </div>
+        </article>`;
+
       const cardView = (c, { focus = -1, crash = false } = {}) => `
         <article class="card glass" aria-labelledby="ct">
           <div class="surface" aria-hidden="true"></div>
+          ${c.war ? warHead(c.war) : ''}
           ${crash ? `<div class="banner" role="alert"><b>The game crashed at Winter 738 (seed 42).</b> Your last autosave is from Autumn 738.<div class="actions" style="justify-content:flex-start;margin-top:8px"><button class="btn">Copy repro</button><button class="btn primary">Go back to the last autosave</button></div></div>` : ''}
           <div class="card-in">
             <div class="eyebrow" aria-hidden="true">Fatum · ${c.when}</div>
             <h1 class="card-title" id="ct" tabindex="-1">${c.title}</h1>
+            ${c.place ? `<p class="placeline">${c.place}</p>` : ''}
             <p class="story">${c.text}</p>
             <ol class="choices" aria-label="Your choices">
               ${c.choices
                 .map((ch, i) => {
                   const dis = crash || !!ch.why;
-                  return `<li><button class="choice ${i === focus ? 'fake-focus' : ''}" data-i="${i}" ${dis ? 'aria-disabled="true"' : ''} aria-describedby="${ch.why ? `why${i}` : ''}" aria-label="${ch.label}${ch.odds ? ', ' + ch.odds : ''}">
+                  return `<li>${ch.ends ? '<span class="stop" aria-hidden="true">or stop here</span>' : ''}<button class="choice ${i === focus ? 'fake-focus' : ''} ${ch.ends ? 'ends' : ''}" data-i="${i}" ${ch.ends ? `data-ends aria-expanded="${endAsk}" aria-controls="endask"` : ''} ${dis ? 'aria-disabled="true"' : ''} ${ch.why || ch.sub ? `aria-describedby="why${i}"` : ''} aria-label="${ch.label}${ch.odds ? ', ' + ch.odds : ''}">
                   <span class="key" aria-hidden="true">${i + 1}</span>
-                  <span><span class="clabel">${ch.label}</span>${ch.why ? `<span class="why" id="why${i}">${ch.why}</span>` : ''}</span>
+                  <span><span class="clabel">${ch.label}</span>${ch.why ? `<span class="why" id="why${i}">${ch.why}</span>` : ''}${ch.sub ? `<span class="csub" id="why${i}">${ch.sub}</span>` : ''}</span>
                   ${ch.odds ? `<span class="tag odds-${ch.odds}">${ch.odds}</span>` : '<span></span>'}
-                </button></li>`;
+                </button>${ch.ends && endAsk ? `<div class="confirm" id="endask" role="group" aria-labelledby="endq"><span><span id="endq">End your story in ${c.when}?</span> <span id="endwarn">End it here and you won’t play the war.</span></span><button class="btn" id="endyes">End it here</button><button class="btn ghost" id="endno" aria-describedby="endwarn">Play on</button></div>` : ''}</li>`;
                 })
                 .join('')}
             </ol>
@@ -2143,6 +2556,568 @@
         </article>`;
       };
 
+      // ---- Act 4 (ticket A4.5) ----
+      const BEEN = [
+        ['Agea', 41, 'Summer 744'],
+        ['Yorkton', 18, 'Winter 740'],
+      ];
+      const wars = {
+        dawn: { side: 'rising', sons: ['Lykos'], here: 'Lykos', been: BEEN, fights: [['Lykos', 'augustus']] },
+        dawnGold: {
+          side: 'gold',
+          sons: ['Lykos'],
+          here: 'Agea',
+          been: [['Lykos', 61, 'Summer 739']],
+          fights: [['Lykos', 'augustus']],
+        },
+        road: {
+          side: 'rising',
+          sons: ['Lykos', 'Yorkton'],
+          here: 'Lykos',
+          been: BEEN,
+          fights: [['Yorkton', 'augustus']],
+        },
+        hold: {
+          side: 'gold',
+          sons: ['Lykos', 'Elysium'],
+          here: 'Agea',
+          been: [['Lykos', 61, 'Summer 739']],
+          fights: [
+            ['Yorkton', 'sons'],
+            ['Hellas', 'sons', 'revolt'],
+            ['Olympia', 'augustus'],
+          ],
+        },
+        joined: {
+          side: 'rising',
+          sons: ['Lykos', 'Yorkton', 'Elysium'],
+          here: 'Lykos',
+          been: BEEN,
+          fights: [['Yorkton', 'augustus']],
+        },
+        offer: {
+          side: 'gold',
+          sons: ['Lykos', 'Yorkton', 'Elysium'],
+          here: 'Agea',
+          been: [['Lykos', 61, 'Summer 739']],
+          fights: [['Yorkton', 'augustus']],
+        },
+        taken: {
+          side: 'rising',
+          sons: ['Lykos', 'Yorkton', 'Elysium'],
+          here: 'Lykos',
+          been: BEEN,
+          changed: ['Elysium'],
+          fights: [
+            ['Yorkton', 'augustus'],
+            ['Elysium', 'telemanus'],
+          ],
+        },
+        lost: {
+          side: 'gold',
+          sons: ['Lykos', 'Hellas'],
+          here: 'Agea',
+          been: [['Lykos', 61, 'Summer 739']],
+          hold: { Olympia: 'augustus' },
+          changed: ['Hellas', 'Yorkton', 'Olympia'],
+          fights: [['Hellas', 'julii']],
+        },
+        quiet: { side: 'rising', sons: ['Lykos', 'Yorkton'], here: 'Lykos', been: BEEN, fights: [] },
+        all: {
+          side: 'rising',
+          sons: NINE.map((p) => p[0]),
+          here: 'Agea',
+          been: [['Lykos', 34, 'Spring 746']],
+          fights: [['Phobos', 'throne']],
+        },
+        none: { side: 'rising', sons: [], here: 'Lykos', been: BEEN, fights: [] },
+        long: {
+          side: 'gold',
+          sons: ['Lykos'],
+          here: 'Agea',
+          been: [['Lykos', 61, 'Summer 739']],
+          rename: { Hellas: 'Hellas Lower Terraces and Dockyard' },
+          hold: { Hellas: 'long', 'The Institute': 'rim', Agea: 'long' },
+          fights: [
+            ['Hellas', 'rim'],
+            ['Lykos', 'long'],
+          ],
+        },
+        freed: {
+          side: 'rising',
+          sons: ['Lykos', 'Yorkton', 'Agea', 'Phobos'],
+          here: 'Agea',
+          been: [['Lykos', 34, 'Spring 747']],
+          over: true,
+        },
+        truce: { side: 'rising', sons: ['Lykos', 'Yorkton'], here: 'Lykos', been: BEEN, over: true },
+        crushed: { side: 'rising', sons: [], here: 'Lykos', been: BEEN, over: true },
+        stopped: {
+          side: 'rising',
+          sons: ['Lykos', 'Yorkton'],
+          here: 'Yorkton',
+          been: [['Lykos', 34, 'Spring 746']],
+          stopped: true,
+          fights: [['Yorkton', 'augustus']],
+        },
+      };
+      const asGold = (w) => ({ ...w, side: 'gold', here: 'Agea', been: [['Lykos', 61, 'Summer 739']] });
+      const a4Cards = {
+        bridge: {
+          war: wars.dawn,
+          when: 'Autumn 744',
+          title: 'The morning after',
+          text: 'Lykos is quiet for the first time in your life. The drills have stopped, the Grays are locked in their own barracks, and four hundred people are standing in the common hall waiting for someone to tell them what happens now. The magistrate sits on the floor under the Laurel board with both hands tied. Everyone is looking at you.',
+          choices: [
+            { label: 'Let the clans choose who speaks for Lykos' },
+            { label: 'Speak for Lykos yourself until the fighting is over', odds: 'risky' },
+            { label: 'Give the magistrate to the hall' },
+            { label: 'Let the story end here', ends: true, sub: 'This is an ending: “You rose.”' },
+          ],
+        },
+        bridgeGold: {
+          war: wars.dawnGold,
+          when: 'Autumn 744',
+          title: 'The morning after',
+          text: 'The news reaches Agea with the breakfast wine: the Reds of Lykos have taken their own mine. Your officers want ropes, and they want them soon. One of them asks how a thing like that could happen, and the whole table turns to you, because you are known to understand Reds.',
+          choices: [
+            { label: 'Say the garrison was badly led' },
+            { label: 'Ask for the command yourself', odds: 'likely' },
+            { label: 'Agree with the loudest of them' },
+            {
+              label: 'Let the story end here',
+              ends: true,
+              sub: 'This is an ending: “You kept your power.”',
+            },
+          ],
+        },
+        road: {
+          war: wars.road,
+          when: 'Winter 744',
+          title: 'Which road',
+          text: 'Yorkton’s square is full of people who have never held a rifle, and rifles. They can march once before the snow closes the roads. The map on the table is a quota chart, turned over, with the towns drawn on the back in grease pencil.',
+          choices: [
+            { label: 'March on Agea', odds: 'desperate', sub: 'House Augustus holds it · by road from Yorkton' },
+            { label: 'March on Elysium', odds: 'risky', sub: 'House Telemanus holds it · by road from Yorkton' },
+            { label: 'Stay, and hold what you have' },
+          ],
+        },
+        hold: {
+          war: wars.hold,
+          when: 'Spring 745',
+          title: 'Hold the town',
+          place: `${std('augustus')}<b>Yorkton</b> · held by House Augustus · fought over`,
+          text: 'You are given two hundred Grays and a town of nine thousand Reds. None of them know anything about you. A child carries your bag up the steps of the governor’s house and will not look at your face. From the roof you can see the lamps of the other army on the Lykos road.',
+          choices: [
+            { label: 'Seal the lower town and wait', odds: 'likely' },
+            { label: 'Open the grain store before the first shot', odds: 'risky' },
+            { label: 'Leave one gate badly guarded' },
+          ],
+        },
+        offer: {
+          war: wars.offer,
+          when: 'Winter 745',
+          title: 'The last time of asking',
+          text: 'The message is folded into your clean gloves. It is in the mine tongue, in a hand you nearly know. They have a place for you, they say, and people who will not be glad of it. After tonight they will stop asking.',
+          choices: [
+            { label: 'Burn the letter' },
+            { label: 'Go to them', sub: 'You join the rising. This is the only time you can change sides.' },
+            { label: 'Give the letter to your officers', odds: 'risky' },
+          ],
+        },
+        long: {
+          war: wars.long,
+          when: 'Spring 745',
+          title: 'Hold Hellas Lower Terraces and Dockyard',
+          place: `${std('long')}<b>Hellas Lower Terraces and Dockyard</b> · held by House Valerius-Castellane of the Southern Reach · fought over`,
+          text: 'You are given two hundred Grays and a town of nine thousand Reds. None of them know anything about you.',
+          choices: [
+            { label: 'Seal the lower town and wait', odds: 'likely' },
+            {
+              label: 'Ask for help',
+              odds: 'risky',
+              sub: 'The Rim (House Raa and the Moon Lords) holds the Institute · by road from Olympia',
+            },
+          ],
+        },
+      };
+      const a4Results = {
+        switch: {
+          war: wars.joined,
+          when: 'Winter 745',
+          title: 'The last time of asking',
+          chose: 'Go to them',
+          text: 'You walk out through the kitchens in a servant’s coat. By morning your name is on every wall in Agea, the old one and the new one. The first person to meet you on the Yorkton road spits at your feet, and then hands you a rifle.',
+          chips: [
+            'You are <b style="font-weight:600">with the rising</b> now',
+            'Exposure is over: everyone knows',
+            'Command <span class="num">41 → 24</span>',
+            'The Sons doubt you → trust you',
+          ],
+          yours: 'You left the Society and joined the rising.',
+          news: [['t-war', 'battle', 'House Augustus attacked Yorkton, and the Sons of Ares held it.']],
+        },
+        taken: {
+          war: wars.taken,
+          when: 'Winter 744',
+          title: 'Which road',
+          chose: 'March on Elysium',
+          text: 'You reach the walls in the snow with half the food gone. The gate opens before you can knock: the kitchens rose first. People come out with flour on their hands and ask which of you is in charge.',
+          chips: [
+            `Elysium taken · ${std('sons')}the Sons of Ares`,
+            'Command <span class="num">52 → 40</span>',
+            'Morale <span class="num">54 → 62</span>',
+          ],
+          yours: 'You marched on Elysium, and it opened its gates.',
+          news: [
+            ['t-war', 'land', 'The Sons of Ares took Elysium from House Telemanus.'],
+            ['t-war', 'battle', 'House Augustus attacked Yorkton, and the Sons of Ares held it.'],
+          ],
+        },
+        lost: {
+          war: wars.lost,
+          when: 'Summer 745',
+          title: 'Hold the town',
+          chose: 'Seal the lower town and wait',
+          text: 'It takes eleven days. On the twelfth the lower town opens its doors one at a time, and you stand in the street with your list while they come out.',
+          chips: [
+            `Hellas lost · ${std('sons')}the Sons of Ares`,
+            `Olympia changed hands · ${std('augustus')}House Augustus`,
+            `Yorkton taken back · ${std('augustus')}House Augustus`,
+            'Morale <span class="num">50 → 38</span>',
+            'Exposure <span class="num">62 → 67</span>',
+          ],
+          yours: 'You sealed Yorkton’s lower town until it surrendered.',
+          news: [
+            ['t-war', 'land', 'The Sons of Ares took Hellas from House Julii.'],
+            ['t-war', 'land', 'House Augustus took Olympia from House Bellona.'],
+            ['t-war', 'land', 'House Augustus took Yorkton from the Sons of Ares.'],
+          ],
+        },
+      };
+      // Act 4's endings. `run` is the Act 4 part of Your run; the rows before it are the same in every state here.
+      const runTo4 = () => [
+        ['Act I', 'Lykos · 11 seasons'],
+        ['Act II', 'the Institute · 10 seasons'],
+        ['Act III', 'the Court · 12 seasons · served House Augustus'],
+      ];
+      const a4Ends = {
+        freed: [
+          wars.freed,
+          'rising',
+          'You freed Mars.',
+          'The Sons hold Agea, Phobos and two more.',
+          'The last lift goes up from Agea with its lamps off. Nobody cheers until it is out of sight. Then somebody asks who will run the water plant.',
+        ],
+        'freed-joined': [
+          wars.freed,
+          'rising',
+          'You helped free Mars.',
+          'The Sons hold Agea, Phobos and two more.',
+          'They let you stand at the back while the lift goes up. A few of them nod. It is more than you expected, and less than you wanted.',
+          { joined: true },
+        ],
+        truce: [
+          wars.truce,
+          'rising',
+          'You won a border.',
+          'The Sons hold Lykos and Yorkton. The Society keeps the rest.',
+          'There is a line on the map now, and a fence on the line. On your side of it nobody has been hanged since spring.',
+        ],
+        'died-truce': [
+          wars.truce,
+          'dead',
+          'You died.',
+          'The Sons keep Lykos and Yorkton. You did not live to see the border.',
+          'The last order you give is to stop. It takes an hour to reach everyone. They put you down on the Yorkton side of the line, though nobody has drawn it yet.',
+          { dead: true },
+        ],
+        'died-freed': [
+          wars.freed,
+          'dead',
+          'You died.',
+          'Mars is free. You did not live to see it.',
+          'You hear the lift go up. Someone beside you says what it is, and holds your hand until you have stopped asking.',
+          { dead: true },
+        ],
+        crushed: [
+          wars.crushed,
+          'dead',
+          'You died.',
+          'The rising was crushed.',
+          'They find the last of you in the old drill bay. You could have gone out through the low tunnel. You sent the children that way instead.',
+          { dead: true },
+        ],
+        underground: [
+          wars.crushed,
+          '',
+          'You went back underground.',
+          'The rising was crushed, and you lived.',
+          'There are tunnels under Lykos that no chart shows. You were a child in some of them. You learn to sleep in the dark again.',
+        ],
+        fell: [
+          asGold(wars.freed),
+          'dead',
+          'You died.',
+          'On the side that lost Mars.',
+          'You hold the stair at Agea because someone has to. The Red who kills you says sorry, in your own accent.',
+          { dead: true },
+        ],
+        fled: [
+          asGold(wars.freed),
+          'act3',
+          'You fled to Luna.',
+          'Mars is free. On Luna you are still a Gold.',
+          'From the window of the last ship you can see lamps coming on, town by town. The person beside you is weeping for a summer house.',
+        ],
+        unmasked: [
+          asGold(wars.freed),
+          'rising',
+          'You took off the mask.',
+          'Mars is free, and it knows you were born Red.',
+          'You walk down to the square in your own voice. Some of them want to hang you. An old woman from Lambda asks whose child you are.',
+        ],
+        signed: [
+          asGold(wars.truce),
+          'act3',
+          'You signed the truce.',
+          'For the Society. The Sons keep Lykos and Yorkton.',
+          'You know two of the people across the table. One of them looks at your hands the whole time. Neither of them says your name.',
+        ],
+        hero: [
+          asGold(wars.crushed),
+          'act3',
+          'You were on the winning side.',
+          'The Society has won, and the mine you were born in is its own again.',
+          'They put your statue where the Laurel board used to be. The drills start at six. You are asked to press the button.',
+        ],
+        dead: [
+          wars.stopped,
+          'dead',
+          'You died.',
+          'The rising goes on without you.',
+          'It is a small fight over a bridge, and nobody will remember which one. They carry you as far as the pump house.',
+          { dead: true, open: true },
+        ],
+        'dead-gold': [
+          asGold(wars.stopped),
+          'dead',
+          'You died.',
+          'With a Gold’s face on.',
+          'The shot comes from a window you had marked as clear. They bury you with trumpets, under a name you were given.',
+          { dead: true, open: true },
+        ],
+        broken: [
+          { ...wars.crushed, over: false, stopped: true },
+          'dead',
+          'You broke.',
+          'The Sons hold nothing.',
+          'One morning they come to ask for orders and you have none. After a while they stop asking.',
+          { open: true },
+        ],
+        exposed: [
+          asGold(wars.stopped),
+          'exposed',
+          'You were found out.',
+          'The Society knows you were born Red.',
+          'An officer who has never liked you hums a mine song at dinner, and watches your lips.',
+          { open: true },
+        ],
+        darrow: [
+          wars.stopped,
+          'dead',
+          'You died.',
+          'The rising goes on without you. Eo outlives you.',
+          'It is a small fight over a bridge. They carry you as far as the pump house, and somebody runs for Eo.',
+          { dead: true, open: true, darrow: true },
+        ],
+      };
+      const a4EndData = (k) => {
+        const [war, cls, h, sub, text, o = {}] = a4Ends[k];
+        const v = warOf(war);
+        const gold = war.side === 'gold';
+        const names = v.held.map((n) => n.replace(/^The /, 'the ')).sort();
+        return {
+          h,
+          sub,
+          text,
+          darrow: o.darrow,
+          run: [
+            ...runTo4(),
+            ['Act IV', 'the war for Mars · 12 seasons'],
+            ...(o.darrow ? [['Eo', 'escaped the gallows · alive at the end']] : []),
+            ['Sorted into', 'House Mars'],
+            ['The Strike', gold || o.joined ? 'you chose not to strike' : 'struck, and won'],
+            [
+              'Your side',
+              gold ? 'the Society' : o.joined ? 'the Society, then the rising from Winter 745' : 'the rising',
+            ],
+            ['The war', o.open ? 'not over when your story ended' : OUTCOME[v.outcome]],
+            ['The Sons held', names.length ? `${names.join(', ')} (${names.length} of 9)` : 'nothing'],
+            ['Command at the end', '37 of 100'],
+            ...(gold && k !== 'unmasked'
+              ? [['Exposure at the end', k === 'exposed' ? '100 of 100' : '71 of 100']]
+              : []),
+            ['The Sons', gold ? 'doubted you' : 'trusted you'],
+          ],
+          story: [
+            [
+              'Summer 744',
+              gold || o.joined
+                ? 'You chose to stay what the Society had made of you.'
+                : 'You opened the gates of Agea to the Sons of Ares.',
+            ],
+            ['Autumn 744', 'The mines of Lykos rose, and the Sons of Ares held them.'],
+            ...(o.joined ? [['Winter 745', 'You left the Society and joined the rising.']] : []),
+          ],
+          line: `Seed 42 · as ${o.darrow ? 'Darrow of Lykos' : 'Doran of Lykos, an original Red'} · 71 choices · Summer 747`,
+          replay: '1,1,1,1,1,1,1,1,3,1,1,1,1,1,1,1,1,2,1,3',
+        };
+      };
+      const ACT4 = {
+        'a4-bridge': ['bridge', 'Autumn 744', 'Lykos'],
+        'a4-bridge-confirm': ['bridge', 'Autumn 744', 'Lykos'],
+        'a4-bridge-gold': ['bridgeGold', 'Autumn 744', 'Agea'],
+        'a4-rising': ['road', 'Winter 744', 'Lykos'],
+        'a4-gold': ['hold', 'Spring 745', 'Agea'],
+        'a4-offer': ['offer', 'Winter 745', 'Agea'],
+        'a4-long': ['long', 'Spring 745', 'Agea'],
+      };
+      const a4Season = (when, place) => ({
+        main: `${when} PCE · Act IV · ${place}`,
+        roman: { 744: 'DCCXLIV', 745: 'DCCXLV', 746: 'DCCXLVI', 747: 'DCCXLVII' }[when.slice(-3)],
+      });
+      const a4Shell = (war, when, center, youMore = {}, cls) => {
+        const place = warOf(war).places.find((p) => p.id === war.here).n;
+        const gold = war.side === 'gold';
+        return shell({
+          season: a4Season(when, place),
+          center,
+          act2: gold && (cls === undefined || cls === 'act3'),
+          cls: cls ?? (gold ? 'act3' : 'rising'),
+          youOpts: {
+            health: 61,
+            morale: 54,
+            act2: true,
+            act3: true,
+            loc: place,
+            exposure: 62,
+            command: gold ? 41 : 52,
+            patron: gold
+              ? war === wars.long
+                ? 'House Valerius-Castellane of the Southern Reach'
+                : 'House Augustus'
+              : '',
+            trust: gold ? 'doubt you' : 'trust you',
+            side: war.side,
+            ...youMore,
+          },
+          sideOpts: { war, brigidDead: true, darrow: youMore.darrow },
+        });
+      };
+      const a4View = (st) => {
+        if (ACT4[st]) {
+          const c = a4Cards[ACT4[st][0]];
+          return a4Shell(c.war, c.when, cardView(c));
+        }
+        if (st === 'a4-switch')
+          return a4Shell(wars.joined, 'Winter 745', resultA4(a4Results.switch), { command: 24, dc: -17 });
+        if (st === 'a4-taken')
+          return a4Shell(wars.taken, 'Winter 744', resultA4(a4Results.taken), {
+            command: 40,
+            dc: -12,
+            morale: 62,
+            dm: 8,
+          });
+        if (st === 'a4-lost')
+          return a4Shell(wars.lost, 'Summer 745', resultA4(a4Results.lost), {
+            morale: 38,
+            dm: -12,
+            exposure: 67,
+            de: 5,
+          });
+        if (st === 'a4-loading') return a4Shell(wars.road, 'Winter 744', loadingA4(wars.road));
+        const same = { 'a4-quiet': 'quiet', 'a4-all': 'all', 'a4-none': 'none' }[st];
+        if (same) {
+          const war = wars[same];
+          const text = {
+            quiet:
+              'The snow has closed every road on Mars, and for one season nobody can reach anybody. In Yorkton they are teaching children to read in the governor’s ballroom.',
+            all: 'There is nowhere left on Mars to march on. The letters that come in now are about drains.',
+            none: 'Lykos fell at dawn. You count who is left by the lamps in the low tunnel, and stop when you get to thirty.',
+          }[same];
+          const title = { quiet: 'Winter', all: 'Nowhere left to march', none: 'The low tunnel' }[same];
+          const trust = same === 'none' ? 'doubt you. Some cells act without you' : 'trust you';
+          return a4Shell(
+            war,
+            'Winter 746',
+            cardView({
+              war,
+              when: 'Winter 746',
+              title,
+              text,
+              choices: [{ label: 'Share out what food there is' }, { label: 'Keep watch', odds: 'likely' }],
+            }),
+            { trust },
+          );
+        }
+        if (st === 'a4-end-stopped') {
+          ends[st] = { ...ends.rising, run: ends.rising.run.filter(([k]) => k !== 'Exposure at the end') };
+          return shell({
+            season: { main: 'Autumn 744 PCE · Act IV · Lykos', roman: 'DCCXLIV' },
+            center: endView(st),
+            youOpts: {
+              health: 61,
+              morale: 54,
+              act2: true,
+              act3: true,
+              side: 'rising',
+              loc: 'Lykos',
+              command: 52,
+              trust: 'trust you',
+            },
+            cls: 'rising',
+            sideOpts: { war: { ...wars.dawn, noWar: true }, brigidDead: true },
+          });
+        }
+        if (st === 'a4-end-old')
+          return shell({
+            season: { main: 'Summer 744 PCE · Act III · Agea', roman: 'DCCXLIV' },
+            center: endView('rising'),
+            youOpts: {
+              health: 52,
+              morale: 80,
+              act2: true,
+              act3: true,
+              loc: 'Agea',
+              exposure: 58,
+              command: 64,
+              patron: 'House Augustus',
+              trust: 'trust you fully',
+            },
+            act2: true,
+            cls: 'rising',
+            sideOpts: { act2: true, brigidDead: true },
+          });
+        const k = st.replace('a4-end-', '');
+        const [war, cls, , , , o = {}] = a4Ends[k];
+        ends[st] = a4EndData(k);
+        return a4Shell(
+          war,
+          'Summer 747',
+          endView(st),
+          {
+            ...(o.dead ? { health: 0 } : {}),
+            ...(k === 'broken' ? { morale: 0 } : {}),
+            command: 37,
+            exposure: k === 'exposed' ? 100 : 71,
+            darrow: o.darrow,
+            out: k === 'unmasked' || k === 'exposed' ? k : '',
+          },
+          cls,
+        );
+      };
+
       const menu = (err) => `
         <div class="scrim"><div class="dialog glass" role="dialog" aria-modal="true" aria-labelledby="mh">
           <div class="eyebrow" aria-hidden="true">Tabularium</div>
@@ -2171,7 +3146,7 @@
             <div class="readout" aria-live="polite"><div class="main">${season.main}</div><div class="roman" aria-hidden="true">${season.roman}</div></div>
             <div class="top-right"><span class="autosave" title="Autosaved · ${season.main.split(' PCE')[0]}" aria-label="Autosaved · ${season.main.split(' PCE')[0]}"><span class="as-dot" aria-hidden="true"></span><span class="as-text" aria-hidden="true">autosaved · ${season.main.split(' PCE')[0]}</span></span><button class="btn ghost tabs-btn" id="tabsbtn">Tabs <span class="dot" style="display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--accent)"></span></button><button class="btn ghost" id="openmenu">☰ Menu</button></div>
           </header>
-          <div class="strip glass" id="strip" role="button" tabindex="0" aria-label="Show your full panel"><span class="pip" style="background:var(--c-${act2 ? 'gold' : 'red'})"></span><b style="font-weight:600">${youOpts?.darrow ? 'Darrow' : 'Doran'} of Lykos</b><span>Health <span class="num">${youOpts?.health ?? 60}</span></span><span>Morale <span class="num">${youOpts?.morale ?? 78}</span></span>${youOpts?.act3 ? `<span class="strip-wide">Command <span class="num">${youOpts.command}</span></span>` : ''}<span class="faint">▾</span></div>
+          <div class="strip glass" id="strip" role="button" tabindex="0" aria-label="Show your full panel"><span class="pip" style="background:var(--c-${(act2 || youOpts?.side === 'gold') && youOpts?.side !== 'rising' && !youOpts?.out ? 'gold' : 'red'})"></span><b style="font-weight:600">${youOpts?.darrow ? 'Darrow' : 'Doran'} of Lykos</b><span>Health <span class="num">${youOpts?.health ?? 60}</span></span><span>Morale <span class="num">${youOpts?.morale ?? 78}</span></span>${youOpts?.act3 ? `<span class="strip-wide">Command <span class="num">${youOpts.command}</span></span>` : ''}<span class="faint">▾</span></div>
           <main class="cols">
             <aside class="col glass you ${mobilePane === 'you' ? 'open' : ''}" aria-label="You">${you(youOpts)}</aside>
             <section class="col cardcol" aria-label="The card" ${mobilePane === 'card' || innerWidth >= 768 ? '' : 'hidden'}>${center}</section>
@@ -2230,6 +3205,14 @@
         </div>`;
 
       let sideOpen = false;
+      let warOpened = false; // the war row's button opened the drawer or sheet, so closing it goes back there
+      const closeSide = () => {
+        const back = warOpened ? '[data-war]' : innerWidth < 768 ? '[data-pane="card"]' : '#tabsbtn';
+        sideOpen = warOpened = false;
+        mobilePane = 'card';
+        render();
+        $(back)?.focus();
+      };
       let memOpen = null;
       let lastState = '';
       let numKeys = true;
@@ -2520,8 +3503,12 @@
         }[st];
         if (preset && st !== lastState) [tab, chronFilter] = preset;
         if (st === 'drawer-open' && st !== lastState) sideOpen = true;
+        if (st !== lastState) warOpened = false;
+        if (st !== lastState) endAsk = st === 'a4-bridge-confirm';
+        if (st !== lastState && st.startsWith('a4-')) tab = 'world';
         if (st !== lastState) memOpen = st === 'mem-people-open' ? 'Tadhg' : null;
         lastState = st;
+        if (st.startsWith('a4-')) map[st] = () => a4View(st);
         root.innerHTML = map[st]();
         const pane = innerWidth < 768 ? mobilePane : null;
         if (pane && pane !== 'card' && pane !== 'you') {
@@ -2543,6 +3530,27 @@
           $(`#tab-${tab}`)?.focus();
           return;
         }
+        if (t.dataset.war !== undefined) {
+          tab = 'world';
+          warOpened = true;
+          sideOpen = true;
+          if (innerWidth < 768) mobilePane = 'world';
+          render();
+          $('#tab-world')?.focus();
+          return;
+        }
+        if (t.dataset.ends !== undefined || t.id === 'endno') {
+          endAsk = t.id !== 'endno';
+          render();
+          (endAsk ? $('#endno') : $('[data-ends]'))?.focus();
+          return;
+        }
+        if (t.id === 'endyes') {
+          $('#pick').value = $('#pick').value === 'a4-bridge-gold' ? 'end-gold' : 'a4-end-stopped';
+          render();
+          $('#eh')?.focus();
+          return;
+        }
         if (t.dataset.mem) {
           memOpen = memOpen === t.dataset.mem ? null : t.dataset.mem;
           render();
@@ -2552,6 +3560,10 @@
         if (t.dataset.chron) {
           chronFilter = t.dataset.chron;
           render();
+          return;
+        }
+        if (t.dataset.pane === 'card' && warOpened) {
+          closeSide();
           return;
         }
         if (t.dataset.pane) {
@@ -2566,6 +3578,10 @@
         if (t.id === 'strip') {
           mobilePane = mobilePane === 'you' ? 'card' : 'you';
           render();
+          return;
+        }
+        if (t.id === 'tabsbtn' && warOpened) {
+          closeSide();
           return;
         }
         if (t.id === 'tabsbtn') {
@@ -2630,6 +3646,8 @@
         const st = $('#pick').value;
         if (e.key === 'Escape') {
           if ($('.dialog')) closeMenu();
+          else if (sideOpen && innerWidth < 1280) closeSide();
+          else if (endAsk) $('#endno').click();
           else {
             $('#pick').value = 'menu';
             render();
