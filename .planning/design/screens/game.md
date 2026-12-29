@@ -1123,6 +1123,29 @@ sublines and surfaces, except the lines that are untrue of a Gold:
 | … and the mine you were born in is its own again. | … and Lykos is its own again. |
 | You chose a quiet life. / You went back underground., on the crust strip | The same words, on the Gold frieze |
 
+**After the war (tickets G.4–G.6 are built).** The heading still says how the war ended. The heir's own end is one short
+sentence after the subline, so nothing is added to the layout:
+
+| What became of them | The sentence |
+|---|---|
+| A Gold among the free | You stayed, and carried for your living. |
+| The good servant | You still keep the books. |
+| Named a traitor | Your own people have not forgiven you. |
+| Home to their house | You went home. (Left out on Luna) |
+| The last of their name | Your name stops with you. |
+
+So: "You won a border. *The Sons hold Lykos. The Society keeps the rest. Your own people have not forgiven you.*" These replace a
+line that would be untrue:
+
+| Existing line | For this player |
+|---|---|
+| You went back underground. *The rising was crushed, and you lived.* | You slipped away. *The rising was crushed.* and the sentence above, on the Gold frieze |
+| You died. *The rising was crushed.* | …*You died among them.* or *You gave yourself up for the others.* |
+| You died. *On the Society’s side.*, after reading out the true count at the triumph | You died. *You read them the true count.* |
+| You were named a traitor. *Your house falls with you.*, after a confession that spared the house (any act) | You were named a traitor. *You said it was only ever you, and they left your house alone.* |
+
+"You told them what you did." and every death not listed keep their sublines alone.
+
 ### In the viewer
 A saved game of theirs opens like any other ("Winter 743 · Portia au Valerii · Act I"), and their house is in its people.
 "See it without you" goes back to a world without the house.
@@ -1156,5 +1179,6 @@ A saved game of theirs opens like any other ("Winter 743 · Portia au Valerii ·
 
 ### Review
 A separate design critic asked for four changes in round 1, all made above: long names in the status strip, the exact
-replacement lines for the later endings, a clearer name label, and a miscount. It accepted the design in round 2. For
-ticket G.6: "You went back underground." needs a Gold's wording.
+replacement lines for the later endings, a clearer name label, and a miscount. It accepted the design in round 2.
+For the endings after the war it asked for three changes: a confession that spares the house is recorded as one, and two
+sentences claimed more than their endings do. It accepted them in round 2.
