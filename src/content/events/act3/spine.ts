@@ -10,6 +10,7 @@ import {
 } from '../../../sim/constants';
 import type { CastRole, ChoiceDef, Condition, Effect, EventDef, FacRef, TextVariant } from '../../../sim/events/dsl';
 import type { FacId, FlagValue, LocId } from '../../../sim/types';
+import { HELM_TAG } from '../../canon';
 import { BLOOD_GRUDGE_TAG } from '../darrow/tags';
 
 // The Act 3 spine (docs/ACT3_STORY.md, "Spine"): Oath → First command → The court → A war you're sent to → The price
@@ -707,9 +708,13 @@ const command2: EventDef[] = rungs((r) => [
 const courted = set('a3.beat3');
 const courtGate = gate('a3.beat2', 'a3.beat3', BEAT_FROM.court);
 const COURT_BASE = { act: 3, kind: 'spine', unique: true, title: 'The feast' } as const;
-const RIVALS: readonly CastRole[] = [{ tags: ['a2-rival'] }, { tags: ['jackal'] }];
+/** Whoever wears the helm of Ares is hunted, and at no Gold’s table (canon games). */
+const RIVALS: readonly CastRole[] = [{ tags: ['a2-rival'], notTags: [HELM_TAG] }, { tags: ['jackal'] }];
 /** An Act 2 friend whose brother you killed is no friend at court (Darrow's game only). */
-const FRIENDS: readonly CastRole[] = [{ tags: ['a2-friend'], notTags: [BLOOD_GRUDGE_TAG] }, { tags: ['mustang'] }];
+const FRIENDS: readonly CastRole[] = [
+  { tags: ['a2-friend'], notTags: [BLOOD_GRUDGE_TAG, HELM_TAG] },
+  { tags: ['mustang'] },
+];
 
 const FEAST =
   'The feast runs three days, in a hall lit by a thousand candles and served by Pinks who never meet your eye. Every ' +
@@ -910,7 +915,7 @@ const sonsWar = (r: Rung): EventDef => ({
       text:
         'The order comes down from Ares inside a dyer’s account book, between the indigo and the lye. House ' +
         'Augustus and House Bellona have hated each other for as long as anyone in the cell can remember, and ' +
-        'the Sons would like them to stop talking about it and begin. Two ways are pencilled in the margin: the ' +
+        'the Sons would like some use to come of it. Two ways are pencilled in the margin: the ' +
         'wrong words at the right table, or a convoy burned under somebody else’s flag. You are the only one ' +
         'here who could pass for either house.',
     },
@@ -1499,7 +1504,7 @@ const discoveryGate = gate('a3.beat5', 'a3.beat6', BEAT_FROM.discovery);
 const DISCOVERY_BASE = { act: 3, kind: 'spine', unique: true, title: 'The file' } as const;
 /** Who closes in: the court rival, else a Gold of the court with a grudge and good eyes. */
 const WATCHERS: readonly { key: string; role: CastRole; who: string }[] = [
-  { key: 'rival', role: { tags: ['a3-rival'] }, who: 'Your rival {watcher.name}' },
+  { key: 'rival', role: { tags: ['a3-rival'], notTags: [HELM_TAG] }, who: 'Your rival {watcher.name}' },
   {
     key: 'gold',
     role: { color: ['gold'], tags: ['filler'], notTags: ['born'] },
@@ -1516,7 +1521,7 @@ const KEEPERS: readonly { key: string; tag: string }[] = [
   { key: 'ares', tag: 'ares' },
   { key: 'friend', tag: 'a2-friend' },
 ];
-const keeperRole = (t: string): CastRole => ({ tags: [t], opinion: [KEEPER_SAFE_OPINION, 100] });
+const keeperRole = (t: string): CastRole => ({ tags: [t], notTags: [HELM_TAG], opinion: [KEEPER_SAFE_OPINION, 100] });
 const keeperKnows: Condition = { k: 'cast', role: 'keeper', field: 'knowsSecret', op: '==', v: true };
 
 const PROOF3 =

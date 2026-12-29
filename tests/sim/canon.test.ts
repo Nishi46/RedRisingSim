@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { canonContent, darrow, lykosRed } from '../../src/content';
 import { advanceWorld, causeTree, newGame, runWorld, seasonLabel } from '../../src/sim';
-import { CANON_LATE, CANON_SHIELD, CANON_STEER } from '../../src/sim/constants';
+import { actStartedFlag, CANON_LATE, CANON_SHIELD, CANON_STEER } from '../../src/sim/constants';
 import type { CanonBeat, CanonBook, GameState, WorldEvent } from '../../src/sim/types';
 import { canonProgress, canonShield, canonSteer } from '../../src/sim/world/canon';
 import { canonTick, seasonChance } from '../../src/sim/world/canonTick';
@@ -93,6 +93,31 @@ describe('the pull', () => {
     expect(second?.causes).toEqual([first?.id]);
     const from = fixtureState().world.locations.loc_lykos?.resentment ?? 0;
     expect(second?.deltas).toEqual([{ entity: 'loc_lykos', field: 'resentment', from, to: from + 10 }]);
+  });
+
+  it('waits in a game for the player’s class to graduate, if it needs one of them', () => {
+    const b = beat({ from: 5, until: 7, inGame: true, afterClass: [2, 3] });
+    const game = (turn: number, act3?: number, status: GameState['status'] = 'playing'): GameState =>
+      at(turn, { beats: [b], shields: { npc_nero: 7 } }, (d) => {
+        d.player = newGame({ seed: 1, content: canonContent, player: lykosRed }).player;
+        d.status = status;
+        if (act3 !== undefined) d.flags[actStartedFlag(3)] = act3;
+      });
+    const comes = (s: GameState): boolean => runSystem(s, canonTick).chronicle.length > 0;
+    expect([comes(game(7)), comes(game(21, 20)), comes(game(23, 20)), comes(game(24, 20))]).toEqual([
+      false,
+      false,
+      true,
+      false,
+    ]);
+    // It is still to come, and its people are still shielded, however late the class is.
+    expect(status(game(20))).toEqual(['waiting']);
+    expect(canonShield(game(20), 'npc_nero')).toBe(CANON_SHIELD);
+    expect(canonShield(game(24, 20), 'npc_nero')).toBe(1);
+    // A story that ends at the Institute gives the books their dates back, and so does a world with no player.
+    expect(status(game(30, undefined, 'exposed'))).toEqual(['missed']);
+    expect(comes(game(7, undefined, 'exposed'))).toBe(true);
+    expect(comes(at(7, book(b)))).toBe(true);
   });
 
   it('leaves a game’s own beats, and the character being played, alone', () => {
@@ -361,7 +386,9 @@ describe('the books’ beats', () => {
     const seen = new Set<string>();
     for (const player of [darrow, lykosRed])
       for (let seed = 1; seed <= 15; seed++) {
-        const s = runWorld(newGame({ seed, content: canonContent, canon: true, player }), 32);
+        // As if the class had graduated in the winter of 743.
+        const start = newGame({ seed, content: canonContent, canon: true, player });
+        const s = runWorld({ ...start, flags: { ...start.flags, [actStartedFlag(3)]: 27 } }, 38);
         const played = s.player?.npc;
         // Darrow is one of the books’ people; the original Red isn't.
         if (played) expect(s.npcs[played]?.alive).toBe(true);

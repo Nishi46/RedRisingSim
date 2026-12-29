@@ -1,6 +1,7 @@
 // Event conditions (ticket 3.1, ARCHITECTURE.md §8): every Condition kind, every op, and the edge cases (unknown
 // entities, unbound optional roles, missing reputation, world-only mode).
 
+import { produce } from 'immer';
 import { describe, expect, it } from 'vitest';
 import type { Condition, EventContext, Op } from '../../../src/sim/events/dsl';
 import { ACT_STARTED_FLAG } from '../../../src/sim/constants';
@@ -360,6 +361,16 @@ describe('happened', () => {
   it('looks back `within` seasons', () => {
     expect(ev({ k: 'happened', type: 'war_declared', within: ago(1) }, at)).toBe(true);
     expect(ev({ k: 'happened', type: 'war_declared', within: ago(1) - 1 }, at)).toBe(false);
+  });
+
+  it('can require the event to involve somebody, or to carry a tag', () => {
+    const tagged = produce(at, (d) => {
+      d.chronicle.at(-1)?.refs.push('npc_nero');
+      d.chronicle.at(-1)?.tags.push('canon:x');
+    });
+    expect(ev({ k: 'happened', type: 'revolt', who: 'npc_nero', tag: 'canon:x' }, tagged)).toBe(true);
+    expect(ev({ k: 'happened', type: 'revolt', who: 'npc_adrius' }, tagged)).toBe(false);
+    expect(ev({ k: 'happened', type: 'revolt', tag: 'canon:y' }, tagged)).toBe(false);
   });
 
   it('can require the event to involve a place, or the player’s place', () => {

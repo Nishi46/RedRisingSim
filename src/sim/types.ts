@@ -241,6 +241,11 @@ export interface CanonBeat {
   /** The window, in turns, both ends included. */
   from: number;
   until: number;
+  /**
+   * In a game this beat needs people who are in the player's class at the Institute, which graduates later than the
+   * books have it. It waits for that: the window is then these seasons, counted from the start of Act 3.
+   */
+  afterClass?: [from: number, until: number];
   /** The chance that it comes by the end of a window in which it stays possible. */
   chance: number;
   /** Beats that must have come first, by a push or by themselves. In a game, those the story owns don't count. */

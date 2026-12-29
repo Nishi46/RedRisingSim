@@ -3,7 +3,7 @@
 // pull), canonShield keeps the people it still needs from dying early, and canonSteer leans on the houses' choices.
 // With state.canon unset nothing here does anything, and its rolls have a stream of their own.
 
-import { CANON_LATE, CANON_SHIELD, CANON_STEER } from '../constants';
+import { actStartedFlag, CANON_LATE, CANON_SHIELD, CANON_STEER } from '../constants';
 import type {
   CanonBeat,
   CanonBook,
@@ -34,7 +34,24 @@ export interface CanonProgress {
   events: EventId[];
 }
 
-type Read = Pick<GameState, 'chronicle' | 'turn' | 'player'>;
+type Read = Pick<GameState, 'chronicle' | 'turn' | 'player' | 'flags' | 'status'>;
+
+/** Act 3 begins when the player's class leaves the Institute. */
+const GRADUATED = actStartedFlag(3);
+
+/**
+ * When this beat can come, in turns, both ends included. In a game, one that needs the player's classmates waits for
+ * them to graduate; if the story ends before that, it goes back to the books' own dates.
+ */
+export function windowOf(
+  state: Pick<GameState, 'player' | 'flags' | 'status'>,
+  beat: Pick<CanonBeat, 'from' | 'until' | 'afterClass'>,
+): { from: number; until: number } {
+  if (!state.player || !beat.afterClass) return beat;
+  const left = state.flags[GRADUATED];
+  if (typeof left === 'number') return { from: left + beat.afterClass[0], until: left + beat.afterClass[1] };
+  return state.status === 'playing' ? { from: Infinity, until: Infinity } : beat;
+}
 
 /** Each beat of the book and what became of it. It works on any world, so a free one can be held against the books. */
 export function canonProgress(state: Read, book: CanonBook): CanonProgress[] {
@@ -46,13 +63,14 @@ export function progressOf(state: Read, beat: CanonBeat): CanonProgress {
   const pushed = state.chronicle.filter((e) => e.tags.includes(tag));
   if (pushed.length > 0) return { beat, status: 'happened', events: pushed.map((e) => e.id) };
   if (state.player && !beat.inGame) return { beat, status: 'yours', events: [] };
-  const last = beat.until + CANON_LATE;
+  const { until } = windowOf(state, beat);
+  const last = until + CANON_LATE;
   const alike = beat.alike?.map((a) => state.chronicle.find((e) => e.turn <= last && isLike(e, a)));
   if (alike && alike.length > 0 && alike.every((e) => e !== undefined)) {
     return { beat, status: 'otherwise', events: alike.map((e) => e.id) };
   }
   // A beat that can come by itself is given up only when that would be too late as well.
-  return { beat, status: state.turn > (beat.alike ? last : beat.until) ? 'missed' : 'waiting', events: [] };
+  return { beat, status: state.turn > (beat.alike ? last : until) ? 'missed' : 'waiting', events: [] };
 }
 
 const isLike = (e: WorldEvent, a: NonNullable<CanonBeat['alike']>[number]): boolean =>
@@ -66,9 +84,22 @@ export const hasCome = (p: CanonProgress): boolean => p.status === 'happened' ||
 // ---- The shield and the steer ----
 
 /** What to multiply a character's chance of dying by, in a battle or of age. Cards and interventions don't ask. */
-export function canonShield(state: Pick<GameState, 'canon' | 'turn'>, npc: NpcId): number {
+export function canonShield(
+  state: Pick<GameState, 'canon' | 'turn' | 'player' | 'flags' | 'status'>,
+  npc: NpcId,
+): number {
   const until = state.canon?.shields[npc];
-  return until !== undefined && state.turn <= until ? CANON_SHIELD : 1;
+  if (until === undefined) return 1;
+  if (state.turn <= until) return CANON_SHIELD;
+  // A beat that waits for the player's class still needs its people.
+  const awaited = state.canon?.beats.some(
+    (beat) =>
+      beat.afterClass !== undefined &&
+      runsHere(state, beat) &&
+      state.turn <= windowOf(state, beat).until &&
+      [...beat.needs, ...beat.does].some((x) => 'npc' in x && x.npc === npc),
+  );
+  return awaited ? CANON_SHIELD : 1;
 }
 
 /** What to multiply a house's score for a choice by: CANON_STEER if a beat that is due next needs it, else 1. */
@@ -76,8 +107,8 @@ export function canonSteer(state: GameState, fac: FacId, action: FactionAction, 
   if (!state.canon) return 1;
   const leads = state.canon.beats.some(
     (beat) =>
-      state.turn >= (beat.steerFrom ?? beat.from) &&
-      state.turn <= beat.until &&
+      state.turn >= (beat.steerFrom ?? windowOf(state, beat).from) &&
+      state.turn <= windowOf(state, beat).until &&
       beat.steer?.some((s) => s.fac === fac && s.action === action && (!s.target || s.target === target)) &&
       runsHere(state, beat) &&
       !hasCome(progressOf(state, beat)),

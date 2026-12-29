@@ -8,7 +8,7 @@ describe('content events', () => {
   it('pass the content lint against the canon world', () => {
     const world = lintWorldOf(
       newGame({ seed: 42, content: canonContent, player: lykosRed }),
-      newGame({ seed: 42, content: canonContent, player: darrow }),
+      newGame({ seed: 42, content: canonContent, player: darrow, canon: true }),
     );
     expect(lintEvents(events, world).errors).toEqual([]);
   });

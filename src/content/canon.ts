@@ -6,6 +6,10 @@ import { SEASON_NAMES, SEASONS_PER_YEAR } from '../sim/constants';
 import type { CanonBeat, CanonBook, NpcId } from '../sim/types';
 
 const START_YEAR = 737;
+/** On whoever wears the helm of Ares since Fitchner: no guest at a Gold court any more (src/content/events). */
+export const HELM_TAG = 'ares-helm';
+/** The tags of what the books' beats write, for the cards that answer them. */
+export const beatTag = (id: string): string => `canon:${id}`;
 type Season = (typeof SEASON_NAMES)[number];
 const on = (season: Season, year: number): number =>
   (year - START_YEAR) * SEASONS_PER_YEAR + SEASON_NAMES.indexOf(season);
@@ -218,6 +222,8 @@ const beats: CanonBeat[] = [
     title: 'Adrius kills Lorn and Nero, and takes the house',
     from: on('Spring', 742),
     until: on('Autumn', 742),
+    // Adrius is in the player's class: the oath is sworn first (season 1), so a patron can fall here.
+    afterClass: [2, 6],
     chance: 0.95,
     inGame: true,
     after: ['rain'],
@@ -267,6 +273,8 @@ const beats: CanonBeat[] = [
     title: 'Sevro leads the Sons',
     from: on('Spring', 742),
     until: on('Winter', 742),
+    // So is Sevro.
+    afterClass: [2, 8],
     chance: 0.97,
     inGame: true,
     // Not `after` the Triumph: however Fitchner died, the helm is empty.
@@ -281,6 +289,7 @@ const beats: CanonBeat[] = [
         fac: 'fac_sons',
         text: 'Sevro au Barca, child of Fitchner, put on the helm of Ares and took command of the Sons',
       },
+      { k: 'npc', npc: 'npc_sevro', tags: [HELM_TAG] },
     ],
     causes: [{ entity: 'npc_fitchner', type: 'npc_death' }],
     alike: [{ type: 'succession', refs: ['fac_sons', 'npc_sevro'] }],

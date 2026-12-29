@@ -168,9 +168,9 @@ export type Condition =
   | { k: 'playing'; npc: NpcId | null }
   /**
    * An event of this type is in the chronicle from the last `within` seasons (default HAPPENED_WITHIN, which reaches
-   * the world tick that just ran), involving `at` if given. How world-reaction cards respond to the world.
+   * the world tick that just ran), involving `at` and `who` and carrying `tag`, if given. How world-reaction cards respond to the world.
    */
-  | { k: 'happened'; type: WorldEventType; at?: LocRef; within?: number }
+  | { k: 'happened'; type: WorldEventType; at?: LocRef; within?: number; who?: NpcId; tag?: string }
   | { k: 'cast'; role: string; field: 'opinion' | 'alive' | 'knowsSecret'; op: Op; v: number | boolean }
   /** The cast NPC remembers at least one of these kinds of the player. False if the role is unbound. */
   | { k: 'remembers'; role: string; kinds: MemoryKind[] }

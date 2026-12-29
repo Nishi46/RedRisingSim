@@ -17,6 +17,7 @@ import type {
   TextVariant,
 } from '../../../sim/events/dsl';
 import type { EndStatus, FacId } from '../../../sim/types';
+import { HELM_TAG } from '../../canon';
 import { CONFRONT_DC } from '../act3/spine';
 import { BLOOD_GRUDGE_TAG } from '../darrow/tags';
 import {
@@ -672,7 +673,7 @@ export const knownGate = (side: 'rising' | 'gold'): Condition[] => [
  * Nobody who is secretly a Red or a Son leads a Gold army, nor whoever marched at the player's side ('a4-second', from
  * beat 2), nor whoever has a deeper quarrel with Darrow than this.
  */
-const NOT_THEM = ['carved', 'half-red', 'secret-member', 'a4-second', BLOOD_GRUDGE_TAG];
+const NOT_THEM = ['carved', 'half-red', 'secret-member', 'a4-second', BLOOD_GRUDGE_TAG, HELM_TAG];
 const FRIENDS: readonly { key: string; role: CastRole }[] = [
   { key: 'a_court_friend', role: { color: ['gold'], tags: ['a3-friend'], notTags: NOT_THEM } },
   { key: 'b_friend', role: { color: ['gold'], tags: ['a2-friend'], notTags: NOT_THEM } },

@@ -8,7 +8,7 @@ import { lintEvents, lintWorldOf, newGame } from '../src/sim';
 
 const world = lintWorldOf(
   newGame({ seed: 42, content: canonContent, player: lykosRed }),
-  newGame({ seed: 42, content: canonContent, player: darrow }),
+  newGame({ seed: 42, content: canonContent, player: darrow, canon: true }),
 );
 const { errors, warnings } = lintEvents(events, world);
 

@@ -1,6 +1,7 @@
 import { SUSPICION_EXPOSURE } from '../../../sim/constants';
 import type { CastRole, Condition, Effect, EventDef, FacRef } from '../../../sim/events/dsl';
 import type { FlagValue } from '../../../sim/types';
+import { HELM_TAG } from '../../canon';
 import { KEEPER_TAG } from '../act2/ambient';
 import { PATRON_FLAG, TRUST_FLAG, TRUST_MAX } from './spine';
 
@@ -83,10 +84,14 @@ const suspicionWeights = [
 /** A Gray under the player's command: any Gray soldier but Lykos's own captain. */
 const GRAY_SOLDIER: CastRole = { color: ['gray'], notTags: ['garrison-captain'] };
 const LIEUTENANT: CastRole = { tags: ['a3-lieutenant'] };
-const RIVAL: CastRole = { tags: ['a3-rival'] };
-const FRIEND: CastRole = { tags: ['a3-friend'] };
+const RIVAL: CastRole = { tags: ['a3-rival'], notTags: [HELM_TAG] };
+const FRIEND: CastRole = { tags: ['a3-friend'], notTags: [HELM_TAG] };
 /** A young Peerless from the player's year: a Gold of the 542nd, not a carved Red, not the friend or rival. */
-const PEER: CastRole = { color: ['gold'], tags: ['542nd-class'], notTags: ['carved', 'a3-friend', 'a3-rival'] };
+const PEER: CastRole = {
+  color: ['gold'],
+  tags: ['542nd-class'],
+  notTags: ['carved', 'a3-friend', 'a3-rival', HELM_TAG],
+};
 
 const base = { act: 3, kind: 'ambient' } as const;
 

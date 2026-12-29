@@ -76,6 +76,7 @@ The story you play already covers Darrow's part of the books, so canon mode keep
 
 - **Your choices always win.** A card can kill, save or betray anyone, shield or not. A beat you have made impossible is missed.
 - Only the beats marked *yes* run: the great houses' war, the Triumph and the Rim go on around you.
+- **The Triumph and Sevro's helm wait for your class.** Adrius and Sevro are students beside you, and your year at the Institute runs later than the books'. So those two beats come in Act 3, a few seasons after you swear your oath, and three cards show them from where you stand (`src/content/events/act3/books.ts`). Until then the people they need stay shielded.
 - The shield helps most here. The classmates the books made famous are far more likely to be alive when you reach the Institute.
 - **As an original Red** you take Darrow's place in the story, as now. He stays a miner at Lykos.
 

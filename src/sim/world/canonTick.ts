@@ -18,7 +18,7 @@ import type {
   GameState,
   LocId,
 } from '../types';
-import { CANON_TAG, hasCome, progressOf, runsHere, tagOf } from './canon';
+import { CANON_TAG, hasCome, progressOf, runsHere, tagOf, windowOf } from './canon';
 import { openWar } from './declare';
 import { nearestWeakest } from './factionAI';
 import {
@@ -40,9 +40,11 @@ export function canonTick(draft: GameState): void {
   const book = draft.canon;
   if (!book) return;
   for (const beat of book.beats) {
-    if (draft.turn < beat.from || draft.turn > beat.until || !runsHere(draft, beat)) continue;
+    const due = windowOf(draft, beat);
+    if (draft.turn < due.from || draft.turn > due.until || !runsHere(draft, beat)) continue;
     if (hasCome(progressOf(draft, beat)) || !isPossible(draft, book, beat)) continue;
-    if (rngFor(draft, 'canon', beat.id).chance(seasonChance(beat, draft.turn))) bringAbout(draft, book, beat);
+    if (rngFor(draft, 'canon', beat.id).chance(seasonChance({ ...due, chance: beat.chance }, draft.turn)))
+      bringAbout(draft, book, beat);
   }
 }
 

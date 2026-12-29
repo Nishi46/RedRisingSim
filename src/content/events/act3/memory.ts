@@ -1,5 +1,6 @@
 import type { Condition, Effect, EventDef } from '../../../sim/events/dsl';
 import { KEEPER_TAG } from '../act2/ambient';
+import { HELM_TAG } from '../../canon';
 import { BLOOD_GRUDGE_TAG } from '../darrow/tags';
 import { COMMAND_GAIN, TRUST_DOWN, TRUST_UP } from './ambient';
 
@@ -192,7 +193,12 @@ const oldDebt: EventDef = {
   unique: true,
   weight: CALLBACK_WEIGHT,
   cast: {
-    peer: { color: ['gold'], tags: ['542nd-class'], notTags: [BLOOD_GRUDGE_TAG], remembers: ['spared', 'owed'] },
+    peer: {
+      color: ['gold'],
+      tags: ['542nd-class'],
+      notTags: [BLOOD_GRUDGE_TAG, HELM_TAG],
+      remembers: ['spared', 'owed'],
+    },
   },
   conditions: [SWORN],
   title: 'An old debt at court',

@@ -377,7 +377,7 @@ This is the core of the viewer, so it's designed into the engine from day one, n
   - Smaller shifts (relations, a reserve, unrest, cells) are deltas on the beat's first event.
 - **The shield** (`canonShield`) cuts a character's chance of dying in battle or of age until the books are done with them. **The steer** (`canonSteer`) raises a house's score for a choice the next beat needs.
 - **Reading it back** (`canonProgress`). Every push is an ordinary event tagged `canon` and `canon:<id>`, so what became of a beat is read from the chronicle, never stored: *happened*, *otherwise* (events like its `alike` list came by themselves, at most `CANON_LATE` seasons after the window), *missed*, *waiting*, or *yours* (a game's own story covers it). It works on a free world too.
-- **In a game** only beats marked `inGame` run, and nothing is ever done to the character being played.
+- **In a game** only beats marked `inGame` run, and nothing is ever done to the character being played. A beat with `afterClass` needs the player's classmates, so its window is counted from the start of Act 3 (`windowOf`), and its people are shielded until it is over. If the story ends before Act 3, the books' own dates apply again.
 - **The rising with no player** is never declared over. In about a third of worlds it is crushed within two years; after ten, most of the others have freed Mars (§7.4).
 
 ---

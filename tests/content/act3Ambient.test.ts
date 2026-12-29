@@ -165,7 +165,10 @@ describe('the Act 3 ambient pool', () => {
   });
 
   it('passes the content lint with every other card, with no warnings of its own', () => {
-    const { errors, warnings } = lintEvents(events, lintWorldOf(fresh()));
+    const { errors, warnings } = lintEvents(
+      events,
+      lintWorldOf(newGame({ seed: 42, content: canonContent, player: lykosRed, canon: true })),
+    );
     expect(errors).toEqual([]);
     const own = new Set(act3Ambient.map((d) => d.id));
     expect(warnings.filter((w) => own.has(w.split(/[\s:]/)[0] ?? ''))).toEqual([]);

@@ -128,7 +128,9 @@ export function findHappened(
   for (let i = state.chronicle.length - 1; i >= 0; i--) {
     const e = state.chronicle[i];
     if (!e || e.turn < since) break;
-    if (e.type === c.type && (at === null || e.refs.includes(at))) return e.id;
+    if (e.type !== c.type || (at !== null && !e.refs.includes(at))) continue;
+    if (c.who !== undefined && !e.refs.includes(c.who)) continue;
+    if (c.tag === undefined || e.tags.includes(c.tag)) return e.id;
   }
   return null;
 }
