@@ -330,7 +330,7 @@ a faction with no locations and military < FALL_MILITARY → alive = false (chro
 - **Supply (8.1).** An army fighting far from its own land is short of supply: the attacker's battle strength is × (1 − `SUPPLY_PENALTY_PER_LANE` × extra lanes), floored at `SUPPLY_FLOOR`, where extra lanes = lanes from its nearest held place to the target − 1 (`supplyLanes`/`supplyFactor` in `src/sim/world/supply.ts`; 0.1 and 0.6, so Lykos attacked from Olympia, three lanes, is −20%). A target no lane path reaches fights at the floor. A landless attacker, a revolt, and a world with no lanes (saves from before Phase 6) have no penalty. A battle fought at a penalty is tagged `overstretched`. Faction AI's choice of *where* to attack prefers the place with the fewest extra lanes (unreachable last), then the weakest garrison, then the lowest id; within one lane that is the old weakest-garrison rule. Whether to attack is unchanged.
 
 #### The rising (Act 4, ticket A4.1)
-While `world.rising` is set (only a card sets it, so a world with no player never has it and nothing below runs), the Sons of Ares are an army. The code is `src/sim/world/rising.ts`; the tunables are `RISING_*`.
+While `world.rising` is set (only a card or canon mode, §7.7, sets it, so a free world with no player never has it and nothing below runs), the Sons of Ares are an army. The code is `src/sim/world/rising.ts`; the tunables are `RISING_*`.
 
 - **Start.** `startRising` writes a `revolt` tagged `rising` (the `origin` every later march can be traced to), adds `RISING_RESERVE` to the Sons' reserve, and gives them Lykos with `RISING_GARRISON` through `takePlace` (a `control_change` caused by it). If they already hold Lykos, a siege of it goes on with its loss streak reset. `takePlace` ends every conflict over the place: the taker's own silently, as a capture does, anyone else's with a `peace`.
 - **The theatre** is `RISING_THEATRE`: eight places on Mars, and Phobos. The Sons march only there, one lane from a theatre place they hold (`marchTargets`), and their campaigns stop at its edge.
@@ -365,6 +365,20 @@ This is the core of the viewer, so it's designed into the engine from day one, n
   - `regency` ← `npc_death` (leader) → `succession` (`of-age`) or `succession_disputed`
 - Faction AI records its **reasoning**: the winning action, the top 3 utilities, and the inputs that drove them. The Inspector shows "House Bellona chose *attack* (0.82) over *invest* (0.61) because relation with Augustus is −72 and military ratio is 1.4".
 - Unit-tested contract: every non-root event type must have ≥ 1 cause when its triggering conditions came from another event.
+
+### 7.7 Canon mode
+`newGame({ canon: true })` copies the books' fifteen *beats* from `src/content/canon.ts` into `state.canon`, and the world is nudged toward them (design: [CANON_MODE.md](CANON_MODE.md)). With `state.canon` unset nothing here runs, and its rolls have their own `canon` stream. The tunables are `CANON_*`; each beat's window and chance are in the content.
+
+- **The pull** (`canonTick`, `src/sim/world/canonTick.ts`, first in the tick). A beat has a window, a chance, the beats it comes after, and `needs` (somebody alive or dead, a faction standing, led or at war, land held). Each season it is due and possible it rolls, so that by the end of the window it has come with its chance. What it `does` goes through the ordinary machinery:
+  - `kill` writes an `npc_death`; a head's seat passes in the same tick by §7.5, disputes and regencies included.
+  - `war` opens an ordinary conflict (`openWar`, `src/sim/world/declare.ts`, shared with faction AI), at the place faction AI would pick.
+  - `seat` puts somebody at the head of a faction (`seat` in `npcs.ts`): a `succession`. Any regency or dispute there ends, and a seat they held elsewhere passes on as if they had died.
+  - `rising` starts Act 4's rising (§7.4) with no player in it.
+  - Smaller shifts (relations, a reserve, unrest, cells) are deltas on the beat's first event.
+- **The shield** (`canonShield`) cuts a character's chance of dying in battle or of age until the books are done with them. **The steer** (`canonSteer`) raises a house's score for a choice the next beat needs.
+- **Reading it back** (`canonProgress`). Every push is an ordinary event tagged `canon` and `canon:<id>`, so what became of a beat is read from the chronicle, never stored: *happened*, *otherwise* (events like its `alike` list came by themselves, at most `CANON_LATE` seasons after the window), *missed*, *waiting*, or *yours* (a game's own story covers it). It works on a free world too.
+- **In a game** only beats marked `inGame` run, and nothing is ever done to the character being played.
+- **The rising with no player** is never declared over. In about a third of worlds it is crushed within two years; after ten, most of the others have freed Mars (§7.4).
 
 ---
 

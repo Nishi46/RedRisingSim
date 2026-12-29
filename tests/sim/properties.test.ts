@@ -24,11 +24,17 @@ const NUM_RUNS = Math.max(1, Number(env.PROPERTY_RUNS ?? '20') || 20);
 const LONG_RUNS = env.PROPERTY_RUNS ? NUM_RUNS : 12;
 const TIMEOUT = 30_000 * Math.ceil(NUM_RUNS / 20);
 
-const start = (seed: number): GameState => newGame({ seed, content: canonContent });
+/** A free world, and one that follows the books (docs/CANON_MODE.md), which gets half the seeds to save time. */
+const MODES = [
+  { name: 'free', canon: false, runs: (n: number) => n },
+  { name: 'canon', canon: true, runs: (n: number) => Math.ceil(n / 2) },
+];
+
+const start = (seed: number, canon = false): GameState => newGame({ seed, content: canonContent, canon });
 
 /** Every state from turn 0 through `turns`, so step-wise properties can compare each season with the one before. */
-function trajectory(seed: number, turns: number): GameState[] {
-  const states = [start(seed)];
+function trajectory(seed: number, turns: number, canon = false): GameState[] {
+  const states = [start(seed, canon)];
   for (let i = 0; i < turns; i++) states.push(advanceWorld(states[states.length - 1] as GameState));
   return states;
 }
@@ -125,38 +131,38 @@ function expectInRange(world: World): void {
 }
 
 describe('world properties (fast-check)', () => {
-  it(
-    'never produces NaN or Infinity anywhere in the state',
-    () => {
+  it.each(MODES)(
+    '$name: never produces NaN or Infinity anywhere in the state',
+    ({ canon, runs }) => {
       fc.assert(
         fc.property(seedArb, turnsArb, (seed, turns) => {
-          expect(nonFinite(runWorld(start(seed), turns))).toEqual([]);
+          expect(nonFinite(runWorld(start(seed, canon), turns))).toEqual([]);
         }),
-        { numRuns: NUM_RUNS },
+        { numRuns: runs(NUM_RUNS) },
       );
     },
     TIMEOUT,
   );
 
-  it(
-    'keeps every bounded value in range and relations symmetric',
-    () => {
+  it.each(MODES)(
+    '$name: keeps every bounded value in range and relations symmetric',
+    ({ canon, runs }) => {
       fc.assert(
         fc.property(seedArb, turnsArb, (seed, turns) => {
-          expectInRange(runWorld(start(seed), turns).world);
+          expectInRange(runWorld(start(seed, canon), turns).world);
         }),
-        { numRuns: NUM_RUNS },
+        { numRuns: runs(NUM_RUNS) },
       );
     },
     TIMEOUT,
   );
 
-  it(
-    'dead NPCs never act: they stay dead, stop aging, are never named heir, and only leaderless thrones/rebellions keep a dead leader',
-    () => {
+  it.each(MODES)(
+    '$name: dead NPCs never act: they stay dead, stop aging, are never named heir, and only leaderless thrones/rebellions keep a dead leader',
+    ({ canon, runs }) => {
       fc.assert(
         fc.property(seedArb, longTurnsArb, (seed, turns) => {
-          const states = trajectory(seed, turns);
+          const states = trajectory(seed, turns, canon);
           const died = new Set<NpcId>();
 
           for (const { prev, next, added } of seasons(states)) {
@@ -201,18 +207,18 @@ describe('world properties (fast-check)', () => {
             }
           }
         }),
-        { numRuns: LONG_RUNS },
+        { numRuns: runs(LONG_RUNS) },
       );
     },
     TIMEOUT,
   );
 
-  it(
-    'dead factions never act: no decision or action event after their fall, and they never revive',
-    () => {
+  it.each(MODES)(
+    '$name: dead factions never act: no decision or action event after their fall, and they never revive',
+    ({ canon, runs }) => {
       fc.assert(
         fc.property(seedArb, longTurnsArb, (seed, turns) => {
-          const states = trajectory(seed, turns);
+          const states = trajectory(seed, turns, canon);
           const final = states[states.length - 1] as GameState;
 
           for (const { prev, next } of seasons(states)) {
@@ -243,18 +249,18 @@ describe('world properties (fast-check)', () => {
             if (fall && decision) expect(decision.turn).toBeLessThanOrEqual(fall.turn);
           }
         }),
-        { numRuns: LONG_RUNS },
+        { numRuns: runs(LONG_RUNS) },
       );
     },
     TIMEOUT,
   );
 
-  it(
-    'keeps the causality contract: unique increasing ids, causes are earlier events that exist',
-    () => {
+  it.each(MODES)(
+    '$name: keeps the causality contract: unique increasing ids, causes are earlier events that exist',
+    ({ canon, runs }) => {
       fc.assert(
         fc.property(seedArb, turnsArb, (seed, turns) => {
-          const s = runWorld(start(seed), turns);
+          const s = runWorld(start(seed, canon), turns);
           const byId = new Map<EventId, WorldEvent>();
           let lastSeq = -1;
           let lastTurn = -1;
@@ -276,7 +282,7 @@ describe('world properties (fast-check)', () => {
           }
           expect(s.nextEventSeq).toBeGreaterThan(lastSeq);
         }),
-        { numRuns: NUM_RUNS },
+        { numRuns: runs(NUM_RUNS) },
       );
     },
     TIMEOUT,

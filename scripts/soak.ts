@@ -1,6 +1,6 @@
 // Soak test (ARCHITECTURE.md §12–13): runs many seeds, fails on any crash or broken value, and reports how often the
 // big things happen. Use it to balance: a living world should see revolts, wars and houses rise and fall.
-//   npm run soak -- --seeds 50 --turns 300
+//   npm run soak -- --seeds 50 --turns 300     (--canon: worlds that follow the books, docs/CANON_MODE.md)
 
 import { parseArgs } from 'node:util';
 import { canonContent } from '../src/content';
@@ -11,6 +11,7 @@ const { values } = parseArgs({
     seeds: { type: 'string', default: '50' },
     turns: { type: 'string', default: '300' },
     from: { type: 'string', default: '1' },
+    canon: { type: 'boolean', default: false },
   },
 });
 
@@ -86,7 +87,7 @@ const started = performance.now();
 for (let seed = from; seed < from + seeds; seed++) {
   let end: GameState;
   try {
-    end = runWorld(newGame({ seed, content: canonContent }), turns);
+    end = runWorld(newGame({ seed, content: canonContent, canon: values.canon }), turns);
   } catch (err) {
     failures.push(`seed ${String(seed)}: crashed: ${err instanceof Error ? (err.stack ?? err.message) : String(err)}`);
     continue;

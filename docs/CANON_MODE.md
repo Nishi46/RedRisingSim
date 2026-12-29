@@ -1,6 +1,6 @@
-# Canon mode (design, draft for approval)
+# Canon mode
 
-Status: **draft, no code yet.** Ids, chances and years are proposals. Three decisions are open (last section).
+Status: **built** (tickets C.1–C.5). The decisions and the measured results are in the last two sections; how the engine works is in ARCHITECTURE.md §7.7.
 
 Canon mode is a switch on a new world. It nudges history toward the books, so you can watch a near-canon run and compare it with a free one from the same seed. **Off by default; with it off, nothing changes** and both snapshots stay as they are.
 
@@ -84,10 +84,10 @@ One cost: Nero, Lorn, Tiberius and Karnus are likely to be gone by the end of Ac
 ## Engine
 
 - `newGame({ …, canon: true })` copies the beats from `src/content/canon.ts` into `state.canon` (optional, so old saves load). `sim` still never imports content.
-- A new `canonTick` in `src/sim/world/canon.ts` runs before the economy and returns at once if `state.canon` is unset. Shield and steer are one lookup each in the war, NPC and faction AI systems.
+- `canonTick` in `src/sim/world/canonTick.ts` runs before the economy and returns at once if `state.canon` is unset. Shield and steer (`src/sim/world/canon.ts`) are one lookup each in the war, NPC and faction AI systems.
 - Its rolls use their own `canon` stream, keyed by beat id, so they shift no other roll.
 - What happened to each beat is read from the chronicle and the world, and not stored.
-- Tunables (`CANON_SHIELD`, `CANON_STEER`, the target chance) go in `constants.ts`.
+- Tunables (`CANON_SHIELD`, `CANON_STEER`, `CANON_LATE`) are in `constants.ts`; each beat's window and chance are in the content.
 
 ## Tickets
 
@@ -104,10 +104,32 @@ C.1 comes first. After it, C.2 and C.3 can run in parallel, then C.4 and C.5.
 ## Risks
 
 - **A script in disguise.** If every canon run looks alike, it has failed. The 1-in-20 ceiling is there to catch that.
-- **The rising with no player** has never been run. Without a commander's sway it may fizzle or sweep Mars, and `luna` and `mustang` depend on it. C.2 measures it first.
 
-## Open decisions
+## Decisions
 
-1. **How hard to push?** Recommended: the 60–85% above. Softer (30–50%) keeps more surprise; harder (over 90%) is closer to a replay of the books.
-2. **Games too, or only the viewer?** Recommended: both. Leaving games out drops C.4 and about a quarter of the work.
-3. **How far to go?** Recommended: through *Morning Star* (744). Stopping at the Triumph (742) drops the last five beats and the riskiest piece, the rising with no player.
+1. **How hard to push:** each beat in 60–85% of runs.
+2. **Where:** the viewer and games.
+3. **How far:** through *Morning Star* (744).
+
+## Results
+
+**Worlds**, 1,200 seeds × 8 years, happened or happened another way:
+
+| eo | carved | julian | institute | lancer | summit | lorn | rain | triumph | ares | rim | rising | ilium | luna | mustang |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 84% | 71% | 62% | 63% | 61% | **87%** | 61% | 68% | 68% | 61% | 85% | 79% | 63% | 68% | 61% |
+
+A run lands 10.4 beats on average, and 3–6% of runs land all fifteen, depending on the seeds: right at the 1-in-20 ceiling. `summit` is over the target because the feud often starts that war by itself; three later beats hang on it, so lowering its push would drop them under 60%.
+
+**The rising with no player** lasts long enough for what follows and always settles: of 164 worlds that had one, 33% saw it crushed within two years, and after ten 66% had freed Mars.
+
+**Games**, 900 seeds for each character, random choices, canon mode off → on:
+
+| | Original Red | Darrow |
+|---|---|---|
+| Exposed in Act 2 | 20% → 24% | 21% → 24% |
+| Exposed in Act 3 | 22% → 28% | 26% → 29% |
+| Won | 13% → 12% | 16% → 14% |
+| Famous classmates alive when Act 3 begins, of nine | 8.1 → 8.3 | 7.5 → 7.7 |
+
+In games that last into 744, each of the six beats lands in 60–87%.

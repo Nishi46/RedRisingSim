@@ -43,6 +43,7 @@ import type {
   Location,
   Temperament,
 } from '../types';
+import { canonShield } from './canon';
 import { fallHouse } from './fall';
 import {
   adjustRelation,
@@ -203,7 +204,8 @@ function resolveConflict(draft: GameState, conflict: Conflict): boolean {
 
   for (const npc of npcsAt(draft, target.id)) {
     if (npc.age < SUCCESSION_MIN_AGE) continue; // children are kept out of the fighting
-    if (!rngFor(draft, 'war', `${conflict.id}:${npc.id}`).chance(BATTLE_NPC_DEATH)) continue;
+    if (!rngFor(draft, 'war', `${conflict.id}:${npc.id}`).chance(BATTLE_NPC_DEATH * canonShield(draft, npc.id)))
+      continue;
     npc.alive = false;
     emit(draft, {
       type: 'npc_death',

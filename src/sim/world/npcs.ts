@@ -42,6 +42,7 @@ import {
   type Temperament,
   type Trait,
 } from '../types';
+import { canonShield } from './canon';
 import { fallHouse } from './fall';
 import { getNpc, isPlayed, livingFactions, relation, sortedIds } from './helpers';
 
@@ -149,7 +150,7 @@ function ageAndDie(draft: GameState): void {
     if (!npc.alive) continue;
     npc.age += 1;
     if (isPlayed(draft, id)) continue;
-    if (!rngFor(draft, 'npcs', id).chance(annualDeathChance(npc.age))) continue;
+    if (!rngFor(draft, 'npcs', id).chance(annualDeathChance(npc.age) * canonShield(draft, id))) continue;
     npc.alive = false;
     const faction = npc.faction ? draft.world.factions[npc.faction] : undefined;
     const role = faction?.alive && faction.leader === id ? `, head of ${faction.name},` : '';
@@ -236,12 +237,21 @@ function births(draft: GameState): void {
 const kinWord = (faction: Faction): string =>
   faction.kind === 'house' ? 'the house' : faction.kind === 'throne' ? 'the throne' : 'the rebellion';
 
+/** The head before: for the text and refs of what follows. `gone` if they left the seat rather than died in it. */
+interface Prior {
+  name: string;
+  refs: NpcId[];
+  gone?: true;
+}
+
+const without = (old: Prior): string => `With ${old.name} ${old.gone ? 'gone' : 'dead'}`;
+
 /** Seats `heir` and writes the succession; the new head's traits may turn the faction's temperament. */
 function install(
   draft: GameState,
   faction: Faction,
   heir: Npc,
-  old: { name: string; refs: NpcId[] },
+  old: Prior,
   causes: (EventId | null)[],
   tags: string[],
   how = `${heir.name} succeeded ${old.name} at the head of ${faction.name}`,
@@ -389,13 +399,7 @@ function regentFor(draft: GameState, faction: Faction): { regent: Npc; sender: F
 }
 
 /** Seats a regent for `heir`; false if no one can hold the seat. */
-function beginRegency(
-  draft: GameState,
-  faction: Faction,
-  heir: Npc,
-  old: { name: string; refs: NpcId[] },
-  causes: (EventId | null)[],
-): boolean {
+function beginRegency(draft: GameState, faction: Faction, heir: Npc, old: Prior, causes: (EventId | null)[]): boolean {
   const found = regentFor(draft, faction);
   if (!found) return false;
   const { regent, sender } = found;
@@ -408,7 +412,7 @@ function beginRegency(
   faction.power = Math.max(0, power - REGENCY_POWER_LOSS);
   const event = emit(draft, {
     type: 'regency',
-    text: `With ${old.name} dead and ${heir.name} only ${String(heir.age)}, ${
+    text: `${without(old)} and ${heir.name} only ${String(heir.age)}, ${
       sender ? `${sender.name} sent ${regent.name} to rule` : `${regent.name} took charge of`
     } ${faction.name} as regent.`,
     refs: [faction.id, ...old.refs, regent.id, heir.id, ...(sender ? [sender.id] : [])],
@@ -466,8 +470,11 @@ function succeed(draft: GameState, faction: Faction): void {
     return;
   }
   const cause: EventId | null = old ? findCause(draft, oldId, 'npc_death') : null;
-  const prior = { name: old?.name ?? 'its lord', refs: old ? [oldId] : [] };
+  passOn(draft, faction, old, { name: old?.name ?? 'its lord', refs: old ? [oldId] : [] }, cause);
+}
 
+/** Finds the empty seat its next holder: a claimant, the heir, a regent for a child, or nobody, and the house falls. */
+function passOn(draft: GameState, faction: Faction, old: Npc | undefined, prior: Prior, cause: EventId | null): void {
   // A head who dies mid-dispute leaves the seat to the claimant.
   const dispute = faction.dispute;
   delete faction.dispute;
@@ -500,7 +507,7 @@ function succeed(draft: GameState, faction: Faction): void {
   if (!next) {
     if (!canFall(faction)) return; // the throne and the Sons hold on leaderless; a later ticket can raise a new leader
     fallHouse(draft, faction.id, {
-      text: `With ${prior.name} dead and no heir of age, ${faction.name} fell.`,
+      text: `${without(prior)} and no heir of age, ${faction.name} fell.`,
       causes: [cause],
       refs: prior.refs,
       tags: ['no-heir'],
@@ -511,6 +518,33 @@ function succeed(draft: GameState, faction: Faction): void {
     !next.kin && faction.kind !== 'rebellion' && old !== undefined && familyName(draft, old) !== undefined;
   const succession = install(draft, faction, next.heir, prior, [cause], outsider ? ['outsider'] : []);
   maybeDispute(draft, faction, next.heir, succession);
+}
+
+/**
+ * Puts somebody at the head of a faction outside the order of succession (canon mode). A regency or a dispute there
+ * ends with it, and a seat they held elsewhere passes on as if they had died. Null if they can't take it.
+ */
+export function seat(
+  draft: GameState,
+  fac: FacId,
+  id: NpcId,
+  causes: readonly EventId[],
+  tags: string[],
+  how: string,
+): EventId | null {
+  const faction = draft.world.factions[fac];
+  const npc = draft.npcs[id];
+  if (!faction?.alive || !npc?.alive || faction.leader === id) return null;
+  const left = livingFactions(draft.world).find((f) => f.id !== fac && f.leader === id);
+  const old = draft.npcs[faction.leader];
+  const open = [faction.dispute?.event ?? null, faction.regency?.event ?? null];
+  delete faction.dispute;
+  delete faction.regency;
+  npc.faction = fac;
+  const prior = { name: old?.name ?? 'its lord', refs: old ? [old.id] : [] };
+  const event = install(draft, faction, npc, prior, [...causes, ...open], tags, how);
+  if (left) passOn(draft, left, npc, { name: npc.name, refs: [id], gone: true }, event);
+  return event;
 }
 
 export function npcsTick(draft: GameState): void {

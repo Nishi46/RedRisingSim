@@ -72,6 +72,8 @@ import type {
   World,
   WorldEventType,
 } from '../types';
+import { canonSteer } from './canon';
+import { openWar } from './declare';
 import {
   clamp,
   clampMeter,
@@ -142,7 +144,7 @@ export function driftRelations(world: World): void {
  * last), then the weakest garrison, then the lowest id. Within one lane, or with no lanes at all, that is simply the
  * weakest garrison, as before lanes existed.
  */
-function nearestWeakest(world: World, f: FacId, locs: Location[]): Location | undefined {
+export function nearestWeakest(world: World, f: FacId, locs: Location[]): Location | undefined {
   let best: Location | undefined;
   let bestExtra = Infinity;
   for (const l of locs) {
@@ -508,7 +510,8 @@ export function scoreOptions(state: GameState, factionId: FacId): FactionOption[
   const lastAction = last && last.turn === state.turn - 1 ? last.chosen.action : null;
   return candidates
     .map((c): FactionOption => {
-      const weight = TEMPERAMENT_WEIGHTS[f.temperament][c.action] ?? 1;
+      const weight =
+        (TEMPERAMENT_WEIGHTS[f.temperament][c.action] ?? 1) * canonSteer(state, factionId, c.action, c.target);
       const noise = rng.range(NOISE_MIN, NOISE_MAX);
       // Fatigue: last season's move loses its shine, so habits break and second choices get their turn.
       if (c.action !== 'idle' && c.action === lastAction) {
@@ -645,10 +648,13 @@ export function executeOption(draft: GameState, factionId: FacId, opt: FactionOp
               ((c.attacker === opt.other && c.defender === t.id) || (c.attacker === t.id && c.defender === opt.other)),
           )
         : undefined;
-      const id = emit(draft, {
-        type: 'war_declared',
+      return openWar(draft, {
+        id: `cfl_${String(draft.turn)}_${f.id}`,
+        attacker: f.id,
+        defender: t.id,
+        target: target.id,
         text: `${f.name} declared war on ${t.name} and marched on ${target.name}.`,
-        refs: [f.id, t.id, target.id, ...(opt.other ? [opt.other] : [])],
+        others: opt.other ? [opt.other] : [],
         causes: [
           ...pairCauses(draft, f.id, t.id, ['scheme', 'scheme_exposed', 'battle']),
           allyWar?.origin,
@@ -658,17 +664,6 @@ export function executeOption(draft: GameState, factionId: FacId, opt: FactionOp
             : []),
         ],
       });
-      world.conflicts.push({
-        id: `cfl_${String(draft.turn)}_${f.id}`,
-        kind: 'war',
-        attacker: f.id,
-        defender: t.id,
-        target: target.id,
-        startedTurn: draft.turn,
-        defenderLossStreak: 0,
-        origin: id,
-      });
-      return id;
     }
 
     case 'blockade': {

@@ -2,6 +2,7 @@
 //   npm run simulate -- --seed 42 --turns 200
 //   npm run simulate -- --seed 42 --turns 200 --why we_00123   (cause tree for one event)
 //   npm run simulate -- --seed 42 --turns 200 --summary        (end state only)
+//   npm run simulate -- --canon --seed 42                      (a world that follows the books; also with --interactive)
 //   npm run simulate -- --interactive --seed 42                (play Act 1 in the terminal: type a choice's number)
 //   npm run simulate -- --interactive --seed 42 --choices 1,3,2 (replay those choices first, then keep playing)
 //   npm run simulate -- --interactive --darrow                  (play as Darrow instead of the original Red)
@@ -38,6 +39,7 @@ const { values } = parseArgs({
     interactive: { type: 'boolean', default: false },
     choices: { type: 'string' },
     darrow: { type: 'boolean', default: false },
+    canon: { type: 'boolean', default: false },
   },
 });
 
@@ -53,7 +55,7 @@ if (values.interactive) {
   process.exit(0);
 }
 
-const end = runWorld(newGame({ seed, content: canonContent }), turns);
+const end = runWorld(newGame({ seed, content: canonContent, canon: values.canon }), turns);
 
 if (values.why) {
   const tree = causeTree(end, values.why as EventId);
@@ -119,6 +121,7 @@ async function play(seed: number, scripted: string): Promise<void> {
     .map((c) => c.trim())
     .filter((c) => c !== '');
   const made: number[] = [];
+  const flags = `${values.darrow ? ' --darrow' : ''}${values.canon ? ' --canon' : ''}`;
   const rl = createInterface({ input: process.stdin, output: process.stdout, terminal: process.stdin.isTTY });
   const lines = rl[Symbol.asyncIterator]();
   const ask = async (): Promise<string | null> => {
@@ -132,7 +135,10 @@ async function play(seed: number, scripted: string): Promise<void> {
     return r.done ? null : r.value;
   };
 
-  let state = startGame(newGame({ seed, content: canonContent, player: values.darrow ? darrow : lykosRed }), registry);
+  let state = startGame(
+    newGame({ seed, content: canonContent, player: values.darrow ? darrow : lykosRed, canon: values.canon }),
+    registry,
+  );
   console.log(`Red Rising Sim, seed ${String(seed)}. Type a choice's number; q quits.\n`);
   console.log(statusLine(state));
   while (state.status === 'playing') {
@@ -146,7 +152,7 @@ async function play(seed: number, scripted: string): Promise<void> {
       if (input === null || input.trim().toLowerCase() === 'q') {
         rl.close();
         console.log(
-          `\nStopped. Replay: npm run simulate -- --interactive${values.darrow ? ' --darrow' : ''} --seed ${String(seed)} --choices ${made.join(',')}`,
+          `\nStopped. Replay: npm run simulate -- --interactive${flags} --seed ${String(seed)} --choices ${made.join(',')}`,
         );
         return;
       }
@@ -161,7 +167,5 @@ async function play(seed: number, scripted: string): Promise<void> {
     for (const l of turnLines(before, state)) console.log(l);
   }
   rl.close();
-  console.log(
-    `\nReplay: npm run simulate -- --interactive${values.darrow ? ' --darrow' : ''} --seed ${String(seed)} --choices ${made.join(',')}`,
-  );
+  console.log(`\nReplay: npm run simulate -- --interactive${flags} --seed ${String(seed)} --choices ${made.join(',')}`);
 }

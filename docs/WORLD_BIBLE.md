@@ -315,7 +315,7 @@ These are test cases for the sim's causality system (ARCHITECTURE §7.6).
 ## 10. Divergence & the game layer
 
 - From turn 1 the sim **does not follow the books**. Eo may live. Darrow may die in a mine collapse. Augustus may fall to Bellona. That's the point: a living alternate-history engine.
-- **Canon pressure (optional, later):** a setting that nudges canonical beats (Eo's defiance, the Sons choosing Darrow) to happen more often, for "near-canon" runs.
+- **Canon mode (optional, off by default):** a setting that nudges canonical beats (Eo's defiance, the Sons choosing Darrow) to happen more often, for "near-canon" runs ([CANON_MODE.md](CANON_MODE.md)).
 - **Game layer (later):** the player could be **Darrow himself** or an original Red. **Carving** replaces the old "Reshaping" idea, and the Exposure mechanic models passing as a Gold.
 
 ---
@@ -325,5 +325,5 @@ These are test cases for the sim's causality system (ARCHITECTURE §7.6).
 1. **Verify list:** checked in Phase 0 against secondary sources (see the note at the top). The *(verify)* markers left either don't affect sim data or sit next to an explicit sim choice.
 2. **Faction set:** seven factions: Sovereign, Augustus, Bellona, Telemanus, Julii, the Rim and the Sons of Ares. Arcos, Grimmus, Barca, Fabii and Rath are characters inside them; Quicksilver and the Silvers stay characters for now.
 3. **Bellona's base:** Olympia, its canon city (Eagle Rest estate). Yorkton is governed by Augustus as ArchGovernor and is the Sons' underground hub.
-4. **Canon pressure:** full divergence for the Living World. Near-canon runs are a possible later option, not planned work.
+4. **Canon pressure:** full divergence for the Living World by default. Near-canon runs are canon mode, a switch on a new world or game ([CANON_MODE.md](CANON_MODE.md)).
 5. **The grown map (Phase 6):** three sim places, Cydonia (Bellona's He-3 mine), Elysium (Telemanus) and Hellas (Julii), so trade routes, blockades and campaigns have something to work with. See §5.

@@ -1,0 +1,1287 @@
+we_00001  Spring 737  House Augustus closed Agea to House Bellona's He-3: the road from Cydonia is cut.
+we_00002  Spring 737  House Bellona poured 57 wealth into new legions.
+we_00003  Spring 737  House Julii poured 92 wealth into new legions.
+we_00004  Spring 737  The Rim (House Raa and the Moon Lords) poured 60 wealth into new legions.
+we_00005  Spring 737  The Sons of Ares recruited among the bitter of Lykos.
+we_00006  Spring 737  The Sovereign (House Lune) summoned House Augustus and House Bellona to court and forced a truce of words.
+we_00007  Spring 737  House Telemanus poured 29 wealth into new legions.
+we_00008  Summer 737  House Augustus poured 105 wealth into new legions.
+we_00009  Summer 737  House Bellona and The Rim (House Raa and the Moon Lords) sealed a pact.
+we_00010  Summer 737  House Julii poured 71 wealth into new legions.
+we_00011  Summer 737  The Rim (House Raa and the Moon Lords) and House Telemanus sealed a pact.
+we_00012  Summer 737  The Sons of Ares sabotaged the docks at Phobos.
+we_00013  Summer 737  The Sovereign (House Lune) poured 131 wealth into new legions.
+we_00014  Summer 737  House Telemanus and House Julii sealed a pact.
+we_00015  Autumn 737  Eo of Lykos sang a forbidden song under the whip, and was hanged for it in front of her people.
+we_00016  Autumn 737  The Sovereign (House Lune)'s He-3 quota fell short by 35: 75 shipped of 110 demanded.
+we_00017  Autumn 737  House Bellona tightened its grip on Cydonia after the quota fell short.
+we_00018  Autumn 737  House Augustus tightened its grip on Lykos after the quota fell short.
+we_00019  Autumn 737  House Augustus and House Julii sealed a pact.
+we_00020  Autumn 737  House Bellona poured 38 wealth into new legions.
+we_00021  Autumn 737  House Julii's agents undermined The Sovereign (House Lune).
+we_00022  Autumn 737  The Rim (House Raa and the Moon Lords) poured 37 wealth into new legions.
+we_00023  Autumn 737  The Sons of Ares recruited among the bitter of Lykos.
+we_00024  Autumn 737  The Sovereign (House Lune) summoned House Augustus and House Bellona to court and forced a truce of words.
+we_00025  Autumn 737  House Telemanus's agents undermined House Augustus.
+we_00026  Winter 737  The Sovereign (House Lune)'s He-3 quota fell short by 23.5: 86.5 shipped of 110 demanded.
+we_00027  Winter 737  House Bellona tightened its grip on Cydonia after the quota fell short.
+we_00028  Winter 737  House Augustus tightened its grip on Lykos after the quota fell short.
+we_00029  Winter 737  House Augustus poured 94 wealth into new legions.
+we_00030  Winter 737  House Bellona and The Rim (House Raa and the Moon Lords) sealed a pact.
+we_00031  Winter 737  House Julii poured 55 wealth into new legions.
+we_00032  Winter 737  The Rim (House Raa and the Moon Lords) and The Sovereign (House Lune) sealed a pact.
+we_00033  Winter 737  The Sons of Ares recruited among the bitter of Lykos.
+we_00034  Winter 737  The Sovereign (House Lune) poured 93 wealth into new legions.
+we_00035  Winter 737  House Telemanus poured 18 wealth into new legions.
+we_00036  Spring 738  The Sovereign (House Lune)'s He-3 quota fell short by 19.1: 90.9 shipped of 110 demanded.
+we_00037  Spring 738  House Bellona tightened its grip on Cydonia after the quota fell short.
+we_00038  Spring 738  House Augustus tightened its grip on Lykos after the quota fell short.
+we_00039  Spring 738  House Augustus and House Julii sealed a pact.
+we_00040  Spring 738  House Bellona poured 23 wealth into new legions.
+we_00041  Spring 738  House Julii's plot against The Sovereign (House Lune) was exposed.
+we_00042  Spring 738  The Rim (House Raa and the Moon Lords) petitioned The Sovereign (House Lune) and won favour.
+we_00043  Spring 738  The Sons of Ares recruited among the bitter of Lykos.
+we_00044  Spring 738  The Sovereign (House Lune) sent Olympic Knights into Lykos; Sons of Ares cells were broken.
+we_00045  Spring 738  House Telemanus's plot against The Sovereign (House Lune) was exposed.
+we_00046  Spring 738  Gaius au Grimmus was born to Aja au Grimmus of The Sovereign (House Lune).
+we_00047  Summer 738  Lykos hanged Darrow for burying his wife. The Sons of Ares cut him down alive, and Carved him into a Gold.
+we_00048  Summer 738  He-3 from Cydonia reaches Phobos again via Olympia and Agea.
+we_00049  Summer 738  House Augustus closed Agea to House Bellona's He-3: the road from Cydonia is cut.
+we_00050  Summer 738  House Bellona and The Sovereign (House Lune) sealed a pact.
+we_00051  Summer 738  House Julii poured 41 wealth into new legions.
+we_00052  Summer 738  The Rim (House Raa and the Moon Lords) and House Telemanus sealed a pact.
+we_00053  Summer 738  The Sons of Ares recruited among the bitter of Lykos.
+we_00054  Summer 738  The Sovereign (House Lune) and The Rim (House Raa and the Moon Lords) sealed a pact.
+we_00055  Summer 738  House Telemanus and House Julii sealed a pact.
+we_00056  Autumn 738  Julian au Bellona died in the Passage, on the first night of the Institute. Nobody would tell Cassius whose hands did it.
+we_00057  Autumn 738  The Sovereign (House Lune)'s He-3 quota fell short by 13.6: 96.4 shipped of 110 demanded.
+we_00058  Autumn 738  House Bellona tightened its grip on Cydonia after the quota fell short.
+we_00059  Autumn 738  House Augustus tightened its grip on Lykos after the quota fell short.
+we_00060  Autumn 738  House Augustus poured 93 wealth into new legions.
+we_00061  Autumn 738  House Bellona's agents undermined House Augustus.
+we_00062  Autumn 738  House Julii's plot against The Sovereign (House Lune) was exposed.
+we_00063  Autumn 738  The Rim (House Raa and the Moon Lords) petitioned The Sovereign (House Lune) and won favour.
+we_00064  Autumn 738  The Sons of Ares recruited among the bitter of Lykos.
+we_00065  Autumn 738  The Sovereign (House Lune) sent Olympic Knights into Lykos; Sons of Ares cells were broken.
+we_00066  Autumn 738  House Telemanus's plot against The Sovereign (House Lune) was exposed.
+we_00067  Winter 738  Titus was put to death by his own House Mars, for what he had done to the students he took as slaves.
+we_00068  Winter 738  Pax au Telemanus was killed at the Institute by the Jackal’s people, standing in front of his friends.
+we_00069  Winter 738  The Sovereign (House Lune)'s He-3 quota fell short by 13.8: 96.2 shipped of 110 demanded.
+we_00070  Winter 738  House Bellona tightened its grip on Cydonia after the quota fell short.
+we_00071  Winter 738  House Augustus tightened its grip on Lykos after the quota fell short.
+we_00072  Winter 738  House Augustus's plot against The Sovereign (House Lune) was exposed.
+we_00073  Winter 738  House Bellona and The Rim (House Raa and the Moon Lords) sealed a pact.
+we_00074  Winter 738  House Julii and House Augustus sealed a pact.
+we_00075  Winter 738  The Rim (House Raa and the Moon Lords) and House Telemanus sealed a pact.
+we_00076  Winter 738  The Sons of Ares recruited among the bitter of Lykos.
+we_00077  Winter 738  The Sovereign (House Lune) and House Bellona sealed a pact.
+we_00078  Winter 738  House Telemanus and House Julii sealed a pact.
+we_00079  Spring 739  The Sovereign (House Lune)'s He-3 quota fell short by 15.9: 94.1 shipped of 110 demanded.
+we_00080  Spring 739  House Bellona tightened its grip on Cydonia after the quota fell short.
+we_00081  Spring 739  House Augustus tightened its grip on Lykos after the quota fell short.
+we_00082  Spring 739  House Augustus poured 80 wealth into new legions.
+we_00083  Spring 739  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_00084  Spring 739  House Julii's plot against The Sovereign (House Lune) was exposed.
+we_00085  Spring 739  The Rim (House Raa and the Moon Lords) petitioned The Sovereign (House Lune) and won favour.
+we_00086  Spring 739  The Sons of Ares recruited among the bitter of Lykos.
+we_00087  Spring 739  The Sovereign (House Lune) sent Olympic Knights into Lykos; Sons of Ares cells were broken.
+we_00088  Spring 739  House Telemanus's agents undermined The Sovereign (House Lune).
+we_00089  Spring 739  Gaius au Augustus was born to Nero au Augustus of House Augustus.
+we_00090  Summer 739  The Sovereign (House Lune)'s He-3 quota fell short by 18.3: 91.7 shipped of 110 demanded.
+we_00091  Summer 739  House Bellona tightened its grip on Cydonia after the quota fell short.
+we_00092  Summer 739  House Augustus tightened its grip on Lykos after the quota fell short.
+we_00093  Summer 739  Riots broke out in Lykos against House Augustus.
+we_00094  Summer 739  House Augustus's plot against House Bellona was exposed.
+we_00095  Summer 739  House Bellona and The Rim (House Raa and the Moon Lords) sealed a pact.
+we_00096  Summer 739  House Julii poured 27 wealth into new legions.
+we_00097  Summer 739  The Rim (House Raa and the Moon Lords) petitioned The Sovereign (House Lune) and won favour.
+we_00098  Summer 739  The Sons of Ares recruited among the bitter of Lykos.
+we_00099  Summer 739  The Sovereign (House Lune) summoned House Augustus and House Bellona to court and forced a truce of words.
+we_00100  Summer 739  House Telemanus's plot against The Sovereign (House Lune) was exposed.
+we_00101  Autumn 739  He-3 from Cydonia reaches Phobos again via Olympia and Agea.
+we_00102  Autumn 739  The Sovereign (House Lune)'s He-3 quota fell short by 6.6: 103.4 shipped of 110 demanded.
+we_00103  Autumn 739  House Bellona tightened its grip on Cydonia after the quota fell short.
+we_00104  Autumn 739  House Augustus tightened its grip on Lykos after the quota fell short.
+we_00105  Autumn 739  House Augustus closed Agea to House Bellona's He-3: the road from Cydonia is cut.
+we_00106  Autumn 739  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_00107  Autumn 739  House Julii's agents undermined The Sovereign (House Lune).
+we_00108  Autumn 739  The Rim (House Raa and the Moon Lords) and House Telemanus sealed a pact.
+we_00109  Autumn 739  The Sons of Ares stirred a riot in Lykos.
+we_00110  Autumn 739  The Sovereign (House Lune) declared war on House Telemanus and marched on Elysium.
+we_00111  Autumn 739  House Telemanus's agents undermined The Sovereign (House Lune).
+we_00112  Autumn 739  House Telemanus' forces threw back the Sovereign (House Lune) at Elysium.
+we_00113  Winter 739  The Sovereign (House Lune)'s He-3 quota fell short by 30.9: 79.1 shipped of 110 demanded.
+we_00114  Winter 739  House Bellona tightened its grip on Cydonia after the quota fell short.
+we_00115  Winter 739  House Augustus tightened its grip on Lykos after the quota fell short.
+we_00116  Winter 739  House Augustus cracked down on Lykos.
+we_00117  Winter 739  House Bellona and The Sovereign (House Lune) sealed a pact.
+we_00118  Winter 739  House Julii and House Telemanus sealed a pact.
+we_00119  Winter 739  The Rim (House Raa and the Moon Lords) petitioned The Sovereign (House Lune) and won favour.
+we_00120  Winter 739  The Sons of Ares recruited among the bitter of Lykos.
+we_00121  Winter 739  The Sovereign (House Lune) sent Olympic Knights into Lykos; Sons of Ares cells were broken.
+we_00122  Winter 739  House Telemanus's agents undermined The Rim (House Raa and the Moon Lords).
+we_00123  Winter 739  The Sovereign (House Lune)'s forces broke House Telemanus at Elysium.
+we_00124  Spring 740  The Sovereign (House Lune)'s He-3 quota fell short by 29.2: 80.8 shipped of 110 demanded.
+we_00125  Spring 740  House Bellona tightened its grip on Cydonia after the quota fell short.
+we_00126  Spring 740  House Augustus tightened its grip on Lykos after the quota fell short.
+we_00127  Spring 740  House Augustus's agents undermined House Bellona.
+we_00128  Spring 740  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_00129  Spring 740  House Julii's agents undermined The Sovereign (House Lune).
+we_00130  Spring 740  The Rim (House Raa and the Moon Lords) petitioned The Sovereign (House Lune) and won favour.
+we_00131  Spring 740  The Sons of Ares recruited among the bitter of Lykos.
+we_00132  Spring 740  The Sovereign (House Lune)'s agents undermined The Rim (House Raa and the Moon Lords).
+we_00133  Spring 740  House Telemanus's agents undermined House Bellona.
+we_00134  Spring 740  House Telemanus' forces threw back the Sovereign (House Lune) at Elysium.
+we_00135  Summer 740  The Sovereign (House Lune)'s He-3 quota fell short by 32.8: 77.2 shipped of 110 demanded.
+we_00136  Summer 740  House Bellona tightened its grip on Cydonia after the quota fell short.
+we_00137  Summer 740  House Augustus tightened its grip on Lykos after the quota fell short.
+we_00138  Summer 740  House Augustus cracked down on Lykos.
+we_00139  Summer 740  House Bellona's agents undermined House Augustus.
+we_00140  Summer 740  House Julii and House Augustus sealed a pact.
+we_00141  Summer 740  The Rim (House Raa and the Moon Lords) petitioned The Sovereign (House Lune) and won favour.
+we_00142  Summer 740  The Sons of Ares recruited among the bitter of Lykos.
+we_00143  Summer 740  The Sovereign (House Lune) sent Olympic Knights into Lykos; Sons of Ares cells were broken.
+we_00144  Summer 740  House Telemanus and House Julii sealed a pact.
+we_00145  Summer 740  House Telemanus' forces threw back the Sovereign (House Lune) at Elysium.
+we_00146  Autumn 740  The Sovereign (House Lune)'s He-3 quota fell short by 30.7: 79.3 shipped of 110 demanded.
+we_00147  Autumn 740  House Bellona tightened its grip on Cydonia after the quota fell short.
+we_00148  Autumn 740  House Augustus tightened its grip on Lykos after the quota fell short.
+we_00149  Autumn 740  House Augustus declared war on House Bellona and marched on Olympia.
+we_00150  Autumn 740  House Bellona cracked down on Cydonia.
+we_00151  Autumn 740  House Julii's agents undermined The Rim (House Raa and the Moon Lords).
+we_00152  Autumn 740  The Rim (House Raa and the Moon Lords) petitioned The Sovereign (House Lune) and won favour.
+we_00153  Autumn 740  The Sons of Ares stirred a riot in Lykos.
+we_00154  Autumn 740  The Sovereign (House Lune) summoned House Augustus and House Bellona to court and forced a truce of words.
+we_00155  Autumn 740  House Telemanus's plot against The Sovereign (House Lune) was exposed.
+we_00156  Autumn 740  House Telemanus' forces threw back the Sovereign (House Lune) at Elysium.
+we_00157  Autumn 740  House Bellona's forces threw back House Augustus at Olympia.
+we_00158  Winter 740  The Sovereign (House Lune)'s He-3 quota fell short by 41.3: 68.7 shipped of 110 demanded.
+we_00159  Winter 740  House Bellona tightened its grip on Cydonia after the quota fell short.
+we_00160  Winter 740  House Augustus tightened its grip on Lykos after the quota fell short.
+we_00161  Winter 740  House Augustus cracked down on Lykos.
+we_00162  Winter 740  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_00163  Winter 740  House Julii and House Augustus sealed a pact.
+we_00164  Winter 740  The Rim (House Raa and the Moon Lords) petitioned The Sovereign (House Lune) and won favour.
+we_00165  Winter 740  The Sons of Ares recruited among the bitter of Lykos.
+we_00166  Winter 740  The Sovereign (House Lune) sent Olympic Knights into Lykos; Sons of Ares cells were broken.
+we_00167  Winter 740  House Telemanus and The Rim (House Raa and the Moon Lords) sealed a pact.
+we_00168  Winter 740  House Telemanus' forces threw back the Sovereign (House Lune) at Elysium.
+we_00169  Winter 740  House Bellona's forces threw back House Augustus at Olympia.
+we_00170  Spring 741  The Sovereign (House Lune)'s He-3 quota fell short by 35.7: 74.3 shipped of 110 demanded.
+we_00171  Spring 741  House Bellona tightened its grip on Cydonia after the quota fell short.
+we_00172  Spring 741  House Augustus tightened its grip on Lykos after the quota fell short.
+we_00173  Spring 741  The Sovereign (House Lune) lowered the He-3 quota to 82.5: the mines could give no more.
+we_00174  Spring 741  Riots broke out in Cydonia against House Bellona.
+we_00175  Spring 741  House Augustus cracked down on Lykos.
+we_00176  Spring 741  House Bellona cracked down on Cydonia.
+we_00177  Spring 741  House Julii's plot against The Rim (House Raa and the Moon Lords) was exposed.
+we_00178  Spring 741  The Rim (House Raa and the Moon Lords) petitioned The Sovereign (House Lune) and won favour.
+we_00179  Spring 741  The Sons of Ares recruited among the bitter of Lykos.
+we_00180  Spring 741  The Sovereign (House Lune)'s plot against The Rim (House Raa and the Moon Lords) was exposed.
+we_00181  Spring 741  House Telemanus's agents undermined The Rim (House Raa and the Moon Lords).
+we_00182  Spring 741  The Sovereign (House Lune)'s forces broke House Telemanus at Elysium.
+we_00183  Spring 741  House Bellona's forces threw back House Augustus at Olympia.
+we_00184  Spring 741  Septimus au Bellona was born to Karnus au Bellona of House Bellona.
+we_00185  Spring 741  Quintus au Telemanus was born to Aurelia au Telemanus of House Telemanus.
+we_00186  Summer 741  The Sovereign (House Lune)'s He-3 quota fell short by 5.7: 76.8 shipped of 82.5 demanded.
+we_00187  Summer 741  House Bellona tightened its grip on Cydonia after the quota fell short.
+we_00188  Summer 741  House Augustus tightened its grip on Lykos after the quota fell short.
+we_00189  Summer 741  House Augustus cracked down on Lykos.
+we_00190  Summer 741  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_00191  Summer 741  House Julii's plot against The Rim (House Raa and the Moon Lords) was exposed.
+we_00192  Summer 741  The Rim (House Raa and the Moon Lords) petitioned The Sovereign (House Lune) and won favour.
+we_00193  Summer 741  The Sons of Ares stirred a riot in Lykos.
+we_00194  Summer 741  The Sovereign (House Lune) sent Olympic Knights into Lykos; Sons of Ares cells were broken.
+we_00195  Summer 741  House Telemanus's agents undermined House Bellona.
+we_00196  Summer 741  The Sovereign (House Lune)'s forces broke House Telemanus at Elysium.
+we_00197  Summer 741  House Bellona's forces threw back House Augustus at Olympia.
+we_00198  Autumn 741  The Sovereign (House Lune)'s He-3 quota fell short by 8.6: 73.9 shipped of 82.5 demanded.
+we_00199  Autumn 741  House Bellona tightened its grip on Cydonia after the quota fell short.
+we_00200  Autumn 741  House Augustus tightened its grip on Lykos after the quota fell short.
+we_00201  Autumn 741  House Augustus cracked down on Lykos.
+we_00202  Autumn 741  House Bellona and The Rim (House Raa and the Moon Lords) sealed a pact.
+we_00203  Autumn 741  House Julii's plot against The Rim (House Raa and the Moon Lords) was exposed.
+we_00204  Autumn 741  The Rim (House Raa and the Moon Lords) petitioned The Sovereign (House Lune) and won favour.
+we_00205  Autumn 741  The Sons of Ares recruited among the bitter of Lykos.
+we_00206  Autumn 741  The Sovereign (House Lune)'s agents undermined The Rim (House Raa and the Moon Lords).
+we_00207  Autumn 741  House Telemanus and House Augustus sealed a pact.
+we_00208  Autumn 741  House Telemanus' forces threw back the Sovereign (House Lune) at Elysium.
+we_00209  Autumn 741  House Bellona's forces threw back House Augustus at Olympia.
+we_00210  Winter 741  House Augustus poured 78 wealth into new legions.
+we_00211  Winter 741  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_00212  Winter 741  House Julii's agents undermined The Rim (House Raa and the Moon Lords).
+we_00213  Winter 741  The Rim (House Raa and the Moon Lords) petitioned The Sovereign (House Lune) and won favour.
+we_00214  Winter 741  The Sons of Ares recruited among the bitter of Lykos.
+we_00215  Winter 741  The Sovereign (House Lune) sent Olympic Knights into Lykos; Sons of Ares cells were broken.
+we_00216  Winter 741  House Telemanus cracked down on Elysium.
+we_00217  Winter 741  The Sovereign (House Lune)'s forces broke House Telemanus at Elysium.
+we_00218  Winter 741  Exhausted, the Sovereign (House Lune) made peace with House Telemanus over Elysium.
+we_00219  Winter 741  House Augustus' forces broke House Bellona at Olympia.
+we_00220  Spring 742  The Sovereign (House Lune) raised the He-3 quota to 84.2. The screw keeps turning.
+we_00221  Spring 742  House Augustus cracked down on Lykos.
+we_00222  Spring 742  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_00223  Spring 742  House Julii and House Augustus sealed a pact.
+we_00224  Spring 742  The Rim (House Raa and the Moon Lords) petitioned The Sovereign (House Lune) and won favour.
+we_00225  Spring 742  The Sons of Ares recruited among the bitter of Lykos.
+we_00226  Spring 742  The Sovereign (House Lune) raised the He-3 quota to 87.
+we_00227  Spring 742  House Telemanus's plot against House Bellona was exposed.
+we_00228  Spring 742  House Augustus' forces broke House Bellona at Olympia.
+we_00229  Summer 742  House Augustus sent an Iron Rain down on Mars, and broke the strength of House Bellona under it.
+we_00230  Summer 742  Tiberius au Bellona was killed in the battle for Mars.
+we_00231  Summer 742  Karnus au Bellona was killed in the battle for Mars.
+we_00232  Summer 742  House Augustus's plot against House Bellona was exposed.
+we_00233  Summer 742  House Julii's plot against The Rim (House Raa and the Moon Lords) was exposed.
+we_00234  Summer 742  The Rim (House Raa and the Moon Lords) petitioned The Sovereign (House Lune) and won favour.
+we_00235  Summer 742  The Sons of Ares recruited among the bitter of Lykos.
+we_00236  Summer 742  The Sovereign (House Lune) raised the He-3 quota to 89.
+we_00237  Summer 742  House Telemanus poured 7 wealth into new legions.
+we_00238  Summer 742  House Augustus' forces broke House Bellona at Olympia.
+we_00239  Summer 742  House Augustus seized Olympia from House Bellona.
+we_00240  Summer 742  House Augustus marched on from Olympia against House Bellona's Cydonia.
+we_00241  Summer 742  Cassius au Bellona succeeded Tiberius au Bellona at the head of House Bellona.
+we_00242  Autumn 742  House Augustus poured 69 wealth into new legions.
+we_00243  Autumn 742  House Bellona poured 12 wealth into new legions.
+we_00244  Autumn 742  House Julii's agents undermined The Rim (House Raa and the Moon Lords).
+we_00245  Autumn 742  The Rim (House Raa and the Moon Lords) petitioned The Sovereign (House Lune) and won favour.
+we_00246  Autumn 742  The Sons of Ares recruited among the bitter of Lykos.
+we_00247  Autumn 742  The Sovereign (House Lune) declared war on House Telemanus and marched on Elysium.
+we_00248  Autumn 742  House Telemanus's agents undermined House Bellona.
+we_00249  Autumn 742  House Bellona's forces threw back House Augustus at Cydonia.
+we_00250  Autumn 742  House Telemanus' forces threw back the Sovereign (House Lune) at Elysium.
+we_00251  Winter 742  The Moon Lords declared the Rim free of the throne, and the Sovereign sent the fleet to Jupiter to take it back.
+we_00252  Winter 742  House Augustus's plot against House Bellona was exposed.
+we_00253  Winter 742  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_00254  Winter 742  House Julii's agents undermined The Rim (House Raa and the Moon Lords).
+we_00255  Winter 742  The Sons of Ares recruited among the bitter of Lykos.
+we_00256  Winter 742  The Sovereign (House Lune) raised the He-3 quota to 92.
+we_00257  Winter 742  House Telemanus poured 8 wealth into new legions.
+we_00258  Winter 742  House Augustus' forces broke House Bellona at Cydonia.
+we_00259  Winter 742  House Telemanus' forces threw back the Sovereign (House Lune) at Elysium.
+we_00260  Winter 742  The Rim (House Raa and the Moon Lords)'s forces threw back the Sovereign (House Lune) at The Rim.
+we_00261  Spring 743  Lykos rose under the Sons of Ares, and this time the rising had an army.
+we_00262  Spring 743  The Sons of Ares took Lykos from House Augustus.
+we_00263  Spring 743  The Sovereign (House Lune) raised the He-3 quota to 93.8. The screw keeps turning.
+we_00264  Spring 743  House Augustus declared war on The Sons of Ares and marched on Lykos.
+we_00265  Spring 743  House Bellona poured 18 wealth into new legions.
+we_00266  Spring 743  House Julii's plot against The Rim (House Raa and the Moon Lords) was exposed.
+we_00267  Spring 743  The Rim (House Raa and the Moon Lords) and House Telemanus sealed a pact.
+we_00268  Spring 743  The Sons of Ares broadcast proof that Mars has long been habitable. The Lie is laid bare.
+we_00269  Spring 743  The Sovereign (House Lune) summoned House Julii and The Rim (House Raa and the Moon Lords) to court and forced a truce of words.
+we_00270  Spring 743  House Telemanus cracked down on Elysium.
+we_00271  Spring 743  House Augustus' forces broke House Bellona at Cydonia.
+we_00272  Spring 743  House Telemanus' forces threw back the Sovereign (House Lune) at Elysium.
+we_00273  Spring 743  The Rim (House Raa and the Moon Lords)'s forces threw back the Sovereign (House Lune) at The Rim.
+we_00274  Spring 743  Flavia au Raa fell in the fighting at The Rim.
+we_00275  Spring 743  The Sons of Ares' forces threw back House Augustus at Lykos.
+we_00276  Spring 743  Brigid fell in the fighting at Lykos.
+we_00277  Spring 743  Ivo ti Adeyemi fell in the fighting at Lykos.
+we_00278  Spring 743  Sile fell in the fighting at Lykos.
+we_00279  Spring 743  Aurelia au Grimmus was born to Aja au Grimmus of The Sovereign (House Lune).
+we_00280  Summer 743  The He-3 road from Lykos to Phobos was cut at Agea and Yorkton: only what can be smuggled gets through.
+we_00281  Summer 743  The Sovereign (House Lune)'s He-3 quota fell short by 48.6: 45.1 shipped of 93.8 demanded.
+we_00282  Summer 743  House Bellona tightened its grip on Cydonia after the quota fell short.
+we_00283  Summer 743  Riots broke out in Cydonia against House Bellona.
+we_00284  Summer 743  House Augustus's agents undermined House Bellona.
+we_00285  Summer 743  House Bellona cracked down on Cydonia.
+we_00286  Summer 743  House Julii's agents undermined The Rim (House Raa and the Moon Lords).
+we_00287  Summer 743  The Sons of Ares recruited among the bitter of Cydonia.
+we_00288  Summer 743  The Sovereign (House Lune) sent Olympic Knights into Lykos; Sons of Ares cells were broken.
+we_00289  Summer 743  House Telemanus poured 9 wealth into new legions.
+we_00290  Summer 743  House Augustus' forces broke House Bellona at Cydonia.
+we_00291  Summer 743  House Augustus seized Cydonia from House Bellona.
+we_00292  Summer 743  House Telemanus' forces threw back the Sovereign (House Lune) at Elysium.
+we_00293  Summer 743  The Rim (House Raa and the Moon Lords)'s forces threw back the Sovereign (House Lune) at The Rim.
+we_00294  Summer 743  The Sons of Ares' forces threw back House Augustus at Lykos.
+we_00295  Summer 743  Dio fell in the fighting at Lykos.
+we_00296  Summer 743  Too weak to go on, House Augustus broke off the attack on Lykos.
+we_00297  Autumn 743  He-3 from Cydonia reaches Phobos again via Olympia and Agea.
+we_00298  Autumn 743  He-3 from Lykos reaches Phobos again via Yorkton and Agea.
+we_00299  Autumn 743  House Augustus declared war on The Sons of Ares and marched on Lykos.
+we_00300  Autumn 743  House Bellona poured 23 wealth into new legions.
+we_00301  Autumn 743  House Julii declared war on The Rim (House Raa and the Moon Lords) and marched on The Rim.
+we_00302  Autumn 743  The Rim (House Raa and the Moon Lords) and House Bellona sealed a pact.
+we_00303  Autumn 743  The Sons of Ares marched from Lykos on House Augustus at Yorkton.
+we_00304  Autumn 743  The Sovereign (House Lune) raised the He-3 quota to 97.
+we_00305  Autumn 743  House Telemanus cracked down on Elysium.
+we_00306  Autumn 743  House Telemanus' forces threw back the Sovereign (House Lune) at Elysium.
+we_00307  Autumn 743  The Rim (House Raa and the Moon Lords)'s forces threw back the Sovereign (House Lune) at The Rim.
+we_00308  Autumn 743  The Sons of Ares' forces threw back House Augustus at Lykos.
+we_00309  Autumn 743  Kieran fell in the fighting at Lykos.
+we_00310  Autumn 743  Too weak to go on, House Augustus broke off the attack on Lykos.
+we_00311  Autumn 743  The Rim (House Raa and the Moon Lords)'s forces threw back House Julii at The Rim.
+we_00312  Autumn 743  The Sons of Ares' forces broke House Augustus at Yorkton.
+we_00313  Winter 743  Roque au Fabii died at Jupiter, in command of the Sovereign’s fleet, when the battle against the Rim was lost.
+we_00314  Winter 743  The He-3 road from Lykos to Phobos was cut at Agea and Yorkton: only what can be smuggled gets through.
+we_00315  Winter 743  The Sovereign (House Lune)'s He-3 quota fell short by 42.4: 54.2 shipped of 96.6 demanded.
+we_00316  Winter 743  House Augustus tightened its grip on Cydonia after the quota fell short.
+we_00317  Winter 743  House Augustus cracked down on Cydonia.
+we_00318  Winter 743  House Bellona poured 20 wealth into new legions.
+we_00319  Winter 743  House Julii's plot against The Rim (House Raa and the Moon Lords) was exposed.
+we_00320  Winter 743  The Sons of Ares recruited among the bitter of Cydonia.
+we_00321  Winter 743  The Sovereign (House Lune) summoned House Julii and The Rim (House Raa and the Moon Lords) to court and forced a truce of words.
+we_00322  Winter 743  House Telemanus poured 9 wealth into new legions.
+we_00323  Winter 743  House Telemanus' forces threw back the Sovereign (House Lune) at Elysium.
+we_00324  Winter 743  The Rim (House Raa and the Moon Lords)'s forces threw back the Sovereign (House Lune) at The Rim.
+we_00325  Winter 743  Septimus au Raa fell in the fighting at The Rim.
+we_00326  Winter 743  The Rim (House Raa and the Moon Lords)'s forces threw back House Julii at The Rim.
+we_00327  Winter 743  The Sons of Ares' forces broke House Augustus at Yorkton.
+we_00328  Winter 743  Merrit ti Varga fell in the fighting at Yorkton.
+we_00329  Spring 744  The Sovereign (House Lune)'s He-3 quota fell short by 39.8: 56.8 shipped of 96.6 demanded.
+we_00330  Spring 744  House Augustus tightened its grip on Cydonia after the quota fell short.
+we_00331  Spring 744  Riots broke out in Cydonia against House Augustus.
+we_00332  Spring 744  House Augustus's agents undermined House Bellona.
+we_00333  Spring 744  House Bellona poured 18 wealth into new legions.
+we_00334  Spring 744  House Julii and House Telemanus sealed a pact.
+we_00335  Spring 744  The Rim (House Raa and the Moon Lords) cracked down on The Rim.
+we_00336  Spring 744  The Sons of Ares recruited among the bitter of Cydonia.
+we_00337  Spring 744  The Sovereign (House Lune) sent Olympic Knights into Cydonia; Sons of Ares cells were broken.
+we_00338  Spring 744  House Telemanus cracked down on Elysium.
+we_00339  Spring 744  House Telemanus' forces threw back the Sovereign (House Lune) at Elysium.
+we_00340  Spring 744  The Rim (House Raa and the Moon Lords)'s forces threw back the Sovereign (House Lune) at The Rim.
+we_00341  Spring 744  The Rim (House Raa and the Moon Lords)'s forces threw back House Julii at The Rim.
+we_00342  Spring 744  The Sons of Ares' forces broke House Augustus at Yorkton.
+we_00343  Spring 744  The Sons of Ares seized Yorkton from House Augustus.
+we_00344  Spring 744  Decimus au Raa was born to Aurelia au Raa of The Rim (House Raa and the Moon Lords).
+we_00345  Summer 744  While the rising held on Mars, a small band from it reached Luna and got inside the Citadel of Light.
+we_00346  Summer 744  Octavia au Lune was killed in the Citadel of Light, after more than forty years on the throne.
+we_00347  Summer 744  Aja au Grimmus fell in the Citadel of Light, sword in hand to the last.
+we_00348  Summer 744  Adrius au Augustus was taken alive on Luna, and hanged.
+we_00349  Summer 744  He-3 from Lykos reaches Phobos again via Yorkton and Agea.
+we_00350  Summer 744  House Augustus cracked down on Cydonia.
+we_00351  Summer 744  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_00352  Summer 744  House Julii's plot against The Rim (House Raa and the Moon Lords) was exposed.
+we_00353  Summer 744  The Rim (House Raa and the Moon Lords) cracked down on The Rim.
+we_00354  Summer 744  The Sons of Ares marched from Yorkton on House Augustus at Agea.
+we_00355  Summer 744  House Telemanus poured 10 wealth into new legions.
+we_00356  Summer 744  House Telemanus' forces threw back the Sovereign (House Lune) at Elysium.
+we_00357  Summer 744  The Rim (House Raa and the Moon Lords)'s forces threw back the Sovereign (House Lune) at The Rim.
+we_00358  Summer 744  The Rim (House Raa and the Moon Lords)'s forces threw back House Julii at The Rim.
+we_00359  Summer 744  House Augustus' forces threw back the Sons of Ares at Agea.
+we_00360  Summer 744  Flavia au Aemilii fell in the fighting at Agea.
+we_00361  Summer 744  Drusilla au Caecilii fell in the fighting at Agea.
+we_00362  Summer 744  Aurelia au Telemanus fell in the fighting at Agea.
+we_00363  Summer 744  With Octavia au Lune dead and Lysander au Lune only 13, Magnus au Grimmus took charge of The Sovereign (House Lune) as regent.
+we_00364  Autumn 744  The He-3 road from Cydonia to Phobos was cut at Agea: only what can be smuggled gets through.
+we_00365  Autumn 744  The He-3 road from Lykos to Phobos was cut at Agea: only what can be smuggled gets through.
+we_00366  Autumn 744  The Sovereign (House Lune)'s He-3 quota fell short by 51: 45.6 shipped of 96.6 demanded.
+we_00367  Autumn 744  House Augustus tightened its grip on Cydonia after the quota fell short.
+we_00368  Autumn 744  Riots broke out in Cydonia against House Augustus.
+we_00369  Autumn 744  House Augustus declared war on The Sons of Ares and marched on Yorkton.
+we_00370  Autumn 744  House Bellona poured 18 wealth into new legions.
+we_00371  Autumn 744  House Julii's agents undermined The Rim (House Raa and the Moon Lords).
+we_00372  Autumn 744  The Rim (House Raa and the Moon Lords) cracked down on The Rim.
+we_00373  Autumn 744  The Sons of Ares recruited among the bitter of Cydonia.
+we_00374  Autumn 744  The Sovereign (House Lune) summoned House Julii and The Rim (House Raa and the Moon Lords) to court and forced a truce of words.
+we_00375  Autumn 744  House Telemanus cracked down on Elysium.
+we_00376  Autumn 744  House Telemanus' forces threw back the Sovereign (House Lune) at Elysium.
+we_00377  Autumn 744  The Rim (House Raa and the Moon Lords)'s forces threw back the Sovereign (House Lune) at The Rim.
+we_00378  Autumn 744  The Rim (House Raa and the Moon Lords)'s forces threw back House Julii at The Rim.
+we_00379  Autumn 744  The Sons of Ares' forces broke House Augustus at Agea.
+we_00380  Autumn 744  Marcia au Licinii fell in the fighting at Agea.
+we_00381  Autumn 744  The Sons of Ares' forces threw back House Augustus at Yorkton.
+we_00382  Autumn 744  Too weak to go on, House Augustus broke off the attack on Yorkton.
+we_00383  Winter 744  Virginia au Augustus took the throne on Luna, and was named Sovereign of the Society.
+we_00384  Winter 744  The Sovereign (House Lune)'s He-3 quota fell short by 51.5: 45.2 shipped of 96.6 demanded.
+we_00385  Winter 744  House Augustus tightened its grip on Cydonia after the quota fell short.
+we_00386  Winter 744  House Augustus cracked down on Cydonia.
+we_00387  Winter 744  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_00388  Winter 744  House Julii poured 8 wealth into new legions.
+we_00389  Winter 744  The Rim (House Raa and the Moon Lords) cracked down on The Rim.
+we_00390  Winter 744  The Sons of Ares recruited among the bitter of Cydonia.
+we_00391  Winter 744  The Sovereign (House Lune) sent Olympic Knights into Cydonia; Sons of Ares cells were broken.
+we_00392  Winter 744  House Telemanus poured 10 wealth into new legions.
+we_00393  Winter 744  House Telemanus' forces threw back the Sovereign (House Lune) at Elysium.
+we_00394  Winter 744  Exhausted, the Sovereign (House Lune) made peace with House Telemanus over Elysium.
+we_00395  Winter 744  The Rim (House Raa and the Moon Lords)'s forces threw back the Sovereign (House Lune) at The Rim.
+we_00396  Winter 744  The Rim (House Raa and the Moon Lords)'s forces threw back House Julii at The Rim.
+we_00397  Winter 744  The Sons of Ares' forces broke House Augustus at Agea.
+we_00398  Winter 744  Tobiah cu Quarle fell in the fighting at Agea.
+we_00399  Spring 745  The Sovereign (House Lune)'s He-3 quota fell short by 51.3: 45.3 shipped of 96.6 demanded.
+we_00400  Spring 745  House Augustus tightened its grip on Cydonia after the quota fell short.
+we_00401  Spring 745  House Augustus cracked down on Cydonia.
+we_00402  Spring 745  House Bellona poured 18 wealth into new legions.
+we_00403  Spring 745  House Julii and House Telemanus sealed a pact.
+we_00404  Spring 745  The Rim (House Raa and the Moon Lords) cracked down on The Rim.
+we_00405  Spring 745  The Sons of Ares marched from Yorkton on House Telemanus at Elysium.
+we_00406  Spring 745  The Sovereign (House Lune) summoned House Julii and The Rim (House Raa and the Moon Lords) to court and forced a truce of words.
+we_00407  Spring 745  House Telemanus cracked down on Elysium.
+we_00408  Spring 745  The Rim (House Raa and the Moon Lords)'s forces threw back the Sovereign (House Lune) at The Rim.
+we_00409  Spring 745  Exhausted, the Sovereign (House Lune) made peace with the Rim (House Raa and the Moon Lords) over The Rim.
+we_00410  Spring 745  The Rim (House Raa and the Moon Lords)'s forces threw back House Julii at The Rim.
+we_00411  Spring 745  The Sons of Ares' forces broke House Augustus at Agea.
+we_00412  Spring 745  The Sons of Ares seized Agea from House Augustus.
+we_00413  Spring 745  The Sons of Ares marched on from Agea against House Augustus' Olympia.
+we_00414  Spring 745  The Sons of Ares' forces broke House Telemanus at Elysium.
+we_00415  Spring 745  Nero au Augustus, head of House Augustus, died of old age at 76.
+we_00416  Spring 745  With Nero au Augustus dead and Gaius au Augustus only 6, House Julii sent Victra au Julii to rule House Augustus as regent.
+we_00417  Summer 745  He-3 from Lykos reaches Phobos again via Yorkton and Agea.
+we_00418  Summer 745  House Augustus's plot against House Bellona was exposed.
+we_00419  Summer 745  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_00420  Summer 745  House Julii poured 11 wealth into new legions.
+we_00421  Summer 745  The Rim (House Raa and the Moon Lords) cracked down on The Rim.
+we_00422  Summer 745  The Sons of Ares recruited among the bitter of Cydonia.
+we_00423  Summer 745  The Sovereign (House Lune) raised the He-3 quota to 100.
+we_00424  Summer 745  House Telemanus poured 10 wealth into new legions.
+we_00425  Summer 745  The Rim (House Raa and the Moon Lords)'s forces threw back House Julii at The Rim.
+we_00426  Summer 745  House Augustus' forces threw back the Sons of Ares at Olympia.
+we_00427  Summer 745  The Sons of Ares' forces broke House Telemanus at Elysium.
+we_00428  Autumn 745  House Augustus's plot against House Bellona was exposed.
+we_00429  Autumn 745  House Bellona poured 18 wealth into new legions.
+we_00430  Autumn 745  House Julii's plot against House Bellona was exposed.
+we_00431  Autumn 745  The Rim (House Raa and the Moon Lords) cracked down on The Rim.
+we_00432  Autumn 745  The Sons of Ares recruited among the bitter of Cydonia.
+we_00433  Autumn 745  The Sovereign (House Lune) summoned House Augustus and House Bellona to court and forced a truce of words.
+we_00434  Autumn 745  House Telemanus cracked down on Elysium.
+we_00435  Autumn 745  The Rim (House Raa and the Moon Lords)'s forces threw back House Julii at The Rim.
+we_00436  Autumn 745  Tullius au Raa fell in the fighting at The Rim.
+we_00437  Autumn 745  House Augustus' forces threw back the Sons of Ares at Olympia.
+we_00438  Autumn 745  The Sons of Ares' forces broke House Telemanus at Elysium.
+we_00439  Autumn 745  The Sons of Ares seized Elysium from House Telemanus.
+we_00440  Winter 745  House Augustus's agents undermined House Bellona.
+we_00441  Winter 745  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_00442  Winter 745  House Julii poured 13 wealth into new legions.
+we_00443  Winter 745  The Rim (House Raa and the Moon Lords) cracked down on The Rim.
+we_00444  Winter 745  The Sons of Ares marched from Agea on the Sovereign (House Lune) at Phobos.
+we_00445  Winter 745  The Sovereign (House Lune) raised the He-3 quota to 102.
+we_00446  Winter 745  House Telemanus poured 11 wealth into new legions.
+we_00447  Winter 745  The Rim (House Raa and the Moon Lords)'s forces threw back House Julii at The Rim.
+we_00448  Winter 745  Exhausted, House Julii made peace with the Rim (House Raa and the Moon Lords) over The Rim.
+we_00449  Winter 745  The Sons of Ares' forces broke House Augustus at Olympia.
+we_00450  Winter 745  The Sons of Ares' forces broke the Sovereign (House Lune) at Phobos.
+we_00451  Spring 746  The Sovereign (House Lune)'s He-3 quota fell short by 18.6: 83.8 shipped of 102.5 demanded.
+we_00452  Spring 746  House Augustus tightened its grip on Cydonia after the quota fell short.
+we_00453  Spring 746  House Augustus's agents undermined House Bellona.
+we_00454  Spring 746  House Bellona poured 17 wealth into new legions.
+we_00455  Spring 746  House Julii poured 13 wealth into new legions.
+we_00456  Spring 746  The Rim (House Raa and the Moon Lords) poured 12 wealth into new legions.
+we_00457  Spring 746  The Sons of Ares recruited among the bitter of Cydonia.
+we_00458  Spring 746  The Sovereign (House Lune) sent Olympic Knights into Cydonia; Sons of Ares cells were broken.
+we_00459  Spring 746  House Telemanus poured 10 wealth into new legions.
+we_00460  Spring 746  The Sons of Ares' forces broke House Augustus at Olympia.
+we_00461  Spring 746  The Sons of Ares' forces broke the Sovereign (House Lune) at Phobos.
+we_00462  Spring 746  Magnus au Grimmus died of old age at 106.
+we_00463  Spring 746  Aurelia au Julii was born to Agrippina au Julii of House Julii.
+we_00464  Spring 746  Livia au Augustus was born to Virginia au Augustus of The Sovereign (House Lune).
+we_00465  Spring 746  Servius au Bellona was born to Cassius au Bellona of House Bellona.
+we_00466  Spring 746  Lucius au Telemanus was born to Kavax au Telemanus of House Telemanus.
+we_00467  Summer 746  The Sovereign (House Lune)'s He-3 quota fell short by 28.9: 73.6 shipped of 102.5 demanded.
+we_00468  Summer 746  House Augustus tightened its grip on Cydonia after the quota fell short.
+we_00469  Summer 746  House Augustus cracked down on Cydonia.
+we_00470  Summer 746  House Bellona declared war on House Augustus and marched on Cydonia.
+we_00471  Summer 746  House Julii and House Augustus sealed a pact.
+we_00472  Summer 746  The Rim (House Raa and the Moon Lords) cracked down on The Rim.
+we_00473  Summer 746  The Sons of Ares recruited among the bitter of Cydonia.
+we_00474  Summer 746  The Sovereign (House Lune) summoned House Augustus and House Bellona to court and forced a truce of words.
+we_00475  Summer 746  House Telemanus poured 9 wealth into new legions.
+we_00476  Summer 746  The Sons of Ares' forces broke House Augustus at Olympia.
+we_00477  Summer 746  Brusk ti Kowal fell in the fighting at Olympia.
+we_00478  Summer 746  The Sons of Ares seized Olympia from House Augustus.
+we_00479  Summer 746  The Sons of Ares' forces broke the Sovereign (House Lune) at Phobos.
+we_00480  Summer 746  The Sons of Ares seized Phobos from the Sovereign (House Lune).
+we_00481  Summer 746  House Augustus' forces threw back House Bellona at Cydonia.
+we_00482  Autumn 746  The Sovereign (House Lune)'s He-3 quota fell short by 34.1: 68.4 shipped of 102.5 demanded.
+we_00483  Autumn 746  House Augustus tightened its grip on Cydonia after the quota fell short.
+we_00484  Autumn 746  Riots broke out in Cydonia against House Augustus.
+we_00485  Autumn 746  House Augustus's plot against House Bellona was exposed.
+we_00486  Autumn 746  House Bellona poured 14 wealth into new legions.
+we_00487  Autumn 746  House Julii poured 15 wealth into new legions.
+we_00488  Autumn 746  The Rim (House Raa and the Moon Lords) poured 12 wealth into new legions.
+we_00489  Autumn 746  The Sons of Ares marched from Olympia on the Sovereign (House Lune) at The Institute.
+we_00490  Autumn 746  The Sovereign (House Lune) sent Olympic Knights into Cydonia; Sons of Ares cells were broken.
+we_00491  Autumn 746  House Telemanus and House Augustus sealed a pact.
+we_00492  Autumn 746  House Augustus' forces threw back House Bellona at Cydonia.
+we_00493  Autumn 746  The Sons of Ares' forces broke the Sovereign (House Lune) at The Institute.
+we_00494  Winter 746  The Sovereign (House Lune)'s He-3 quota fell short by 16: 86.5 shipped of 102.5 demanded.
+we_00495  Winter 746  House Augustus tightened its grip on Cydonia after the quota fell short.
+we_00496  Winter 746  House Augustus cracked down on Cydonia.
+we_00497  Winter 746  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_00498  Winter 746  House Julii poured 13 wealth into new legions.
+we_00499  Winter 746  The Rim (House Raa and the Moon Lords) poured 10 wealth into new legions.
+we_00500  Winter 746  The Sons of Ares recruited among the bitter of Cydonia.
+we_00501  Winter 746  The Sovereign (House Lune) summoned House Augustus and House Bellona to court and forced a truce of words.
+we_00502  Winter 746  House Telemanus poured 9 wealth into new legions.
+we_00503  Winter 746  House Augustus' forces threw back House Bellona at Cydonia.
+we_00504  Winter 746  The Sons of Ares' forces broke the Sovereign (House Lune) at The Institute.
+we_00505  Winter 746  Sevro au Barca fell in the fighting at The Institute.
+we_00506  Spring 747  The Sovereign (House Lune)'s He-3 quota fell short by 6.5: 96 shipped of 102.5 demanded.
+we_00507  Spring 747  House Augustus tightened its grip on Cydonia after the quota fell short.
+we_00508  Spring 747  The Sovereign (House Lune) lowered the He-3 quota to 76.9: the mines could give no more.
+we_00509  Spring 747  House Augustus's agents undermined House Bellona.
+we_00510  Spring 747  House Bellona poured 13 wealth into new legions.
+we_00511  Spring 747  House Julii poured 12 wealth into new legions.
+we_00512  Spring 747  The Rim (House Raa and the Moon Lords) poured 9 wealth into new legions.
+we_00513  Spring 747  The Sons of Ares marched from Agea on House Julii at Hellas.
+we_00514  Spring 747  The Sovereign (House Lune) sent Olympic Knights into Cydonia; Sons of Ares cells were broken.
+we_00515  Spring 747  House Telemanus and The Rim (House Raa and the Moon Lords) sealed a pact.
+we_00516  Spring 747  House Augustus' forces threw back House Bellona at Cydonia.
+we_00517  Spring 747  The Sons of Ares' forces broke the Sovereign (House Lune) at The Institute.
+we_00518  Spring 747  The Sons of Ares seized The Institute from the Sovereign (House Lune).
+we_00519  Spring 747  The Sons of Ares' forces broke House Julii at Hellas.
+we_00520  Spring 747  Lorn au Arcos died of old age at 100.
+we_00521  Summer 747  House Augustus cracked down on Cydonia.
+we_00522  Summer 747  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_00523  Summer 747  House Julii poured 11 wealth into new legions.
+we_00524  Summer 747  The Rim (House Raa and the Moon Lords) and House Bellona sealed a pact.
+we_00525  Summer 747  The Sons of Ares recruited among the bitter of Cydonia.
+we_00526  Summer 747  The Sovereign (House Lune) raised the He-3 quota to 79.
+we_00527  Summer 747  House Telemanus poured 9 wealth into new legions.
+we_00528  Summer 747  House Bellona's forces broke House Augustus at Cydonia.
+we_00529  Summer 747  The Sons of Ares' forces broke House Julii at Hellas.
+we_00530  Autumn 747  House Augustus's agents undermined House Bellona.
+we_00531  Autumn 747  House Bellona poured 12 wealth into new legions.
+we_00532  Autumn 747  House Julii poured 11 wealth into new legions.
+we_00533  Autumn 747  The Rim (House Raa and the Moon Lords) poured 8 wealth into new legions.
+we_00534  Autumn 747  The Sons of Ares recruited among the bitter of Cydonia.
+we_00535  Autumn 747  The Sovereign (House Lune) sent Olympic Knights into Cydonia; Sons of Ares cells were broken.
+we_00536  Autumn 747  House Telemanus and House Augustus sealed a pact.
+we_00537  Autumn 747  House Augustus' forces threw back House Bellona at Cydonia.
+we_00538  Autumn 747  The Sons of Ares' forces broke House Julii at Hellas.
+we_00539  Autumn 747  The Sons of Ares seized Hellas from House Julii.
+we_00540  Winter 747  House Augustus cracked down on Cydonia.
+we_00541  Winter 747  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_00542  Winter 747  House Julii poured 11 wealth into new legions.
+we_00543  Winter 747  The Sons of Ares recruited among the bitter of Cydonia.
+we_00544  Winter 747  The Sovereign (House Lune) raised the He-3 quota to 82.
+we_00545  Winter 747  House Telemanus poured 8 wealth into new legions.
+we_00546  Winter 747  House Bellona's forces broke House Augustus at Cydonia.
+we_00547  Spring 748  The Sovereign (House Lune) raised the He-3 quota to 83.2. The screw keeps turning.
+we_00548  Spring 748  House Augustus poured 21 wealth into new legions.
+we_00549  Spring 748  House Bellona poured 11 wealth into new legions.
+we_00550  Spring 748  House Julii poured 11 wealth into new legions.
+we_00551  Spring 748  The Rim (House Raa and the Moon Lords) poured 8 wealth into new legions.
+we_00552  Spring 748  The Sons of Ares recruited among the bitter of Cydonia.
+we_00553  Spring 748  The Sovereign (House Lune) sent Olympic Knights into Cydonia; Sons of Ares cells were broken.
+we_00554  Spring 748  House Telemanus poured 7 wealth into new legions.
+we_00555  Spring 748  House Bellona's forces broke House Augustus at Cydonia.
+we_00556  Spring 748  Tullius au Telemanus was born to Kavax au Telemanus of House Telemanus.
+we_00557  Spring 748  Drusilla au Raa was born to Quintus au Raa of The Rim (House Raa and the Moon Lords).
+we_00558  Summer 748  House Augustus cracked down on Cydonia.
+we_00559  Summer 748  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_00560  Summer 748  House Julii and House Telemanus sealed a pact.
+we_00561  Summer 748  The Rim (House Raa and the Moon Lords) and House Bellona sealed a pact.
+we_00562  Summer 748  The Sons of Ares recruited among the bitter of Cydonia.
+we_00563  Summer 748  The Sovereign (House Lune) raised the He-3 quota to 86.
+we_00564  Summer 748  House Telemanus's plot against House Bellona was exposed.
+we_00565  Summer 748  House Bellona's forces broke House Augustus at Cydonia.
+we_00566  Summer 748  House Bellona seized Cydonia from House Augustus.
+we_00567  Autumn 748  House Augustus poured 23 wealth into new legions.
+we_00568  Autumn 748  House Bellona cracked down on Cydonia.
+we_00569  Autumn 748  House Julii poured 14 wealth into new legions.
+we_00570  Autumn 748  The Rim (House Raa and the Moon Lords) poured 7 wealth into new legions.
+we_00571  Autumn 748  The Sons of Ares marched from Olympia on House Bellona at Cydonia.
+we_00572  Autumn 748  The Sovereign (House Lune) sent Olympic Knights into Cydonia; Sons of Ares cells were broken.
+we_00573  Autumn 748  House Telemanus poured 6 wealth into new legions.
+we_00574  Autumn 748  The Sons of Ares' forces broke House Bellona at Cydonia.
+we_00575  Winter 748  House Augustus poured 20 wealth into new legions.
+we_00576  Winter 748  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_00577  Winter 748  House Julii poured 13 wealth into new legions.
+we_00578  Winter 748  The Sons of Ares recruited among the bitter of Cydonia.
+we_00579  Winter 748  The Sovereign (House Lune) raised the He-3 quota to 88.
+we_00580  Winter 748  House Telemanus's plot against House Bellona was exposed.
+we_00581  Winter 748  The Sons of Ares' forces broke House Bellona at Cydonia.
+we_00582  Spring 749  The Sovereign (House Lune) raised the He-3 quota to 90. The screw keeps turning.
+we_00583  Spring 749  House Augustus's agents undermined House Bellona.
+we_00584  Spring 749  House Bellona cracked down on Cydonia.
+we_00585  Spring 749  House Julii and House Augustus sealed a pact.
+we_00586  Spring 749  The Rim (House Raa and the Moon Lords) poured 6 wealth into new legions.
+we_00587  Spring 749  The Sons of Ares recruited among the bitter of Cydonia.
+we_00588  Spring 749  The Sovereign (House Lune) sent Olympic Knights into Cydonia; Sons of Ares cells were broken.
+we_00589  Spring 749  House Telemanus declared war on House Bellona and marched on Cydonia.
+we_00590  Spring 749  The Sons of Ares' forces broke House Bellona at Cydonia.
+we_00591  Spring 749  The Sons of Ares seized Cydonia from House Bellona.
+we_00592  Spring 749  The fighting over Cydonia ended, for House Bellona no longer held it.
+we_00593  Summer 749  He-3 from Cydonia reaches Phobos again via Olympia and Agea.
+we_00594  Summer 749  House Augustus poured 20 wealth into new legions.
+we_00595  Summer 749  House Bellona poured 23 wealth into new legions.
+we_00596  Summer 749  House Julii poured 14 wealth into new legions.
+we_00597  Summer 749  The Rim (House Raa and the Moon Lords) and House Telemanus sealed a pact.
+we_00598  Summer 749  The Sons of Ares recruited among the bitter of The Rim.
+we_00599  Summer 749  The Sovereign (House Lune) poured 46 wealth into new legions.
+we_00600  Summer 749  House Telemanus and House Augustus sealed a pact against House Bellona.
+we_00601  Autumn 749  House Augustus poured 17 wealth into new legions.
+we_00602  Autumn 749  House Bellona poured 20 wealth into new legions.
+we_00603  Autumn 749  House Julii poured 12 wealth into new legions.
+we_00604  Autumn 749  The Rim (House Raa and the Moon Lords) poured 5 wealth into new legions.
+we_00605  Autumn 749  The Sons of Ares sabotaged the docks at Phobos.
+we_00606  Autumn 749  The Sovereign (House Lune) raised the He-3 quota to 93.
+we_00607  Autumn 749  House Telemanus poured 6 wealth into new legions.
+we_00608  Winter 749  The Sovereign (House Lune)'s He-3 quota fell short by 5.5: 87.2 shipped of 92.7 demanded.
+we_00609  Winter 749  House Augustus poured 15 wealth into new legions.
+we_00610  Winter 749  House Bellona poured 17 wealth into new legions.
+we_00611  Winter 749  House Julii poured 11 wealth into new legions.
+we_00612  Winter 749  The Sons of Ares recruited among the bitter of The Rim.
+we_00613  Winter 749  The Sovereign (House Lune) sent Olympic Knights into Lykos; Sons of Ares cells were broken.
+we_00614  Winter 749  House Telemanus's plot against House Bellona was exposed.
+we_00615  Spring 750  The Sovereign (House Lune) raised the He-3 quota to 94.6. The screw keeps turning.
+we_00616  Spring 750  House Augustus and House Telemanus sealed a pact against House Bellona.
+we_00617  Spring 750  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_00618  Spring 750  House Julii poured 9 wealth into new legions.
+we_00619  Spring 750  The Rim (House Raa and the Moon Lords) poured 4 wealth into new legions.
+we_00620  Spring 750  The Sons of Ares recruited among the bitter of The Rim.
+we_00621  Spring 750  The Sovereign (House Lune) raised the He-3 quota to 97.
+we_00622  Spring 750  House Telemanus poured 5 wealth into new legions.
+we_00623  Spring 750  Livia au Julii was born to Victra au Julii of House Augustus.
+we_00624  Summer 750  House Augustus's plot against House Bellona was exposed.
+we_00625  Summer 750  House Bellona poured 17 wealth into new legions.
+we_00626  Summer 750  The Sons of Ares sabotaged the docks at Phobos.
+we_00627  Summer 750  The Sovereign (House Lune) summoned House Augustus and House Bellona to court and forced a truce of words.
+we_00628  Summer 750  House Telemanus's plot against House Bellona was exposed.
+we_00629  Autumn 750  The Sovereign (House Lune)'s He-3 quota fell short by 12.7: 84.7 shipped of 97.4 demanded.
+we_00630  Autumn 750  House Augustus poured 15 wealth into new legions.
+we_00631  Autumn 750  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_00632  Autumn 750  House Julii poured 9 wealth into new legions.
+we_00633  Autumn 750  The Sons of Ares recruited among the bitter of The Rim.
+we_00634  Autumn 750  The Sovereign (House Lune) summoned House Bellona and House Telemanus to court and forced a truce of words.
+we_00635  Autumn 750  House Telemanus's plot against House Bellona was exposed.
+we_00636  Winter 750  House Augustus's agents undermined House Bellona.
+we_00637  Winter 750  House Bellona poured 17 wealth into new legions.
+we_00638  Winter 750  House Julii and House Augustus sealed a pact.
+we_00639  Winter 750  The Sons of Ares recruited among the bitter of The Rim.
+we_00640  Winter 750  The Sovereign (House Lune) summoned House Bellona and House Telemanus to court and forced a truce of words.
+we_00641  Winter 750  House Telemanus poured 5 wealth into new legions.
+we_00642  Spring 751  The Sovereign (House Lune) raised the He-3 quota to 99.3. The screw keeps turning.
+we_00643  Spring 751  House Augustus poured 14 wealth into new legions.
+we_00644  Spring 751  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_00645  Spring 751  House Julii poured 9 wealth into new legions.
+we_00646  Spring 751  The Rim (House Raa and the Moon Lords) and House Bellona sealed a pact.
+we_00647  Spring 751  The Sons of Ares recruited among the bitter of The Rim.
+we_00648  Spring 751  The Sovereign (House Lune) sent Olympic Knights into The Rim; Sons of Ares cells were broken.
+we_00649  Spring 751  House Telemanus's plot against House Bellona was exposed.
+we_00650  Spring 751  Tullius au Bellona was born to Cassius au Bellona of House Bellona.
+we_00651  Summer 751  House Augustus's plot against House Bellona was exposed.
+we_00652  Summer 751  House Bellona poured 15 wealth into new legions.
+we_00653  Summer 751  House Julii and House Telemanus sealed a pact.
+we_00654  Summer 751  The Sons of Ares recruited among the bitter of The Rim.
+we_00655  Summer 751  The Sovereign (House Lune) summoned House Bellona and House Telemanus to court and forced a truce of words.
+we_00656  Summer 751  House Telemanus's plot against House Bellona was exposed.
+we_00657  Autumn 751  House Augustus poured 12 wealth into new legions.
+we_00658  Autumn 751  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_00659  Autumn 751  House Julii poured 8 wealth into new legions.
+we_00660  Autumn 751  The Sons of Ares sabotaged the docks at Phobos.
+we_00661  Autumn 751  The Sovereign (House Lune) poured 65 wealth into new legions.
+we_00662  Autumn 751  House Telemanus's agents undermined House Bellona.
+we_00663  Winter 751  The Sovereign (House Lune)'s He-3 quota fell short by 9.7: 89.7 shipped of 99.3 demanded.
+we_00664  Winter 751  House Augustus and House Telemanus sealed a pact against House Bellona.
+we_00665  Winter 751  House Bellona poured 14 wealth into new legions.
+we_00666  Winter 751  The Sons of Ares recruited among the bitter of The Rim.
+we_00667  Winter 751  The Sovereign (House Lune) summoned House Bellona and House Telemanus to court and forced a truce of words.
+we_00668  Winter 751  House Telemanus's plot against House Bellona was exposed.
+we_00669  Spring 752  The Sovereign (House Lune) raised the He-3 quota to 101.3. The screw keeps turning.
+we_00670  Spring 752  House Augustus poured 10 wealth into new legions.
+we_00671  Spring 752  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_00672  Spring 752  House Julii poured 8 wealth into new legions.
+we_00673  Spring 752  The Rim (House Raa and the Moon Lords) and House Telemanus sealed a pact.
+we_00674  Spring 752  The Sons of Ares recruited among the bitter of The Rim.
+we_00675  Spring 752  The Sovereign (House Lune) sent Olympic Knights into The Rim; Sons of Ares cells were broken.
+we_00676  Spring 752  House Telemanus's plot against House Bellona was exposed.
+we_00677  Spring 752  Faolan died of old age at 70.
+we_00678  Summer 752  House Augustus's plot against House Bellona was exposed.
+we_00679  Summer 752  House Bellona poured 12 wealth into new legions.
+we_00680  Summer 752  The Rim (House Raa and the Moon Lords) poured 4 wealth into new legions.
+we_00681  Summer 752  The Sons of Ares recruited among the bitter of The Rim.
+we_00682  Summer 752  The Sovereign (House Lune) summoned House Bellona and House Telemanus to court and forced a truce of words.
+we_00683  Summer 752  House Telemanus's agents undermined House Bellona.
+we_00684  Autumn 752  House Augustus poured 9 wealth into new legions.
+we_00685  Autumn 752  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_00686  Autumn 752  House Julii poured 7 wealth into new legions.
+we_00687  Autumn 752  The Sons of Ares recruited among the bitter of The Rim.
+we_00688  Autumn 752  The Sovereign (House Lune) sent Olympic Knights into The Rim; Sons of Ares cells were broken.
+we_00689  Autumn 752  House Telemanus's plot against House Bellona was exposed.
+we_00690  Winter 752  House Bellona's plot against House Augustus was exposed.
+we_00691  Winter 752  The Sons of Ares recruited among the bitter of The Rim.
+we_00692  Winter 752  The Sovereign (House Lune) summoned House Augustus and House Bellona to court and forced a truce of words.
+we_00693  Winter 752  House Telemanus's plot against House Bellona was exposed.
+we_00694  Spring 753  The Sovereign (House Lune) raised the He-3 quota to 103.4. The screw keeps turning.
+we_00695  Spring 753  House Augustus poured 7 wealth into new legions.
+we_00696  Spring 753  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_00697  Spring 753  The Sons of Ares recruited among the bitter of The Rim.
+we_00698  Spring 753  The Sovereign (House Lune) summoned House Bellona and House Telemanus to court and forced a truce of words.
+we_00699  Spring 753  House Telemanus's agents undermined House Bellona.
+we_00700  Summer 753  House Bellona poured 10 wealth into new legions.
+we_00701  Summer 753  The Sons of Ares recruited among the bitter of The Rim.
+we_00702  Summer 753  The Sovereign (House Lune) sent Olympic Knights into The Rim; Sons of Ares cells were broken.
+we_00703  Summer 753  House Telemanus poured 4 wealth into new legions.
+we_00704  Autumn 753  House Augustus poured 6 wealth into new legions.
+we_00705  Autumn 753  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_00706  Autumn 753  House Julii poured 6 wealth into new legions.
+we_00707  Autumn 753  The Sons of Ares sabotaged the docks at Phobos.
+we_00708  Autumn 753  The Sovereign (House Lune) summoned House Augustus and House Bellona to court and forced a truce of words.
+we_00709  Autumn 753  House Telemanus's plot against House Bellona was exposed.
+we_00710  Winter 753  The Sovereign (House Lune)'s He-3 quota fell short by 10.2: 93.2 shipped of 103.4 demanded.
+we_00711  Winter 753  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_00712  Winter 753  The Rim (House Raa and the Moon Lords) and House Bellona sealed a pact.
+we_00713  Winter 753  The Sons of Ares recruited among the bitter of The Rim.
+we_00714  Winter 753  The Sovereign (House Lune) poured 73 wealth into new legions.
+we_00715  Winter 753  House Telemanus's agents undermined House Bellona.
+we_00716  Spring 754  The Sovereign (House Lune) raised the He-3 quota to 105.4. The screw keeps turning.
+we_00717  Spring 754  House Bellona's agents undermined House Augustus.
+we_00718  Spring 754  House Julii and House Augustus sealed a pact.
+we_00719  Spring 754  The Sons of Ares recruited among the bitter of The Rim.
+we_00720  Spring 754  The Sovereign (House Lune) summoned House Bellona and House Telemanus to court and forced a truce of words.
+we_00721  Spring 754  House Telemanus's agents undermined House Bellona.
+we_00722  Summer 754  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_00723  Summer 754  House Julii poured 6 wealth into new legions.
+we_00724  Summer 754  The Sons of Ares sabotaged the docks at Phobos.
+we_00725  Summer 754  The Sovereign (House Lune) sent Olympic Knights into The Rim; Sons of Ares cells were broken.
+we_00726  Autumn 754  The Sovereign (House Lune)'s He-3 quota fell short by 16.6: 88.8 shipped of 105.4 demanded.
+we_00727  Autumn 754  House Augustus and House Telemanus sealed a pact against House Bellona.
+we_00728  Autumn 754  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_00729  Autumn 754  House Julii and House Telemanus sealed a pact.
+we_00730  Autumn 754  The Sons of Ares recruited among the bitter of The Rim.
+we_00731  Autumn 754  The Sovereign (House Lune) summoned House Bellona and House Telemanus to court and forced a truce of words.
+we_00732  Autumn 754  House Telemanus's plot against House Bellona was exposed.
+we_00733  Winter 754  House Augustus's plot against House Bellona was exposed.
+we_00734  Winter 754  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_00735  Winter 754  The Sons of Ares recruited among the bitter of The Rim.
+we_00736  Winter 754  The Sovereign (House Lune) summoned House Bellona and House Telemanus to court and forced a truce of words.
+we_00737  Winter 754  House Telemanus's agents undermined House Bellona.
+we_00738  Spring 755  The Sovereign (House Lune) raised the He-3 quota to 107.5. The screw keeps turning.
+we_00739  Spring 755  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_00740  Spring 755  The Sons of Ares recruited among the bitter of The Rim.
+we_00741  Spring 755  The Sovereign (House Lune) sent Olympic Knights into The Rim; Sons of Ares cells were broken.
+we_00742  Spring 755  Gaius au Augustus came of age, and Victra au Julii gave up the head of House Augustus to its heir.
+we_00743  Summer 755  House Augustus's agents undermined House Bellona.
+we_00744  Summer 755  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_00745  Summer 755  The Sons of Ares sabotaged the docks at Phobos.
+we_00746  Summer 755  The Sovereign (House Lune) summoned House Augustus and House Bellona to court and forced a truce of words.
+we_00747  Autumn 755  The Sovereign (House Lune)'s He-3 quota fell short by 15.7: 91.8 shipped of 107.5 demanded.
+we_00748  Autumn 755  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_00749  Autumn 755  The Sons of Ares recruited among the bitter of The Rim.
+we_00750  Autumn 755  The Sovereign (House Lune) poured 59 wealth into new legions.
+we_00751  Autumn 755  House Telemanus's plot against House Bellona was exposed.
+we_00752  Winter 755  House Augustus's agents undermined House Bellona.
+we_00753  Winter 755  House Bellona's plot against House Telemanus was exposed.
+we_00754  Winter 755  The Sons of Ares recruited among the bitter of The Rim.
+we_00755  Winter 755  The Sovereign (House Lune) summoned House Bellona and House Telemanus to court and forced a truce of words.
+we_00756  Spring 756  The Sovereign (House Lune) raised the He-3 quota to 109.7. The screw keeps turning.
+we_00757  Spring 756  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_00758  Spring 756  The Sons of Ares sabotaged the docks at Phobos.
+we_00759  Spring 756  The Sovereign (House Lune) raised the He-3 quota to 113.
+we_00760  Summer 756  The Sovereign (House Lune)'s He-3 quota fell short by 23.2: 89.8 shipped of 113 demanded.
+we_00761  Summer 756  House Bellona's plot against House Telemanus was exposed.
+we_00762  Summer 756  The Rim (House Raa and the Moon Lords) and House Telemanus sealed a pact.
+we_00763  Summer 756  The Sons of Ares recruited among the bitter of The Rim.
+we_00764  Summer 756  The Sovereign (House Lune) summoned House Bellona and House Telemanus to court and forced a truce of words.
+we_00765  Autumn 756  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_00766  Autumn 756  The Sons of Ares recruited among the bitter of The Rim.
+we_00767  Autumn 756  The Sovereign (House Lune) raised the He-3 quota to 116.
+we_00768  Autumn 756  House Telemanus's agents undermined House Bellona.
+we_00769  Winter 756  House Bellona's plot against House Telemanus was exposed.
+we_00770  Winter 756  House Julii poured 5 wealth into new legions.
+we_00771  Winter 756  The Sons of Ares recruited among the bitter of The Rim.
+we_00772  Winter 756  The Sovereign (House Lune) summoned House Bellona and House Telemanus to court and forced a truce of words.
+we_00773  Spring 757  The Sovereign (House Lune) raised the He-3 quota to 118.7. The screw keeps turning.
+we_00774  Spring 757  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_00775  Spring 757  The Sons of Ares recruited among the bitter of The Rim.
+we_00776  Spring 757  The Sovereign (House Lune) sent Olympic Knights into The Rim; Sons of Ares cells were broken.
+we_00777  Spring 757  House Telemanus poured 3 wealth into new legions.
+we_00778  Summer 757  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_00779  Summer 757  The Sons of Ares recruited among the bitter of The Rim.
+we_00780  Summer 757  The Sovereign (House Lune) raised the He-3 quota to 122.
+we_00781  Summer 757  House Telemanus's plot against House Bellona was exposed.
+we_00782  Autumn 757  House Augustus's plot against House Bellona was exposed.
+we_00783  Autumn 757  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_00784  Autumn 757  The Sons of Ares recruited among the bitter of The Rim.
+we_00785  Autumn 757  The Sovereign (House Lune) summoned House Bellona and House Telemanus to court and forced a truce of words.
+we_00786  Autumn 757  House Telemanus's agents undermined House Bellona.
+we_00787  Winter 757  House Augustus and House Telemanus sealed a pact against House Bellona.
+we_00788  Winter 757  House Bellona's plot against House Telemanus was exposed.
+we_00789  Winter 757  The Sons of Ares sabotaged the docks at Phobos.
+we_00790  Winter 757  The Sovereign (House Lune) sent Olympic Knights into The Rim; Sons of Ares cells were broken.
+we_00791  Spring 758  The Sovereign (House Lune)'s He-3 quota fell short by 25.9: 96.4 shipped of 122.3 demanded.
+we_00792  Spring 758  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_00793  Spring 758  The Sons of Ares recruited among the bitter of The Rim.
+we_00794  Spring 758  The Sovereign (House Lune) summoned House Bellona and House Telemanus to court and forced a truce of words.
+we_00795  Spring 758  House Telemanus's plot against House Bellona was exposed.
+we_00796  Summer 758  House Augustus's agents undermined House Bellona.
+we_00797  Summer 758  House Bellona's agents undermined House Telemanus.
+we_00798  Summer 758  House Julii and House Augustus sealed a pact.
+we_00799  Summer 758  The Rim (House Raa and the Moon Lords) poured 4 wealth into new legions.
+we_00800  Summer 758  The Sons of Ares recruited among the bitter of The Rim.
+we_00801  Summer 758  The Sovereign (House Lune) summoned House Bellona and House Telemanus to court and forced a truce of words.
+we_00802  Autumn 758  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_00803  Autumn 758  The Rim (House Raa and the Moon Lords) and House Bellona sealed a pact.
+we_00804  Autumn 758  The Sons of Ares sabotaged the docks at Phobos.
+we_00805  Autumn 758  The Sovereign (House Lune) raised the He-3 quota to 126.
+we_00806  Autumn 758  House Telemanus's agents undermined House Bellona.
+we_00807  Winter 758  The Sovereign (House Lune)'s He-3 quota fell short by 34.3: 91.6 shipped of 125.9 demanded.
+we_00808  Winter 758  House Bellona's agents undermined House Augustus.
+we_00809  Winter 758  The Sons of Ares recruited among the bitter of The Rim.
+we_00810  Winter 758  The Sovereign (House Lune) summoned House Bellona and House Telemanus to court and forced a truce of words.
+we_00811  Spring 759  The Sovereign (House Lune)'s He-3 quota fell short by 10.9: 115.1 shipped of 125.9 demanded.
+we_00812  Spring 759  House Augustus's plot against House Julii was exposed.
+we_00813  Spring 759  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_00814  Spring 759  House Julii and House Augustus sealed a pact.
+we_00815  Spring 759  The Rim (House Raa and the Moon Lords) and House Telemanus sealed a pact.
+we_00816  Spring 759  The Sons of Ares recruited among the bitter of The Rim.
+we_00817  Spring 759  The Sovereign (House Lune) sent Olympic Knights into The Rim; Sons of Ares cells were broken.
+we_00818  Spring 759  House Telemanus's plot against House Bellona was exposed.
+we_00819  Spring 759  Grainne died of old age at 72.
+we_00820  Spring 759  Fitchner au Barca, head of The Sons of Ares, died of old age at 67.
+we_00821  Spring 759  Sefa succeeded Fitchner au Barca at the head of The Sons of Ares.
+we_00822  Summer 759  House Augustus's plot against House Bellona was exposed.
+we_00823  Summer 759  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_00824  Summer 759  The Sons of Ares recruited among the bitter of The Rim.
+we_00825  Summer 759  The Sovereign (House Lune) summoned House Augustus and House Bellona to court and forced a truce of words.
+we_00826  Summer 759  House Telemanus's agents undermined House Bellona.
+we_00827  Autumn 759  House Augustus's plot against House Julii was exposed.
+we_00828  Autumn 759  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_00829  Autumn 759  House Julii and House Augustus sealed a pact.
+we_00830  Autumn 759  The Sons of Ares recruited among the bitter of The Rim.
+we_00831  Autumn 759  The Sovereign (House Lune) sent Olympic Knights into The Rim; Sons of Ares cells were broken.
+we_00832  Autumn 759  House Telemanus's plot against House Bellona was exposed.
+we_00833  Winter 759  House Augustus's plot against House Bellona was exposed.
+we_00834  Winter 759  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_00835  Winter 759  The Sons of Ares recruited among the bitter of The Rim.
+we_00836  Winter 759  The Sovereign (House Lune) summoned House Bellona and House Telemanus to court and forced a truce of words.
+we_00837  Winter 759  House Telemanus's agents undermined House Bellona.
+we_00838  Spring 760  The Sovereign (House Lune) raised the He-3 quota to 128.4. The screw keeps turning.
+we_00839  Spring 760  House Augustus's agents undermined The Sovereign (House Lune).
+we_00840  Spring 760  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_00841  Spring 760  House Julii and House Telemanus sealed a pact.
+we_00842  Spring 760  The Sons of Ares recruited among the bitter of The Rim.
+we_00843  Spring 760  The Sovereign (House Lune) summoned House Augustus and House Bellona to court and forced a truce of words.
+we_00844  Spring 760  House Telemanus's plot against House Bellona was exposed.
+we_00845  Summer 760  House Augustus's plot against House Bellona was exposed.
+we_00846  Summer 760  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_00847  Summer 760  The Sons of Ares sabotaged the docks at Phobos.
+we_00848  Summer 760  The Sovereign (House Lune) raised the He-3 quota to 132.
+we_00849  Summer 760  House Telemanus's agents undermined House Bellona.
+we_00850  Autumn 760  The Sovereign (House Lune)'s He-3 quota fell short by 34.7: 97.6 shipped of 132.3 demanded.
+we_00851  Autumn 760  House Augustus's agents undermined House Julii.
+we_00852  Autumn 760  House Bellona's plot against House Telemanus was exposed.
+we_00853  Autumn 760  House Julii and House Augustus sealed a pact.
+we_00854  Autumn 760  The Sons of Ares recruited among the bitter of The Rim.
+we_00855  Autumn 760  The Sovereign (House Lune) summoned House Bellona and House Telemanus to court and forced a truce of words.
+we_00856  Winter 760  The Sovereign (House Lune)'s He-3 quota fell short by 13.7: 118.6 shipped of 132.3 demanded.
+we_00857  Winter 760  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_00858  Winter 760  The Sons of Ares recruited among the bitter of The Rim.
+we_00859  Winter 760  The Sovereign (House Lune) sent Olympic Knights into The Rim; Sons of Ares cells were broken.
+we_00860  Winter 760  House Telemanus's agents undermined House Bellona.
+we_00861  Spring 761  House Augustus's agents undermined The Rim (House Raa and the Moon Lords).
+we_00862  Spring 761  House Bellona's plot against House Telemanus was exposed.
+we_00863  Spring 761  The Sons of Ares sabotaged the docks at Phobos.
+we_00864  Spring 761  The Sovereign (House Lune) summoned House Bellona and House Telemanus to court and forced a truce of words.
+we_00865  Spring 761  Kavax au Telemanus, head of House Telemanus, died of old age at 79.
+we_00866  Spring 761  Felix au Telemanus succeeded Kavax au Telemanus at the head of House Telemanus.
+we_00867  Summer 761  The Sovereign (House Lune)'s He-3 quota fell short by 39.6: 92.7 shipped of 132.3 demanded.
+we_00868  Summer 761  House Augustus and House Telemanus sealed a pact against House Bellona.
+we_00869  Summer 761  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_00870  Summer 761  The Sons of Ares recruited among the bitter of The Rim.
+we_00871  Summer 761  The Sovereign (House Lune) summoned House Augustus and House Bellona to court and forced a truce of words.
+we_00872  Autumn 761  The Sovereign (House Lune)'s He-3 quota fell short by 15.9: 116.4 shipped of 132.3 demanded.
+we_00873  Autumn 761  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_00874  Autumn 761  The Sons of Ares recruited among the bitter of The Rim.
+we_00875  Autumn 761  The Sovereign (House Lune) sent Olympic Knights into The Rim; Sons of Ares cells were broken.
+we_00876  Autumn 761  House Telemanus's plot against House Bellona was exposed.
+we_00877  Winter 761  House Augustus's agents undermined House Bellona.
+we_00878  Winter 761  House Bellona's agents undermined House Telemanus.
+we_00879  Winter 761  The Rim (House Raa and the Moon Lords) and House Bellona sealed a pact.
+we_00880  Winter 761  The Sons of Ares sabotaged the docks at Phobos.
+we_00881  Winter 761  The Sovereign (House Lune) summoned House Bellona and House Telemanus to court and forced a truce of words.
+we_00882  Winter 761  House Telemanus's agents undermined House Bellona.
+we_00883  Spring 762  The Sovereign (House Lune)'s He-3 quota fell short by 40: 92.3 shipped of 132.3 demanded.
+we_00884  Spring 762  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_00885  Spring 762  The Sons of Ares recruited among the bitter of The Rim.
+we_00886  Spring 762  The Sovereign (House Lune) summoned House Bellona and House Telemanus to court and forced a truce of words.
+we_00887  Spring 762  Marcia au Raa was born to Romulus au Raa of The Rim (House Raa and the Moon Lords).
+we_00888  Summer 762  The Sovereign (House Lune)'s He-3 quota fell short by 15.9: 116.4 shipped of 132.3 demanded.
+we_00889  Summer 762  House Bellona's agents undermined House Augustus.
+we_00890  Summer 762  House Julii and House Telemanus sealed a pact.
+we_00891  Summer 762  The Sons of Ares recruited among the bitter of The Rim.
+we_00892  Summer 762  The Sovereign (House Lune) sent Olympic Knights into The Rim; Sons of Ares cells were broken.
+we_00893  Summer 762  House Telemanus's agents undermined House Julii.
+we_00894  Autumn 762  House Augustus's agents undermined The Sovereign (House Lune).
+we_00895  Autumn 762  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_00896  Autumn 762  The Sons of Ares recruited among the bitter of The Rim.
+we_00897  Autumn 762  The Sovereign (House Lune) summoned House Augustus and House Bellona to court and forced a truce of words.
+we_00898  Autumn 762  House Telemanus's plot against House Bellona was exposed.
+we_00899  Winter 762  House Augustus's plot against House Bellona was exposed.
+we_00900  Winter 762  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_00901  Winter 762  The Sons of Ares recruited among the bitter of The Rim.
+we_00902  Winter 762  The Sovereign (House Lune) raised the He-3 quota to 136.
+we_00903  Winter 762  House Telemanus's agents undermined House Bellona.
+we_00904  Spring 763  The Sovereign (House Lune) raised the He-3 quota to 139. The screw keeps turning.
+we_00905  Spring 763  House Augustus and House Julii sealed a pact.
+we_00906  Spring 763  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_00907  Spring 763  The Sons of Ares sabotaged the docks at Phobos.
+we_00908  Spring 763  The Sovereign (House Lune) summoned House Bellona and House Telemanus to court and forced a truce of words.
+we_00909  Spring 763  House Telemanus and The Rim (House Raa and the Moon Lords) sealed a pact.
+we_00910  Spring 763  Agrippina au Julii, head of House Julii, died of old age at 81.
+we_00911  Spring 763  Lir died of old age at 70.
+we_00912  Spring 763  Regulus ag Sun died of old age at 81.
+we_00913  Spring 763  Aurelia au Julii succeeded Agrippina au Julii at the head of House Julii.
+we_00914  Spring 763  Antonia au Severus-Julii disputed Aurelia au Julii's claim to the head of House Julii.
+we_00915  Summer 763  The Sovereign (House Lune)'s He-3 quota fell short by 41.9: 97.1 shipped of 139 demanded.
+we_00916  Summer 763  House Augustus's agents undermined House Bellona.
+we_00917  Summer 763  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_00918  Summer 763  The Sons of Ares recruited among the bitter of The Rim.
+we_00919  Summer 763  The Sovereign (House Lune) sent Olympic Knights into The Rim; Sons of Ares cells were broken.
+we_00920  Autumn 763  The Sovereign (House Lune)'s He-3 quota fell short by 19.9: 119 shipped of 139 demanded.
+we_00921  Autumn 763  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_00922  Autumn 763  The Sons of Ares recruited among the bitter of The Rim.
+we_00923  Autumn 763  The Sovereign (House Lune) summoned House Augustus and House Bellona to court and forced a truce of words.
+we_00924  Autumn 763  House Telemanus's agents undermined House Bellona.
+we_00925  Winter 763  The Sovereign (House Lune)'s He-3 quota fell short by 8.9: 130.1 shipped of 139 demanded.
+we_00926  Winter 763  House Augustus's plot against The Rim (House Raa and the Moon Lords) was exposed.
+we_00927  Winter 763  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_00928  Winter 763  The Sons of Ares recruited among the bitter of The Rim.
+we_00929  Winter 763  The Sovereign (House Lune) sent Olympic Knights into The Rim; Sons of Ares cells were broken.
+we_00930  Winter 763  Antonia au Severus-Julii seized the head of House Julii, and Aurelia au Julii was driven out.
+we_00931  Spring 764  House Augustus's agents undermined The Rim (House Raa and the Moon Lords).
+we_00932  Spring 764  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_00933  Spring 764  The Sons of Ares sabotaged the docks at Phobos.
+we_00934  Spring 764  The Sovereign (House Lune) summoned House Bellona and House Telemanus to court and forced a truce of words.
+we_00935  Spring 764  House Telemanus's plot against House Bellona was exposed.
+we_00936  Summer 764  The Sovereign (House Lune)'s He-3 quota fell short by 42.9: 96.1 shipped of 139 demanded.
+we_00937  Summer 764  House Augustus's plot against House Bellona was exposed.
+we_00938  Summer 764  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_00939  Summer 764  The Sons of Ares recruited among the bitter of The Rim.
+we_00940  Summer 764  The Sovereign (House Lune) sent Olympic Knights into The Rim; Sons of Ares cells were broken.
+we_00941  Summer 764  House Telemanus's plot against House Bellona was exposed.
+we_00942  Autumn 764  The Sovereign (House Lune)'s He-3 quota fell short by 20.2: 118.8 shipped of 139 demanded.
+we_00943  Autumn 764  House Augustus's plot against House Bellona was exposed.
+we_00944  Autumn 764  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_00945  Autumn 764  The Sons of Ares recruited among the bitter of The Rim.
+we_00946  Autumn 764  The Sovereign (House Lune) summoned House Augustus and House Bellona to court and forced a truce of words.
+we_00947  Autumn 764  House Telemanus's agents undermined House Bellona.
+we_00948  Winter 764  The Sovereign (House Lune)'s He-3 quota fell short by 8.9: 130.1 shipped of 139 demanded.
+we_00949  Winter 764  House Augustus's agents undermined House Bellona.
+we_00950  Winter 764  House Bellona's agents undermined House Telemanus.
+we_00951  Winter 764  The Sons of Ares recruited among the bitter of The Rim.
+we_00952  Winter 764  The Sovereign (House Lune) summoned House Bellona and House Telemanus to court and forced a truce of words.
+we_00953  Winter 764  House Telemanus poured 2 wealth into new legions.
+we_00954  Spring 765  House Augustus and House Telemanus sealed a pact against House Bellona.
+we_00955  Spring 765  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_00956  Spring 765  House Julii and House Telemanus sealed a pact.
+we_00957  Spring 765  The Sons of Ares recruited among the bitter of The Rim.
+we_00958  Spring 765  The Sovereign (House Lune) sent Olympic Knights into The Rim; Sons of Ares cells were broken.
+we_00959  Spring 765  House Telemanus's plot against House Bellona was exposed.
+we_00960  Spring 765  Junia au Raa was born to Aurelia au Raa of The Rim (House Raa and the Moon Lords).
+we_00961  Summer 765  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_00962  Summer 765  The Sons of Ares recruited among the bitter of The Rim.
+we_00963  Summer 765  The Sovereign (House Lune) summoned House Bellona and House Telemanus to court and forced a truce of words.
+we_00964  Summer 765  House Telemanus's agents undermined House Bellona.
+we_00965  Autumn 765  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_00966  Autumn 765  The Sons of Ares recruited among the bitter of The Rim.
+we_00967  Autumn 765  The Sovereign (House Lune) raised the He-3 quota to 143.
+we_00968  Autumn 765  House Telemanus's plot against House Bellona was exposed.
+we_00969  Winter 765  House Bellona's agents undermined House Augustus.
+we_00970  Winter 765  The Rim (House Raa and the Moon Lords) and House Bellona sealed a pact.
+we_00971  Winter 765  The Sons of Ares recruited among the bitter of The Rim.
+we_00972  Winter 765  The Sovereign (House Lune) summoned House Bellona and House Telemanus to court and forced a truce of words.
+we_00973  Winter 765  House Telemanus's plot against House Bellona was exposed.
+we_00974  Spring 766  House Augustus's plot against House Bellona was exposed.
+we_00975  Spring 766  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_00976  Spring 766  The Sons of Ares recruited among the bitter of The Rim.
+we_00977  Spring 766  The Sovereign (House Lune) sent Olympic Knights into The Rim; Sons of Ares cells were broken.
+we_00978  Spring 766  House Telemanus's agents undermined House Bellona.
+we_00979  Spring 766  Mairin died of old age at 76.
+we_00980  Summer 766  House Augustus's plot against House Bellona was exposed.
+we_00981  Summer 766  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_00982  Summer 766  House Julii and House Augustus sealed a pact.
+we_00983  Summer 766  The Sons of Ares recruited among the bitter of The Rim.
+we_00984  Summer 766  The Sovereign (House Lune) summoned House Augustus and House Bellona to court and forced a truce of words.
+we_00985  Summer 766  House Telemanus's agents undermined House Bellona.
+we_00986  Autumn 766  House Augustus's agents undermined The Rim (House Raa and the Moon Lords).
+we_00987  Autumn 766  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_00988  Autumn 766  House Julii poured 3 wealth into new legions.
+we_00989  Autumn 766  The Rim (House Raa and the Moon Lords) and House Telemanus sealed a pact.
+we_00990  Autumn 766  The Sons of Ares recruited among the bitter of The Rim.
+we_00991  Autumn 766  The Sovereign (House Lune) summoned House Bellona and House Telemanus to court and forced a truce of words.
+we_00992  Autumn 766  House Telemanus's agents undermined House Bellona.
+we_00993  Winter 766  House Augustus's agents undermined The Sovereign (House Lune).
+we_00994  Winter 766  House Bellona's plot against House Augustus was exposed.
+we_00995  Winter 766  The Sons of Ares recruited among the bitter of The Rim.
+we_00996  Winter 766  The Sovereign (House Lune) sent Olympic Knights into The Rim; Sons of Ares cells were broken.
+we_00997  Spring 767  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_00998  Spring 767  The Sons of Ares recruited among the bitter of The Rim.
+we_00999  Spring 767  The Sovereign (House Lune) summoned House Augustus and House Bellona to court and forced a truce of words.
+we_01000  Spring 767  Oswin cu Pell died of old age at 79.
+we_01001  Spring 767  Corl ti Okafor died of old age at 71.
+we_01002  Spring 767  Cornelia au Raa was born to Decimus au Raa of The Rim (House Raa and the Moon Lords).
+we_01003  Summer 767  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_01004  Summer 767  The Sons of Ares recruited among the bitter of The Rim.
+we_01005  Summer 767  The Sovereign (House Lune) sent Olympic Knights into The Rim; Sons of Ares cells were broken.
+we_01006  Summer 767  House Telemanus's plot against House Bellona was exposed.
+we_01007  Autumn 767  House Augustus's agents undermined House Bellona.
+we_01008  Autumn 767  House Bellona's agents undermined House Telemanus.
+we_01009  Autumn 767  House Julii poured 4 wealth into new legions.
+we_01010  Autumn 767  The Sons of Ares recruited among the bitter of The Rim.
+we_01011  Autumn 767  The Sovereign (House Lune) summoned House Bellona and House Telemanus to court and forced a truce of words.
+we_01012  Winter 767  House Augustus and House Telemanus sealed a pact against House Bellona.
+we_01013  Winter 767  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_01014  Winter 767  The Sons of Ares sabotaged the docks at Phobos.
+we_01015  Winter 767  The Sovereign (House Lune) summoned House Augustus and House Bellona to court and forced a truce of words.
+we_01016  Winter 767  House Telemanus's agents undermined House Bellona.
+we_01017  Spring 768  The Sovereign (House Lune)'s He-3 quota fell short by 43.5: 99.7 shipped of 143.2 demanded.
+we_01018  Spring 768  House Augustus's agents undermined House Julii.
+we_01019  Spring 768  House Bellona's plot against House Augustus was exposed.
+we_01020  Spring 768  House Julii poured 3 wealth into new legions.
+we_01021  Spring 768  The Sons of Ares recruited among the bitter of The Rim.
+we_01022  Spring 768  The Sovereign (House Lune) sent Olympic Knights into The Rim; Sons of Ares cells were broken.
+we_01023  Spring 768  Hask ti Okafor died of old age at 76.
+we_01024  Spring 768  Septimus au Severus-Julii was born to Antonia au Severus-Julii of House Julii.
+we_01025  Summer 768  The Sovereign (House Lune)'s He-3 quota fell short by 22.1: 121.1 shipped of 143.2 demanded.
+we_01026  Summer 768  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_01027  Summer 768  House Julii and House Telemanus sealed a pact.
+we_01028  Summer 768  The Sons of Ares recruited among the bitter of The Rim.
+we_01029  Summer 768  The Sovereign (House Lune) summoned House Augustus and House Bellona to court and forced a truce of words.
+we_01030  Summer 768  House Telemanus's agents undermined House Bellona.
+we_01031  Autumn 768  The Sovereign (House Lune)'s He-3 quota fell short by 11.3: 131.8 shipped of 143.2 demanded.
+we_01032  Autumn 768  House Bellona's plot against House Augustus was exposed.
+we_01033  Autumn 768  The Sons of Ares sabotaged the docks at Phobos.
+we_01034  Autumn 768  The Sovereign (House Lune) summoned House Augustus and House Bellona to court and forced a truce of words.
+we_01035  Winter 768  The Sovereign (House Lune)'s He-3 quota fell short by 48.7: 94.4 shipped of 143.2 demanded.
+we_01036  Winter 768  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_01037  Winter 768  The Sons of Ares recruited among the bitter of The Rim.
+we_01038  Winter 768  The Sovereign (House Lune) sent Olympic Knights into The Rim; Sons of Ares cells were broken.
+we_01039  Spring 769  The Sovereign (House Lune)'s He-3 quota fell short by 24.6: 118.5 shipped of 143.2 demanded.
+we_01040  Spring 769  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_01041  Spring 769  The Sons of Ares recruited among the bitter of The Rim.
+we_01042  Spring 769  The Sovereign (House Lune) summoned House Bellona and House Telemanus to court and forced a truce of words.
+we_01043  Spring 769  House Telemanus's agents undermined House Bellona.
+we_01044  Spring 769  Decimus au Telemanus was born to Quintus au Telemanus of House Telemanus.
+we_01045  Summer 769  The Sovereign (House Lune)'s He-3 quota fell short by 12.5: 130.6 shipped of 143.2 demanded.
+we_01046  Summer 769  House Bellona's plot against House Augustus was exposed.
+we_01047  Summer 769  The Sons of Ares recruited among the bitter of The Rim.
+we_01048  Summer 769  The Sovereign (House Lune) sent Olympic Knights into The Rim; Sons of Ares cells were broken.
+we_01049  Autumn 769  House Bellona petitioned The Sovereign (House Lune) and won favour.
+we_01050  Autumn 769  The Sons of Ares sabotaged the docks at Phobos.
+we_01051  Autumn 769  The Sovereign (House Lune) summoned House Augustus and House Bellona to court and forced a truce of words.
+we_01052  Autumn 769  House Telemanus's plot against The Sovereign (House Lune) was exposed.
+we_01053  Autumn 769  House Bellona fell, landless and broken.
+we_01054  Winter 769  The Sovereign (House Lune)'s He-3 quota fell short by 46.2: 96.9 shipped of 143.2 demanded.
+we_01055  Winter 769  House Augustus poured 2 wealth into new legions.
+we_01056  Winter 769  The Sons of Ares recruited among the bitter of The Rim.
+we_01057  Winter 769  The Sovereign (House Lune) sent Olympic Knights into The Rim; Sons of Ares cells were broken.
+we_01058  Spring 770  The Sovereign (House Lune)'s He-3 quota fell short by 23.3: 119.9 shipped of 143.2 demanded.
+we_01059  Spring 770  House Julii and House Augustus sealed a pact.
+we_01060  Spring 770  The Sons of Ares recruited among the bitter of The Rim.
+we_01061  Spring 770  The Sovereign (House Lune) sent Olympic Knights into Cydonia; Sons of Ares cells were broken.
+we_01062  Spring 770  House Telemanus's plot against The Sovereign (House Lune) was exposed.
+we_01063  Spring 770  Niall died of old age at 80.
+we_01064  Summer 770  The Sovereign (House Lune)'s He-3 quota fell short by 11.8: 131.4 shipped of 143.2 demanded.
+we_01065  Summer 770  The Sons of Ares recruited among the bitter of The Rim.
+we_01066  Summer 770  The Sovereign (House Lune) sent Olympic Knights into The Rim; Sons of Ares cells were broken.
+we_01067  Summer 770  House Telemanus's agents undermined The Sovereign (House Lune).
+we_01068  Autumn 770  The Sons of Ares sabotaged the docks at Phobos.
+we_01069  Winter 770  The Sovereign (House Lune)'s He-3 quota fell short by 46: 97.2 shipped of 143.2 demanded.
+we_01070  Winter 770  House Augustus poured 2 wealth into new legions.
+we_01071  Winter 770  The Rim (House Raa and the Moon Lords) and House Telemanus sealed a pact.
+we_01072  Winter 770  The Sons of Ares recruited among the bitter of The Rim.
+we_01073  Winter 770  The Sovereign (House Lune) sent Olympic Knights into The Rim; Sons of Ares cells were broken.
+we_01074  Winter 770  House Telemanus's plot against The Sovereign (House Lune) was exposed.
+we_01075  Spring 771  The Sovereign (House Lune)'s He-3 quota fell short by 23: 120.1 shipped of 143.2 demanded.
+we_01076  Spring 771  The Sovereign (House Lune) lowered the He-3 quota to 107.4: the mines could give no more.
+we_01077  Spring 771  The Sons of Ares recruited among the bitter of The Rim.
+we_01078  Spring 771  The Sovereign (House Lune) sent Olympic Knights into The Rim; Sons of Ares cells were broken.
+we_01079  Spring 771  Dara died of old age at 66.
+we_01080  Summer 771  House Augustus poured 2 wealth into new legions.
+we_01081  Summer 771  The Sons of Ares sabotaged the docks at Phobos.
+we_01082  Summer 771  The Sovereign (House Lune) raised the He-3 quota to 111.
+we_01083  Summer 771  House Telemanus's plot against The Sovereign (House Lune) was exposed.
+we_01084  Autumn 771  The Sovereign (House Lune)'s He-3 quota fell short by 16.2: 94.4 shipped of 110.6 demanded.
+we_01085  Autumn 771  The Sons of Ares recruited among the bitter of The Rim.
+we_01086  Autumn 771  The Sovereign (House Lune) sent Olympic Knights into The Rim; Sons of Ares cells were broken.
+we_01087  Autumn 771  House Telemanus's plot against The Sovereign (House Lune) was exposed.
+we_01088  Winter 771  The Sons of Ares recruited among the bitter of The Rim.
+we_01089  Winter 771  The Sovereign (House Lune) raised the He-3 quota to 114.
+we_01090  Winter 771  House Telemanus's plot against The Sovereign (House Lune) was exposed.
+we_01091  Spring 772  The Sovereign (House Lune) raised the He-3 quota to 116.2. The screw keeps turning.
+we_01092  Spring 772  The Sons of Ares recruited among the bitter of The Rim.
+we_01093  Spring 772  The Sovereign (House Lune) raised the He-3 quota to 120.
+we_01094  Spring 772  House Telemanus's plot against The Sovereign (House Lune) was exposed.
+we_01095  Summer 772  The Sons of Ares recruited among the bitter of The Rim.
+we_01096  Summer 772  The Sovereign (House Lune) raised the He-3 quota to 123.
+we_01097  Summer 772  House Telemanus's plot against The Sovereign (House Lune) was exposed.
+we_01098  Autumn 772  The Sons of Ares recruited among the bitter of The Rim.
+we_01099  Autumn 772  The Sovereign (House Lune) raised the He-3 quota to 127.
+we_01100  Autumn 772  House Telemanus's plot against The Sovereign (House Lune) was exposed.
+we_01101  Winter 772  House Julii and House Telemanus sealed a pact.
+we_01102  Winter 772  The Sons of Ares recruited among the bitter of The Rim.
+we_01103  Winter 772  The Sovereign (House Lune) raised the He-3 quota to 131.
+we_01104  Winter 772  House Telemanus poured 2 wealth into new legions.
+we_01105  Spring 773  The Sovereign (House Lune) raised the He-3 quota to 133.4. The screw keeps turning.
+we_01106  Spring 773  The Sons of Ares sabotaged the docks at Phobos.
+we_01107  Spring 773  The Sovereign (House Lune) sent Olympic Knights into The Rim; Sons of Ares cells were broken.
+we_01108  Spring 773  House Telemanus's plot against The Sovereign (House Lune) was exposed.
+we_01109  Spring 773  Deanna died of old age at 71.
+we_01110  Spring 773  Corl ti Lindqvist died of old age at 77.
+we_01111  Summer 773  The Sovereign (House Lune)'s He-3 quota fell short by 33.1: 100.3 shipped of 133.4 demanded.
+we_01112  Summer 773  The Sons of Ares recruited among the bitter of The Rim.
+we_01113  Summer 773  The Sovereign (House Lune) sent Olympic Knights into The Rim; Sons of Ares cells were broken.
+we_01114  Summer 773  House Telemanus's agents undermined The Sovereign (House Lune).
+we_01115  Autumn 773  The Sovereign (House Lune)'s He-3 quota fell short by 11.5: 121.9 shipped of 133.4 demanded.
+we_01116  Autumn 773  The Rim (House Raa and the Moon Lords) and House Telemanus sealed a pact.
+we_01117  Autumn 773  The Sons of Ares recruited among the bitter of The Rim.
+we_01118  Autumn 773  The Sovereign (House Lune)'s plot against House Telemanus was exposed.
+we_01119  Winter 773  House Augustus poured 2 wealth into new legions.
+we_01120  Winter 773  The Sons of Ares recruited among the bitter of The Rim.
+we_01121  Winter 773  The Sovereign (House Lune) sent Olympic Knights into The Rim; Sons of Ares cells were broken.
+we_01122  Winter 773  House Telemanus poured 1 wealth into new legions.
+we_01123  Spring 774  The Sovereign (House Lune) raised the He-3 quota to 136.1. The screw keeps turning.
+we_01124  Spring 774  House Augustus and House Julii sealed a pact.
+we_01125  Spring 774  House Julii poured 3 wealth into new legions.
+we_01126  Spring 774  The Sons of Ares recruited among the bitter of The Rim.
+we_01127  Spring 774  The Sovereign (House Lune) raised the He-3 quota to 140.
+we_01128  Spring 774  Ide died of old age at 75.
+we_01129  Summer 774  The Sons of Ares recruited among the bitter of The Rim.
+we_01130  Summer 774  The Sovereign (House Lune) raised the He-3 quota to 144.
+we_01131  Autumn 774  The Sons of Ares recruited among the bitter of The Rim.
+we_01132  Autumn 774  The Sovereign (House Lune)'s agents undermined House Telemanus.
+we_01133  Autumn 774  House Telemanus's plot against The Sovereign (House Lune) was exposed.
+we_01134  Winter 774  The Sons of Ares recruited among the bitter of The Rim.
+we_01135  Winter 774  The Sovereign (House Lune) sent Olympic Knights into The Rim; Sons of Ares cells were broken.
+we_01136  Winter 774  House Telemanus's plot against The Sovereign (House Lune) was exposed.
+we_01137  Spring 775  House Augustus and House Telemanus sealed a pact.
+we_01138  Spring 775  The Sons of Ares recruited among the bitter of The Rim.
+we_01139  Spring 775  The Sovereign (House Lune)'s agents undermined The Rim (House Raa and the Moon Lords).
+we_01140  Spring 775  House Telemanus's plot against The Sovereign (House Lune) was exposed.
+we_01141  Spring 775  Talla died of old age at 80.
+we_01142  Spring 775  Corl ti Moreau died of old age at 75.
+we_01143  Summer 775  House Julii poured 2 wealth into new legions.
+we_01144  Summer 775  The Sons of Ares recruited among the bitter of The Rim.
+we_01145  Summer 775  The Sovereign (House Lune) sent Olympic Knights into The Rim; Sons of Ares cells were broken.
+we_01146  Summer 775  House Telemanus's plot against The Sovereign (House Lune) was exposed.
+we_01147  Autumn 775  The Sons of Ares recruited among the bitter of The Rim.
+we_01148  Autumn 775  The Sovereign (House Lune) sent Olympic Knights into The Rim; Sons of Ares cells were broken.
+we_01149  Autumn 775  House Telemanus's agents undermined The Sovereign (House Lune).
+we_01150  Autumn 775  House Telemanus fell, landless and broken.
+we_01151  Winter 775  The Sons of Ares recruited among the bitter of The Rim.
+we_01152  Winter 775  The Sovereign (House Lune)'s plot against House Julii was exposed.
+we_01153  Spring 776  The Sons of Ares recruited among the bitter of The Rim.
+we_01154  Spring 776  The Sovereign (House Lune) sent Olympic Knights into The Rim; Sons of Ares cells were broken.
+we_01155  Spring 776  Orla died of old age at 71.
+we_01156  Spring 776  Livia au Raa was born to Lucius au Raa of The Rim (House Raa and the Moon Lords).
+we_01157  Summer 776  The Sons of Ares sabotaged the docks at Phobos.
+we_01158  Summer 776  The Sovereign (House Lune)'s agents undermined House Augustus.
+we_01159  Autumn 776  The Sovereign (House Lune)'s He-3 quota fell short by 43.8: 100.6 shipped of 144.3 demanded.
+we_01160  Autumn 776  The Sons of Ares recruited among the bitter of The Rim.
+we_01161  Autumn 776  The Sovereign (House Lune) sent Olympic Knights into The Rim; Sons of Ares cells were broken.
+we_01162  Winter 776  The Sovereign (House Lune)'s He-3 quota fell short by 22.2: 122.1 shipped of 144.3 demanded.
+we_01163  Winter 776  The Sons of Ares recruited among the bitter of The Rim.
+we_01164  Winter 776  The Sovereign (House Lune)'s plot against House Julii was exposed.
+we_01165  Spring 777  The Sovereign (House Lune)'s He-3 quota fell short by 11.4: 132.9 shipped of 144.3 demanded.
+we_01166  Spring 777  The Sons of Ares sabotaged the docks at Phobos.
+we_01167  Spring 777  The Sovereign (House Lune)'s agents undermined House Julii.
+we_01168  Summer 777  The Sovereign (House Lune)'s He-3 quota fell short by 49.1: 95.2 shipped of 144.3 demanded.
+we_01169  Summer 777  House Julii and House Augustus sealed a pact.
+we_01170  Summer 777  The Sons of Ares recruited among the bitter of The Rim.
+we_01171  Summer 777  The Sovereign (House Lune) sent Olympic Knights into The Rim; Sons of Ares cells were broken.
+we_01172  Autumn 777  The Sovereign (House Lune)'s He-3 quota fell short by 24.8: 119.5 shipped of 144.3 demanded.
+we_01173  Autumn 777  The Sons of Ares recruited among the bitter of The Rim.
+we_01174  Autumn 777  The Sovereign (House Lune)'s plot against House Julii was exposed.
+we_01175  Winter 777  The Sovereign (House Lune)'s He-3 quota fell short by 12.7: 131.6 shipped of 144.3 demanded.
+we_01176  Winter 777  The Sons of Ares recruited among the bitter of The Rim.
+we_01177  Winter 777  The Sovereign (House Lune) sent Olympic Knights into The Rim; Sons of Ares cells were broken.
+we_01178  Spring 778  The Sons of Ares sabotaged the docks at Phobos.
+we_01179  Spring 778  The Sovereign (House Lune)'s agents undermined House Julii.
+we_01180  Spring 778  Rufin cu Varro died of old age at 87.
+we_01181  Spring 778  Mickey died of old age at 76.
+we_01182  Summer 778  The Sovereign (House Lune)'s He-3 quota fell short by 46.7: 97.6 shipped of 144.3 demanded.
+we_01183  Summer 778  The Sons of Ares recruited among the bitter of The Rim.
+we_01184  Summer 778  The Sovereign (House Lune) sent Olympic Knights into The Rim; Sons of Ares cells were broken.
+we_01185  Autumn 778  The Sovereign (House Lune)'s He-3 quota fell short by 23.6: 120.7 shipped of 144.3 demanded.
+we_01186  Autumn 778  The Sons of Ares recruited among the bitter of The Rim.
+we_01187  Autumn 778  The Sovereign (House Lune)'s plot against House Julii was exposed.
+we_01188  Winter 778  The Sovereign (House Lune)'s He-3 quota fell short by 12: 132.3 shipped of 144.3 demanded.
+we_01189  Winter 778  House Julii's plot against The Rim (House Raa and the Moon Lords) was exposed.
+we_01190  Winter 778  The Sons of Ares recruited among the bitter of The Rim.
+we_01191  Winter 778  The Sovereign (House Lune) sent Olympic Knights into The Rim; Sons of Ares cells were broken.
+we_01192  Spring 779  The Sons of Ares recruited among the bitter of The Rim.
+we_01193  Spring 779  The Sovereign (House Lune)'s agents undermined House Julii.
+we_01194  Spring 779  Sorcha died of old age at 80.
+we_01195  Summer 779  House Julii's plot against The Rim (House Raa and the Moon Lords) was exposed.
+we_01196  Summer 779  The Sons of Ares sabotaged the docks at Phobos.
+we_01197  Summer 779  The Sovereign (House Lune) sent Olympic Knights into The Rim; Sons of Ares cells were broken.
+we_01198  Autumn 779  The Sovereign (House Lune)'s He-3 quota fell short by 45.1: 99.3 shipped of 144.3 demanded.
+we_01199  Autumn 779  House Julii's agents undermined The Rim (House Raa and the Moon Lords).
+we_01200  Autumn 779  The Sons of Ares recruited among the bitter of The Rim.
+we_01201  Autumn 779  The Sovereign (House Lune)'s agents undermined House Augustus.
+we_01202  Winter 779  The Sovereign (House Lune)'s He-3 quota fell short by 22.7: 121.6 shipped of 144.3 demanded.
+we_01203  Winter 779  House Julii's agents undermined The Rim (House Raa and the Moon Lords).
+we_01204  Winter 779  The Sons of Ares recruited among the bitter of The Rim.
+we_01205  Winter 779  The Sovereign (House Lune) sent Olympic Knights into The Rim; Sons of Ares cells were broken.
+we_01206  Spring 780  The Sovereign (House Lune)'s He-3 quota fell short by 11.6: 132.8 shipped of 144.3 demanded.
+we_01207  Spring 780  House Julii's plot against The Sovereign (House Lune) was exposed.
+we_01208  Spring 780  The Sons of Ares sabotaged the docks at Phobos.
+we_01209  Spring 780  House Julii fell, landless and broken.
+we_01210  Spring 780  Dan the Ugly died of old age at 83.
+we_01211  Spring 780  Ronan died of old age at 83.
+we_01212  Spring 780  Vorn ti Lindqvist died of old age at 84.
+we_01213  Spring 780  Teague died of old age at 81.
+we_01214  Spring 780  Harmony died of old age at 78.
+we_01215  Spring 780  Gaius au Raa was born to Lucius au Raa of The Rim (House Raa and the Moon Lords).
+we_01216  Summer 780  The Sovereign (House Lune)'s He-3 quota fell short by 49.2: 95.2 shipped of 144.3 demanded.
+we_01217  Summer 780  The Sons of Ares recruited among the bitter of The Rim.
+we_01218  Summer 780  The Sovereign (House Lune) sent Olympic Knights into The Rim; Sons of Ares cells were broken.
+we_01219  Autumn 780  The Sovereign (House Lune)'s He-3 quota fell short by 24.8: 119.6 shipped of 144.3 demanded.
+we_01220  Autumn 780  The Sons of Ares recruited among the bitter of The Rim.
+we_01221  Autumn 780  The Sovereign (House Lune) sent Olympic Knights into The Rim; Sons of Ares cells were broken.
+we_01222  Autumn 780  House Augustus fell, landless and broken.
+we_01223  Winter 780  The Sovereign (House Lune)'s He-3 quota fell short by 12.6: 131.8 shipped of 144.3 demanded.
+we_01224  Winter 780  The Sons of Ares recruited among the bitter of The Rim.
+we_01225  Winter 780  The Sovereign (House Lune) sent Olympic Knights into The Rim; Sons of Ares cells were broken.
+we_01226  Spring 781  The Sons of Ares recruited among the bitter of The Rim.
+we_01227  Spring 781  The Sovereign (House Lune) sent Olympic Knights into The Rim; Sons of Ares cells were broken.
+we_01228  Spring 781  Una died of old age at 73.
+we_01229  Summer 781  The Sons of Ares recruited among the bitter of The Rim.
+we_01230  Summer 781  The Sovereign (House Lune) sent Olympic Knights into The Rim; Sons of Ares cells were broken.
+we_01231  Autumn 781  The Sons of Ares recruited among the bitter of The Rim.
+we_01232  Winter 781  The Sons of Ares recruited among the bitter of The Rim.
+we_01233  Winter 781  The Sovereign (House Lune) sent Olympic Knights into The Rim; Sons of Ares cells were broken.
+we_01234  Spring 782  The Sons of Ares recruited among the bitter of The Rim.
+we_01235  Spring 782  The Sovereign (House Lune) sent Olympic Knights into The Rim; Sons of Ares cells were broken.
+we_01236  Spring 782  Hask ti Moreau died of old age at 87.
+we_01237  Spring 782  Pellam cu Quarle died of old age at 76.
+we_01238  Spring 782  Sefa, head of The Sons of Ares, died of old age at 79.
+we_01239  Spring 782  Livia au Grimmus was born to Aurelia au Grimmus of The Sovereign (House Lune).
+we_01240  Spring 782  Lorcan succeeded Sefa at the head of The Sons of Ares.
+we_01241  Summer 782  The Sons of Ares recruited among the bitter of The Rim.
+we_01242  Summer 782  The Sovereign (House Lune) sent Olympic Knights into The Rim; Sons of Ares cells were broken.
+we_01243  Autumn 782  The Sons of Ares sabotaged the docks at Phobos.
+we_01244  Winter 782  The Sovereign (House Lune)'s He-3 quota fell short by 43.5: 100.8 shipped of 144.3 demanded.
+we_01245  Winter 782  The Sons of Ares recruited among the bitter of The Rim.
+we_01246  Winter 782  The Sovereign (House Lune) sent Olympic Knights into The Rim; Sons of Ares cells were broken.
+we_01247  Spring 783  The Sovereign (House Lune)'s He-3 quota fell short by 21.9: 122.4 shipped of 144.3 demanded.
+we_01248  Spring 783  The Sons of Ares recruited among the bitter of The Rim.
+we_01249  Spring 783  Dancer O'Faran died of old age at 91.
+we_01250  Spring 783  Sten ti Lindqvist died of old age at 87.
+we_01251  Summer 783  The Sovereign (House Lune)'s He-3 quota fell short by 11.1: 133.3 shipped of 144.3 demanded.
+we_01252  Summer 783  The Sons of Ares recruited among the bitter of The Rim.
+we_01253  Summer 783  The Sovereign (House Lune) sent Olympic Knights into The Rim; Sons of Ares cells were broken.
+we_01254  Autumn 783  The Sons of Ares recruited among the bitter of The Rim.
+we_01255  Autumn 783  The Sovereign (House Lune) poured 11 wealth into new legions.
+we_01256  Winter 783  The Sons of Ares sabotaged the docks at Phobos.
+we_01257  Winter 783  The Sovereign (House Lune) sent Olympic Knights into The Rim; Sons of Ares cells were broken.
+we_01258  Spring 784  The Sovereign (House Lune)'s He-3 quota fell short by 43.5: 100.9 shipped of 144.3 demanded.
+we_01259  Spring 784  The Sons of Ares recruited among the bitter of The Rim.
+we_01260  Spring 784  The Sovereign (House Lune) sent Olympic Knights into The Rim; Sons of Ares cells were broken.
+we_01261  Spring 784  Ailbe died of old age at 70.
+we_01262  Summer 784  The Sovereign (House Lune)'s He-3 quota fell short by 21.9: 122.5 shipped of 144.3 demanded.
+we_01263  Summer 784  The Sons of Ares recruited among the bitter of The Rim.
+we_01264  Summer 784  The Sovereign (House Lune) sent Olympic Knights into The Rim; Sons of Ares cells were broken.
+we_01265  Autumn 784  The Sovereign (House Lune)'s He-3 quota fell short by 11: 133.3 shipped of 144.3 demanded.
+we_01266  Autumn 784  The Sons of Ares recruited among the bitter of The Rim.
+we_01267  Winter 784  The Sons of Ares recruited among the bitter of The Rim.
+we_01268  Winter 784  The Sovereign (House Lune) sent Olympic Knights into The Rim; Sons of Ares cells were broken.
+we_01269  Spring 785  The Sons of Ares recruited among the bitter of The Rim.
+we_01270  Spring 785  The Sovereign (House Lune) sent Olympic Knights into The Rim; Sons of Ares cells were broken.
+we_01271  Summer 785  The Sons of Ares recruited among the bitter of The Rim.
+we_01272  Summer 785  The Sovereign (House Lune) sent Olympic Knights into The Rim; Sons of Ares cells were broken.
+we_01273  Autumn 785  The Sons of Ares recruited among the bitter of The Rim.
+we_01274  Autumn 785  The Sovereign (House Lune) poured 13 wealth into new legions.
+we_01275  Winter 785  The Sons of Ares sabotaged the docks at Phobos.
+we_01276  Winter 785  The Sovereign (House Lune) sent Olympic Knights into The Rim; Sons of Ares cells were broken.
+we_01277  Spring 786  The Sovereign (House Lune)'s He-3 quota fell short by 43.4: 100.9 shipped of 144.3 demanded.
+we_01278  Spring 786  The Sons of Ares recruited among the bitter of The Rim.
+we_01279  Summer 786  The Sovereign (House Lune)'s He-3 quota fell short by 21.8: 122.5 shipped of 144.3 demanded.
+we_01280  Summer 786  The Sons of Ares recruited among the bitter of The Rim.
+we_01281  Summer 786  The Sovereign (House Lune) sent Olympic Knights into The Rim; Sons of Ares cells were broken.
+we_01282  Autumn 786  The Sovereign (House Lune)'s He-3 quota fell short by 11: 133.4 shipped of 144.3 demanded.
+we_01283  Autumn 786  The Sons of Ares sabotaged the docks at Phobos.
+we_01284  Autumn 786  The Sovereign (House Lune) sent Olympic Knights into Lykos; Sons of Ares cells were broken.
+we_01285  Winter 786  The Sovereign (House Lune)'s He-3 quota fell short by 48.8: 95.5 shipped of 144.3 demanded.
+we_01286  Winter 786  The Sons of Ares recruited among the bitter of The Rim.
+we_01287  Winter 786  The Sovereign (House Lune) sent Olympic Knights into The Rim; Sons of Ares cells were broken.

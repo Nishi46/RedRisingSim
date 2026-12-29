@@ -9,6 +9,7 @@ Red Rising Sim is a deterministic simulation of Pierce Brown's *Red Rising* Soci
 Phases 0 and 1 are done: the canon world is typed data in `src/content/`, and the headless engine in `src/sim/` runs it season by season with no player. Phase 2 (the Living World Viewer, `src/viewer/`) is built: its design is approved (`.planning/design/screens/viewer.md`, binding tokens in `.planning/design/system/tokens.md`, prototypes in `.planning/design/screens/viewer/`), and it has the shell, panels, 3D Worlds scene with its navigation and the Lykos cutaway, flat fallback map, and URL state (`urlState.ts`). It also has marks on the timeline, an engine-crash banner with Copy repro (`store.crash`), and a layout for windows down to 375 px (`responsive.tsx`). three.js and `@react-three/*` may be used only in `src/viewer/scene/`. The game (Phases 4–6) is built: Acts 1–4 are played at `/play` (design `.planning/design/screens/game.md`), from `src/ui/game/` over the game store `src/store/gameStore.ts` (saves in `src/store/save.ts`) and the pure fog-of-war selectors `src/sim/selectors.ts`; the viewer stays at `/`. The player is an original Red (`lykosRed`) or Darrow (`darrow`, `docs/DARROW_STORY.md`); cards only Darrow sees are in `src/content/events/darrow/`. The design docs are the source of truth, so read the relevant one before building anything:
 
 - `docs/VISION.md`: what it is, core decisions, roadmap, verification goals
+- `docs/CANON_MODE.md`: canon mode, the *Follow the books* switch on a new world or game (off by default; beats in `src/content/canon.ts`, engine in `src/sim/world/canon.ts` and `canonTick.ts`)
 - `docs/ARCHITECTURE.md`: stack, data model, formulas, repo layout, and the ticket breakdown (§15). Work proceeds ticket by ticket (≈ one PR each).
 - `docs/WORLD_BIBLE.md`: canon lore. Sections tagged **[SIM]** (§4 powers, §5 locations, §6 starting relations, §7 characters) become data in `src/content/`. Numbers there are sim tuning, not canon. Items marked *(verify)* are unconfirmed canon that either doesn't affect sim data or sits next to an explicit sim choice. Decisions on the faction set and locations are in its §11.
 
@@ -29,7 +30,7 @@ npm run format         # prettier --write .   (format:check in CI; Markdown is n
 npm start              # production build, served at localhost:4173 only
 npm run dev / build    # vite; build = tsc -b && vite build
 npm run test:e2e       # Playwright in the installed Chrome, against its own build (E2E_PORT=4181 for a parallel run; `-- --update-snapshots` redraws the Lykos baseline after a deliberate visual change)
-npm run simulate -- --seed 42 --turns 200            # print the chronicle (--summary for the end state)
+npm run simulate -- --seed 42 --turns 200            # print the chronicle (--summary for the end state; --canon follows the books)
 npm run simulate -- --seed 42 --turns 200 --why we_00123   # cause tree of one event
 npm run simulate -- --interactive --seed 42                # play the game in the terminal (--choices 1,3,2 replays choices first; --darrow plays as Darrow)
 npm run soak -- --seeds 50 --turns 300               # many seeds: fails on crash/NaN/out-of-range; prints how often revolts, wars, falls happen
@@ -58,6 +59,6 @@ TDD: write the sim test first for every system function. System tests build a sm
 - `tests/sim/causality.test.ts` checks that the four §7.6 cause chains come out of the full tick.
 - `tests/sim/properties.test.ts` holds the fast-check invariants (no NaN, ranges, dead NPCs and factions never act, causes point backwards).
 - `tests/sim/worldgen.test.ts` snapshots the whole generated seed 42 world in `tests/sim/__snapshots__/world-seed42.json`; update it the same way when worldgen or content changes on purpose.
-- `tests/sim/golden.test.ts` holds the golden snapshot: the seed 42 × 200-season chronicle in `tests/sim/__snapshots__/golden-seed42-200.txt`. Any engine behaviour change alters it. If the change is deliberate, update it in the same PR with `npx vitest run tests/sim/golden.test.ts -u` and read the diff; otherwise a change is a bug.
+- `tests/sim/golden.test.ts` holds the golden snapshot: the seed 42 × 200-season chronicle in `tests/sim/__snapshots__/golden-seed42-200.txt`. `golden-canon-seed42-200.txt` is the same world in canon mode (`canon.test.ts`). Any engine behaviour change alters them. If the change is deliberate, update it in the same PR with `npx vitest run tests/sim/golden.test.ts -u` and read the diff; otherwise a change is a bug.
 - Viewer tests that need a revolt, a cross-world war or a fallen house use the hand-built `crisisState()` / `rimFallenState()` from `tests/fixtures/crisis.ts`, never a pinned seed 42 season. The browser tests' moments are in `e2e/moments.ts`; a balance change means updating that file and the Lykos baseline.
 - After balance changes, run `npm run soak` and compare the distributions.

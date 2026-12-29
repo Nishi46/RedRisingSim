@@ -221,7 +221,81 @@ export interface WorldContent {
   sonsCells: Partial<Record<LocId, number>>;
   /** The lanes between places: war campaigns march along them, He-3 ships along them (Phase 6). Left out: none. */
   lanes?: Lane[];
+  /** What canon mode pushes toward (docs/CANON_MODE.md). Only newGame({ canon: true }) uses it. */
+  canon?: CanonBook;
 }
+
+// ---- Canon mode (docs/CANON_MODE.md): content, copied into the state of a world that follows the books. Plain JSON. ----
+
+export interface CanonBook {
+  beats: CanonBeat[];
+  /** The last turn each character is needed alive: until it is over, the world's chances of killing them are cut. */
+  shields: Partial<Record<NpcId, number>>;
+}
+
+/** Something that happens in the books, and how the world is pushed toward it. */
+export interface CanonBeat {
+  /** Also its tag: the events that carry it out are tagged 'canon' and 'canon:<id>'. */
+  id: string;
+  title: string;
+  /** The window, in turns, both ends included. */
+  from: number;
+  until: number;
+  /** The chance that it comes by the end of a window in which it stays possible. */
+  chance: number;
+  /** Beats that must have come first, by a push or by themselves. In a game, those the story owns don't count. */
+  after?: string[];
+  /** What the world must still allow; all of them. */
+  needs: CanonNeed[];
+  /** Runs in a game too. Left out: the player's own story covers it, or takes its place. */
+  inGame?: true;
+  does: CanonDeed[];
+  /** What the chronicle says of it, besides the events its deeds write. A beat with no line has at least one of those. */
+  line?: { type: WorldEventType; text: string; refs: EntityId[] };
+  /** Earlier events that led to it, looked up in the cause index; those of the beats in `after` are added. */
+  causes?: { entity: EntityId; type: WorldEventType }[];
+  /**
+   * How it looks when the world gets there by itself: an event like each of these. Left out: it can't. `since` leaves
+   * out anything earlier; `by` is who did it (an event's first ref), for events that name both sides.
+   */
+  alike?: { type: WorldEventType; refs: EntityId[]; since?: number; by?: EntityId }[];
+  /** Choices of the houses that lead there: they score higher from `steerFrom` (default `from`) until it comes. */
+  steer?: { fac: FacId; action: FactionAction; target?: EntityId }[];
+  steerFrom?: number;
+}
+
+export type CanonNeed =
+  | { k: 'alive'; npc: NpcId }
+  | { k: 'anyAlive'; npcs: NpcId[] }
+  | { k: 'dead'; npc: NpcId }
+  /** It hasn't fallen, and somebody living leads it. */
+  | { k: 'standing'; fac: FacId }
+  | { k: 'member'; npc: NpcId; fac: FacId }
+  | { k: 'leads'; npc: NpcId; fac: FacId }
+  /** It holds this place, or any place at all. */
+  | { k: 'holds'; fac: FacId; loc?: LocId }
+  | { k: 'atWar'; a: FacId; b: FacId };
+
+export type CanonDeed = CanonAct | CanonShift;
+
+/** A deed that writes its own event. */
+export type CanonAct =
+  /** Skipped if they are already dead. A head's seat passes at the end of the season, as after any death. */
+  | { k: 'kill'; npc: NpcId; text: string; at?: LocId }
+  /** `a` attacks `b`, where it would choose to by itself, or `b` attacks `a` if it can't. Skipped if already at war. */
+  | { k: 'war'; a: FacId; b: FacId; text?: string }
+  /** Seats them at the head of `fac`; `text` ends without its full stop. */
+  | { k: 'seat'; npc: NpcId; fac: FacId; text: string }
+  /** Starts Act 4's rising, with no player in it. */
+  | { k: 'rising' };
+
+/** A deed that only moves numbers, written as deltas on the beat's first event. */
+export type CanonShift =
+  | { k: 'loc'; loc: LocId; field: 'unrest' | 'oppression' | 'resentment'; d: number }
+  | { k: 'cells'; loc: LocId; d: number }
+  | { k: 'relation'; a: FacId; b: FacId; d: number }
+  | { k: 'reserve'; fac: FacId; d: number }
+  | { k: 'npc'; npc: NpcId; faction?: FacId | null; location?: LocId; tags?: string[] };
 
 /** A way between two places, both directions: Mars's surface roads, the orbit lift to Phobos, the deep lanes. */
 export interface Lane {
@@ -439,7 +513,7 @@ export interface World {
   lieRevealed: boolean;
   /**
    * Act 4's war (ticket A4.1): while set, the Sons of Ares are an army that marches, recruits and holds land. Only the
-   * 'rising' effect sets it, so a world with no player never has one.
+   * 'rising' effect and canon mode set it, so a free world with no player never has one.
    */
   rising?: Rising;
   ledger: SeasonLedger;
@@ -614,4 +688,6 @@ export interface GameState {
   eventHistory: Record<string, EventRecord>;
   /** Story memory, e.g. 'a1.beat2': true. */
   flags: Record<string, FlagValue>;
+  /** Set in canon mode only: the beats this world is pushed toward. */
+  canon?: CanonBook;
 }

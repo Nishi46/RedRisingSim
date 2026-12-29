@@ -22,7 +22,7 @@ Every seed is an alternate history. Sometimes Eo lives, sometimes Bellona breaks
 | Setting | **Canon *Red Rising***: real Colors, houses, characters and places, starting at the beginning of book one |
 | Systems | Color society, political intrigue, war, economy. All present, all shallow at first |
 | Format | Local web app (Vite + React + TS) |
-| Divergence | Full: the sim doesn't force book events. A "canon pressure" mode for near-canon runs is a possible later option, not on the roadmap |
+| Divergence | Full: the sim doesn't force book events. Canon mode ([CANON_MODE.md](CANON_MODE.md)), off by default, nudges a new world or game toward them |
 | Game (later) | Turn-based event cards; play as Darrow or an original Red; Carving + passing as a Gold |
 | AI | Deterministic sim. Claude-written prose added later as an optional layer |
 

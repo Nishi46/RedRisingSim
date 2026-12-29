@@ -2,7 +2,7 @@
 // derived from (seed, turn, stream name), so adding a roll in one system never shifts another system's numbers.
 
 export type StreamName =
-  'worldgen' | 'economy' | 'society' | 'factionAI' | 'war' | 'npcs' | 'events' | 'institute' | 'text';
+  'worldgen' | 'economy' | 'society' | 'factionAI' | 'war' | 'npcs' | 'events' | 'institute' | 'text' | 'canon';
 
 export interface Rng {
   /** Float in [0, 1). */

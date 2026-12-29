@@ -268,6 +268,14 @@ export const CAMPAIGN_MAX_STEPS = 2;
 export const SUPPLY_PENALTY_PER_LANE = 0.1;
 export const SUPPLY_FLOOR = 0.6;
 
+// ---- Canon mode (docs/CANON_MODE.md; src/sim/world/canon.ts). Read only when state.canon is set. ----
+/** What is left of a shielded character's chance of dying in a battle or of age. */
+export const CANON_SHIELD = 0.1;
+/** How much higher a house scores a choice that leads to the next beat. */
+export const CANON_STEER = 1.5;
+/** Seasons after its window in which a beat the world reached by itself still counts as that beat. */
+export const CANON_LATE = 8;
+
 // ---- Act 4: the rising (§7.4, ticket A4.1; src/sim/world/rising.ts). All of it applies only while world.rising is set. ----
 /** Mars and its moon: the only places the Sons' army marches on, and the ones that decide how the rising ends. */
 export const RISING_THEATRE: readonly LocId[] = [

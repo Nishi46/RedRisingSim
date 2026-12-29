@@ -28,10 +28,13 @@ export interface NewGameInput {
   content: WorldContent;
   /** Game mode: who the player starts as. Left out, the world runs with no player. */
   player?: PlayerDef;
+  /** Canon mode (docs/CANON_MODE.md): nudge history toward the books. */
+  canon?: boolean;
 }
 
-export function newGame({ seed, content, player }: NewGameInput): GameState {
+export function newGame({ seed, content, player, canon = false }: NewGameInput): GameState {
   const rng = rngFor({ seed, turn: 0 }, 'worldgen');
+  if (canon && !content.canon) throw new Error('newGame: this content has no canon beats to follow');
 
   const factions: Record<FacId, Faction> = {};
   for (const f of content.factions) factions[f.id] = { ...f, alive: true };
@@ -96,6 +99,7 @@ export function newGame({ seed, content, player }: NewGameInput): GameState {
     lastResult: null,
     eventHistory: {},
     flags: {},
+    ...(canon && content.canon ? { canon: content.canon } : {}),
   };
 }
 
