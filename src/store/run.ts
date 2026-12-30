@@ -4,6 +4,7 @@
 
 import {
   asSeen,
+  EPILOGUE_ACT,
   knowsAll,
   newGame,
   replayRun,
@@ -27,6 +28,22 @@ export interface RunEngine {
 /** The parts of two states that a reader of the history would see differ. */
 const told = (s: GameState): string => JSON.stringify([s.turn, s.act, s.status, s.world, s.chronicle]);
 
+/** All of the world but what making the peace touches. */
+const settledWorld = (w: GameState['world']): string =>
+  JSON.stringify({ ...w, rising: undefined, conflicts: undefined, peace: undefined });
+
+/**
+ * A war that was finished before Act 5 existed: its last card ended the game, where the same card now makes the peace and
+ * goes on. Everything up to that card has to match, and the way it ended.
+ */
+const endedWithTheWar = (saved: GameState, replayed: GameState): boolean =>
+  saved.act === 4 &&
+  replayed.act === EPILOGUE_ACT &&
+  saved.status === replayed.ending?.status &&
+  saved.turn === replayed.turn &&
+  JSON.stringify(saved.chronicle) === JSON.stringify(replayed.chronicle.slice(0, saved.chronicle.length)) &&
+  settledWorld(saved.world) === settledWorld(replayed.world);
+
 /** Opens a save's text as its seasons. Never throws. */
 export function openRun(text: string, { content, events, players }: RunEngine): RunResult {
   const parsed = parseSave(text);
@@ -44,6 +61,7 @@ export function openRun(text: string, { content, events, players }: RunEngine): 
     });
     const seasons = replayRun(start, choices, events);
     const last = seasons[seasons.length - 1];
+    if (last && endedWithTheWar(state, last)) return { ok: true, seasons: [...seasons.slice(0, -1), state] };
     if (last && told(last) === told(state)) {
       // The viewer knows everything, but an unfinished game mustn't give away what its player has yet to find out.
       const spoils = last.status === 'playing' && !knowsAll(last);

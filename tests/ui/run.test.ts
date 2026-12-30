@@ -7,6 +7,7 @@ import { events } from '../../src/content/events';
 import { advance, buildRegistry, getPending, newGame, startGame, type GameState, type PlayerDef } from '../../src/sim';
 import { openRun } from '../../src/store/run';
 import { serializeSave } from '../../src/store/save';
+import { card } from '../fixtures/events';
 
 const registry = buildRegistry(events);
 const engine = { content: canonContent, events: registry, players: [lykosRed, darrow, heir] };
@@ -100,6 +101,56 @@ describe('openRun', () => {
     expect(openRun(save(other, choices), engine)).toEqual({ ok: false, error: { k: 'changed' } });
     // Or a choice that isn't there any more.
     expect(openRun(save(state, [...choices.slice(0, -1), 9]), engine)).toEqual({ ok: false, error: { k: 'changed' } });
+  });
+
+  describe('a war finished before there were years after it', () => {
+    // The same three cards as they were then, when the last one ended the game, and as they are now.
+    const cards = (last: 'end' | 'settle') =>
+      buildRegistry([
+        card('t.start', { choices: [0, 1].map((n) => ({ label: `Rise ${String(n)}`, effects: RISE })) }),
+        card('t.read', {
+          act: 4,
+          choices: [
+            { label: 'Sign', effects: [{ k: last, status: 'won', text: 'There is a line.' }] },
+            { label: 'Fall', effects: [{ k: last, status: 'dead', text: 'You fall.' }] },
+          ],
+        }),
+        card('t.after', { act: 5 }),
+      ]);
+    const RISE = [{ k: 'setAct', act: 4 } as const, { k: 'rising' } as const];
+    const old = (choices: number[]): GameState => {
+      let s = startGame(newGame({ seed: 7, content: canonContent, player: lykosRed }), cards('end'));
+      for (const choice of choices) s = advance(s, { choice }, cards('end'));
+      return s;
+    };
+    const now = { ...engine, events: cards('settle') };
+
+    it.each([
+      ['won', 0],
+      ['dead', 1],
+    ])('opens on the ending it had then: %s', (status, last) => {
+      const state = old([0, last]);
+      expect([state.status, state.act]).toEqual([status, 4]);
+      const run = openRun(save(state, [0, last]), now);
+      if (!run.ok) throw new Error(run.error.k);
+      expect(run.seasons).toHaveLength(state.turn + 1);
+      expect(JSON.stringify(run.seasons.at(-1))).toBe(JSON.stringify(state));
+    });
+
+    it('is still refused when anything before the ending has changed', () => {
+      const other = structuredClone(old([0, 0]));
+      const line = other.chronicle.at(-1);
+      if (line) line.text = 'Something else happened.';
+      expect(openRun(save(other, [0, 0]), now)).toEqual({ ok: false, error: { k: 'changed' } });
+      const moved = structuredClone(old([0, 0]));
+      const lykos = moved.world.locations.loc_lykos;
+      if (lykos) lykos.garrison += 1;
+      expect(openRun(save(moved, [0, 0]), now)).toEqual({ ok: false, error: { k: 'changed' } });
+      expect(openRun(save({ ...old([0, 0]), status: 'dead' }, [0, 0]), now)).toEqual({
+        ok: false,
+        error: { k: 'changed' },
+      });
+    });
   });
 
   it('passes on why a file is not a save', () => {
