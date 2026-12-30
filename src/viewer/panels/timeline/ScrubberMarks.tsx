@@ -9,6 +9,7 @@ import type { GameState } from '../../../sim';
 import { isYours, notableEvents, timelineMarks, type MarkKind } from '../../selectors';
 import { useViewer } from '../../StoreContext';
 import type { WorldViewerState } from '../../worldStore';
+import { partingMark } from '../compare/differences';
 import { describeIntervention } from '../fate/rules';
 
 /** The width of a mark, in px (.scrubber-mark). Marks of one kind closer than this are merged. */
@@ -26,6 +27,8 @@ const GLYPHS: Record<MarkKind, ReactNode> = {
   war_declared: <path d="M1.5 1.5 L8.5 8.5 M8.5 1.5 L1.5 8.5" stroke="currentColor" strokeWidth="2" />,
   yours: <circle cx="5" cy="5" r="3.5" fill="currentColor" />,
   intervention: <path d="M5 1 L9 5 L5 9 L1 5 Z" fill="none" stroke="currentColor" strokeWidth="1.5" />,
+  // One line that becomes two.
+  parted: <path d="M5 9.5 V5.5 L1.5 1 M5 5.5 L8.5 1" fill="none" stroke="currentColor" strokeWidth="1.8" />,
 };
 
 /** The chronicle is cumulative, so the latest computed state holds every event. */
@@ -48,6 +51,7 @@ export const ScrubberMarks = memo(function ScrubberMarks() {
       return state ? s.interventions.map((i) => describeIntervention(state, i.action)) : [];
     }),
   );
+  const parted = useViewer(useShallow(partingMark));
   const startYear = useViewer((s) => latest(s)?.startYear ?? 0);
   const maxSeasons = useViewer((s) => s.maxSeasons);
   const scrubTo = useViewer((s) => s.scrubTo);
@@ -76,11 +80,12 @@ export const ScrubberMarks = memo(function ScrubberMarks() {
         events,
         interventions: log.map((i, n) => ({ turn: i.turn, text: described[n] ?? '' })),
         yours,
+        parted,
         startYear,
         maxSeasons,
         bucket,
       }),
-    [events, log, described, yours, startYear, maxSeasons, bucket],
+    [events, log, described, yours, parted, startYear, maxSeasons, bucket],
   );
 
   // The mark that holds the tab stop: the last one focused, or the first.

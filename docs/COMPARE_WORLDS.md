@@ -1,6 +1,7 @@
-# Comparing two worlds (outline, draft for approval)
+# Comparing two worlds
 
-Status: **draft**. Nothing is built. The viewer only; the engine and the game don't change.
+Status: **built** (W.1, W.2). The viewer only; the engine and the game don't change. The screen's design is in
+`.planning/design/screens/viewer.md`, "Two worlds".
 
 ## What it is
 
@@ -45,7 +46,8 @@ same season.
 4. **The heads:** each house, who leads it in each world, and since when.
 5. **The living and the dead:** named people alive in one world and dead in the other. Generated people are a number.
 6. **The news of this season,** in two columns.
-7. **Swap** puts the other world on screen, on the same season. For the books it is the switch that exists already.
+7. **Swap** puts the other world on screen, on the same season. It is offered only while there are no interventions, since
+   swapping would throw them away.
 
 Below 1024 px the two columns stack, place by place, never world by world. A mark on the timeline shows where they parted.
 
@@ -53,7 +55,7 @@ Below 1024 px the two columns stack, place by place, never world by world. A mar
 
 - A second history in the store, worked out only while the tab is open, up to the season on screen.
 - A pure selector, `compareWorlds(a, b)`, does all the comparing, so it is tested without a screen.
-- `with=free|books|unplayed|untouched` in the address bar.
+- Nothing new in the address bar but `tab=compare`: a link leaves interventions out, so only one comparison ever applies to it.
 - A played game that is still going must not give away what its player hasn't found out: the same mask as today.
 
 ## Tickets

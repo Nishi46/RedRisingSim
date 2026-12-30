@@ -5,6 +5,7 @@
 import { Component, lazy, Suspense, useCallback, useRef, useState, type ReactNode } from 'react';
 import { seasonLabel } from '../sim';
 import { Books } from './panels/Books';
+import { Compare } from './panels/Compare';
 import { HandOfFate } from './panels/HandOfFate';
 import { Inspector } from './panels/Inspector';
 import { Ledgers } from './panels/Ledgers';
@@ -142,6 +143,7 @@ export function WorldsStage() {
       {/* Keyed by world: its forms and messages name people of one world. */}
       {tab === 'fate' && <HandOfFate key={`${String(seed)}${canon ? ' canon' : ''}`} />}
       {tab === 'books' && <Books />}
+      {tab === 'compare' && <Compare />}
       <div className="absolute right-2 bottom-2 flex gap-1">
         {worlds && (
           <button

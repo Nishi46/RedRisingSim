@@ -7,3 +7,4 @@ export * from './hand';
 export * from './inspector';
 export * from './timelineMarks';
 export * from './books';
+export * from './compare';

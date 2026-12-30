@@ -30,7 +30,7 @@ export const seedFromUrl = (search: string): number | null => parseSeed(new URLS
 /** Whether the link's world follows the books. Only an exact 1 does. */
 export const canonFromUrl = (search: string): boolean => new URLSearchParams(search).get('canon') === '1';
 
-const TABS: readonly ViewerTab[] = ['worlds', 'ledgers', 'society', 'fate', 'books'];
+const TABS: readonly ViewerTab[] = ['worlds', 'ledgers', 'society', 'fate', 'books', 'compare'];
 
 /** The query string for what the viewer shows. Defaults are left out, except the seed and the turn. */
 export function urlFor(

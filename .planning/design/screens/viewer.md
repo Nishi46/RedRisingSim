@@ -497,8 +497,65 @@ No width scrolls sideways. Event lines wrap and are never cut off.
 ### Reduced motion
 The knob's 150 ms slide is dropped by the global rule. Nothing in the list moves, pulses or fades in either setting.
 
+## Two worlds: the Compare tab (tickets W.1, W.2)
+
+**Status:** accepted by the design critic in round 2 (round 1: NEEDS CHANGES). Outline: `docs/COMPARE_WORLDS.md`.
+
+One seed, two histories, on the same season. The job: *where did they part, and what is different now?* No new tokens.
+
+### Which two
+| Comparison | Offered when | This world | The other |
+|---|---|---|---|
+| Books | no played game is open | "Free world" or "Follows the books" | the other of the two |
+| You | a played game is open | "Your game" | "Without you" |
+| Your hand | there are interventions | "With your interventions" | "Untouched" |
+
+- One comparison: the sides are only named. Two: a pair of buttons with `aria-pressed` chooses, the player's own life first, then their interventions, then the books.
+- Only one thing ever differs: interventions stay in both worlds when the books or the player are being compared.
+- **Put the other on screen** makes the other world the one the whole viewer shows, on the same season. It is a plain
+  button, offered only without interventions, because swapping would throw them away. In a played game it says **See it
+  without you**, as the strip does, since there is no way back to the game from there; the focus goes to the panel.
+- A game still being played keeps its secret here too, on both sides.
+
+### The panel
+Laid out like Books: eyebrow *Comparatio*, title "Two worlds of seed 42", a sentence, then the tally in mono: "Parted in
+Autumn 737 · differ: 4 of 12 places, 3 of 7 powers · 27 people alive in only one".
+
+1. **Where they part.** The season, then what happened in each world that didn't in the other. If only one side has
+   something, the other says "Nothing the other world doesn't have." **Go to Autumn 737** is the way there by touch.
+2. **The map.** All places in id order. A place in the same hands in both is one quiet line, "House Augustus in both"; one
+   that differs shows both holders in `--text`. So difference is told by words and shape, never colour alone.
+3. **The powers.** The same rows with each one's head, "since Winter 742" when the seat has changed, or "Fallen".
+4. **The living and the dead.** Named people alive in one world and dead in the other; generated ones and children
+   born since as a number (a child's id is only its number in its own world, so children are told apart by name too).
+5. **The news of last season.** What only one world had, and how much was the same.
+
+- **Pressing an event of the world on screen** picks it, exactly as on the Books tab, with the same way back in small
+  windows. Events of the other world are plain text: its causes aren't on screen.
+- **Timeline:** while the tab is open a forked mark, `--event`, stands in the top lane where the worlds part. Its label is
+  "The two worlds part, Autumn 737: …", and a click goes there.
+
+### States
+| State | What shows |
+|---|---|
+| Not parted yet | "Not parted yet. So far these two are the same, event for event." and, at season 0, "Press Play." The lists stay away: they would only say "in both" |
+| Parted, little changed | the lists, mostly quiet lines |
+| The other world broke | "The other world broke at Spring 741, so it can't be compared from that season on: *message*", in `--war`, as an alert |
+| Nothing to compare with (content without books) | "There is no other world to hold this one against." (tests only) |
+
+### Widths
+From 1024 px three columns: name (168 px), this world, the other, with the sides named once in a heading that stays at the
+top. Below that each row stacks, name then the two sides, each with its side's name in front: row by row, never world by
+world. Event lines are at least 44 px tall there. Six tabs: padding 4 px and 0.06em tracking from 1440 px, so the longest
+breadcrumb still fits; at 1024–1231 px 4 px and 0.02em, no wider than the five were, so House Bellona's name at Mars keeps its place; and two rows of three below 640 px.
+
+### Keyboard and screen readers
+A region named "Two worlds", the scroll area takes focus, `h3` for each part, lists for rows. Each side is read with its name.
+Which two worlds these are is a polite status, so choosing or swapping is announced;
+nothing else is, because the numbers change nearly every season. If the focused line goes with its season, the focus moves to the panel. No motion.
+
 ## Out of scope for Phase 2
-- Compare seeds (a stretch goal in §10.2)
+- Compare two different seeds: they differ everywhere from the first day
 - Saving and loading (§11); opening a game's save came later, see the addendum above
 - Any game-layer UI
 - Real planetary positions, or orbits that move over time: the map is a fixed diagram

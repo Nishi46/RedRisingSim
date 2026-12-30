@@ -418,6 +418,10 @@
   top: calc(50% - 29px);
   color: var(--color-c-white);
 }
+.scrubber-mark[data-kind='parted'] {
+  top: calc(50% - 29px);
+  color: var(--color-event);
+}
 .scrubber-mark[data-kind='revolt'] {
   top: calc(50% - 20px);
   color: var(--color-sons);

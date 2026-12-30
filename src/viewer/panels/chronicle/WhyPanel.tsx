@@ -8,7 +8,7 @@ import { beatBehind, causeSummary, traceCauses } from '../../selectors';
 import { NARROW, useMediaQuery } from '../../responsive';
 import { useViewer } from '../../StoreContext';
 import { currentState } from '../../worldStore';
-import { backToBooks, WHY_TITLE_ID } from '../books/focus';
+import { backToList, BOOKS_ID, COMPARE_ID, WHY_TITLE_ID } from '../books/focus';
 import { HandTag, useHand } from './HandTag';
 
 export const DEPTH_STEP = 12;
@@ -88,7 +88,8 @@ export function WhyPanel() {
   const eventId = useViewer((s) => s.event);
   const select = useViewer((s) => s.select);
   const clearEvent = useViewer((s) => s.clearEvent);
-  const books = useViewer((s) => s.view.tab === 'books');
+  const tab = useViewer((s) => s.view.tab);
+  const back = tab === 'books' ? BOOKS_ID : tab === 'compare' ? COMPARE_ID : null;
   const narrow = useMediaQuery(NARROW);
 
   return (
@@ -111,9 +112,15 @@ export function WhyPanel() {
           </button>
         )}
       </div>
-      {books && narrow && eventId !== null && (
-        <button type="button" className="btn mb-2" onClick={backToBooks}>
-          Back to the books
+      {back !== null && narrow && eventId !== null && (
+        <button
+          type="button"
+          className="btn mb-2"
+          onClick={() => {
+            backToList(back);
+          }}
+        >
+          {back === BOOKS_ID ? 'Back to the books' : 'Back to the comparison'}
         </button>
       )}
       {eventId === null ? (

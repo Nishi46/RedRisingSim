@@ -2,13 +2,12 @@
 // the season on the timeline. It works on a free world too, so one seed's two histories can be held against one list.
 
 import { useMemo } from 'react';
-import { seasonLabel, type CanonStatus } from '../../sim';
-import { NARROW, matches } from '../responsive';
+import type { CanonStatus } from '../../sim';
 import { booksSoFar, booksTally, STATUS_WORDS } from '../selectors';
 import { useViewer } from '../StoreContext';
 import { currentState } from '../worldStore';
-import { BOOKS_ID, WHY_TITLE_ID } from './books/focus';
-import { HandTag, useHand } from './chronicle/HandTag';
+import { BOOKS_ID } from './books/focus';
+import { EventLine } from './chronicle/EventLine';
 
 /** One shape per status; the words beside it carry the meaning. */
 function Mark({ status }: { status: CanonStatus }) {
@@ -47,20 +46,11 @@ export function Books() {
   const state = useViewer(currentState);
   const book = useViewer((s) => s.book);
   const played = useViewer((s) => s.run !== null);
-  const picked = useViewer((s) => s.event);
-  const select = useViewer((s) => s.select);
-  const hand = useHand();
   const progress = useMemo(() => booksSoFar(state, book), [state, book]);
   const events = useMemo(() => {
     const wanted = new Set(progress.flatMap((p) => p.events));
     return new Map(state.chronicle.filter((e) => wanted.has(e.id)).map((e) => [e.id, e]));
   }, [state, progress]);
-
-  const open = (id: string) => {
-    select({ kind: 'event', id });
-    // In one column the Why panel is out of sight: go there, and it offers the way back.
-    if (matches(NARROW)) document.getElementById(WHY_TITLE_ID)?.focus();
-  };
 
   // From 1024 px it starts below the tabs, so the rows don't scroll under them.
   return (
@@ -100,26 +90,7 @@ export function Books() {
                   {ids.map((id) => {
                     const event = events.get(id);
                     if (!event) return null;
-                    const current = id === picked;
-                    return (
-                      <button
-                        key={id}
-                        type="button"
-                        aria-current={current ? 'true' : undefined}
-                        className={`block w-full px-2 py-0.5 text-left text-[12.5px] text-text-muted hover:text-text ${
-                          current ? 'bg-accent/7 shadow-[inset_2px_0_var(--color-accent)]' : 'hover:bg-glass-raised'
-                        }`}
-                        onClick={() => {
-                          open(id);
-                        }}
-                      >
-                        <span className="font-mono text-[11px] text-text-faint">
-                          {seasonLabel(event.turn, state.startYear)}
-                        </span>{' '}
-                        <HandTag hand={hand.get(id)} />
-                        {event.text}
-                      </button>
-                    );
+                    return <EventLine key={id} event={event} />;
                   })}
                 </div>
               </li>

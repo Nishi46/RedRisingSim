@@ -547,7 +547,7 @@ Positions are fixed geography from `src/viewer/scene/layout.ts` (bodies, a latit
 - **Click a world:** fly to it. **Click a place:** select it and dive. **Click a standard:** select the house and draw its relations. Selecting anything outside the view (an inspector tie, a chronicle row, a cause) flies the camera to it. **Click a chronicle entry:** haloes its `refs` and frames them, across worlds if needed, and shows the causality trace (walk `causes` recursively; render as a tree). Esc goes up one stop, H goes home, F toggles cinematic mode (keys act only while focus is in the Worlds view).
 - **Ledgers tab:** faction power / wealth / military over time, unrest per location (line or heatmap), He-3 produced vs quota, and a Color pyramid by population.
 - **Hand of Fate tab (sandbox "what if"):** set the quota, kill an NPC, force a war, change a house's temperament, raise oppression. Each intervention is recorded as a root `WorldEvent` (type `intervention`) so it shows in the causal chains. Determinism still holds, because interventions are part of the input log.
-- **Compare seeds** (stretch): two timelines side by side.
+- **Compare**: one seed's two histories (with and without the books, the player or the interventions) on one tab, `docs/COMPARE_WORLDS.md`.
 
 ### 10.3 Viewer store
 ```ts

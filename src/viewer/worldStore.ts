@@ -12,7 +12,7 @@
 // is never left outside the history.
 
 import { createStore, type StoreApi } from 'zustand/vanilla';
-import { advanceWorld, newGame, type GameState, type Intervention, type ScheduledIntervention } from '../sim';
+import { advanceWorld, asSeen, newGame, type GameState, type Intervention, type ScheduledIntervention } from '../sim';
 import type { CanonBook, WorldContent } from '../sim';
 import { DEFAULT_FILTERS as DEFAULT_GRAPH_FILTERS, type GraphFilters } from './graph/types';
 import { buildLayout } from './scene/layout';
@@ -48,7 +48,7 @@ export const DEFAULT_FILTERS: ViewerFilters = { ...DEFAULT_GRAPH_FILTERS, tags: 
 
 export const DEFAULT_MAX_SEASONS = 500;
 
-export type ViewerTab = 'worlds' | 'ledgers' | 'society' | 'fate' | 'books';
+export type ViewerTab = 'worlds' | 'ledgers' | 'society' | 'fate' | 'books' | 'compare';
 
 /** View state (§10.3): which tab, where the camera is, whether the panels are hidden, which lenses are on. */
 export interface ViewState {
@@ -66,6 +66,15 @@ export interface Crash {
   turn: number;
   message: string;
 }
+
+/**
+ * What the world on screen is held against, always the same seed on the same season (viewer.md § Two worlds): the other
+ * kind of world, the same one as if the player had never lived, or the same one with no interventions.
+ */
+export type Comparison = 'books' | 'unplayed' | 'untouched';
+
+/** The other world on the season on screen, or why it never got there. */
+export type OtherWorld = { state: GameState; crash: null } | { state: null; crash: Crash };
 
 /** Seasons the timeline runs on after a played game's last one: ten years. */
 export const AFTER_RUN_SEASONS = 40;
@@ -97,7 +106,12 @@ export interface WorldViewerState extends Picked {
   view: ViewState;
   /** Set while the cursor rests on a season the engine couldn't play out; any way on from it clears this. */
   crash: Crash | null;
+  /** The comparison the viewer picked; null, or one that no longer applies, means the first of comparisons(). */
+  comparing: Comparison | null;
 
+  /** The world to compare with, worked out when asked for; null when there is nothing to compare with. */
+  otherWorld: () => OtherWorld | null;
+  compareWith: (comparison: Comparison) => void;
   /** Another seed's world, of the same kind: it follows the books if this one does. */
   newSeed: (seed: number) => void;
   /** The other world of the same seed, on the same season (docs/CANON_MODE.md). A played game stays as it was lived. */
@@ -154,6 +168,21 @@ export function currentState(s: Pick<WorldViewerState, 'history' | 'cursor'>): G
 
 /** Whether the world on screen is in canon mode. It is read from the world itself, so the two can't disagree. */
 export const followsBooks = (s: Pick<WorldViewerState, 'history'>): boolean => s.history[0]?.canon !== undefined;
+
+/** The comparisons that say something about the world on screen, the most telling first. */
+export function comparisons(s: Pick<WorldViewerState, 'run' | 'interventions' | 'book'>): Comparison[] {
+  const all: Comparison[] = [];
+  if (s.run) all.push('unplayed');
+  if (s.interventions.length > 0) all.push('untouched');
+  if (!s.run && s.book) all.push('books');
+  return all;
+}
+
+/** The comparison being shown. */
+export function comparisonOf(s: Pick<WorldViewerState, 'run' | 'interventions' | 'book' | 'comparing'>) {
+  const all = comparisons(s);
+  return all.find((c) => c === s.comparing) ?? all[0] ?? null;
+}
 
 export function canStepBack(s: Pick<WorldViewerState, 'cursor'>): boolean {
   return s.cursor > 0;
@@ -216,6 +245,8 @@ function stopForSelection(state: GameState, selection: Selection): CameraStop | 
   return stopForEvent(eventEntities(state, event.id), layout, eventTypeLabel(event.type));
 }
 
+const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, Math.trunc(n)));
 
 export function createWorldStore({
@@ -264,7 +295,7 @@ export function createWorldStore({
         history: to.history,
         cursor: to.history.length - 1,
         playing: false,
-        crash: { turn, message: error instanceof Error ? error.message : String(error) },
+        crash: { turn, message: messageOf(error) },
       });
     };
 
@@ -284,9 +315,48 @@ export function createWorldStore({
       computeTo(history.slice(0, fromTurn + 1), log, cursor);
     };
 
+    // The other world is a function of the world on screen, so it is kept here and never set: it can't fall out of step.
+    let other: { key: readonly unknown[]; history: readonly GameState[] } | null = null;
+    let shown: { of: readonly unknown[]; world: OtherWorld } | null = null;
+    const same = (a: readonly unknown[] | undefined, b: readonly unknown[]) =>
+      a?.length === b.length && a.every((x, i) => x === b[i]);
+
+    const otherWorld = (): OtherWorld | null => {
+      const s = get();
+      const kind = comparisonOf(s);
+      const start = s.history[0];
+      if (!kind || !start) return null;
+      const log = kind === 'untouched' ? [] : s.interventions;
+      const key = [kind, start, log.length > 0 ? log : null];
+      if (!same(other?.key, key)) {
+        const lived = kind === 'untouched' && s.run ? s.history.slice(0, s.run.lastTurn + 1) : null;
+        const canon = kind === 'books' ? !followsBooks(s) : followsBooks(s);
+        const from = kind === 'untouched' ? [start] : [newGame({ seed: s.seed, content, canon })];
+        other = { key, history: lived ?? from };
+        shown = null;
+      }
+      const of = [currentState(s)];
+      if (!other || (shown && same(shown.of, of))) return shown?.world ?? null;
+      const to = extendTo(other.history, log, s.cursor, advance);
+      other.history = to.history;
+      const state = to.history[s.cursor];
+      const last = s.run ? s.history[s.run.lastTurn] : undefined;
+      // A game still going keeps its secret on both sides (sim/events/mask.ts).
+      const veiled = state && last?.status === 'playing' && { ...state, player: last.player, flags: last.flags };
+      const seen = veiled && asSeen(veiled) !== veiled ? { ...asSeen(veiled), player: state.player } : state;
+      const crash = { turn: to.crash?.turn ?? s.cursor, message: messageOf(to.crash?.error) };
+      shown = { of, world: seen ? { state: seen, crash: null } : { state: null, crash } };
+      return shown.world;
+    };
+
     return {
       ...fresh(seed, startCanon),
       book,
+      comparing: null,
+      otherWorld,
+      compareWith: (comparing) => {
+        set({ comparing });
+      },
       speed: 1,
       filters: DEFAULT_FILTERS,
 

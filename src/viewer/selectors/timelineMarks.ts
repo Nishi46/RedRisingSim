@@ -8,7 +8,7 @@
 import { seasonLabel, type GameState, type WorldEvent, type WorldEventType } from '../../sim';
 
 /** In drawing order, top lane to bottom. */
-export const MARK_KINDS = ['house_fall', 'revolt', 'war_declared', 'yours', 'intervention'] as const;
+export const MARK_KINDS = ['house_fall', 'revolt', 'war_declared', 'yours', 'intervention', 'parted'] as const;
 export type MarkKind = (typeof MARK_KINDS)[number];
 
 const NOUNS: Record<MarkKind, readonly [one: string, many: string]> = {
@@ -17,6 +17,7 @@ const NOUNS: Record<MarkKind, readonly [one: string, many: string]> = {
   war_declared: ['War', 'wars'],
   yours: ['Your story', 'moments of your story'],
   intervention: ['Intervention', 'interventions'],
+  parted: ['The two worlds part', 'partings'],
 };
 
 /** How many events a merged mark's label lists before "and n more". */
@@ -43,6 +44,8 @@ export interface TimelineMarksInput {
   interventions: readonly Dated[];
   /** What the player's cards wrote, in a played game. */
   yours?: readonly Dated[];
+  /** Where the world parts from the one it is compared with. */
+  parted?: Dated | null;
   startYear: number;
   maxSeasons: number;
   /** Marks of one kind closer than this many seasons are merged. */
@@ -76,11 +79,19 @@ function labelFor(kind: MarkKind, items: readonly Dated[], startYear: number): s
  * after its first one. So marks of a kind are always at least a bucket apart, and stay put as the history grows.
  */
 export function timelineMarks(input: TimelineMarksInput): TimelineMark[] {
-  const { events, interventions, yours = [], startYear, maxSeasons, bucket } = input;
+  const { events, interventions, yours = [], parted = null, startYear, maxSeasons, bucket } = input;
   const marks: TimelineMark[] = [];
   for (const kind of MARK_KINDS) {
     const dated: readonly Dated[] =
-      kind === 'intervention' ? interventions : kind === 'yours' ? yours : events.filter((e) => e.type === kind);
+      kind === 'intervention'
+        ? interventions
+        : kind === 'yours'
+          ? yours
+          : kind === 'parted'
+            ? parted
+              ? [parted]
+              : []
+            : events.filter((e) => e.type === kind);
     const groups: { at: number; land: number; items: Dated[] }[] = [];
     for (const item of [...dated].sort((a, b) => a.turn - b.turn)) {
       const at = visibleFrom(item.turn, maxSeasons);
