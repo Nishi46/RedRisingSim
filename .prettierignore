@@ -5,3 +5,4 @@ package-lock.json
 .claude/
 *.md
 __snapshots__/
+.planning/design/screens/places/

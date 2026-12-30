@@ -75,7 +75,9 @@ function inViewScope(focused: Element | null, view: Element): boolean {
   return view.contains(focused) && !focused.closest(TYPING);
 }
 
-const subjects = (view: Element): HTMLElement[] => [...view.querySelectorAll<HTMLElement>('button[data-subject]')];
+const subjects = (view: Element): HTMLElement[] => [
+  ...view.querySelectorAll<HTMLElement>('[data-subject]:not([inert] *)'),
+];
 
 /** True while the 3D camera is still on its way. The flat map has no camera, so it never is. */
 function inFlight(view: Element): boolean {

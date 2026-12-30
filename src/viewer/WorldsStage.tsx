@@ -3,7 +3,7 @@
 // Cinematic mode hides the panels, so the inspector floats in the view while something is selected.
 
 import { Component, lazy, Suspense, useCallback, useRef, useState, type ReactNode } from 'react';
-import { seasonLabel } from '../sim';
+import { seasonLabel, type LocId } from '../sim';
 import { Books } from './panels/Books';
 import { Compare } from './panels/Compare';
 import { HandOfFate } from './panels/HandOfFate';
@@ -11,8 +11,9 @@ import { Inspector } from './panels/Inspector';
 import { Ledgers } from './panels/Ledgers';
 import { Society } from './panels/Society';
 import { WorldsMap2D } from './scene/WorldsMap2D';
-import { SYSTEM_STOP } from './scene/types';
+import { SYSTEM_STOP, type CameraStop } from './scene/types';
 import { canUseWebGL } from './scene/webgl';
+import { StandHere } from './StandHere';
 import { useViewer } from './StoreContext';
 import { Breadcrumb, StopStatus, TOUCH, useViewNavigation } from './WorldsNav';
 import { currentState, followsBooks } from './worldStore';
@@ -71,6 +72,9 @@ class SceneBoundary extends Component<BoundaryProps, { failed: boolean }> {
 }
 
 function WorldsView() {
+  const stop = useViewer((s) => s.view.stop);
+  const [arrived, setArrived] = useState<CameraStop | null>(null);
+  const [standing, setStanding] = useState<LocId | null>(null);
   const [flat, setFlat] = useState(() => !canUseWebGL());
   const [attempt, setAttempt] = useState(0);
   // A fresh lazy component per attempt, because React keeps a failed one failed.
@@ -89,6 +93,7 @@ function WorldsView() {
       </>
     );
   }
+  const here = stop.kind === 'place' && arrived === stop ? stop.id : null;
   return (
     <SceneBoundary
       key={attempt}
@@ -99,7 +104,8 @@ function WorldsView() {
       onFlatMap={toFlat}
     >
       <Suspense fallback={<LoadingCard />}>
-        <Scene onContextLost={toFlat} />
+        <Scene onContextLost={toFlat} onArrive={setArrived} covered={here !== null && standing === here} />
+        {here && <StandHere key={here} id={here} onStanding={setStanding} />}
       </Suspense>
     </SceneBoundary>
   );

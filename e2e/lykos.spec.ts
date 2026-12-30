@@ -39,6 +39,10 @@ test('the cutaway looks as designed', async ({ page }) => {
   await expect(scene(page)).toHaveAttribute('data-at', 'loc_lykos', { timeout: 45_000 });
   await expect(scene(page)).toHaveAttribute('data-peel', '1');
   await expect(card(page)).toHaveCSS('opacity', '1');
+  // Asking for the view from above keeps it: otherwise the place's own scene opens after a few seconds.
+  await page.getByRole('button', { name: 'Stand here' }).click();
+  await page.getByRole('button', { name: 'From above' }).click();
+  await expect(page.getByTestId('place')).toHaveCount(0);
   await page.mouse.move(0, 0);
   await expect(page).toHaveScreenshot('lykos-cutaway.png', { maxDiffPixelRatio: 0.01 });
 });

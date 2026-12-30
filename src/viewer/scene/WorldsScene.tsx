@@ -42,11 +42,14 @@ import { Worlds } from './three/Worlds';
 export interface WorldsSceneProps {
   /** Called when the WebGL context is lost, so the stage can switch to the flat map. */
   onContextLost: () => void;
+  onArrive: (stop: CameraStop) => void;
+  /** A place's own scene is in front: nothing here moves or takes focus until it goes. */
+  covered: boolean;
 }
 
 const NONE: ReadonlySet<string> = new Set();
 
-export default function WorldsScene({ onContextLost }: WorldsSceneProps) {
+export default function WorldsScene({ onContextLost, onArrive, covered }: WorldsSceneProps) {
   const state = useViewer(currentState);
   const seed = useViewer((s) => s.seed);
   const stop = useViewer((s) => s.view.stop);
@@ -95,7 +98,7 @@ export default function WorldsScene({ onContextLost }: WorldsSceneProps) {
   const ships = lane && lenses.includes('he3') ? torchshipCount(state.world.ledger.shipped) : 0;
   const pulsingRings = lenses.includes('places') && revoltPlaces(state).size > 0;
   const atLykos = peelTarget(stop) === 1;
-  const moving = !reduced && (ships > 0 || wars.length > 0 || pulsingRings || atLykos);
+  const moving = !reduced && !covered && (ships > 0 || wars.length > 0 || pulsingRings || atLykos);
 
   // A tooltip belongs to the stop it opened at: the thing under the pointer may have gone with the old one.
   const [tip, setTip] = useState<(TipAnchor & { stop: CameraStop }) | null>(null);
@@ -159,7 +162,8 @@ export default function WorldsScene({ onContextLost }: WorldsSceneProps) {
   return (
     <div
       ref={root}
-      className="absolute inset-0"
+      className={`absolute inset-0 ${covered ? 'worlds-covered' : ''}`}
+      inert={covered}
       data-testid="worlds-scene"
       onPointerDownCapture={(e) => {
         press.current = { x: e.clientX, y: e.clientY };
@@ -188,6 +192,7 @@ export default function WorldsScene({ onContextLost }: WorldsSceneProps) {
             view={view}
             root={root}
             onDrag={closeTip}
+            onArrive={onArrive}
           />
           <Worlds
             stop={stop}

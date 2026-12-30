@@ -328,6 +328,12 @@
   transition: opacity 600ms ease-out 900ms;
 }
 
+/* Under a place's own scene, once that has faded in. */
+.worlds-covered {
+  visibility: hidden;
+  transition: visibility 0s 700ms;
+}
+
 /* The season scrubber: a hairline that glows gold over the computed seasons, with a gold diamond knob. The cell is the
    timeline's full height; its marks keep to lanes above and below the knob, so they never take a drag from it. */
 .scrubber-cell {

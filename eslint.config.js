@@ -2,10 +2,10 @@ import js from '@eslint/js';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
-// three.js and react-three-fiber live only in src/viewer/scene/, a lazy chunk (ARCHITECTURE.md §2, §10.4).
+// three.js lives only in src/viewer/scene/ and src/places/, both lazy chunks (ARCHITECTURE.md §2, §10.4, docs/PLACES.md).
 const THREE_OUTSIDE_SCENE = {
   group: ['three', 'three/*', '@react-three/*'],
-  message: 'three.js and @react-three/* may be imported only in src/viewer/scene/.',
+  message: 'three.js and @react-three/* may be imported only in src/viewer/scene/ and src/places/.',
 };
 
 // The viewer reaches the engine only through its public barrel, src/sim/index.ts.
@@ -14,8 +14,13 @@ const SIM_DEEP_IMPORT = {
   message: 'Import the engine from its barrel (src/sim), not from files inside it.',
 };
 
+const PLACES_ALONE = {
+  regex: '(^|/)(viewer|ui|store|content)(/|$)',
+  message: 'src/places is shared by the viewer and the game, and imports only src/sim.',
+};
+
 export default tseslint.config(
-  { ignores: ['node_modules/', 'dist/', 'coverage/', '.claude/'] },
+  { ignores: ['node_modules/', 'dist/', 'coverage/', '.claude/', '.planning/design/screens/places/'] },
   js.configs.recommended,
   ...tseslint.configs.strictTypeChecked,
   {
@@ -92,7 +97,7 @@ export default tseslint.config(
   // The viewer and the app entry: three.js only in scene/, the engine only through its barrel.
   {
     files: ['src/**/*.{ts,tsx}'],
-    ignores: ['src/sim/**', 'src/content/**', 'src/viewer/scene/**'],
+    ignores: ['src/sim/**', 'src/content/**', 'src/viewer/scene/**', 'src/places/**'],
     rules: {
       'no-restricted-imports': ['error', { patterns: [THREE_OUTSIDE_SCENE, SIM_DEEP_IMPORT] }],
     },
@@ -102,6 +107,16 @@ export default tseslint.config(
     rules: {
       'no-restricted-imports': ['error', { patterns: [SIM_DEEP_IMPORT] }],
     },
+  },
+
+  // Places are shared by the viewer and the game, so they depend on neither. What loads with the app has no three.js.
+  {
+    files: ['src/places/**/*.{ts,tsx}'],
+    rules: { 'no-restricted-imports': ['error', { patterns: [PLACES_ALONE, SIM_DEEP_IMPORT] }] },
+  },
+  {
+    files: ['src/places/{view,quality}.ts', 'src/places/PlaceStage.tsx', 'src/places/scenes/index.ts'],
+    rules: { 'no-restricted-imports': ['error', { patterns: [PLACES_ALONE, SIM_DEEP_IMPORT, THREE_OUTSIDE_SCENE] }] },
   },
 
   // The game layers (ARCHITECTURE.md §10b): ui → store → sim. The store is plain TypeScript, testable without React.

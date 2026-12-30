@@ -1,0 +1,95 @@
+/* A place you stand in (PlaceStage.tsx). Colours come from the shared tokens. */
+.place {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  opacity: 0;
+}
+.place[data-ready='true'] {
+  opacity: 1;
+  transition: opacity 700ms ease-out;
+}
+.place:not([data-ready='true']) {
+  visibility: hidden;
+}
+.place-region,
+.place-picture {
+  position: absolute;
+  inset: 0;
+}
+.place-region:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+.place-picture {
+  cursor: grab;
+  touch-action: none;
+}
+.place-picture:active {
+  cursor: grabbing;
+}
+.place-picture canvas {
+  display: block;
+}
+.place-spot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  min-height: 28px;
+  padding: 2px 10px;
+  border: 1px solid var(--color-hairline);
+  background: var(--color-glass);
+  color: var(--color-text);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.place-spot:hover,
+.place-spot:focus-visible {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+.place-spot[data-seen='false']:not(:focus) {
+  visibility: hidden;
+}
+/* Whatever the caller writes along the top edge stays readable on a bright sky. */
+.place::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 72px;
+  background: linear-gradient(var(--color-space), transparent);
+  opacity: 0.85;
+  pointer-events: none;
+}
+.place-caption {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 56px 150px 14px 16px;
+  background: linear-gradient(transparent, var(--color-space));
+  pointer-events: none;
+}
+.place-caption p {
+  margin: 0;
+}
+.place-name {
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 600;
+}
+.place-words {
+  font-size: 13px;
+}
+@media (max-width: 1023px) {
+  .place-caption {
+    padding: 56px 16px 60px;
+  }
+  .place-spot {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .place[data-ready='true'] {
+    transition: none;
+  }
+}

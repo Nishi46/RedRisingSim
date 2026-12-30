@@ -24,6 +24,8 @@ export interface CameraRigProps {
   /** Carries data-at: the stop the camera has arrived at, absent in flight. */
   root: RefObject<HTMLDivElement | null>;
   onDrag: () => void;
+  /** The camera has come to rest at this stop. */
+  onArrive: (stop: CameraStop) => void;
 }
 
 interface Flight {
@@ -34,7 +36,7 @@ interface Flight {
   start: number | null;
 }
 
-export function CameraRig({ stop, layout, viewport, seed, reduced, view, root, onDrag }: CameraRigProps) {
+export function CameraRig({ stop, layout, viewport, seed, reduced, view, root, onDrag, onArrive }: CameraRigProps) {
   const camera = useThree((s) => s.camera);
   const canvas = useThree((s) => s.gl.domElement);
   const invalidate = useThree((s) => s.invalidate);
@@ -88,6 +90,7 @@ export function CameraRig({ stop, layout, viewport, seed, reduced, view, root, o
       orbit.maxDistance = at.orbit?.maxDistance ?? Infinity;
     }
     if (root.current) root.current.dataset['at'] = stopKey(stop);
+    onArrive(stop);
   };
 
   useLayoutEffect(() => {
